@@ -295,14 +295,48 @@ func probeAndSaveUpstreamRatio(ctx context.Context, channelID int, fullDetect bo
 	return probeAndSaveUpstreamRatioLocked(ctx, channelID, fullDetect, "")
 }
 
-func probeAndSaveUpstreamRatioLocked(ctx context.Context, channelID int, fullDetect bool, forcedSource string) (*model.ChannelUpstreamRatio, error) {
+// upstreamRatioProfitInputsChanged reports whether a saved probe changes any profit-relevant
+// input (rate, status, mode, fingerprint, Sub2API peak rules, or recovery from staleness),
+// ignoring pure timestamp refreshes such as ObservedAtUnix / NextProbeAt.
+func upstreamRatioProfitInputsChanged(prev, next *model.ChannelUpstreamRatio, now time.Time) bool {
+	if prev == nil || next == nil {
+		return true
+	}
+	if prev.Ratio != next.Ratio || prev.Status != next.Status || prev.Mode != next.Mode || prev.CredentialFP != next.CredentialFP {
+		return true
+	}
+	// Stale auto record becoming fresh again restores known cost immediately.
+	if prev.Mode == model.UpstreamRatioModeAuto && prev.FreshUntil < now.Unix() && next.FreshUntil >= now.Unix() {
+		return true
+	}
+	if next.Source == model.UpstreamRatioSourceSub2API || prev.Source == model.UpstreamRatioSourceSub2API {
+		prevSub, nextSub := decodeSub2APIDetail(prev), decodeSub2APIDetail(next)
+		if (prevSub == nil) != (nextSub == nil) {
+			return true
+		}
+		if prevSub != nil && nextSub != nil {
+			return prevSub.ResolvedRate != nextSub.ResolvedRate ||
+				prevSub.PeakEnabled != nextSub.PeakEnabled ||
+				prevSub.PeakStart != nextSub.PeakStart ||
+				prevSub.PeakEnd != nextSub.PeakEnd ||
+				prevSub.PeakRate != nextSub.PeakRate ||
+				prevSub.Timezone != nextSub.Timezone
+		}
+		return false
+	}
+	return prev.Detail != next.Detail
+}
+
+// probeAndSaveUpstreamRatioOnlyLocked probes the upstream and persists channel_upstream_ratios
+// without applying bound channel_ratio writeback, so pre-gate probes never mutate selling prices.
+func probeAndSaveUpstreamRatioOnlyLocked(ctx context.Context, channelID int, fullDetect bool, forcedSource string) (*model.Channel, *model.ChannelUpstreamRatio, time.Time, error) {
 	channel, err := model.GetChannelById(channelID, true)
 	if err != nil {
-		return nil, err
+		return nil, nil, time.Time{}, err
 	}
 	prev, err := model.GetChannelUpstreamRatio(channelID)
 	if err != nil {
-		return nil, err
+		return nil, nil, time.Time{}, err
 	}
 	// 同 ID 重建前留下的记录属于上一代渠道，按没有记录处理；版本 0 写入会替换它。
 	if prev != nil && !prev.BelongsTo(channel) {
@@ -318,7 +352,7 @@ func probeAndSaveUpstreamRatioLocked(ctx context.Context, channelID int, fullDet
 	}
 	binding, account, bindErr := activeUpstreamBindingForChannel(channelID)
 	if bindErr != nil {
-		return nil, bindErr
+		return nil, nil, time.Time{}, bindErr
 	}
 	if binding != nil && account != nil && account.Platform == model.UpstreamRatioSourceSub2API && binding.Verify(channel) == nil {
 		if knownSource == "" {
@@ -335,13 +369,21 @@ func probeAndSaveUpstreamRatioLocked(ctx context.Context, channelID int, fullDet
 	record := applyUpstreamProbe(prev, channelID, kind, fingerprint, result, now)
 	record.ChannelCreatedTime = channel.CreatedTime
 	if err := model.SaveChannelUpstreamRatio(record, expectedVersion, verifyUpstreamRatioFingerprint(fingerprint)); err != nil {
+		return nil, nil, time.Time{}, err
+	}
+	if upstreamRatioProfitInputsChanged(prev, record, now) {
+		InvalidateProfitControlCache()
+	}
+	return channel, record, now, nil
+}
+
+func probeAndSaveUpstreamRatioLocked(ctx context.Context, channelID int, fullDetect bool, forcedSource string) (*model.ChannelUpstreamRatio, error) {
+	channel, record, now, err := probeAndSaveUpstreamRatioOnlyLocked(ctx, channelID, fullDetect, forcedSource)
+	if err != nil {
 		return nil, err
 	}
-	if binding == nil || account == nil || account.Platform != model.UpstreamRatioSourceSub2API {
-		return record, nil
-	}
 	// Re-read after the network probe: the binding may have been disabled or changed meanwhile.
-	binding, account, err = activeUpstreamBindingForChannel(channelID)
+	binding, account, err := activeUpstreamBindingForChannel(channelID)
 	if err != nil {
 		return nil, err
 	}
@@ -472,6 +514,7 @@ func UpdateChannelUpstreamRatio(channelID int, update UpstreamRatioUpdate) (*Cha
 	if err := model.SaveChannelUpstreamRatio(record, update.Version, verifyUpstreamRatioFingerprint(fingerprint)); err != nil {
 		return nil, err
 	}
+	InvalidateProfitControlCache()
 	binding, account, err := activeUpstreamBindingForChannel(channelID)
 	if err != nil {
 		return nil, err
@@ -529,10 +572,15 @@ func RunChannelUpstreamRatioCycle(ctx context.Context) (*UpstreamRatioCycleSumma
 	if err != nil {
 		return summary, err
 	}
-	summary.Orphans = orphans
+	profitOrphans, profitOrphanErr := model.DeleteOrphanChannelProfitConfigs()
+	if profitOrphanErr != nil {
+		summary.Errors++
+		common.SysLog(common.LogText("delete orphan channel profit configs failed: %v", profitOrphanErr))
+	}
+	summary.Orphans = orphans + profitOrphans
 	channels, err := model.GetDueUpstreamRatioChannels(time.Now().Unix(), upstreamRatioCycleLimit)
 	if err != nil {
-		return summary, err
+		return summary, errors.Join(profitOrphanErr, err)
 	}
 	var mutex sync.Mutex
 	var wg sync.WaitGroup
@@ -558,7 +606,7 @@ func RunChannelUpstreamRatioCycle(ctx context.Context) (*UpstreamRatioCycleSumma
 		}(channel.Id)
 	}
 	wg.Wait()
-	return summary, nil
+	return summary, profitOrphanErr
 }
 
 func handleBindingError(b model.UpstreamChannelBinding, err error) error {
@@ -587,7 +635,10 @@ func writeBoundRatio(b model.UpstreamChannelBinding, ch *model.Channel, rec *mod
 	if code != "" {
 		return code, nil
 	}
-	_, err := model.UpdateChannelRatioFromUpstreamSyncLocked(ch.Id, b.ChannelCreatedTime, verify, target)
+	changed, err := model.UpdateChannelRatioFromUpstreamSyncLocked(ch.Id, b.ChannelCreatedTime, verify, target)
+	if err == nil && changed {
+		InvalidateProfitControlCache()
+	}
 	return "", err
 }
 

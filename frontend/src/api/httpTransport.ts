@@ -90,6 +90,8 @@ function toApiError(error: unknown): never {
     throw new ApiError(message, {
       status: error.response?.status,
       code: typeof payload?.code === 'string' ? payload.code : undefined,
+      data: payload?.data,
+      envelope: payload ?? undefined,
       cause: error,
     })
   }

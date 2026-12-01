@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import FormField from '@/components/common/FormField.vue'
 import {
+  ADVANCED_CUSTOM_CONVERTERS,
+  advancedCustomConverterDefaults,
   parseAdvancedChannelConfig,
   parseChannelObject,
   type AdvancedChannelConfig,
@@ -42,19 +44,16 @@ const valid = computed(() => {
   }
 })
 const routes = computed(() => config.value?.advanced_routes ?? [])
-const converters = [
-  'none',
-  'anthropic_messages_to_openai_chat_completions',
-  'openai_chat_completions_to_anthropic_messages',
-  'openai_chat_completions_to_openai_responses',
-  'openai_responses_to_openai_chat_completions',
-  'openai_responses_to_gemini_generate_content',
-  'gemini_generate_content_to_openai_chat_completions',
-  'openai_chat_completions_to_gemini_generate_content',
-  'jina_rerank_to_sglang',
-  'claude_messages_to_openai_responses',
-  'gemini_generate_content_to_openai_responses',
-]
+const converters = ADVANCED_CUSTOM_CONVERTERS
+
+function setConverter(index: number, converter: string) {
+  const defaults = advancedCustomConverterDefaults(converter)
+  update(index, {
+    converter,
+    pass_through_body_enabled: false,
+    ...(defaults ?? {}),
+  })
+}
 
 function update(index: number, patch: Partial<AdvancedChannelRoute>) {
   if (!config.value) return
@@ -147,12 +146,7 @@ function remove(index: number) {
               class="route-input"
               :value="route.converter || 'none'"
               :disabled="disabled"
-              @change="
-                update(index, {
-                  converter: input($event),
-                  pass_through_body_enabled: false,
-                })
-              "
+              @change="setConverter(index, input($event))"
             >
               <option v-for="value in converters" :key="value" :value="value">
                 {{ value }}

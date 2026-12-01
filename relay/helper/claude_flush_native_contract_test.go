@@ -51,3 +51,20 @@ func TestClaudeDataPreservesNativeFlushOnMarshalFailure(t *testing.T) {
 		})
 	}
 }
+
+func TestClaudeChunkDataOmitsTrailingNewlineInDataFrame(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", nil)
+
+	payload := `{"type":"content_block_delta","delta":{"text":"hello"}}`
+	ClaudeChunkData(c, dto.ClaudeResponse{Type: "content_block_delta"}, payload)
+
+	want := "event: content_block_delta\ndata: " + payload + "\n\n"
+	if recorder.Body.String() != want {
+		t.Fatalf("ClaudeChunkData body = %q, want %q", recorder.Body.String(), want)
+	}
+	if !recorder.Flushed {
+		t.Fatal("expected ClaudeChunkData to flush")
+	}
+}

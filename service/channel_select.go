@@ -119,9 +119,44 @@ type ChannelSelectError struct {
 	// FilterKind and Channel identify a candidate rejected by request filters.
 	FilterKind dto.ChannelFilterKind
 	Channel    *model.Channel
-	// NoAvailableChannel marks the "no channel for this model"
-	// outcome so the distributor can name the claiming task plugin.
+	// NoAvailableChannel lets the distributor log any plugins claiming the model.
 	NoAvailableChannel bool
+}
+
+func tokenRouteAllowedChannelIDs(constraints *dto.ChannelConstraints) []int {
+	if constraints == nil {
+		return nil
+	}
+	var allowed []int
+	constrained := false
+	for _, filter := range constraints.Filters {
+		if filter.Kind != dto.FilterTokenRoute {
+			continue
+		}
+		if !constrained {
+			constrained = true
+			allowed = append([]int(nil), filter.ChannelIDs...)
+			continue
+		}
+		present := make(map[int]struct{}, len(filter.ChannelIDs))
+		for _, id := range filter.ChannelIDs {
+			present[id] = struct{}{}
+		}
+		filtered := allowed[:0]
+		for _, id := range allowed {
+			if _, ok := present[id]; ok {
+				filtered = append(filtered, id)
+			}
+		}
+		allowed = filtered
+	}
+	if !constrained {
+		return nil
+	}
+	if allowed == nil {
+		return []int{}
+	}
+	return allowed
 }
 
 // SelectChannelForRequest applies shared eligibility, ordering and immediate admission.
@@ -170,8 +205,19 @@ func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam
 		return nil, &ChannelSelectError{StatusCode: http.StatusForbidden, Code: types.ErrorCodeAccessDenied, Message: "Pinned channel is no longer available for this key and model"}
 	}
 	if channel == nil {
+		status, messageID := http.StatusServiceUnavailable, i18n.MsgDistributorNoAvailableChannel
+		isRetry := (retry != nil && retry.GetRetry() > 0) || (c != nil && len(c.GetStringSlice("use_channel")) > 0)
+		if !emptySelection && !isRetry {
+			configured, checkErr := model.IsModelConfigured(modelName, tokenRouteAllowedChannelIDs(constraints))
+			if checkErr != nil {
+				return nil, classifyRouteLoadFailure(checkErr)
+			}
+			if !configured {
+				status, messageID = http.StatusNotFound, i18n.MsgDistributorModelNotFound
+			}
+		}
 		return nil, &ChannelSelectError{
-			StatusCode: http.StatusServiceUnavailable, Code: types.ErrorCodeModelNotFound, MessageID: i18n.MsgDistributorNoAvailableChannel,
+			StatusCode: status, Code: types.ErrorCodeModelNotFound, MessageID: messageID,
 			Params: map[string]any{"Model": modelName}, NoAvailableChannel: true,
 		}
 	}

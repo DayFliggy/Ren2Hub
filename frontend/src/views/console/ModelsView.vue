@@ -17,7 +17,7 @@ import ModelPriceMatrix from '@/components/console/models/ModelPriceMatrix.vue'
 import ModelMarketDetails from '@/components/console/models/ModelMarketDetails.vue'
 import { useModelMarket } from '@/composables/useModelMarket'
 import { modelMarketMessages } from '@/i18n/modelMarket'
-import { PRICE_SORTS } from '@/types/pricingReference'
+import { MODEL_SQUARE_SORTS } from '@/types/pricingReference'
 import type { MarketModelType } from '@/types/modelMarket'
 
 const { t, locale } = useI18n({
@@ -69,7 +69,7 @@ const billingOptions = computed(() => [
   })),
 ])
 const sortOptions = computed(() =>
-  PRICE_SORTS.map((value) => ({
+  MODEL_SQUARE_SORTS.map((value) => ({
     value,
     label: t(`sorts.${value}`),
   }))

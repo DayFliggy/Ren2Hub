@@ -127,6 +127,106 @@ export function advancedChannelPreset(type: number): AdvancedChannelConfig {
   return { advanced_routes }
 }
 
+export const ADVANCED_CUSTOM_CONVERTERS = [
+  'none',
+  'anthropic_messages_to_openai_chat_completions',
+  'openai_chat_completions_to_anthropic_messages',
+  'openai_chat_completions_to_openai_responses',
+  'openai_responses_to_openai_chat_completions',
+  'openai_responses_to_gemini_generate_content',
+  'openai_responses_to_claude_messages',
+  'gemini_generate_content_to_openai_chat_completions',
+  'openai_chat_completions_to_gemini_generate_content',
+  'jina_rerank_to_sglang',
+  'claude_messages_to_openai_responses',
+  'gemini_generate_content_to_openai_responses',
+] as const
+
+export function advancedCustomConverterDefaults(
+  converter: string
+): Pick<AdvancedChannelRoute, 'upstream_path' | 'auth'> | null {
+  switch (converter) {
+    case 'openai_chat_completions_to_anthropic_messages':
+    case 'openai_responses_to_claude_messages':
+      return {
+        upstream_path: '/v1/messages',
+        auth: { type: 'header', name: 'x-api-key', value: '{api_key}' },
+      }
+    case 'anthropic_messages_to_openai_chat_completions':
+    case 'openai_responses_to_openai_chat_completions':
+    case 'gemini_generate_content_to_openai_chat_completions':
+      return {
+        upstream_path: '/v1/chat/completions',
+        auth: {
+          type: 'header',
+          name: 'Authorization',
+          value: 'Bearer {api_key}',
+        },
+      }
+    case 'openai_chat_completions_to_openai_responses':
+    case 'claude_messages_to_openai_responses':
+    case 'gemini_generate_content_to_openai_responses':
+      return {
+        upstream_path: '/v1/responses',
+        auth: {
+          type: 'header',
+          name: 'Authorization',
+          value: 'Bearer {api_key}',
+        },
+      }
+    case 'openai_chat_completions_to_gemini_generate_content':
+    case 'openai_responses_to_gemini_generate_content':
+      return {
+        upstream_path: '/v1beta/models/{model}:generateContent',
+        auth: { type: 'header', name: 'x-goog-api-key', value: '{api_key}' },
+      }
+    case 'jina_rerank_to_sglang':
+      return {
+        upstream_path: '/v1/rerank',
+        auth: {
+          type: 'header',
+          name: 'Authorization',
+          value: 'Bearer {api_key}',
+        },
+      }
+    default:
+      return null
+  }
+}
+
+export function isAdvancedCustomConverterPathAllowed(
+  incomingPath: string,
+  converter: string
+): boolean {
+  const path = incomingPath.trim()
+  switch (converter.trim()) {
+    case '':
+    case 'none':
+      return true
+    case 'openai_chat_completions_to_anthropic_messages':
+    case 'openai_chat_completions_to_openai_responses':
+    case 'openai_chat_completions_to_gemini_generate_content':
+      return path === '/v1/chat/completions'
+    case 'openai_responses_to_openai_chat_completions':
+    case 'openai_responses_to_gemini_generate_content':
+    case 'openai_responses_to_claude_messages':
+      return path === '/v1/responses'
+    case 'anthropic_messages_to_openai_chat_completions':
+    case 'claude_messages_to_openai_responses':
+      return path === '/v1/messages'
+    case 'gemini_generate_content_to_openai_chat_completions':
+    case 'gemini_generate_content_to_openai_responses':
+      return (
+        path.includes(':generateContent') ||
+        path.includes(':streamGenerateContent')
+      )
+    case 'jina_rerank_to_sglang':
+      return path === '/v1/rerank' || path === '/rerank'
+    default:
+      return false
+  }
+}
+
 export function parseAdvancedChannelConfig(raw: string): AdvancedChannelConfig {
   const parsed = parseChannelObject(raw)
   if (!Array.isArray(parsed.advanced_routes) || !parsed.advanced_routes.length)
@@ -144,11 +244,12 @@ export function parseAdvancedChannelConfig(raw: string): AdvancedChannelConfig {
           row.models.some((x: unknown) => typeof x !== 'string')))
     )
       throw new Error('Invalid advanced route')
+    const converter = String(row.converter ?? '').trim()
+    if (!isAdvancedCustomConverterPathAllowed(row.incoming_path, converter))
+      throw new Error('Converter does not support this incoming path')
     if (
       row.pass_through_body_enabled &&
-      !['', 'none', 'jina_rerank_to_sglang'].includes(
-        String(row.converter ?? '')
-      )
+      !['', 'none', 'jina_rerank_to_sglang'].includes(converter)
     )
       throw new Error('Pass-through requires a native route')
   }

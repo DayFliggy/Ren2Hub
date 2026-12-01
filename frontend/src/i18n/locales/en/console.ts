@@ -3433,6 +3433,9 @@ export default {
       topupBonus: 'Top-up bonuses',
       topupBonusDescription:
         'Manage credit amount tiers and fixed, site-wide and personal usage tiers. Online top-ups, redemption codes and administrator additions credit a bonus on their principal; prices stay the same.',
+      profitControl: 'Profit control',
+      profitControlDescription:
+        'Track channel margins from native exchange rates, bonuses and upstream recharge prices, enforce routing floors, and guard pricing changes.',
       quotaDescription:
         'New-user quota, pre-consumption, top-up access, and currency display.',
       payment: 'Shared payment settings and other gateways',

@@ -1,4 +1,9 @@
-import type { PriceSort, ReferencePrice } from './pricingReference'
+import type {
+  ModelSquareOrder,
+  ModelSquareSort,
+  PriceSort,
+  ReferencePrice,
+} from './pricingReference'
 import type { BillingUsageSchema } from '@/features/pricing/types'
 import type {
   CatalogChannelHealth,
@@ -6,7 +11,7 @@ import type {
 } from '@/api/modelCatalog'
 
 export type ModelMarketViewMode = 'models' | 'channels' | 'comparison'
-export type ModelMarketSort = PriceSort
+export type ModelMarketSort = ModelSquareSort | PriceSort
 export type MarketBillingMode =
   'token' | 'per_call' | 'dynamic' | 'unconfigured'
 export type MarketModelType =
@@ -71,6 +76,7 @@ export interface MarketModel {
 export interface ModelMarketCatalog {
   models: MarketModel[]
   channels: MarketChannel[]
+  modelOrder?: ModelSquareOrder
   serverAddress: string
   generatedAt: number
 }

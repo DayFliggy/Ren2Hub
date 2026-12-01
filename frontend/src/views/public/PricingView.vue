@@ -13,7 +13,14 @@ import {
   filterPricingCatalogByMode,
 } from '@/features/pricing/classification'
 import { isAudioEndpoint, parseModelTags } from '@/utils/modelMarket'
-import { PRICE_SORTS, type PriceSort } from '@/types/pricingReference'
+import {
+  isModelSquareOrderSort,
+  sortByModelSquareOrder,
+} from '@/utils/modelSquareOrder'
+import {
+  MODEL_SQUARE_SORTS,
+  type ModelSquareSort,
+} from '@/types/pricingReference'
 import { pricingReferenceMessages } from '@/i18n/pricingReference'
 import PublicPage from '@/components/public/PublicPage.vue'
 import ModelPriceItems from '@/components/console/models/ModelPriceItems.vue'
@@ -40,7 +47,7 @@ const search = ref(typeof route.query.q === 'string' ? route.query.q : ''),
   vendor = ref(''),
   mode = ref(''),
   unit = ref<'M' | 'K'>(route.query.tokenUnit === 'K' ? 'K' : 'M'),
-  sort = ref<PriceSort>('default'),
+  sort = ref<ModelSquareSort>('recommended'),
   page = ref(1),
   pageSize = ref(20)
 let controller: AbortController | undefined
@@ -75,9 +82,17 @@ const referencePrices = computed(
 )
 const models = computed(() => {
   const rows = [...filteredModels.value]
-  if (sort.value === 'name')
+  const currentSort = sort.value
+  if (isModelSquareOrderSort(currentSort)) {
+    return sortByModelSquareOrder(
+      rows,
+      (model) => model.model_name,
+      currentSort,
+      catalog.value?.modelOrder
+    )
+  }
+  if (currentSort === 'name')
     return rows.sort((a, b) => a.model_name.localeCompare(b.model_name))
-  if (sort.value === 'default') return rows
   const audio = (model: PricingCatalog['models'][number]) =>
     model.supported_endpoint_types.length > 0 &&
     model.supported_endpoint_types.every(isAudioEndpoint)
@@ -85,21 +100,24 @@ const models = computed(() => {
     compareReferencePrices(
       referencePrices.value.get(a.model_name) ?? [],
       referencePrices.value.get(b.model_name) ?? [],
-      sort.value,
+      currentSort,
       audio(a),
       audio(b)
     )
   )
 })
 const sortOptions = computed(() =>
-  PRICE_SORTS.map((value) => ({ value, label: t(`reference.sorts.${value}`) }))
+  MODEL_SQUARE_SORTS.map((value) => ({
+    value,
+    label: t(`reference.sorts.${value}`),
+  }))
 )
 const sortModel = computed({
   get: () => sort.value,
   set: (value: string) => {
-    sort.value = PRICE_SORTS.includes(value as PriceSort)
-      ? (value as PriceSort)
-      : 'default'
+    sort.value = MODEL_SQUARE_SORTS.includes(value as ModelSquareSort)
+      ? (value as ModelSquareSort)
+      : 'recommended'
   },
 })
 const vendorOptions = computed(() =>

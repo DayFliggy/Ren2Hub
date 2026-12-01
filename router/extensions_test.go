@@ -105,13 +105,19 @@ func TestExtensionsSessionOwnershipAndPATScopes(t *testing.T) {
 		} else if strings.HasPrefix(route.Path, "/api/admin/upstreams") {
 			assert.Equal(t, "scope", rule.Kind(), key)
 			assert.True(t, strings.HasPrefix(rule.Scope(), "upstream:"), key)
+		} else if strings.HasPrefix(route.Path, "/api/admin/announcements") {
+			assert.Equal(t, "scope", rule.Kind(), key)
+			assert.True(t, strings.HasPrefix(rule.Scope(), "announcement:"), key)
+		} else if strings.HasPrefix(route.Path, "/api/admin/profit") || strings.HasPrefix(route.Path, "/api/admin/channels/") {
+			assert.Equal(t, "scope", rule.Kind(), key)
+			assert.True(t, strings.HasPrefix(rule.Scope(), "channel:"), key)
 		} else if scope, adminRoute := adminScopes[key]; adminRoute {
 			assert.Equal(t, "scope", rule.Kind(), key)
 			assert.Equal(t, scope, rule.Scope(), key)
 		} else if key == "GET /api/pricing/count" {
 			assert.Equal(t, "any", rule.Kind(), "same rule as GET /api/pricing")
 		} else {
-			assert.Equal(t, "session", rule.Kind())
+			assert.Equal(t, "session", rule.Kind(), key)
 		}
 	}
 }

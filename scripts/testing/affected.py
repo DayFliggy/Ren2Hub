@@ -6,7 +6,7 @@ import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
-MODULES = ('.', 'relaykit', 'tokenkit')
+MODULES = ('.', 'pluginkit', 'relaykit', 'tokenkit')
 # 这些文件改变工具链、依赖或全局配置，对应层只能整体重跑。
 FRONTEND_GLOBAL = {'frontend/package.json', 'frontend/bun.lock', 'frontend/tsconfig.json',
                    'frontend/tsconfig.app.json', 'frontend/tsconfig.node.json', 'frontend/vite.config.ts'}

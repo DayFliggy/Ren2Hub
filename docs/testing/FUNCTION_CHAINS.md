@@ -133,6 +133,13 @@
 - 三库与时序：`--db TestChannelCredentialPreservationDatabaseMatrix TestChannelStatusFailureDatabaseMatrix TestChannelCacheReloadSerializesStatusPublication TestChannelStatusCacheSnapshotsAreImmutable TestRestoredRound3ChannelStatusFailureRestoresCache`。拒绝写入不改变状态或能力；读失败保留缓存，重载与状态提交同步，旧缓存指针不随状态发布改变；回调在锁外，可再重载。两个时序测试另用新镜像手工 race，固定 race 组不含本次扩展。
 - 受保护出站：`--go 'common:^TestSSRFProtectionRejectsZonedIPv6BeforeDomainRules$' 'service:^(TestProtectedFetchProxyPinsTargetAndVerifiesOriginalTLSName|TestProtectedFetchProxyRejectsAllResolvedIPsAndRedirects|TestProtectedFetchHTTPSProxyPinsAbsoluteURIAndChecksProxyTLS|TestProtectedFetchSOCKSProxyReceivesIPLiteral)$'`。本地 DNS/代理/TLS 桩校验目标 IP 固定、所有解析地址/每跳重定向与原主机证书，代理本身可为管理员配置的本地地址。
 
+## 利润管控
+
+- 入口与权限：经真实 `SetApiRouter` 的 `--go 'router:^(TestAccessTokenRouteRulesCoverEveryDashboardRoute|TestExtensionsSessionOwnershipAndPATScopes|TestProfitControlRoutesAuthAndPermissions)$' 'middleware:^TestEveryScopedDashboardRouteHasAnIssuableScope$'`，覆盖匿名 401、普通用户 403、PAT 拒绝访问会话专属 `/api/option/profit-control`、`channel:read` 与 `channel:write` 权限边界及 Root 会话读写。
+- 逻辑与改价门禁：`--go 'model:^(TestProfitControlConfigValidationAndVersioning|TestChannelProfitConfigValidationAndGeneration)$' 'service:^(TestProfitControlFormulaAndExchangeRate|TestProfitControlUpstreamRatioFingerprintAndPeakPolicy|TestProfitControlEvaluateDraftAndMinSafeFactor|TestRouteProfitControlExclusionAndTieCheapest|TestRouteProfitControlAffinityAndPinExempt|TestProfitControlSnapshotConcurrentReadAndInvalidation)$' 'controller:^(TestProfitControlHTTPAndMarginFloorGate|TestTopUpBonusAndBindingMarginFloorGate)$'`，覆盖自动读取 `USDExchangeRate`/`Price` 回落、`topup_bonus` 自动上限联动、代次/指纹失效与兜底、Sub2API `effective`/`resolved` 高峰口径、并列 `allow_cheapest` 保底、显式 Pin/原任务豁免、`prefer`/`strict` 亲和、`scan.ProfitExcluded` 及 409 `MARGIN_BELOW_FLOOR` + `?force=1` 强确认。
+- 三库矩阵：`--db TestProfitControlDatabaseMatrix TestCoreEmptyDatabaseInitialization TestMigrationSchemaStability`，覆盖全局配置 CAS、单渠道成本 CAS 与代次替换、上游账号默认采购价与孤儿清理。
+- 前端与呈现：`--vitest frontend/src/api/__tests__/profitControl.spec.ts frontend/src/components/console/systemSettings/__tests__/ProfitControlPanel.spec.ts`；Playwright `--visual profit-control.spec.ts` 覆盖桌面/手机、明暗主题、双语及 Root/Admin/User 访问差异。
+
 ## 审计回归边界
 
 - 自动状态读取快路径：`model:^TestChannelStatusCacheFastPathDatabaseMatrix$`，已达目标或人工停用保护时不等全局状态锁、不查库；缓存未命中与真实写入仍以数据库为准。三库按每方言独立的 task helper 执行，冻结迁移的失败回滚断言保持。`model:^TestManualChannelStatusOverridesStaleCacheDatabaseMatrix$` 和 `router:^TestChannelManualStatusRoutesUseDurableState$` 保护手动单个/批量/标签对陈旧缓存的修复；`service:^TestAutomaticChannelStatusSourcesSkipCachedNoOps$` 保证自动调用即使没有 Key 也按显式来源走快路径。
@@ -150,3 +157,10 @@
 ## 后台版本更新
 
 真实路由和 root 会话由 `router.TestSystemUpdateRoutesRequireRootSession` 覆盖。更新、回滚、重启共用的互斥与响应后重启分别由 `controller.TestSystemUpdateMutationsDoNotQueue` 和 `controller.TestSystemUpdateRestartAfterResponse` 覆盖。Release 选择、归档校验、替换与失败还原由 service 的 `TestSystemUpdate` 系列覆盖。
+
+## 上游 `v1.0.0-rc.52` 同步保护（`pluginkit`、按渠道路由开关、模型 404/503 与模型广场排序）
+
+- 独立插件模块与保留键：`pluginkit` 目录以 `GOWORK=off go test ./...` 覆盖元数据、路由开关与上下文契约；`pkg/jsplugin` 覆盖 Vue 路由前缀保护；`router:^TestNewAPIReservedKeysMatchHostRoutes$` 校验 `pluginkit.NewAPIReservedKeys()` 与真实宿主路由和保留命名空间完全一致。
+- 提供商插件按渠道路由开关：`--db TestProviderChannelSelectionFollowsChannelRouteToggles TestProviderChannelSelectionFollowsRelayRoutes` 验证三库与内存缓存双路径；`controller` 的 `TestGaps*` 验证仅保存非默认开关及切回默认清理；前端由 `plugin-routes.spec.ts`、`ChannelFormModalTaskPlugin.spec.ts` 与 `channel-plugin-config.spec.ts` 覆盖。
+- 模型未配置 404 与暂不可用 503：`--db TestDistributeModelAvailability` 覆盖全平台未配置、Token 选定渠道缺模型返回 404，以及手动/自动禁用、规范化名命中禁用渠道返回 503 和查库失败显式报错；利润管控 `block` 与 Token 孤儿空列表继续由 `TestProfit*` 与 `TestUnavailableSelectionKeepsModelNotFoundResponse` 保护保持 503。
+- 模型广场排序：`service:^TestBuildModelSquareOrder$` 与 `service:^TestModelCatalogFiltersModelSquareOrderToVisibleModels$` 保护排序计算与按可见模型过滤；`--db TestModelSquareOrderFollowsSavedSetting` 覆盖选项校验、`/api/pricing` 仅返回名称顺序及三库 `GetModelUsageTotals`；`router:^TestModelSquareUsageRouteRequiresAdminAndLogReadScope$` 覆盖 Admin 与 `log:read` PAT 鉴权；前端由 `modelSquareOrder.spec.ts`、`ModelSquareOrderDialog.spec.ts`、`ModelManagementView.spec.ts`、`useModelMarket.spec.ts`、`models.spec.ts` 与 `pricing-reference.spec.ts` 覆盖。

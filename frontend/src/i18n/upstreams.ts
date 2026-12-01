@@ -138,6 +138,9 @@ const zhCN = {
       clear: '不使用代理',
     },
     proxyCurrent: { yes: '当前已设置代理', no: '当前未设置代理' },
+    defaultRechargePrice: '默认采购价 (CNY / $1，可选)',
+    defaultRechargePriceHint:
+      '该上游站点的默认充值成本，未单独配置采购价的绑定渠道将继承此值。',
     noChange: '没有需要保存的修改',
     invalidUrl: '请输入 http:// 或 https:// 开头的地址',
   },
@@ -340,6 +343,7 @@ const zhCN = {
     challenge_invalid: '验证已失效，请重新登录',
     invalid_verification_code: '验证码格式错误，请输入 6 位数字',
     invalid_ratio_sync_factor: '系数需大于 0 且不超过 1000',
+    invalid_recharge_price_cny: '采购价需大于 0 且不超过 1000（最多 6 位小数）',
     invalid_key_name: 'Key 名称无效',
     invalid_expires_at: '到期时间无效',
     invalid_expired_time: '到期时间必须为永久或未来时间',
@@ -522,6 +526,9 @@ const en: typeof zhCN = {
       clear: 'No proxy',
     },
     proxyCurrent: { yes: 'A proxy is set', no: 'No proxy is set' },
+    defaultRechargePrice: 'Default recharge price (CNY / $1, optional)',
+    defaultRechargePriceHint:
+      'Default CNY paid per $1 credit on this upstream; bound channels without their own price inherit it.',
     noChange: 'Nothing to save',
     invalidUrl: 'Enter a URL starting with http:// or https://',
   },
@@ -737,6 +744,8 @@ const en: typeof zhCN = {
     challenge_invalid: 'Verification expired. Sign in again.',
     invalid_verification_code: 'Enter the 6-digit code',
     invalid_ratio_sync_factor: 'The factor must be above 0 and at most 1000',
+    invalid_recharge_price_cny:
+      'Recharge price must be above 0 and at most 1000 (up to 6 decimals)',
     invalid_key_name: 'Invalid key name',
     invalid_expires_at: 'Invalid expiry',
     invalid_expired_time: 'The expiry must be never or a future time',

@@ -231,9 +231,9 @@ func CacheUpdateChannelKey(id int, key string) {
 }
 
 // channelRelayConfig returns the relay routes of a task plugin channel's
-// plugin, nil for any other channel. It reads the setting without GetSetting,
-// which clears the stored setting when it is invalid, so a pricing read never
-// writes the channel.
+// plugin that are on for the channel, nil for any other channel. It reads the
+// settings without GetSetting or GetOtherSettings, which clear a stored
+// setting when it is invalid, so a pricing read never writes the channel.
 func channelRelayConfig(ch *Channel) *dto.AdvancedCustomConfig {
 	var setting dto.ChannelSettings
 	if ch.Type != constant.ChannelTypeTaskPlugin || ch.Setting == nil || common.UnmarshalJsonStr(*ch.Setting, &setting) != nil {
@@ -243,7 +243,47 @@ func channelRelayConfig(ch *Channel) *dto.AdvancedCustomConfig {
 	if !ok {
 		return nil
 	}
-	return plugin.Meta.RelayConfig()
+	var otherSettings dto.ChannelOtherSettings
+	if ch.OtherSettings != "" {
+		_ = common.UnmarshalJsonStr(ch.OtherSettings, &otherSettings)
+	}
+	return plugin.Meta.ChannelRelayConfig(nil, otherSettings.PluginRoutes)
+}
+
+// ProviderChannelEndpointTypesForModel projects the effective endpoints of a
+// type-61 channel bound to a provider plugin after applying per-channel
+// plugin_routes switches. It returns (nil, false) for non-provider or unbound
+// channels so callers keep channel-type defaults.
+func ProviderChannelEndpointTypesForModel(ch *Channel, modelName string) ([]constant.EndpointType, bool) {
+	if ch == nil || ch.Type != constant.ChannelTypeTaskPlugin || ch.Setting == nil {
+		return nil, false
+	}
+	var setting dto.ChannelSettings
+	if common.UnmarshalJsonStr(*ch.Setting, &setting) != nil {
+		return nil, false
+	}
+	generation := jsplugin.DefaultRegistry.Generation()
+	plugin, ok := generation.Get(setting.TaskPluginKey)
+	if !ok || !plugin.Meta.HasProviderPart() {
+		return nil, false
+	}
+	var otherSettings dto.ChannelOtherSettings
+	if ch.OtherSettings != "" {
+		_ = common.UnmarshalJsonStr(ch.OtherSettings, &otherSettings)
+	}
+	var endpoints []constant.EndpointType
+	if cfg := plugin.Meta.ChannelRelayConfig(nil, otherSettings.PluginRoutes); cfg != nil {
+		endpoints = cfg.SupportedEndpointTypesForModel(modelName)
+	}
+	if len(endpoints) == 0 && plugin.Meta.HasTaskPart() {
+		if _, _, owned := ResolveTaskPluginModel(generation, modelName, plugin.Meta.Models); owned {
+			return common.GetEndpointTypesByChannelType(ch.Type, modelName), true
+		}
+	}
+	if endpoints == nil {
+		return []constant.EndpointType{}, true
+	}
+	return endpoints, true
 }
 
 // UpdateScheduledChannelLocked persists a completed scheduled result. update

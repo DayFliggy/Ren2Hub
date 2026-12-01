@@ -11,6 +11,10 @@ import {
   normalizeMarketView,
   PLATFORM_VENDOR,
 } from '@/utils/modelMarket'
+import {
+  isModelSquareOrderSort,
+  sortByModelSquareOrder,
+} from '@/utils/modelSquareOrder'
 import type {
   MarketBillingMode,
   MarketChannelShelf,
@@ -38,7 +42,7 @@ export function useModelMarket() {
   const channel = ref<number | ''>('')
   const billing = ref<MarketBillingMode | ''>('')
   const type = ref<MarketModelType | ''>('')
-  const sort = ref<ModelMarketSort>('default')
+  const sort = ref<ModelMarketSort>('recommended')
   const savedView = useLocalStorage<string>('ren2hub_models_view', 'models')
   savedView.value = normalizeMarketView(savedView.value)
   const view = computed<ModelMarketViewMode>({
@@ -128,6 +132,14 @@ export function useModelMarket() {
         }
       })
       .filter((model) => model.offers.length)
+    if (isModelSquareOrderSort(sort.value)) {
+      return sortByModelSquareOrder(
+        rows,
+        (model) => model.name,
+        sort.value,
+        catalog.value?.modelOrder
+      )
+    }
     if (sort.value === 'name') rows.sort((a, b) => a.name.localeCompare(b.name))
     else if (sort.value !== 'default')
       rows.sort((a, b) =>
@@ -145,7 +157,7 @@ export function useModelMarket() {
             offers: model.offers.filter((offer) => offer.channelId === item.id),
           }))
           .filter((row) => row.offers.length)
-        if (sort.value !== 'name')
+        if (sort.value !== 'name' && !isModelSquareOrderSort(sort.value))
           items.sort((a, b) =>
             compareMarketOffers(a.offers[0]!, b.offers[0]!, sort.value)
           )
@@ -159,7 +171,7 @@ export function useModelMarket() {
     channel.value = ''
     billing.value = ''
     type.value = ''
-    sort.value = 'default'
+    sort.value = 'recommended'
   }
 
   const visibleChannels = computed(() =>

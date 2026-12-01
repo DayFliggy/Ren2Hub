@@ -14,6 +14,8 @@ import {
   type PricingCatalogIssue,
   type PricingModelContract,
 } from './liveContracts'
+import { parseModelSquareOrder } from '@/utils/modelSquareOrder'
+import type { ModelSquareOrder } from '@/types/pricingReference'
 import { ApiError } from './types'
 
 export type PublicDocument = 'about' | 'privacy-policy' | 'user-agreement'
@@ -29,6 +31,7 @@ export interface PricingCatalog {
   issues: PricingCatalogIssue[]
   vendors: { id: number; name: string; description: string }[]
   endpoints: Record<string, { path: string; method: string }>
+  modelOrder?: ModelSquareOrder
 }
 export interface RankedModel {
   rank: number
@@ -104,6 +107,7 @@ export function parsePricingCatalog(value: unknown): PricingCatalog {
     })
   const { models, issues } = parsePricingModelsPartial(value.data)
   if (!isRecord(value.supported_endpoint)) invalidResponse(endpoint)
+  const modelOrder = parseModelSquareOrder(value.model_order, endpoint)
   return {
     models,
     issues,
@@ -124,6 +128,7 @@ export function parsePricingCatalog(value: unknown): PricingCatalog {
         ]
       })
     ),
+    ...(modelOrder ? { modelOrder } : {}),
   }
 }
 

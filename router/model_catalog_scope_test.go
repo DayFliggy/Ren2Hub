@@ -66,3 +66,59 @@ func TestModelCatalogForAKeyRequiresRoutingReadScope(t *testing.T) {
 		require.Contains(t, response.Body.String(), `"success":true`, name)
 	}
 }
+
+func TestModelSquareUsageRouteRequiresAdminAndLogReadScope(t *testing.T) {
+	setupRelayRouterTestDB(t)
+	db := model.DB
+	require.NoError(t, db.AutoMigrate(&model.UserSession{}, &model.UserAccessToken{}, &model.AuditLog{}, &model.Model{}, &model.Vendor{}, &model.QuotaData{}))
+	previousSecret := common.SessionSecret
+	previousDataExport := common.DataExportEnabled
+	common.SessionSecret = "square-usage-scope-secret"
+	common.DataExportEnabled = false
+	t.Cleanup(func() {
+		common.SessionSecret = previousSecret
+		common.DataExportEnabled = previousDataExport
+		model.InvalidatePricingCache()
+	})
+	engine := gin.New()
+	SetApiRouter(engine)
+	commonUser, commonSession := createSystemStatusSession(t, db, 91211, "square-user", common.RoleCommonUser)
+	adminUser, adminSession := createSystemStatusSession(t, db, 91212, "square-admin", common.RoleAdminUser)
+	_ = commonUser
+	pat := func(userID int, scopes ...string) string {
+		suffix, err := common.GenerateRandomCharsKey(43)
+		require.NoError(t, err)
+		raw := model.AccessTokenPrefix + suffix
+		token := &model.UserAccessToken{Name: "square", TokenHash: model.AccessTokenFingerprint(raw), TokenHint: model.AccessTokenHint(raw)}
+		require.NoError(t, token.SetScopes(scopes))
+		require.NoError(t, model.CreateUserAccessToken(userID, token, service.AccessTokenMaxPerUser))
+		return raw
+	}
+	call := func(bearer, query string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodGet, "/api/models/square_usage"+query, nil)
+		request.Header.Set("Authorization", "Bearer "+bearer)
+		response := httptest.NewRecorder()
+		engine.ServeHTTP(response, request)
+		return response
+	}
+
+	userDenied := call(commonSession, "?days=7")
+	require.Equal(t, http.StatusForbidden, userDenied.Code, userDenied.Body.String())
+
+	modelReadOnly := pat(adminUser.Id, "model:read")
+	scopeDenied := call(modelReadOnly, "?days=7")
+	require.Equal(t, http.StatusForbidden, scopeDenied.Code, scopeDenied.Body.String())
+	require.Contains(t, scopeDenied.Body.String(), `"code":"ACCESS_TOKEN_SCOPE_DENIED"`)
+
+	withLogRead := pat(adminUser.Id, "log:read")
+	for name, response := range map[string]*httptest.ResponseRecorder{
+		"admin browser session": call(adminSession, "?days=7"),
+		"admin log:read PAT":    call(withLogRead, "?days=7"),
+	} {
+		require.Equal(t, http.StatusOK, response.Code, name+": "+response.Body.String())
+		require.Contains(t, response.Body.String(), `"success":true`, name)
+	}
+
+	badDays := call(adminSession, "?days=9")
+	require.Equal(t, http.StatusBadRequest, badDays.Code, badDays.Body.String())
+}

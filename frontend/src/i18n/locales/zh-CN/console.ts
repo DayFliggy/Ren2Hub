@@ -3305,6 +3305,9 @@ export default {
       topupBonus: '充值加赠',
       topupBonusDescription:
         '统一设置入账金额阶梯、固定加赠、全站阶梯和个人用量阶梯；在线充值、兑换码和管理员加额按本金加赠额度，实付不变。',
+      profitControl: '利润管控',
+      profitControlDescription:
+        '基于站点原生汇率、充值加赠与上游采购成本核算渠道毛利，执行选路底线并拦截倒挂改价。',
       quotaDescription: '新用户配额、预扣倍数、充值入口与货币展示规则。',
       payment: '通用支付与其他网关',
       paymentDescription:

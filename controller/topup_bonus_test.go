@@ -25,12 +25,16 @@ func setupTopUpBonusControllerTest(t *testing.T) *gorm.DB {
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
 	require.NoError(t, db.AutoMigrate(&model.User{}, &model.AuditLog{}, &model.TopUp{}, &model.Redemption{}, &model.AdminQuotaOperation{},
-		&model.TopUpBonusUsageHourly{}, &model.TopUpBonusConfigVersion{}, &model.TopUpBonusDecisionRecord{}))
+		&model.TopUpBonusUsageHourly{}, &model.TopUpBonusConfigVersion{}, &model.TopUpBonusDecisionRecord{}, &model.ProfitControlConfigVersion{}))
 	previousDB, previousLogDB, previousRedis := model.DB, model.LOG_DB, common.RedisEnabled
 	model.DB, model.LOG_DB, common.RedisEnabled = db, db, false
+	model.ResetProfitControlSettingsCache()
+	service.ResetProfitControlCacheForTest()
 	service.ResetTopUpBonusCaches()
 	t.Cleanup(func() {
 		model.DB, model.LOG_DB, common.RedisEnabled = previousDB, previousLogDB, previousRedis
+		model.ResetProfitControlSettingsCache()
+		service.ResetProfitControlCacheForTest()
 		service.ResetTopUpBonusCaches()
 		require.NoError(t, sqlDB.Close())
 	})

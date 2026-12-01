@@ -28,6 +28,10 @@ func (s *routeScanState) track(event PolicyEvent) {
 }
 
 func (s *routeScan) message(result string) string {
+	if s.ProfitExcluded > 0 {
+		return fmt.Sprintf("route_scan round=%d candidates=%d full_skips=%d profit_excluded=%d result=%s duration_us=%d",
+			s.Round, s.Candidates, s.FullSkips, s.ProfitExcluded, result, s.DurationUS)
+	}
 	return fmt.Sprintf("route_scan round=%d candidates=%d full_skips=%d result=%s duration_us=%d",
 		s.Round, s.Candidates, s.FullSkips, result, s.DurationUS)
 }

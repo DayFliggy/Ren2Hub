@@ -38,6 +38,7 @@ type ModelCatalog struct {
 	SupportedEndpoints map[string]common.EndpointInfo `json:"supported_endpoints"`
 	Channels           []CatalogChannel               `json:"channels"`
 	Offers             []CatalogOffer                 `json:"offers"`
+	ModelOrder         *ModelSquareOrder              `json:"model_order,omitempty"`
 	ServerAddress      string                         `json:"server_address"`
 	GeneratedAt        int64                          `json:"generated_at"`
 }
@@ -194,6 +195,16 @@ func buildModelCatalogOnce(ctx context.Context, userID, tokenID int, now time.Ti
 	for _, name := range names {
 		if item := catalogModels[name]; item != nil {
 			result.Models = append(result.Models, *item)
+		}
+	}
+	if len(result.Models) > 0 {
+		visibleNames := make([]string, 0, len(result.Models))
+		for _, item := range result.Models {
+			visibleNames = append(visibleNames, item.ModelName)
+		}
+		order := BuildModelSquareOrderForModels(visibleNames)
+		if !order.IsEmpty() {
+			result.ModelOrder = &order
 		}
 	}
 	for _, vendor := range vendors {

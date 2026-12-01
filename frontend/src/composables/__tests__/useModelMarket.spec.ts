@@ -127,4 +127,50 @@ describe('native catalog browser', () => {
       'Fixture channel'
     )
   })
+  it('orders models by server model_order across recommended, requests, and tokens', async () => {
+    const base = modelCatalogFixture()
+    const multi = {
+      ...base,
+      models: [
+        { ...base.models[0]!, model_name: 'alpha' },
+        { ...base.models[0]!, model_name: 'beta' },
+        { ...base.models[0]!, model_name: 'gamma' },
+      ],
+      offers: [
+        { ...base.offers[0]!, model_id: 'alpha' },
+        { ...base.offers[0]!, model_id: 'beta' },
+        { ...base.offers[0]!, model_id: 'gamma' },
+      ],
+      model_order: {
+        recommended: ['gamma', 'alpha'],
+        requests: ['beta', 'gamma'],
+        tokens: ['alpha', 'gamma'],
+      },
+    }
+    vi.mocked(api.get).mockImplementation(async (url) =>
+      url === '/api/perf-metrics/summary' ? performanceSummary(99) : multi
+    )
+    const state = setupMarket()
+    await state.load()
+    expect(state.sort.value).toBe('recommended')
+    expect(state.filtered.value.map((m) => m.id)).toEqual([
+      'gamma',
+      'alpha',
+      'beta',
+    ])
+
+    state.sort.value = 'requests'
+    expect(state.filtered.value.map((m) => m.id)).toEqual([
+      'beta',
+      'gamma',
+      'alpha',
+    ])
+
+    state.sort.value = 'tokens'
+    expect(state.filtered.value.map((m) => m.id)).toEqual([
+      'alpha',
+      'gamma',
+      'beta',
+    ])
+  })
 })

@@ -17,6 +17,36 @@ export const PRICE_SORTS: PriceSort[] = [
   'call-asc',
   'call-desc',
 ]
+
+export interface ModelSquareOrder {
+  recommended: string[]
+  requests: string[]
+  tokens: string[]
+}
+
+export type ModelSquareOrderSort = keyof ModelSquareOrder
+
+export const MODEL_SQUARE_ORDER_SORTS: readonly ModelSquareOrderSort[] = [
+  'recommended',
+  'requests',
+  'tokens',
+]
+
+export type ModelSquareSort =
+  ModelSquareOrderSort | Exclude<PriceSort, 'default'>
+
+export const MODEL_SQUARE_SORTS: readonly ModelSquareSort[] = [
+  'recommended',
+  'requests',
+  'tokens',
+  'name',
+  'input-asc',
+  'input-desc',
+  'output-asc',
+  'output-desc',
+  'call-asc',
+  'call-desc',
+]
 export interface UsageReference {
   status: 'available' | 'unavailable'
   amount_usd?: string

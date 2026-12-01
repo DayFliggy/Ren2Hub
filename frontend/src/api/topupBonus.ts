@@ -331,12 +331,14 @@ export const topupBonusApi = {
       await api.get(CONFIG_ENDPOINT, undefined, { signal })
     )
   },
-  async save(expectedVersion: number, config: TopupBonusConfig) {
+  async save(expectedVersion: number, config: TopupBonusConfig, force = false) {
+    const url = force ? `${CONFIG_ENDPOINT}?force=1` : CONFIG_ENDPOINT
     return parseTopupBonusSettings(
-      await api.patch(CONFIG_ENDPOINT, {
+      await api.patch(url, {
         expected_version: expectedVersion,
         config,
-      })
+      }),
+      url
     )
   },
   async status(signal?: AbortSignal) {

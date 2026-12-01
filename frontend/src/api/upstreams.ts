@@ -67,6 +67,7 @@ export interface UpstreamAccount {
   has_proxy: boolean
   status: string
   last_error: string
+  default_recharge_price_cny?: string
   last_sync_at: number
   next_sync_at: number
   upstream_groups: UpstreamGroup[]
@@ -356,6 +357,10 @@ export function parseUpstreamAccount(
     has_proxy: requiredBoolean(value.has_proxy, endpoint),
     status: requiredString(value.status, endpoint, false),
     last_error: requiredString(value.last_error, endpoint),
+    default_recharge_price_cny: optionalText(
+      value.default_recharge_price_cny,
+      endpoint
+    ),
     last_sync_at: requiredTime(value.last_sync_at, endpoint),
     next_sync_at: requiredTime(value.next_sync_at, endpoint),
     upstream_groups: requiredArray(value.upstream_groups, endpoint).map(
@@ -520,10 +525,16 @@ export const upstreamsApi = {
   },
   update(
     id: number,
-    input: { name?: string; enabled?: boolean },
-    signal?: AbortSignal
+    input: {
+      name?: string
+      enabled?: boolean
+      default_recharge_price_cny?: string
+    },
+    signal?: AbortSignal,
+    force = false
   ) {
-    return mutate('patch', accountPath(id), input, signal)
+    const url = force ? `${accountPath(id)}?force=1` : accountPath(id)
+    return mutate('patch', url, input, signal)
   },
   updateEndpoint(
     id: number,
@@ -634,9 +645,13 @@ export const upstreamsApi = {
     id: number,
     channelId: number,
     input: UpstreamBindingUpdate,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    force = false
   ) {
-    return mutate('patch', bindingPath(id, channelId), input, signal)
+    const url = force
+      ? `${bindingPath(id, channelId)}?force=1`
+      : bindingPath(id, channelId)
+    return mutate('patch', url, input, signal)
   },
   reverifyBinding(id: number, channelId: number, signal?: AbortSignal) {
     return mutate(

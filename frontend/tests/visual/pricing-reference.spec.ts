@@ -62,10 +62,10 @@ for (const [theme, width] of [
       name: /^Reference price order /,
     })
     await expect(page.locator('.public-pricing-card h2')).toHaveText([
-      'native',
-      'tier',
-      'task',
       'context',
+      'native',
+      'task',
+      'tier',
     ])
     const choices = [
       'Input reference · low to high',
@@ -101,7 +101,7 @@ for (const [theme, width] of [
     await page.keyboard.press('Home')
     await page.keyboard.press('Enter')
     await expect(page.locator('.public-pricing-card h2').first()).toHaveText(
-      'native'
+      'context'
     )
     const taskCard = page.locator('.public-pricing-card').filter({
       has: page.getByRole('heading', { name: 'task', exact: true }),

@@ -1,0 +1,2168 @@
+{
+ "upstream": "QuantumNous/new-api",
+ "role": "唯一上游",
+ "upstream_base_sha": "6627f0e3f37c002564b630a73e5afb0d28a92d3b",
+ "upstream_target_sha": "04dfcbb7128982d78b63a2ecb15f6d20c7305f44",
+ "implementation_base_sha": "1047e85fa871df2d7c21987b33fe4e8193574594",
+ "candidate_sha": null,
+ "verification": "记录源码处置，定向测试、三库矩阵、构建与双模型审计结果见交付报告。",
+ "counts": {
+  "skipped": 20,
+  "absorbed_with_local_diff": 54,
+  "absorbed": 87,
+  "adapted_to_vue": 29
+ },
+ "files": [
+  {
+   "path": ".agents/rules/billing.md",
+   "upstream_change": "M",
+   "commits": [
+    "04dfcbb7128982d78b63a2ecb15f6d20c7305f44"
+   ],
+   "upstream_sha256": "bf566abb9ccc7230d41361b7ed92553cf7c0592f7f53ad85d545175f544ee0e0",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": ".agents/skills/i18n-translate/SKILL.md",
+   "upstream_change": "M",
+   "commits": [
+    "04dfcbb7128982d78b63a2ecb15f6d20c7305f44"
+   ],
+   "upstream_sha256": "ccd6e19f41e7752d083185fda87980c9f02f33d4186c326e2e1450a03ec1f29a",
+   "local_sha256": "8eac4d3a387c1b04599c9372aa33c30858cd052401e341fd3879139a1339db2e",
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": ".agents/skills/shadcn-ui/SKILL.md",
+   "upstream_change": "M",
+   "commits": [
+    "04dfcbb7128982d78b63a2ecb15f6d20c7305f44"
+   ],
+   "upstream_sha256": "83b62c4f0d6841accc6219604345f3e62647980420da186d9ae308fa5bd9c527",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": ".agents/skills/vercel-react-best-practices/SKILL.md",
+   "upstream_change": "M",
+   "commits": [
+    "04dfcbb7128982d78b63a2ecb15f6d20c7305f44"
+   ],
+   "upstream_sha256": "1b0b89386e460e988557d53ee602349fd67614d8111cdd3c39d17dfa29cbea02",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": ".github/workflows/ci.yml",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "013ab76a2e2fce9701a1a4a7203553a4ca3b55ae1e60e83c6f7d7ff97de4ec92",
+   "local_sha256": "f8f49a3f691a61d0699ad829deaf0d6cd58e0fde8101ac013a8e8c4c6a83318e",
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": "AGENTS.md",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "04dfcbb7128982d78b63a2ecb15f6d20c7305f44"
+   ],
+   "upstream_sha256": "78584bb793e2651460ad7e2748ff09d33c6922df9e2486c460faa82cf2a5aaa6",
+   "local_sha256": "15668c9bf5150dad3658d091e2eebe30385ca54766dcd79c20369cbd9046ef9b",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "不复制上游 AGENTS.md 流水，在 Ren2Hub/AGENTS.md 同步补记 pluginkit/ 独立模块说明。"
+  },
+  {
+   "path": "CLAUDE.md",
+   "upstream_change": "M",
+   "commits": [
+    "04dfcbb7128982d78b63a2ecb15f6d20c7305f44"
+   ],
+   "upstream_sha256": "4ae667f166f1f545e093d0011e0f4eeb88ac1623937739db724e72b474236128",
+   "local_sha256": "56363644538565b713774bf36e69f0a171908aa29b1432090b3f3db7ae9c6ba3",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "Dockerfile",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "f6bf7ae8a0ac8a3ea1da29549876d62b0b05cab969e38005634c72eda48e8bf9",
+   "local_sha256": "89d89cb77d11da52fac16e9efa260ffeebe747454580fd6addb7c76bd82d940a",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "同步加入 ADD pluginkit/go.mod ./pluginkit/go.mod，保留 Ren2Hub Vue 构建与版本元数据阶段。"
+  },
+  {
+   "path": "Dockerfile.dev",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "52d9dfec73a21be51a39b30804d31992cef1a5257e4deec4c0622a7fc0633d4a",
+   "local_sha256": "7d0513d8add3822acf7c3fbb5cf5596c469ab3a890bd7a0da02442299d936bd6",
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": "README.en.md",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "ab8c44f432bb27548c4e6dd153a63e66c748bb61f03df8e276358d2b3b013bca",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": "README.fr.md",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "105900a32cce91e63968c250a255f54e2d23e7d4cb09ac534cb28f892177d95e",
+   "local_sha256": "459a5ee1c1ec20c105a3285c51bbe8a5719ab42c4bcdf5675014880cd9b36d59",
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": "README.ja.md",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "6eb36814ed21bb7f71b163203c9ad4accbb73056e41c1e2ec88368e80ba3c81b",
+   "local_sha256": "9334ef22ae183c7c08d6c63b02aefaef0679cab74c13569056b7c94ed33689ea",
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": "README.md",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "984514de383efc6c69d1947e334638b3444b5555762e020a53f9325fff264092",
+   "local_sha256": "6ed0fc6b272f6ba20a17259f5da073f9fde5036e1325484fb5ee3a1c4cbc4a0b",
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": "README.zh_CN.md",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "dc029e13d219d0a48036f139eaf844eb86621f0664e260ceeb7d0b30578d7f86",
+   "local_sha256": "6a56ed341fc7c00af11c00002c5f6636f9585fc5ba3be4a06fc49cceb35d0abc",
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": "README.zh_TW.md",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "323acc5edeecfc4ce0f84368fa1919bec53752ae8e611b45542a1efb01668144",
+   "local_sha256": "b4e601a0eb030902e9100f1d3dcbb1f6e65a2ea9cc118019aaa541586225f79e",
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": "common/log_text.zh-CN.json",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "07ee40b892026789489e8fc0916365e676b96ec3df531e327deef40925fbc522",
+   "local_sha256": "db97cee39f0a0cb30b1d5227124316f3d21c58ab17fd86c661fb11b285859b9b",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "common/verification.go",
+   "upstream_change": "M",
+   "commits": [
+    "00056f5db7cc672155eec76d22623c78a16ce6ef"
+   ],
+   "upstream_sha256": "c40b447aae63e8a16b9e5d38138f2f6eab5083b070ec470c74f5684df32eea1f",
+   "local_sha256": "c40b447aae63e8a16b9e5d38138f2f6eab5083b070ec470c74f5684df32eea1f",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "controller/channel-test.go",
+   "upstream_change": "M",
+   "commits": [
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "c5e284062d1f6a4fd20fefad789c130fedd446bc43eecbe229010d9af3aa7f5a",
+   "local_sha256": "75cbbef01953e7632c7d60247417bb5bcfbcacae489795d656e38094d193a302",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "controller/channel.go",
+   "upstream_change": "M",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "466345ff94fab8dfdaaec1b92e5b1f589a07b0c8713e82d2607380ef17fe45f8",
+   "local_sha256": "3185782edf44fbab1b0002ad5d3c6467bb4a251dfaa20b595adfe2c04504016d",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "controller/channel_plugin_gaps_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "17bc671777122bd25c1c6bf96e33efec768950cac5902d88963e2e0ad803a930",
+   "local_sha256": "14e4734b9547469c2ddc85255407e46ae2e3ac818445a6f575abb6037a36b284",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收 plugin_routes 差异持久化回归测试并适配单 Key 测试辅助函数。"
+  },
+  {
+   "path": "controller/channel_upstream_update.go",
+   "upstream_change": "M",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "a1d908ccdfd7d53585841b3099df1dd6308508d1f72f0fe120c6755c9ca74092",
+   "local_sha256": "9ae81309e6e87ee4abae5ba547a516e6a5caa30f462dd7be1ca5957813b27d3e",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "controller/email_delivery_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "00056f5db7cc672155eec76d22623c78a16ce6ef"
+   ],
+   "upstream_sha256": "346562eacbeaf33bb231d3ffab1f8d7213d6731279c7dae07257217b1b21af4a",
+   "local_sha256": "346562eacbeaf33bb231d3ffab1f8d7213d6731279c7dae07257217b1b21af4a",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "controller/group.go",
+   "upstream_change": "M",
+   "commits": [
+    "fde819b05adfb057059f5efddf24b74fbdf97160"
+   ],
+   "upstream_sha256": "25ccaf3adccfe317b5dcd5e4cd278d81c625013f0e7af42bb53a721b1b0c86d9",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "业务分组已退役（#8463 公开分组匿名跳过查询），不吸收。"
+  },
+  {
+   "path": "controller/misc.go",
+   "upstream_change": "M",
+   "commits": [
+    "00056f5db7cc672155eec76d22623c78a16ce6ef"
+   ],
+   "upstream_sha256": "60c435aa86a336fe8dfe25f244e964ed21255b71faa6793022cf16211faa41bd",
+   "local_sha256": "4cf9f60146a20ca5493e8067be0f5ca64c1d1c4ba645916e8bf4e892a0041724",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "controller/model_list_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "ef72e5e7478c24bd267ce8c4f223d60308a73abc08dac6568770bd8429276f1b",
+   "local_sha256": "d04f1f54e97cd30a9cd5bad056a5cbe5d67ec78f28730bcf883a7806aa70636d",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收 TestModelSquareOrderFollowsSavedSetting 三库矩阵测试并适配无业务分组。"
+  },
+  {
+   "path": "controller/plugin_protocol_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0"
+   ],
+   "upstream_sha256": "bf20a2572ac2652965cbcb3692ab5618426bd3b96c2526ed1dd7e259059fee4b",
+   "local_sha256": "3b7a1daf483c311a6ff95ce998ed24673351d8d8741b92d73552d88c182d8653",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "controller/pricing.go",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "bf470dfeec987cfaa57937264e50555eff5827fbbdfaa4e69c6a1a002f598708",
+   "local_sha256": "f14301634a17d897d04a2111b7e73ff7236a308f040861a1989b158f4c50837a",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收 /api/pricing 返回 model_order 与 GetModelSquareUsage，保持无业务分组和 channel-routing-v1。"
+  },
+  {
+   "path": "controller/relay.go",
+   "upstream_change": "M",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0"
+   ],
+   "upstream_sha256": "8e5092f1e63a50de7b61cf3f2df88284d2ff3e5420cc3001353e927f49873a48",
+   "local_sha256": "5586d084defc89be1cc918d416a813d69bc5b37004646549d1adf9cac83a4eb9",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "controller/task_plugin.go",
+   "upstream_change": "M",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "663e8170b4eee27e9a56da83dcb5a4a8aad10d53a4b7ce897b039317875eb013",
+   "local_sha256": "663e8170b4eee27e9a56da83dcb5a4a8aad10d53a4b7ce897b039317875eb013",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "docs/plugin-api/README.md",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "6fb8eaa06b5bab2b52923d47cad8c2e8e0951c8e24d51f2d8454be32ce919cbd",
+   "local_sha256": "6fb8eaa06b5bab2b52923d47cad8c2e8e0951c8e24d51f2d8454be32ce919cbd",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "docs/plugin-api/v1.d.ts",
+   "upstream_change": "D",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0",
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "docs/plugin-api/v1.md",
+   "upstream_change": "D",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0",
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "docs/plugin-api/v1.schema.json",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "go.mod",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "55b09edaca671c171fec6948a0a92611c245f50203f6b648d7432d2255ff27a3",
+   "local_sha256": "5bd2e8b66b422c05b28de7f008c3de6cebab43a840f08cc297573a928e6856d0",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "接入本地独立模块 pluginkit/ 并对齐 relaykit v0.3.8 与 Go 1.26.10 工具链。"
+  },
+  {
+   "path": "i18n/keys.go",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd"
+   ],
+   "upstream_sha256": "2c1f06a19a3bb2faf9df54eee68dfd9e3c2c953a085142f710c9412c506401b2",
+   "local_sha256": "2c1f06a19a3bb2faf9df54eee68dfd9e3c2c953a085142f710c9412c506401b2",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "i18n/locales/en.yaml",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd"
+   ],
+   "upstream_sha256": "195bb3927849f1af5eea57ae80301aab256f8852c0142884124c261ab73374c7",
+   "local_sha256": "9441405e621f03b9a40754498a18884b7d50eb209ea62543e48e61df1e8c04f4",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "补入 distributor.model_not_found（无业务分组措辞）。"
+  },
+  {
+   "path": "i18n/locales/zh-CN.yaml",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd"
+   ],
+   "upstream_sha256": "1a01f747e7fa3514319ea3d85d526d367dc1a24057b2c0547f4ebb785fdc4cee",
+   "local_sha256": "e2f39a2ee1724b5604d1a811b76996e7e2b5da5433dfebf08d38dea239d8841e",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "补入 distributor.model_not_found（无业务分组措辞）。"
+  },
+  {
+   "path": "i18n/locales/zh-TW.yaml",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd"
+   ],
+   "upstream_sha256": "72cb28ab3587cb8ae56a5224c1cc16f0c60c924e651f7fc74fb5fc457858559f",
+   "local_sha256": "f78cc5e68177d6a03f4e6521057d0b77b40bcf2e2d10cb0812f457bb17c070c4",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "补入 distributor.model_not_found（无业务分组措辞）。"
+  },
+  {
+   "path": "makefile",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "a264af83fe3d25772de668157c7a731170264f41e573d46859c39ab743b7e301",
+   "local_sha256": "459901abf78fdd397c22801005652cd890db4560ecb4cc72425706bfd2dd5aa7",
+   "disposition": "skipped",
+   "basis": "上游 CI/本地开发脚本/多语 README 与 Ren2Hub 单节点交付形态无关，跳过。"
+  },
+  {
+   "path": "middleware/access_token_routes.go",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "14b8381c77ed98bf766dbad2ffac17a8e654d0bee468382dfe2aef4d971efd77",
+   "local_sha256": "95d4942b8a2a353cbcbf604b8ff3506b5ce7f81bad9d33d93b78874da489b948",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "middleware/distributor.go",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "9760b22249c6a6aedfb79c9a8bf565438522592241ff9f08a80f2830ca313381",
+   "local_sha256": "8c7abd38f0a8f553efe91ae15d06e3417253b352d0c0fd437e04e66e627e843e",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收按渠道路由开关 ChannelRelayConfig 与 404/503 消息透传，保留无业务分组与单 Key 渠道。"
+  },
+  {
+   "path": "middleware/distributor_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd"
+   ],
+   "upstream_sha256": "475af88a8ecfadacbdc2380c8d90deb5b484796445488accb3d9247ce89f5464",
+   "local_sha256": "f26a8eff364cd2ad053304810eb7b2a8aa230924ee203afdb6987ae09ce89b69",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "按无业务分组与 Token 选定渠道重写 TestDistributeModelAvailability 三库矩阵测试。"
+  },
+  {
+   "path": "middleware/task_plugin.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "f69d1c7058d9752068c37378c0e719e5e116db82f78e08552d6de7f486b3ecd6",
+   "local_sha256": "4d37bf2582148e4729aa0ff0cf04013d87d82a37936af5b702e84576316827e8",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "middleware/task_plugin_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd"
+   ],
+   "upstream_sha256": "8b8c2f539d53fdb5cd17ba6b448958c9e194c825d4245e18542e9a0de6c5235f",
+   "local_sha256": "02d1d42d241d213f21ce298a3746efd894bfd0465d286f08806083a852c03e0c",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "model/ability.go",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd"
+   ],
+   "upstream_sha256": "e901c8d1fe798e36cb15394cfb45ec8d20a07f363c429f985d07962d9e745113",
+   "local_sha256": "626acae5c18ed4d439fab136c9bcf997ca709de72ba13311399f01c5b36912f6",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "按无业务分组架构将 IsModelConfiguredForGroups 适配为 IsModelConfigured(modelName, channelIDs)。"
+  },
+  {
+   "path": "model/channel_constraint.go",
+   "upstream_change": "M",
+   "commits": [
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "a276ade4e4e46a41f43cd1345a438bc1b9a9d3691c7f44fae8635d6f33866b06",
+   "local_sha256": "95deb3f44bb361a52fec9201bf6a7b4ebadd1f50d40abb28e2db2d06877c1f5f",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "model/channel_plugin_credential.go",
+   "upstream_change": "M",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "de50a08c3aa37d03dcb1d4e271e8a85825127afbc1a1fdb7208b8c86cc6c2092",
+   "local_sha256": "3f804e4009cce92fd2bf0b0d2262c80c56ea13951cbd6d3f1c8d07f9ec028825",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "model/channel_plugin_credential_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "68654faa5c249975eeb1afc2c45b4624f504ab8c27bd0dd01dadbbbfab92398e",
+   "local_sha256": "9242efef80fd39e98c6df9527ed669011c14fdd3236bcde14ccfe25d5cf7df21",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收 TestProviderChannelSelectionFollowsChannelRouteToggles 并适配无业务分组 RouteChannelRows。"
+  },
+  {
+   "path": "model/option.go",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "01a007d0fd68f605fb51c2778e7104b433eeb931fa481f0d3851fe1f9023cf03",
+   "local_sha256": "8c84b2ccfbbbe419a3fc4a200cda934927201227e37e4f9828765bec138c368c",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "model/task.go",
+   "upstream_change": "M",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0"
+   ],
+   "upstream_sha256": "1c6d942a06dcb877087c453ea53d487b857a4f808e397b731d0ed5e950123e66",
+   "local_sha256": "96a80bcfc565fcfecac4036bea15543212cf9c69e9817468cb3500f98a618660",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "model/usedata_rankings.go",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "b4663c709e620d132f92a402523e0ccc5474cdd3948a5db4aeed3163223a3b82",
+   "local_sha256": "b4663c709e620d132f92a402523e0ccc5474cdd3948a5db4aeed3163223a3b82",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "model/user.go",
+   "upstream_change": "M",
+   "commits": [
+    "00056f5db7cc672155eec76d22623c78a16ce6ef"
+   ],
+   "upstream_sha256": "6b8f5ee5e0052c15eefad2816f3a1c889051560a46c65880ea75f963d07ce5a8",
+   "local_sha256": "8e4e78b5dbc3d606722a0cd4d131298aa761871e8c43b7ca189bc50811b7ceb2",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "model/user_update_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "00056f5db7cc672155eec76d22623c78a16ce6ef"
+   ],
+   "upstream_sha256": "aa0b7680ede0a41d46d0972974ad05ff6832180a9584ad7a7535ddaf627aca9a",
+   "local_sha256": "c6aff74b40b7e28efc882df9b21664b70f82a2257081894d05fb35567a89a480",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "pkg/jsplugin/aliases.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "c0b8014415b99d2615eef0480b475076a6f793f190980335a1459d8184c28271",
+   "local_sha256": "c0b8014415b99d2615eef0480b475076a6f793f190980335a1459d8184c28271",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pkg/jsplugin/channel_config_test.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/config_schema.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/engine.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/engine_test.go",
+   "upstream_change": "D",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0",
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/fetch.go",
+   "upstream_change": "D",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0",
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/fixture.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/fixture_test.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/host.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "62e52455070b0f26a95d351593fab9a52c3a78bc83bb6d13f2938294de139be6",
+   "local_sha256": "60a91d5f5783bd4403ccde2e95edd6959ad61de8e08a1365cca7861ab6247471",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "同步宿主配置包装，reservedRouteNamespaces 保留 Ren2Hub Vue 控制台与扩展页面前缀。"
+  },
+  {
+   "path": "pkg/jsplugin/host_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "4c5cd946090725d05164ab2d998d4e5f99db133ac324a005b5b22a38a32ca557",
+   "local_sha256": "4c5cd946090725d05164ab2d998d4e5f99db133ac324a005b5b22a38a32ca557",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pkg/jsplugin/icon.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/json_state.go",
+   "upstream_change": "D",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0",
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/keywords.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/keywords_test.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/media.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/model_fold.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/protocol_supports_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "5b000f75f0683ced9f94ef287f200fc82b695b52702b792897efc3acdef8fb8b",
+   "local_sha256": "5b000f75f0683ced9f94ef287f200fc82b695b52702b792897efc3acdef8fb8b",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pkg/jsplugin/provider.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/provider_test.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/registry.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "2f4d604eed91252f7f99114cffbd269df6d9e58aeca925875388baf5df1bc144",
+   "local_sha256": "2f4d604eed91252f7f99114cffbd269df6d9e58aeca925875388baf5df1bc144",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pkg/jsplugin/registry_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "5da237128ca479695746a231f11bf97ae98b072439f500ef03cc36854fad409c",
+   "local_sha256": "5da237128ca479695746a231f11bf97ae98b072439f500ef03cc36854fad409c",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pkg/jsplugin/request.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/routing.go",
+   "upstream_change": "M",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0",
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "4d39614abff8f6e8dbc6b9c52fc77c268c55be2a53b0eee3626c27c45d7b2746",
+   "local_sha256": "4d39614abff8f6e8dbc6b9c52fc77c268c55be2a53b0eee3626c27c45d7b2746",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pkg/jsplugin/routing_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "6158d78f85154a274fb7c78fea7d948f522ba40bdb80c3c6f6209c573a6a6169",
+   "local_sha256": "f95055485260ff1d91e734bb076be9221191b820234dd104c106a3918a81417b",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "同步路由测试并保留扫描 Ren2Hub Vue 路由表的 TestReservedRouteNamespacesCoverConsolePages。"
+  },
+  {
+   "path": "pkg/jsplugin/sample.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/transform.go",
+   "upstream_change": "D",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pkg/jsplugin/utils.go",
+   "upstream_change": "D",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0",
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": null,
+   "local_sha256": null,
+   "disposition": "absorbed",
+   "basis": "随 pluginkit 模块拆分同步移除已迁出至 pluginkit/ 的旧路径文件。"
+  },
+  {
+   "path": "pluginkit/README.md",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "2a0f345848c0caf41f9f1f08aa7b876c65536bf1a3459afc43488de10e4049b4",
+   "local_sha256": "2a0f345848c0caf41f9f1f08aa7b876c65536bf1a3459afc43488de10e4049b4",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/channel_config_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "c30f9d99935b1acb904d95cadcc041ddccd329506fb2967126c472263fa1a563",
+   "local_sha256": "c30f9d99935b1acb904d95cadcc041ddccd329506fb2967126c472263fa1a563",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/config_schema.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46"
+   ],
+   "upstream_sha256": "ec82a729da3bcd30fb8e4e8ea61774c5afa37fa2028322315a1687f1e3a0cf46",
+   "local_sha256": "ec82a729da3bcd30fb8e4e8ea61774c5afa37fa2028322315a1687f1e3a0cf46",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/engine.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "57f5af88100cc09577ca8c5c5897cbd0c641a2a36c11d94a7aa5ea42965b8539",
+   "local_sha256": "57f5af88100cc09577ca8c5c5897cbd0c641a2a36c11d94a7aa5ea42965b8539",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/engine_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "b89452bea86f0f9bf22a83efece69f64699c1847b4e551a9674ca58eebfdbbae",
+   "local_sha256": "b89452bea86f0f9bf22a83efece69f64699c1847b4e551a9674ca58eebfdbbae",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/fetch.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "14629ef5c2a1d50d3bf315ae318b1e81c7790dad4b3bf32640de70a42f73df72",
+   "local_sha256": "14629ef5c2a1d50d3bf315ae318b1e81c7790dad4b3bf32640de70a42f73df72",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/fixture.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "579789c2ac5b9654bb41ebaa7d464bcf19f14c07a6216953a8bb00ab51b2cd80",
+   "local_sha256": "579789c2ac5b9654bb41ebaa7d464bcf19f14c07a6216953a8bb00ab51b2cd80",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/fixture_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "9a16553f7496b0ecadf17e106073ce8cb0966b63006a6b63de5e50c112d25e8e",
+   "local_sha256": "9a16553f7496b0ecadf17e106073ce8cb0966b63006a6b63de5e50c112d25e8e",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/go.mod",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "dc2750cd5d233efc4ad0f855c91431c39f992ff1"
+   ],
+   "upstream_sha256": "e2fb63bee706c39579acbaf519d92acda6d74cae75940c43b7d5cf86ebba517c",
+   "local_sha256": "9c85f72455e84751f8ccbefbaf94f44db5985733d46e70c94f4c619a4bd64d0c",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "同步 pluginkit 模块并保留 replace ../relaykit，工具链行对齐本地 Go 1.26.10。"
+  },
+  {
+   "path": "pluginkit/go.sum",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "dc2750cd5d233efc4ad0f855c91431c39f992ff1"
+   ],
+   "upstream_sha256": "c4459c921487c28d037996a27fb95b53ca1665092fe19bd424bb903bb0bc498b",
+   "local_sha256": "c4459c921487c28d037996a27fb95b53ca1665092fe19bd424bb903bb0bc498b",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/host.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "35fe7ff1bdf27576d7993035c1eb39888ff158af837892f7871cf86cb5058176",
+   "local_sha256": "7f75909ad8fe83567babd548015f0f11a1917b4699de2ed89bd513570dc73e40",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "同步 pluginkit 宿主配置，NewAPIReservedKeys 移除退役 pg 并补入 Ren2Hub Vue 路由前缀。"
+  },
+  {
+   "path": "pluginkit/icon.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "e24c903c435b332ed666c0ae2418da40b3488507e612efeae05464c2d1bd0f62",
+   "local_sha256": "e24c903c435b332ed666c0ae2418da40b3488507e612efeae05464c2d1bd0f62",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/json.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "06ac41b3d91d51f6a94751009b94b145a6fe7a79f2e84fc2115e1bb1827dae99",
+   "local_sha256": "06ac41b3d91d51f6a94751009b94b145a6fe7a79f2e84fc2115e1bb1827dae99",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/json_state.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "6578ea0d45575ba43af019eee15519217ba7837a7c41bdf756ef2efe54d8b099",
+   "local_sha256": "6578ea0d45575ba43af019eee15519217ba7837a7c41bdf756ef2efe54d8b099",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/keywords.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "7f9a131718e003e183d640c4c6cb9e599928d9a5fe9cfd7f1171238c08afc81f",
+   "local_sha256": "7f9a131718e003e183d640c4c6cb9e599928d9a5fe9cfd7f1171238c08afc81f",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/keywords_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "f01a90d658430b73efd7899aa9aa2b7593e6b52213270c6cdd663de473e55287",
+   "local_sha256": "f01a90d658430b73efd7899aa9aa2b7593e6b52213270c6cdd663de473e55287",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/media.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "cec020bacbc7dc1184bad65f7a3d89dfea99e78dcbed7b6e4b91cf34bfe20eda",
+   "local_sha256": "cec020bacbc7dc1184bad65f7a3d89dfea99e78dcbed7b6e4b91cf34bfe20eda",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/meta.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "cb07804f85773a3a791d1f10d1168517a4541c400cb057b935d5c49000f4ad02",
+   "local_sha256": "cb07804f85773a3a791d1f10d1168517a4541c400cb057b935d5c49000f4ad02",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/meta_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "5dcebeb8e798c2b3752ac9246620d9e18843c52e852541f365fa21b1860a09d5",
+   "local_sha256": "5dcebeb8e798c2b3752ac9246620d9e18843c52e852541f365fa21b1860a09d5",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/model_fold.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "e5cad0824f912c1289a95351de29000add799632d0393bff088b836812be24b5",
+   "local_sha256": "e5cad0824f912c1289a95351de29000add799632d0393bff088b836812be24b5",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/protocol_supports_contract_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "80d07919d7a505bcb2ca9dfb4f3b6e332dbbdcd9aad17d090a45d664e01b5fd9",
+   "local_sha256": "80d07919d7a505bcb2ca9dfb4f3b6e332dbbdcd9aad17d090a45d664e01b5fd9",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/provider.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "797f2ed102dae4944628626b377d37d3bde1568bb87f5a26e566a6983cb6ca35",
+   "local_sha256": "797f2ed102dae4944628626b377d37d3bde1568bb87f5a26e566a6983cb6ca35",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/provider_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8"
+   ],
+   "upstream_sha256": "63f592d6f45b63ed76805e6da97dd0bdf64401ff6add27bcb86a3035376a9212",
+   "local_sha256": "63f592d6f45b63ed76805e6da97dd0bdf64401ff6add27bcb86a3035376a9212",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/request.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "a769c422ce9c0373c6b79e27a4a8fa56fc7777d1bdca5ef1c257b59937ad65b4",
+   "local_sha256": "a769c422ce9c0373c6b79e27a4a8fa56fc7777d1bdca5ef1c257b59937ad65b4",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/route_toggle_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "8969a054584c771a41eff165ea9f3f7e70f7af1366d232a4cd0c06e22e787f2e",
+   "local_sha256": "8969a054584c771a41eff165ea9f3f7e70f7af1366d232a4cd0c06e22e787f2e",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/routing.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "f478463234beab482d9bdbb5bfda8edef5752e7e2356e95379749a726d46b32d",
+   "local_sha256": "f478463234beab482d9bdbb5bfda8edef5752e7e2356e95379749a726d46b32d",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/routing_contract_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "0c6c535d00ff6c7a5c4332293b989632d58edbd8370b8e1b7b9da06970575ed2",
+   "local_sha256": "0c6c535d00ff6c7a5c4332293b989632d58edbd8370b8e1b7b9da06970575ed2",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/sample.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "a2411632ee5da795407896daeeb9399deba8fb486827c0053d3b1f03602e8fe4",
+   "local_sha256": "a2411632ee5da795407896daeeb9399deba8fb486827c0053d3b1f03602e8fe4",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/task.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "00278e2a789962103b7170336aadda68ca99a35efa2697e07d3963be114d1677",
+   "local_sha256": "00278e2a789962103b7170336aadda68ca99a35efa2697e07d3963be114d1677",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/transform.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "8a1b0cf914dd5ef38a5619fd315fd2b5dfb2e2cfbeef3c8436b835cfda28fc6a",
+   "local_sha256": "8a1b0cf914dd5ef38a5619fd315fd2b5dfb2e2cfbeef3c8436b835cfda28fc6a",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/transform_context_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "3a76433774ad5d287232f0387f0bdc2abae96666ceb1ba8a18bb5262cd73054b",
+   "local_sha256": "3a76433774ad5d287232f0387f0bdc2abae96666ceb1ba8a18bb5262cd73054b",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/utils.go",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "f7ab8f34561f3e7834f8b994b453b3b734a6776cf03dcc6c8d76fc50ee98aa42",
+   "local_sha256": "f7ab8f34561f3e7834f8b994b453b3b734a6776cf03dcc6c8d76fc50ee98aa42",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/v1.d.ts",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "603c92983f267d2ce688c4870c53762e65f3a149a76de3c94f3872f934b8b75d",
+   "local_sha256": "603c92983f267d2ce688c4870c53762e65f3a149a76de3c94f3872f934b8b75d",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "pluginkit/v1.md",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "b352fa095b81ad41986db3b1025673d4f9847c4604c3a819705ebdc95a85c7c2",
+   "local_sha256": "293f7e79f064718749a1521aabc09b39a3d881cfbf594228d8f984d9d91d1eb3",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "同步插件 API v1 文档与 default_enabled/plugin_routes 说明，顶部保留 Ren2Hub 适配器边界注记。"
+  },
+  {
+   "path": "pluginkit/v1.schema.json",
+   "upstream_change": "A",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "3d7ac6d390ca298498939d466af3fd54533274e42f75942e6b8e9553c3ce5f5d",
+   "local_sha256": "3d7ac6d390ca298498939d466af3fd54533274e42f75942e6b8e9553c3ce5f5d",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "plugins/hailuo_responses_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "d6ab606bd361fb96f14b1eabd7707103a800e667"
+   ],
+   "upstream_sha256": "3941772367366c3c514103739233d53f50821bccfe8c3210611756e22396b336",
+   "local_sha256": "69a963959047bae538915cc56bae5677943a121a7ad725563d6e4786afe2be73",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "plugins/tasks/hailuo/plugin.js",
+   "upstream_change": "M",
+   "commits": [
+    "d6ab606bd361fb96f14b1eabd7707103a800e667"
+   ],
+   "upstream_sha256": "e19ca34b2382f41f289adb7ffa70dba40aae7af8688a24615f27014f54ea80b8",
+   "local_sha256": "e19ca34b2382f41f289adb7ffa70dba40aae7af8688a24615f27014f54ea80b8",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "plugins/tasks/kling/plugin.js",
+   "upstream_change": "M",
+   "commits": [
+    "d35242c55f2519664394ba253af6b0b6eff18ace"
+   ],
+   "upstream_sha256": "050cb857bea1b03141ab2053e7d963a679217f5b32af5032604f2d3ec6c72097",
+   "local_sha256": "050cb857bea1b03141ab2053e7d963a679217f5b32af5032604f2d3ec6c72097",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relay/channel/advancedcustom/adaptor.go",
+   "upstream_change": "M",
+   "commits": [
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8"
+   ],
+   "upstream_sha256": "b90a0dfeb7a83b31885731439c186784b4fc5113402c81d439c13808cebde52b",
+   "local_sha256": "b90a0dfeb7a83b31885731439c186784b4fc5113402c81d439c13808cebde52b",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relay/channel/advancedcustom/adaptor_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8"
+   ],
+   "upstream_sha256": "90b3d784f27b9d84298dfd2d6b8906fe45b699d866bdc94b6b9fcbfa50706ba9",
+   "local_sha256": "90b3d784f27b9d84298dfd2d6b8906fe45b699d866bdc94b6b9fcbfa50706ba9",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relay/channel/claude/relay-claude.go",
+   "upstream_change": "M",
+   "commits": [
+    "5f8525d83ce2d0bd5ca339be9f22d792bf20160f"
+   ],
+   "upstream_sha256": "dc9d58fcbf4d8bc8af1491a64d69cd2057d087df5a5bad0e4348193545defa29",
+   "local_sha256": "f96db5010e325db682ce7553523a3fa79488bcbf02b3379b94de6750ceedbeed",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relay/channel/claude/relay_claude_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "5f8525d83ce2d0bd5ca339be9f22d792bf20160f"
+   ],
+   "upstream_sha256": "42853b8fae99b71339e5acd80e6918e5d3812d53ba4c6b0e87da644d111ea9df",
+   "local_sha256": "42853b8fae99b71339e5acd80e6918e5d3812d53ba4c6b0e87da644d111ea9df",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relay/channel/gemini/relay-gemini.go",
+   "upstream_change": "M",
+   "commits": [
+    "3333fc67661f35eed392e3e8cb2bc9fe7277c638"
+   ],
+   "upstream_sha256": "3bb4162761f8e46610bfa057abd2c65f3721e25f033c4f5765cdbba3d27f6639",
+   "local_sha256": "f1ea4793c18d0e37a66be5b1604f55075c75f4602f7335bfeafc292bc166774b",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relay/channel/gemini/relay_gemini_usage_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "3333fc67661f35eed392e3e8cb2bc9fe7277c638"
+   ],
+   "upstream_sha256": "26a3ad6574241ffa16cf7b85ee63794176136d5e4a5dc4b4a1d5abe1303bf4bc",
+   "local_sha256": "26a3ad6574241ffa16cf7b85ee63794176136d5e4a5dc4b4a1d5abe1303bf4bc",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relay/channel/providerplugin/adaptor.go",
+   "upstream_change": "M",
+   "commits": [
+    "92866e5eac0c20b534d487c0d48ae49620297da9",
+    "5456425f98d8c64a5caedfd6e1398339c7edbc46",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "824e9313e7c5d5c87571669eadaf0457891b890d40f853246fd0e6311aa1baf8",
+   "local_sha256": "e1fef8d0ee040c8ea66bff19b4b945eb9d7a50eedb85c2c59c276fa683c791ae",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relay/channel/providerplugin/management_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "c2ab39f2713d6fcc5440677155effeeaafa128a04f0fbd655c3309068cc89e0f",
+   "local_sha256": "c2ab39f2713d6fcc5440677155effeeaafa128a04f0fbd655c3309068cc89e0f",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relay/channel/task/jsplugin/adaptor.go",
+   "upstream_change": "M",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0",
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "cee9c6e80fdfbddf2d7837d94c56c5ead7971ed5385476d1775a031cd8a27b38",
+   "local_sha256": "c805904d77d211580c62f94f865bb5f96bae1ba42b4ae43e8b1706ae37c0494f",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relay/channel/task/jsplugin/adaptor_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0"
+   ],
+   "upstream_sha256": "fa584811c7daac6e4a007f273139a4a15fc34811e11dde14a6488198c175b532",
+   "local_sha256": "6ce9c1f97ffa342abfb6996384e828e32d38e8f34bdc9eee8133091031b15b60",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relay/channel/task/jsplugin/submit_stream.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "7aee32e2126f003bcfb3a2595ebec53b8ee98b70dee69da21affdc11399b5d68",
+   "local_sha256": "7aee32e2126f003bcfb3a2595ebec53b8ee98b70dee69da21affdc11399b5d68",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relay/helper/common.go",
+   "upstream_change": "M",
+   "commits": [
+    "caa32a3012fad325b51c737f3d4c897671742a27"
+   ],
+   "upstream_sha256": "8a2845d95e5d9d2f931d667954b1d8a0db0c7605377a196b7cd3a6d7e9c80633",
+   "local_sha256": "f5a41dd50c4d4f4b47702b382caee971ed3592a7931f72d44afcf1b527ccc844",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relay/requestplugin/reply.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "165a264241a95f7ad374b5149cd1d4e42ecb51d2141f69d81eef2d56338b1254",
+   "local_sha256": "6b0d2a4dc0a3edd8ac0cc022e973b7f24b3a35f5976a6af1655b5b875c4edbc7",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relay/requestplugin/report.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "17544450205cdc0b4bc7bca803c734c5ba5d659bf837babc2bdc1006ef90e21c",
+   "local_sha256": "b8e3c4eecbc30f3b06fdcceead48662b4cc50ca7feeff38b0018022814a0585e",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relay/requestplugin/task_report.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "72fe486d767b434d35385079260a3064666e44b65345710092f66e1de366a147",
+   "local_sha256": "856358216798f658dd86ad2691d56915092ec8b7501f0605669bf10b744d38bc",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relay/responses_websocket.go",
+   "upstream_change": "M",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "ddb3955564ed901fdb1a60c487e435ce60e967397ffbfac92a9a3aa2f4b4df55",
+   "local_sha256": "c1e1bee9170a46dd6a575f672a37f8120d5f4c30e17230d5d466eae2f61304f5",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relaykit/dto/billing_usage.go",
+   "upstream_change": "M",
+   "commits": [
+    "5f8525d83ce2d0bd5ca339be9f22d792bf20160f"
+   ],
+   "upstream_sha256": "1349e79879014bdef7cedc85ee5ac02e3fab001d8baed9a80f1fc7e27c053333",
+   "local_sha256": "3ad35f5a7c1f94ddb76f14a7f87785c157ee4707bf1babdba70815896de85ea0",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relaykit/dto/channel_settings.go",
+   "upstream_change": "M",
+   "commits": [
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "0d09c499a7615fd410b335859b3fd42a737c697ee07c42fc77a54a5689f1666b",
+   "local_sha256": "0d09c499a7615fd410b335859b3fd42a737c697ee07c42fc77a54a5689f1666b",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/dto/channel_settings_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8"
+   ],
+   "upstream_sha256": "4f7ef14ad64a0f37c3011ab6a6b99d16718a2dc6fee48a9cebc60ed54bba8f7f",
+   "local_sha256": "4f7ef14ad64a0f37c3011ab6a6b99d16718a2dc6fee48a9cebc60ed54bba8f7f",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/dto/claude.go",
+   "upstream_change": "M",
+   "commits": [
+    "5f8525d83ce2d0bd5ca339be9f22d792bf20160f"
+   ],
+   "upstream_sha256": "5d1f1d6e9f7895a11c8996f190e8abd8244328a758b4337862b1f31b41835f21",
+   "local_sha256": "5d1f1d6e9f7895a11c8996f190e8abd8244328a758b4337862b1f31b41835f21",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/dto/usage_merge.go",
+   "upstream_change": "M",
+   "commits": [
+    "5f8525d83ce2d0bd5ca339be9f22d792bf20160f"
+   ],
+   "upstream_sha256": "c562ffe5fbf74bf6acc3f17d256c3b6eb0ca07cd9f95a8294b4f850db3909385",
+   "local_sha256": "c562ffe5fbf74bf6acc3f17d256c3b6eb0ca07cd9f95a8294b4f850db3909385",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/relayconvert/internal/claude_messages/to_oai_chat_resp.go",
+   "upstream_change": "M",
+   "commits": [
+    "5f8525d83ce2d0bd5ca339be9f22d792bf20160f"
+   ],
+   "upstream_sha256": "88c945a260666d2e080d0b8cf64c9d8ba88b6684b7ca0623b6f9f2154bb801e7",
+   "local_sha256": "88c945a260666d2e080d0b8cf64c9d8ba88b6684b7ca0623b6f9f2154bb801e7",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/relayconvert/internal/oai_chat/to_claude_messages_req.go",
+   "upstream_change": "M",
+   "commits": [
+    "5ff8157dd22cf37764cb963bd455bbf6687d3ec3"
+   ],
+   "upstream_sha256": "62be9e86037c9611d91235e47dc845c855b1956bb562b5d48162985b5880f615",
+   "local_sha256": "62be9e86037c9611d91235e47dc845c855b1956bb562b5d48162985b5880f615",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/relayconvert/internal/oai_responses/to_claude_messages_req.go",
+   "upstream_change": "M",
+   "commits": [
+    "5ff8157dd22cf37764cb963bd455bbf6687d3ec3"
+   ],
+   "upstream_sha256": "eee6bdee5ff1a48c11e0224daa43da5057cb1948944225e5e4246a395addc3cc",
+   "local_sha256": "eee6bdee5ff1a48c11e0224daa43da5057cb1948944225e5e4246a395addc3cc",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/relayconvert/internal/shared/claude/schema.go",
+   "upstream_change": "M",
+   "commits": [
+    "5ff8157dd22cf37764cb963bd455bbf6687d3ec3"
+   ],
+   "upstream_sha256": "9c53f871f68f9a77407b0b8e6fc3b43559bcd705e7510849767aacd11d13a292",
+   "local_sha256": "9c53f871f68f9a77407b0b8e6fc3b43559bcd705e7510849767aacd11d13a292",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/relayconvert/internal/shared/claude/schema_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "5ff8157dd22cf37764cb963bd455bbf6687d3ec3"
+   ],
+   "upstream_sha256": "9d63a41e776791148b7190f0ccea5a30d5dac91f99b7e00cf05af3b79ed3ae10",
+   "local_sha256": "7e9c545c433a54fcedeef2515baf43df20212d1f6055b37ad596219bd57bbdec",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "relaykit/relayconvert/internal/toolconv/encode.go",
+   "upstream_change": "M",
+   "commits": [
+    "5ff8157dd22cf37764cb963bd455bbf6687d3ec3"
+   ],
+   "upstream_sha256": "9fb0fc2c8499ae2b94e243c93937dfaacaf9c706c5bc512039629d88bae3aa1b",
+   "local_sha256": "9fb0fc2c8499ae2b94e243c93937dfaacaf9c706c5bc512039629d88bae3aa1b",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/relayconvert/internal/toolconv/policy_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "5ff8157dd22cf37764cb963bd455bbf6687d3ec3"
+   ],
+   "upstream_sha256": "7bbffdf71abfbd5130a1aacdec15dd5c3cc542168bf2cf782cbcb9d0294e930a",
+   "local_sha256": "7bbffdf71abfbd5130a1aacdec15dd5c3cc542168bf2cf782cbcb9d0294e930a",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "relaykit/relayconvert/request_registry_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8"
+   ],
+   "upstream_sha256": "dee08bf806cf48dfad9b5528a9d74de1645012f378b9f49d00b256f9380ca148",
+   "local_sha256": "dee08bf806cf48dfad9b5528a9d74de1645012f378b9f49d00b256f9380ca148",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "router/api-router.go",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "db6db2a148562acfadef1f2dcad6268fd6ffb115cae790ad252ad9bbb5629d10",
+   "local_sha256": "3e01ea5fe3f1f3c062451f049e262a9c274691b6f276117415665e6a76090359",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "router/plugin_router_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "0c1be7b1a97f07a36ef50072381abb2b6aac9432"
+   ],
+   "upstream_sha256": "94645866819931aae8141c487ba3456c408b0b3081da5d9b53315a50220884e4",
+   "local_sha256": "00a716611676fb37586530ff53f7ef73e5264e20183f4af650f107a8dd96395c",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "router/relay_router_test.go",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd"
+   ],
+   "upstream_sha256": "b42f21796c3efcea06192fa5d49758cedc48ad6fb0c0bc2773d086a97af7552d",
+   "local_sha256": "524469b29b3f5d4ee358e753c2554be8d3a9036fff5bc8cfb7e750c23d71665d",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "service/channel_select.go",
+   "upstream_change": "M",
+   "commits": [
+    "50a9767024d11560558c1958ba6491e2c138eabd"
+   ],
+   "upstream_sha256": "9b529f57129f34deacd7cbe6556fe607bfccc7449df099d9f1943bf26ca48fa3",
+   "local_sha256": "91d5b9fcb90e4cd89ef1451224afc03395d3cfc67b0cfaf143d07699423abdba",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "按无业务分组与 Token 路由合同适配未配置模型返回 404，保留孤儿空列表/禁用/利润排除返回 503。"
+  },
+  {
+   "path": "service/model_square_order.go",
+   "upstream_change": "A",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "0c004331c3c63ad8e5adb60d3d249dc017a4eaea1e70a80158632b63e1453cbc",
+   "local_sha256": "aa28f42f9bc052be921674d153632b517339bb134d747b9284b04421db4af871",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收模型广场推荐与用量排序，补充 BuildModelSquareOrderForModels 供控制台模型目录复用。"
+  },
+  {
+   "path": "service/model_square_order_test.go",
+   "upstream_change": "A",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "3efbb42d86b1dfd35c5e915e306bf68b3e12fdf707a598c407c0782d16cc417e",
+   "local_sha256": "3efbb42d86b1dfd35c5e915e306bf68b3e12fdf707a598c407c0782d16cc417e",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "service/provider_plugin.go",
+   "upstream_change": "M",
+   "commits": [
+    "def76a60d6453525c11cbb03cae3d279a826e6f0"
+   ],
+   "upstream_sha256": "15af31e4e552b2d54d59e90bce994883696cd49f994944ceab733e1ee43e913c",
+   "local_sha256": "1e97dc1c96158cfe75e0f142cc434b92daa4c49eb738ba051517d09e843e31a3",
+   "disposition": "absorbed_with_local_diff",
+   "basis": "吸收窗口改动并与 Ren2Hub 既有批准差异（无业务分组、单 Key、Vue 路由或已登记合同）合并。"
+  },
+  {
+   "path": "setting/operation_setting/model_square_setting.go",
+   "upstream_change": "A",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "88960e6f710fa248649c8ae3c5dd2061dd2d6914971397e27b2078290b2836bb",
+   "local_sha256": "88960e6f710fa248649c8ae3c5dd2061dd2d6914971397e27b2078290b2836bb",
+   "disposition": "absorbed",
+   "basis": "完整吸收并与上游 04dfcbb71 保持字节一致。"
+  },
+  {
+   "path": "web/AGENTS.md",
+   "upstream_change": "M",
+   "commits": [
+    "04dfcbb7128982d78b63a2ecb15f6d20c7305f44"
+   ],
+   "upstream_sha256": "04fd0593294577230eec2b0c189065fa6c077ffbabbee0448b8c7a109c4f5de6",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "React 前端专属文件，不吸收。"
+  },
+  {
+   "path": "web/src/features/channels/api.ts",
+   "upstream_change": "M",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "4ee5b6c99dfeba72c76646246081d2231e61646be3984805c118fcf80d33fc7c",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/channels/components/__tests__/plugin-channel-routes.test.tsx",
+   "upstream_change": "A",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "2e6026f4370aa6be16308a6d26890cefdcd833758fc6fb4f9026fea6175f8da4",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/channels/components/drawers/channel-mutate-drawer.tsx",
+   "upstream_change": "M",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "ac8b446830932d0b3b5103b2f9c49acaed9694654889039770ab45c92cac7074",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/channels/components/plugin-channel-routes.tsx",
+   "upstream_change": "A",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "636f210d9a13fee91486031bab4b3480efbc768f6a9d1420ba91abd5b8acd593",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/channels/lib/__tests__/advanced-custom.test.ts",
+   "upstream_change": "M",
+   "commits": [
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8"
+   ],
+   "upstream_sha256": "af5f0703a754c40750fb2469f53e667074e103261d555b7e637aeb17df30ac9e",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/channels/lib/advanced-custom.ts",
+   "upstream_change": "M",
+   "commits": [
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8"
+   ],
+   "upstream_sha256": "caeb693a145d529397356e2230900858010c2f152c8bee2822c346ec825a4f3d",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/channels/lib/channel-form.ts",
+   "upstream_change": "M",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "f362f83c0a157f2efc97dd0ae4ad05df037df6a8deb7a94dbfb4a7c9f4c4d33d",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/channels/lib/plugin-routes.ts",
+   "upstream_change": "A",
+   "commits": [
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "ba703847d62587e3a1dbdff4bf641b46921eb0d1279bcb2c33e1a8a5eceb5c5a",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/channels/types.ts",
+   "upstream_change": "M",
+   "commits": [
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8"
+   ],
+   "upstream_sha256": "d19fc2aca995ed6cc065a4ecfa36b889b8cf233f8b0507996de1723f98ff5595",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/models/__tests__/model-square-order.test.tsx",
+   "upstream_change": "A",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22",
+    "81c1fd20efade39a5d5692c8018dfef4cfb30e1d"
+   ],
+   "upstream_sha256": "8f0539eeff3e49ab67426bad1f1aabc48fd811923c92b8ec56ed5c1c224c30f1",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/models/api.ts",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "a2c1c71ac02d42a3239e5446ccdac897014d744f5ea8209fe314a2cd4bfd535f",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/models/components/dialogs/model-square-order-dialog.tsx",
+   "upstream_change": "A",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22",
+    "81c1fd20efade39a5d5692c8018dfef4cfb30e1d"
+   ],
+   "upstream_sha256": "a676df9e36eec146c17c3ae44469178659d15f19709c4c01c87089d33d94148c",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/models/components/models-dialogs.tsx",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "6f923d9cf8d068b58dd64788de927573152d5a9ff051166ffe05e2d11dcc15c5",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/models/components/models-primary-buttons.tsx",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "62be66681f996ffca439ddc460e82be00185e105b7e8e40c9999e53480657f0c",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/models/components/models-provider.tsx",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "693ac82614f2da76871bb5703047c721f2f7117e58d2133e5bc9e56b190892ba",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/models/lib/query-keys.ts",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "151f03958ad0cf736e8bd48fc03af4bea0ec6c6d9f62ab8a3b3fda8bf96eb000",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/models/types.ts",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "81cf375f4efe70d8ad39e736ae0fda6ab013f6e89587c82753ea467eb26764ab",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/pricing/__tests__/pricing-controls.test.tsx",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "61fb0956544109f23c6f43b832e1236d15212dd56a33386cfd3f3100f757cacb",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/pricing/__tests__/sorting.test.ts",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "5aa6f9d388c60c50787f0dceb52b27df9d89843ae386c034621ea601cf4cdb86",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/pricing/components/pricing-toolbar.tsx",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "d815754f656db0c5132f143be6f1889669c175c48e575bbda69779c2aa06c2d1",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/pricing/constants.ts",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "bccc7b2b5fe2e2d98db8a8bfc10dd3a6713a152b0104b8cdcdd3411fbd9d5f02",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/pricing/hooks/use-filters.ts",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "c25432dc075e4189b7a6439f1a826fab24177f75e41c91511fed320578d7ad49",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/pricing/hooks/use-pricing-data.ts",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "edfb83b088d7c2f59fc88b2639386d539c7249310937d76ba248de6ee2da40c9",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/pricing/index.tsx",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "eb30ae84e5f0c01965d0fe4daa3b4a442363f7f9b1dceb0bfc6a991040a0387f",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/pricing/lib/filters.ts",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "572e21b5bf54aa0ab30f3e5b50b7905f189e5d32772aa366e1797a628fa1ffbc",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/pricing/types.ts",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22"
+   ],
+   "upstream_sha256": "55ee6b87e0e76794c65a19f00438d0655b386fa7a011976a2f81c79760c33764",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/features/system-settings/hooks/use-system-options.ts",
+   "upstream_change": "M",
+   "commits": [
+    "81c1fd20efade39a5d5692c8018dfef4cfb30e1d"
+   ],
+   "upstream_sha256": "b5d3b509cf97feed8a01274c49ec36928173c82072ade45c3caf7a1290fd4964",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/i18n/locales/en.json",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "685b0cca92162229f1b6117b6d46f8250c6e221220b9490e0bbababcdf99b886",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  },
+  {
+   "path": "web/src/i18n/locales/fr.json",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "b3cd20c48d6ec862a3636b70ac0517d521b86e2e3068f9cb96c54978288a4d22",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "只发布简体中文和英文，跳过其他语言 React 词条。"
+  },
+  {
+   "path": "web/src/i18n/locales/ja.json",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "0da9fa1fe77dd8190050711dcd99559df6e37b539ac12ffe36a577f9e3c6368f",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "只发布简体中文和英文，跳过其他语言 React 词条。"
+  },
+  {
+   "path": "web/src/i18n/locales/ru.json",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "ac3175762668d5182f8edb65cdb0ef7be02e4d5458b17394256bf494e01c1ad0",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "只发布简体中文和英文，跳过其他语言 React 词条。"
+  },
+  {
+   "path": "web/src/i18n/locales/vi.json",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "c15f7180a3bff805827b32ae57ebd7ed42eb4aef7a53d9dea026d9185f116b0a",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "只发布简体中文和英文，跳过其他语言 React 词条。"
+  },
+  {
+   "path": "web/src/i18n/locales/zh-TW.json",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "cf60c9b7e4f89903c5c3d3a3153b26cc28dab5a102a8b2bb67653d32cd7ce2f0",
+   "local_sha256": null,
+   "disposition": "skipped",
+   "basis": "只发布简体中文和英文，跳过其他语言 React 词条。"
+  },
+  {
+   "path": "web/src/i18n/locales/zh.json",
+   "upstream_change": "M",
+   "commits": [
+    "c27abf36268001ebfcf4f478ba0f7bae1c19de22",
+    "bea3616473070fc1c6060e4b029fd66429c1d5f8",
+    "944464420b831fb04ed407bab0203b57e2a0b438"
+   ],
+   "upstream_sha256": "f390a65706eb786e1101e09d0aae512031c900d98956c3e7ba219f65877a79fd",
+   "local_sha256": null,
+   "disposition": "adapted_to_vue",
+   "basis": "不复制 React 源码，按 frontend/UPSTREAM_MAPPING.md 将提供商插件按渠道路由开关与模型广场排序（含打开弹窗延迟拉取选项修复）适配至 Vue 3 前端。"
+  }
+ ]
+}

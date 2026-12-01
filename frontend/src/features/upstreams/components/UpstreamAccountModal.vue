@@ -3,6 +3,11 @@ import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import {
+  extractMarginFloorWarnings,
+  formatMarginWarningSummary,
+  type ProfitMarginWarning,
+} from '@/api/profitControl'
+import {
   UPSTREAM_PLATFORMS,
   upstreamsApi,
   type UpstreamAccount,
@@ -12,6 +17,7 @@ import {
   type UpstreamEndpointUpdate,
   type UpstreamPlatform,
 } from '@/api/upstreams'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
@@ -19,6 +25,7 @@ import FormField from '@/components/common/FormField.vue'
 import SegmentedToggle from '@/components/common/SegmentedToggle.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import { useToast } from '@/composables/useToast'
+import { profitControlText } from '@/i18n/profitControl'
 import { isHttpUrl, isProxyUrl, upstreamErrorText } from '../lib/upstreamText'
 
 export type UpstreamAccountModalMode =
@@ -31,11 +38,22 @@ const props = defineProps<{
   account: UpstreamAccount | null
 }>()
 const emit = defineEmits<{ close: []; done: [] }>()
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
+const tp = (key: string, params?: Record<string, string | number>) =>
+  profitControlText(locale.value, key, params)
 const toast = useToast()
 
 const busy = ref(false)
 const error = ref('')
+const marginConfirm = ref<{
+  accountId: number
+  input: {
+    name?: string
+    enabled?: boolean
+    default_recharge_price_cny?: string
+  }
+  warnings: ProfitMarginWarning[]
+} | null>(null)
 const probeResult = ref<UpstreamCapabilities | null>(null)
 const challenge = ref('')
 const code = ref('')
@@ -47,6 +65,7 @@ const form = reactive({
   proxyUrl: '',
   proxyMode: 'keep' as ProxyMode,
   enabled: props.account ? props.account.status !== 'disabled' : true,
+  defaultRechargePrice: props.account?.default_recharge_price_cny ?? '',
 })
 // Secrets live only in this component and are cleared on every exit path.
 const secret = reactive({ username: '', password: '', token: '' })
@@ -215,22 +234,72 @@ function backFromChallenge() {
   error.value = ''
 }
 
-async function saveSettings() {
-  const account = props.account
-  if (!account) return
-  const input: { name?: string; enabled?: boolean } = {}
-  if (form.name.trim() !== account.name) input.name = form.name.trim()
-  if (form.enabled !== (account.status !== 'disabled'))
-    input.enabled = form.enabled
-  if (!Object.keys(input).length) {
-    error.value = t('upstreams.account.noChange')
-    return
+async function saveSettings(
+  force = false,
+  preset?: {
+    accountId: number
+    input: {
+      name?: string
+      enabled?: boolean
+      default_recharge_price_cny?: string
+    }
   }
-  await guarded(async () => {
-    await upstreamsApi.update(account.id, input)
+) {
+  let accountId: number
+  let input: {
+    name?: string
+    enabled?: boolean
+    default_recharge_price_cny?: string
+  }
+  if (preset) {
+    accountId = preset.accountId
+    input = preset.input
+  } else {
+    const account = props.account
+    if (!account) return
+    accountId = account.id
+    input = {}
+    if (form.name.trim() !== account.name) input.name = form.name.trim()
+    if (form.enabled !== (account.status !== 'disabled'))
+      input.enabled = form.enabled
+    const nextPrice = form.defaultRechargePrice.trim()
+    if (nextPrice !== (account.default_recharge_price_cny ?? ''))
+      input.default_recharge_price_cny = nextPrice
+    if (!Object.keys(input).length) {
+      error.value = t('upstreams.account.noChange')
+      return
+    }
+  }
+  busy.value = true
+  error.value = ''
+  try {
+    if (force) {
+      await upstreamsApi.update(accountId, input, undefined, true)
+    } else {
+      await upstreamsApi.update(accountId, input)
+    }
     toast.success(t('upstreams.saved'))
     emit('done')
-  })
+  } catch (cause) {
+    const warnings = extractMarginFloorWarnings(cause)
+    if (warnings) {
+      marginConfirm.value = { accountId, input, warnings }
+      return
+    }
+    fail(cause)
+  } finally {
+    busy.value = false
+  }
+}
+
+function confirmMarginForceSave() {
+  const pending = marginConfirm.value
+  marginConfirm.value = null
+  if (pending)
+    void saveSettings(true, {
+      accountId: pending.accountId,
+      input: pending.input,
+    })
 }
 
 function endpointInput(
@@ -422,6 +491,16 @@ function submit() {
         <FormField :label="t('upstreams.account.name')">
           <TextInput v-model="form.name" name="upstream-name" />
         </FormField>
+        <FormField
+          :label="t('upstreams.account.defaultRechargePrice')"
+          :hint="t('upstreams.account.defaultRechargePriceHint')"
+        >
+          <TextInput
+            v-model="form.defaultRechargePrice"
+            name="upstream-default-recharge-price"
+            inputmode="decimal"
+          />
+        </FormField>
         <ConsoleToggle
           v-model="form.enabled"
           :label="t('upstreams.account.enabled')"
@@ -513,4 +592,18 @@ function submit() {
       </ConsoleButton>
     </template>
   </ConsoleModal>
+  <ConfirmDialog
+    :open="marginConfirm !== null"
+    :title="tp('marginConfirm.title')"
+    :message="
+      tp('marginConfirm.body', {
+        summary: formatMarginWarningSummary(marginConfirm?.warnings ?? []),
+      })
+    "
+    :confirm-text="tp('marginConfirm.confirm')"
+    :cancel-text="tp('marginConfirm.cancel')"
+    :loading="busy"
+    @confirm="confirmMarginForceSave"
+    @cancel="marginConfirm = null"
+  />
 </template>

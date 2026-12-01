@@ -64,8 +64,10 @@ import { useChannelBalanceTask } from '@/composables/useChannelBalanceTask'
 import type { ChannelUpstreamRatio } from '@/api/channelUpstreamRatio'
 import { upstreamsApi, type UpstreamAccount } from '@/api/upstreams'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useChannelProfitSummaries } from '@/composables/useChannelProfitSummaries'
 import { useChannelUpstreamBindings } from '@/composables/useChannelUpstreamBindings'
 import { useChannelUpstreamRatios } from '@/composables/useChannelUpstreamRatios'
+import { profitControlText } from '@/i18n/profitControl'
 import {
   ADMIN_CHANNEL_DEFAULT_VISIBLE_FIELDS,
   ADMIN_CHANNEL_GROUP_BY_LAB_STORAGE_KEY,
@@ -121,6 +123,8 @@ type DeleteTarget =
   | { kind: 'bulk'; channels: AdminChannel[] }
 
 const { t, locale } = useI18n()
+const tp = (key: string, params?: Record<string, string | number>) =>
+  profitControlText(locale.value, key, params)
 const auth = useAuthStore()
 const canRead = computed(() => auth.hasPermission('channel', 'read'))
 const canOperate = computed(() => auth.hasPermission('channel', 'operate'))
@@ -205,6 +209,11 @@ watch(canOperate, (allowed) => {
 
 const { ratios: upstreamRatios, update: updateUpstreamRatio } =
   useChannelUpstreamRatios(rows, canRead)
+const {
+  summaries: profitSummaries,
+  update: updateProfitSummary,
+  refresh: refreshProfitSummaries,
+} = useChannelProfitSummaries(rows, canRead)
 const editingUpstreamRatio = ref<AdminChannel | null>(null)
 const bindingUpstreamChannel = ref<AdminChannel | null>(null)
 
@@ -1678,6 +1687,36 @@ function routeQualitySummary(row: AdminChannelTableRow) {
                       ]!
                     "
                   />
+                  <span
+                    v-if="
+                      profitSummaries[
+                        channelFromRow(row as AdminChannelTableRow).id
+                      ] &&
+                      !profitSummaries[
+                        channelFromRow(row as AdminChannelTableRow).id
+                      ]!.exempt &&
+                      profitSummaries[
+                        channelFromRow(row as AdminChannelTableRow).id
+                      ]!.status === 'fail'
+                    "
+                    class="inline-flex items-center gap-0.5 rounded bg-[var(--status-danger-soft)] px-1 py-0.5 text-[10px] font-medium text-[var(--status-danger-text)]"
+                    :title="
+                      tp('channelColumn.failTooltip', {
+                        cost:
+                          profitSummaries[
+                            channelFromRow(row as AdminChannelTableRow).id
+                          ]!.worst_cost_cny || '-',
+                        cap:
+                          profitSummaries[
+                            channelFromRow(row as AdminChannelTableRow).id
+                          ]!.cost_cap_cny || '-',
+                      })
+                    "
+                    data-channel-profit-fail-badge
+                  >
+                    <AlertTriangle :size="10" aria-hidden="true" />
+                    {{ tp('channelColumn.failBadge') }}
+                  </span>
                 </button>
               </div>
               <IconButton
@@ -1928,6 +1967,7 @@ function routeQualitySummary(row: AdminChannelTableRow) {
             :delete-channel="requestDelete"
             :upstream-bindings="upstreamBindings"
             :upstream-ratios="upstreamRatios"
+            :profit-summaries="profitSummaries"
             :open-upstream-ratio="openUpstreamRatio"
           />
           <TablePagination
@@ -2040,7 +2080,13 @@ function routeQualitySummary(row: AdminChannelTableRow) {
       :can-write="canWrite && canMutate"
       :can-manage-binding="canManageUpstreamBindings && canMutate"
       @close="editingUpstreamRatio = null"
-      @saved="onUpstreamRatioSaved"
+      @saved="
+        (next) => {
+          onUpstreamRatioSaved(next)
+          void refreshProfitSummaries()
+        }
+      "
+      @profit-saved="updateProfitSummary"
       @binding-updated="onUpstreamBindingUpdated"
     />
 

@@ -1,10 +1,12 @@
 package model
 
 import (
+	"slices"
 	"strings"
 	"sync"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/samber/lo"
 	"gorm.io/gorm"
@@ -40,6 +42,34 @@ func GetEnabledModels() []string {
 	// Find distinct models
 	DB.Table("abilities").Where("enabled = ?", true).Distinct("model").Pluck("model", &models)
 	return models
+}
+
+// IsModelConfigured checks enabled and disabled channel abilities for the
+// requested model and its routing name using exact case-sensitive matching so
+// MySQL collations agree with SQLite, PostgreSQL, and route candidate selection.
+// A non-nil channelIDs slice restricts the check to those channels.
+func IsModelConfigured(modelName string, channelIDs []int) (bool, error) {
+	if channelIDs != nil && len(channelIDs) == 0 {
+		return false, nil
+	}
+	names := []string{modelName}
+	if normalized := ratio_setting.RoutingMatchModelName(modelName); normalized != "" && normalized != modelName {
+		names = append(names, normalized)
+	}
+	query := DB.Model(&Ability{}).Distinct("model").Where("model IN ?", names)
+	if channelIDs != nil {
+		query = query.Where("channel_id IN ?", channelIDs)
+	}
+	var matched []string
+	if err := query.Pluck("model", &matched).Error; err != nil {
+		return false, err
+	}
+	for _, stored := range matched {
+		if slices.Contains(names, stored) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (channel *Channel) AddAbilities(tx *gorm.DB) error {

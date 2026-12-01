@@ -276,6 +276,103 @@ export interface SyncResult {
   updated_models: { model_name: string; fields: string[] }[]
   created_vendors: string[]
 }
+
+export type ModelSquareSortMode = 'manual' | 'usage' | 'mixed'
+export type ModelSquareSortMetric = 'requests' | 'tokens'
+export type ModelSquareSortDays = 1 | 7 | 30
+
+export interface ModelSquareOrderConfig {
+  sort_mode: ModelSquareSortMode
+  sort_metric: ModelSquareSortMetric
+  sort_days: ModelSquareSortDays
+  sort_models: string[]
+}
+
+export interface ModelSquareUsage {
+  model_name: string
+  icon?: string
+  vendor_name?: string
+  vendor_icon?: string
+  requests: number
+  tokens: number
+}
+
+export const DEFAULT_MODEL_SQUARE_ORDER: ModelSquareOrderConfig = {
+  sort_mode: 'manual',
+  sort_metric: 'tokens',
+  sort_days: 7,
+  sort_models: [],
+}
+
+const MODEL_SQUARE_OPTION_KEYS = {
+  mode: 'model_square_setting.sort_mode',
+  metric: 'model_square_setting.sort_metric',
+  days: 'model_square_setting.sort_days',
+  models: 'model_square_setting.sort_models',
+} as const
+
+function parseModelSquareUsageRow(
+  value: unknown,
+  endpoint: string
+): ModelSquareUsage {
+  const row = record(value, endpoint)
+  const requests = requiredStrictInteger(row.requests ?? 0, endpoint)
+  const tokens = requiredStrictInteger(row.tokens ?? 0, endpoint)
+  if (requests < 0 || tokens < 0) invalidResponse(endpoint)
+  return {
+    model_name: requiredString(row.model_name, endpoint, false),
+    ...(row.icon == null ? {} : { icon: requiredString(row.icon, endpoint) }),
+    ...(row.vendor_name == null
+      ? {}
+      : { vendor_name: requiredString(row.vendor_name, endpoint) }),
+    ...(row.vendor_icon == null
+      ? {}
+      : { vendor_icon: requiredString(row.vendor_icon, endpoint) }),
+    requests,
+    tokens,
+  }
+}
+
+export function parseModelSquareOrderOptions(
+  rows: Array<{ key: string; value: string }>
+): ModelSquareOrderConfig {
+  const map = new Map(rows.map((item) => [item.key, item.value]))
+  const rawMode = map.get(MODEL_SQUARE_OPTION_KEYS.mode)
+  const sort_mode: ModelSquareSortMode =
+    rawMode === 'manual' || rawMode === 'usage' || rawMode === 'mixed'
+      ? rawMode
+      : DEFAULT_MODEL_SQUARE_ORDER.sort_mode
+  const rawMetric = map.get(MODEL_SQUARE_OPTION_KEYS.metric)
+  const sort_metric: ModelSquareSortMetric =
+    rawMetric === 'requests' || rawMetric === 'tokens'
+      ? rawMetric
+      : DEFAULT_MODEL_SQUARE_ORDER.sort_metric
+  const parsedDays = Number(map.get(MODEL_SQUARE_OPTION_KEYS.days))
+  const sort_days: ModelSquareSortDays =
+    parsedDays === 1 || parsedDays === 7 || parsedDays === 30
+      ? parsedDays
+      : DEFAULT_MODEL_SQUARE_ORDER.sort_days
+  let sort_models: string[] = []
+  const rawModels = map.get(MODEL_SQUARE_OPTION_KEYS.models)
+  if (rawModels) {
+    try {
+      const parsed: unknown = JSON.parse(rawModels)
+      if (Array.isArray(parsed)) {
+        sort_models = [
+          ...new Set(
+            parsed.filter(
+              (item): item is string => typeof item === 'string' && item !== ''
+            )
+          ),
+        ]
+      }
+    } catch {
+      sort_models = []
+    }
+  }
+  return { sort_mode, sort_metric, sort_days, sort_models }
+}
+
 export const metadataApi = {
   async models(params: Record<string, unknown>, signal?: AbortSignal) {
     const endpoint = '/api/models/search'
@@ -382,6 +479,63 @@ export const metadataApi = {
         data.created_vendors === null ? [] : data.created_vendors,
         endpoint
       ),
+    }
+  },
+  async squareUsage(
+    days: ModelSquareSortDays = 7,
+    signal?: AbortSignal
+  ): Promise<ModelSquareUsage[]> {
+    const endpoint = '/api/models/square_usage'
+    const data = await api.get(endpoint, { days }, { signal })
+    return array(data ?? [], endpoint, parseModelSquareUsageRow)
+  },
+  async getModelSquareOrder(
+    signal?: AbortSignal
+  ): Promise<ModelSquareOrderConfig> {
+    const endpoint = '/api/option/'
+    const rows = await api.get<Array<{ key: string; value: string }>>(
+      endpoint,
+      undefined,
+      { signal }
+    )
+    if (!Array.isArray(rows)) invalidResponse(endpoint)
+    return parseModelSquareOrderOptions(rows)
+  },
+  async saveModelSquareOrder(
+    next: ModelSquareOrderConfig,
+    previous?: ModelSquareOrderConfig
+  ): Promise<void> {
+    const updates: Array<{ key: string; value: string }> = []
+    // Persist list and usage parameters before switching sort_mode so an
+    // interrupted write does not activate a new mode with stale operands.
+    const nextModelsJson = JSON.stringify(next.sort_models)
+    const prevModelsJson = previous ? JSON.stringify(previous.sort_models) : ''
+    if (!previous || nextModelsJson !== prevModelsJson) {
+      updates.push({
+        key: MODEL_SQUARE_OPTION_KEYS.models,
+        value: nextModelsJson,
+      })
+    }
+    if (!previous || next.sort_metric !== previous.sort_metric) {
+      updates.push({
+        key: MODEL_SQUARE_OPTION_KEYS.metric,
+        value: next.sort_metric,
+      })
+    }
+    if (!previous || next.sort_days !== previous.sort_days) {
+      updates.push({
+        key: MODEL_SQUARE_OPTION_KEYS.days,
+        value: String(next.sort_days),
+      })
+    }
+    if (!previous || next.sort_mode !== previous.sort_mode) {
+      updates.push({
+        key: MODEL_SQUARE_OPTION_KEYS.mode,
+        value: next.sort_mode,
+      })
+    }
+    for (const item of updates) {
+      await api.put('/api/option/', item)
     }
   },
 }

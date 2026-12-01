@@ -129,7 +129,7 @@ func DeleteManagedKey(ctx context.Context, id, keyID int) error {
 	_, err := withManagedAdapter(ctx, id, func(a *upstreamAdapter) (bool, error) { return false, a.DeleteKey(ctx, keyID) })
 	return err
 }
-func UpdateManagedUpstream(id int, name, baseURL, proxyURL *string, enabled *bool) error {
+func UpdateManagedUpstream(id int, name, baseURL, proxyURL *string, enabled *bool, defaultRechargePriceCNY *string) error {
 	defer lockManagedAccount(id)()
 	a, err := model.GetUpstreamAccount(id)
 	if err != nil {
@@ -160,6 +160,15 @@ func UpdateManagedUpstream(id int, name, baseURL, proxyURL *string, enabled *boo
 		a.ProxyURL = *proxyURL
 		updates["proxy_url"] = a.ProxyURL
 	}
+	if defaultRechargePriceCNY != nil {
+		normalized, normErr := model.NormalizeOptionalRechargePriceCNY(*defaultRechargePriceCNY)
+		if normErr != nil {
+			return errors.New("invalid_recharge_price_cny")
+		}
+		if normalized != a.DefaultRechargePriceCNY {
+			updates["default_recharge_price_cny"] = normalized
+		}
+	}
 	if err = validateUpstreamEndpoint(a.Platform, a.BaseURL, a.ProxyURL); err != nil {
 		return err
 	}
@@ -167,8 +176,11 @@ func UpdateManagedUpstream(id int, name, baseURL, proxyURL *string, enabled *boo
 		return nil
 	}
 	err = model.UpdateUpstreamAccountCAS(a.ID, a.Version, updates)
-	if err == nil && (updates["base_url"] != nil || updates["proxy_url"] != nil) {
-		pendingRotations.Delete(id)
+	if err == nil {
+		if updates["base_url"] != nil || updates["proxy_url"] != nil {
+			pendingRotations.Delete(id)
+		}
+		InvalidateProfitControlCache()
 	}
 	return err
 }
@@ -177,12 +189,17 @@ func DeleteManagedUpstream(id int) error {
 	err := model.DeleteUpstreamAccount(id)
 	if err == nil {
 		pendingRotations.Delete(id)
+		InvalidateProfitControlCache()
 	}
 	return err
 }
 func DeleteManagedBinding(id, channelID int) error {
 	defer lockManagedAccount(id)()
-	return model.DeleteUpstreamBinding(id, channelID)
+	err := model.DeleteUpstreamBinding(id, channelID)
+	if err == nil {
+		InvalidateProfitControlCache()
+	}
+	return err
 }
 func cachedAccountSnapshot(a *model.UpstreamAccount) (UpstreamSnapshot, bool) {
 	if a == nil || a.GroupsJSON == "" {
@@ -199,7 +216,65 @@ func cachedAccountSnapshot(a *model.UpstreamAccount) (UpstreamSnapshot, bool) {
 	return UpstreamSnapshot{UpstreamSiteMeta: meta, Groups: groups}, true
 }
 
+// PrepareManagedBindingSyncProbe refreshes a missing or stale Sub2API upstream ratio
+// record before profit-floor evaluation runs without mutating the binding or channel_ratio.
+func PrepareManagedBindingSyncProbe(ctx context.Context, id, channelID int, enabled *bool, factor *string) error {
+	defer lockManagedAccount(id)()
+	rows, err := model.ListUpstreamBindings(id)
+	if err != nil {
+		return err
+	}
+	var target *model.UpstreamChannelBinding
+	for i := range rows {
+		if rows[i].ChannelID == channelID {
+			target = &rows[i]
+			break
+		}
+	}
+	if target == nil {
+		return nil
+	}
+	willEnable := target.RatioSyncEnabled
+	if enabled != nil {
+		willEnable = *enabled
+	}
+	if target.Stale || !willEnable || target.RemoteStatus != "active" {
+		return nil
+	}
+	a, err := model.GetUpstreamAccount(id)
+	if err != nil || a.Status != "active" || a.Platform != model.UpstreamRatioSourceSub2API {
+		return err
+	}
+	defer lockUpstreamRatioChannel(channelID)()
+	ch, err := model.GetChannelById(channelID, true)
+	if err != nil {
+		return handleBindingError(*target, err)
+	}
+	rec, err := model.GetChannelUpstreamRatio(channelID)
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	needsSub2Probe := rec == nil || !rec.BelongsTo(ch) ||
+		(rec.Mode != model.UpstreamRatioModeManual &&
+			(rec.Status != model.UpstreamRatioStatusOK || rec.CredentialFP != upstreamRatioFingerprint(ch) || now.Unix() > rec.FreshUntil))
+	if !needsSub2Probe {
+		return nil
+	}
+	probeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	_, _, _, err = probeAndSaveUpstreamRatioOnlyLocked(probeCtx, channelID, false, UpstreamRatioKindSub2API)
+	return err
+}
+
 func UpdateManagedBinding(ctx context.Context, id, channelID int, enabled *bool, factor *string) error {
+	return UpdateManagedBindingWithProbeControl(ctx, id, channelID, enabled, factor, true)
+}
+
+// UpdateManagedBindingWithProbeControl commits binding sync settings and optionally runs an inline
+// Sub2API probe. Callers that already ran PrepareManagedBindingSyncProbe and passed the profit gate
+// pass allowSub2Probe=false so a failed pre-probe never triggers an un-gated second probe writeback.
+func UpdateManagedBindingWithProbeControl(ctx context.Context, id, channelID int, enabled *bool, factor *string, allowSub2Probe bool) error {
 	defer lockManagedAccount(id)()
 	updates := map[string]any{}
 	if enabled != nil {
@@ -235,6 +310,7 @@ func UpdateManagedBinding(ctx context.Context, id, channelID int, enabled *bool,
 	if err := model.UpdateUpstreamBinding(target.ID, updates); err != nil {
 		return err
 	}
+	InvalidateProfitControlCache()
 	if enabled != nil {
 		target.RatioSyncEnabled = *enabled
 		if !*enabled {
@@ -263,7 +339,7 @@ func UpdateManagedBinding(ctx context.Context, id, channelID int, enabled *bool,
 		return err
 	}
 	now := time.Now()
-	needsSub2Probe := a.Platform == model.UpstreamRatioSourceSub2API &&
+	needsSub2Probe := allowSub2Probe && a.Platform == model.UpstreamRatioSourceSub2API &&
 		(rec == nil || !rec.BelongsTo(ch) ||
 			(rec.Mode != model.UpstreamRatioModeManual &&
 				(rec.Status != model.UpstreamRatioStatusOK || rec.CredentialFP != upstreamRatioFingerprint(ch) || now.Unix() > rec.FreshUntil)))
@@ -327,13 +403,16 @@ func ReverifyManagedBinding(ctx context.Context, id, channelID int) error {
 			if err != nil {
 				return false, err
 			}
-			return false, syncUpstreamBinding(a, *updated, key, snap)
+			syncErr := syncUpstreamBinding(a, *updated, key, snap)
+			InvalidateProfitControlCache()
+			return false, syncErr
 		}
 		// Sub2API: Level 1 -> Level 2; the probe records upstream failures and applies the bound ratio.
 		defer lockUpstreamRatioChannel(channelID)()
 		probeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		defer cancel()
 		_, err = probeAndSaveUpstreamRatioLocked(probeCtx, channelID, false, UpstreamRatioKindSub2API)
+		InvalidateProfitControlCache()
 		return false, err
 	})
 	return err
@@ -379,6 +458,7 @@ func BindManagedChannel(ctx context.Context, id, keyID, channelID int) error {
 				logManagedRatioRecordError(ch.Id, err)
 			}
 		}
+		InvalidateProfitControlCache()
 		return false, nil
 	})
 	return err
@@ -525,6 +605,7 @@ func SyncUpstreamAccount(ctx context.Context, id int) error {
 	if err := model.CheckUpstreamBindingIdentities(ctx, id); err != nil {
 		return err
 	}
+	defer InvalidateProfitControlCache()
 	if a.Status != "active" {
 		return errors.New("account_inactive")
 	}
@@ -542,6 +623,7 @@ func SyncUpstreamAccount(ctx context.Context, id int) error {
 		err = remoteError("upstream_sync_deadline")
 	}
 	if err == nil {
+		InvalidateProfitControlCache()
 		return nil
 	}
 	var remote *UpstreamRemoteError
@@ -735,6 +817,9 @@ func managedRatioRecord(a *model.UpstreamAccount, ch *model.Channel, b model.Ups
 	rec.FailureCount = 0
 	rec.HTTPStatus = 200
 	err = model.SaveChannelUpstreamRatio(rec, rec.Version, verify)
+	if err == nil {
+		InvalidateProfitControlCache()
+	}
 	return rec, err
 }
 func upstreamTargetRatio(view ChannelUpstreamRatioView, factor string) (string, string) {

@@ -392,6 +392,8 @@ func migrateDB() error {
 		&TopUpBonusUsageHourly{},
 		&TopUpBonusConfigVersion{},
 		&TopUpBonusDecisionRecord{},
+		&ProfitControlConfigVersion{},
+		&ChannelProfitConfig{},
 		&Announcement{},
 		&AnnouncementRead{},
 	)

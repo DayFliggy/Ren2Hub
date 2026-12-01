@@ -40,6 +40,27 @@ const pluginOptions = vi.hoisted(() =>
       models: ['doc'],
       upstreams: ['new_api'],
       baseUrl: 'https://plugin.example.com',
+      ...(key === 'contract-plugin'
+        ? {
+            provider: true,
+            relayRoutes: [
+              {
+                key: '/v1/chat/completions',
+                incoming_path: '/v1/chat/completions',
+                upstream_path: '/chat',
+                converter: 'none',
+                default_enabled: true,
+              },
+              {
+                key: '/v1/responses',
+                incoming_path: '/v1/responses',
+                upstream_path: '/chat',
+                converter: 'openai_responses_to_openai_chat_completions',
+                default_enabled: false,
+              },
+            ],
+          }
+        : {}),
     })
   )
 )
@@ -170,9 +191,59 @@ describe('task plugin channel edits', () => {
       channel({ settings: undefined, redacted_fields: ['settings'] })
     )
     expect(query('textarea.config-input')).toBeNull()
+    expect(query('[data-plugin-channel-routes]')).toBeNull()
     const payload = await saveAs('plugin-config-hidden', save)
     expect(payload).not.toHaveProperty('settings')
     expect(JSON.parse(payload.setting)).not.toHaveProperty('plugin_config')
+  })
+
+  it('toggles plugin routes in settings and clears them when switched back to defaults', async () => {
+    const save = await openForm(
+      channel({
+        settings: JSON.stringify({ plugin_routes: { '/v1/responses': true } }),
+      })
+    )
+    const group = query('[data-plugin-channel-routes]')!
+    expect(group).not.toBeNull()
+    const responsesSwitch = group.querySelector<HTMLButtonElement>(
+      'button[role="switch"][aria-label="/v1/responses"]'
+    )!
+    expect(responsesSwitch.getAttribute('aria-checked')).toBe('true')
+
+    responsesSwitch.click()
+    await flushPromises()
+    expect(responsesSwitch.getAttribute('aria-checked')).toBe('false')
+
+    const cleared = await saveAs('plugin-routes-reset', save)
+    expect(JSON.parse(cleared.settings)).not.toHaveProperty('plugin_routes')
+  })
+
+  it('restores original plugin routes when switching away and back to the initial plugin', async () => {
+    const save = await openForm(
+      channel({
+        settings: JSON.stringify({ plugin_routes: { '/v1/responses': true } }),
+      })
+    )
+    const select = query<HTMLSelectElement>('select[multiple]')!
+    for (const option of select.options) {
+      option.selected = option.value === 'alpha'
+    }
+    select.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(query('[data-plugin-channel-routes]')).toBeNull()
+
+    for (const option of select.options) {
+      option.selected = option.value === 'contract-plugin'
+    }
+    select.dispatchEvent(new Event('change'))
+    await flushPromises()
+
+    const responsesSwitch = query<HTMLButtonElement>(
+      '[data-plugin-channel-routes] button[role="switch"][aria-label="/v1/responses"]'
+    )!
+    expect(responsesSwitch.getAttribute('aria-checked')).toBe('true')
+    const saved = await saveAs('plugin-routes-restored', save)
+    expect(saved).not.toHaveProperty('settings')
   })
 
   it('edits a type 61 channel without bind through the write-only path', async () => {

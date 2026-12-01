@@ -175,6 +175,10 @@ func catalogRouteChannelsWithScopeAndMappings(ctx context.Context, limitsEnabled
 			endpoints := common.GetEndpointTypesByChannelType(row.Type, name)
 			if cfg := row.GetOtherSettings().AdvancedCustom; row.Type == constant.ChannelTypeAdvancedCustom && cfg != nil {
 				endpoints = cfg.SupportedEndpointTypesForModel(name)
+			} else if row.Type == constant.ChannelTypeTaskPlugin {
+				if pluginEndpoints, ok := model.ProviderChannelEndpointTypesForModel(row, name); ok {
+					endpoints = pluginEndpoints
+				}
 			}
 			item.SupportedEndpoints[name] = endpoints
 		}
@@ -222,14 +226,15 @@ func ReleaseRouteChannel(c *gin.Context) {
 
 // routeScan describes one automatic selection, including a scan that exits before relay starts.
 type routeScan struct {
-	Round      int                  `json:"round"`
-	Candidates int                  `json:"candidates"`
-	FullSkips  int                  `json:"full_skips"`
-	DurationUS int64                `json:"duration_us"`
-	Cooling    int                  `json:"cooling,omitempty"`
-	Open       int                  `json:"open,omitempty"`
-	ProbeBusy  int                  `json:"probe_busy,omitempty"`
-	Ranked     []routeScanCandidate `json:"ranked,omitempty"`
+	Round          int                  `json:"round"`
+	Candidates     int                  `json:"candidates"`
+	FullSkips      int                  `json:"full_skips"`
+	DurationUS     int64                `json:"duration_us"`
+	Cooling        int                  `json:"cooling,omitempty"`
+	Open           int                  `json:"open,omitempty"`
+	ProbeBusy      int                  `json:"probe_busy,omitempty"`
+	ProfitExcluded int                  `json:"profit_excluded,omitempty"`
+	Ranked         []routeScanCandidate `json:"ranked,omitempty"`
 }
 
 func (s *routeScan) record(c *gin.Context, channel *model.Channel, err error) {
@@ -280,13 +285,17 @@ func selectQualifiedChannel(c *gin.Context, modelName string) (*model.Channel, e
 	var selected *model.Channel
 	if err == nil {
 		scan.Candidates = len(rows)
+		eligible := rows
+		if !pinned {
+			eligible, scan.ProfitExcluded = FilterRouteCandidatesByProfit(rows, modelName)
+		}
 		used := make(map[int]bool)
 		for _, value := range c.GetStringSlice("use_channel") {
 			id, _ := strconv.Atoi(value)
 			used[id] = true
 		}
-		available := rows[:0]
-		for _, channel := range rows {
+		available := make([]*model.Channel, 0, len(eligible))
+		for _, channel := range eligible {
 			if !used[channel.Id] && (!pinned || channel.Id == pin.ChannelId) {
 				available = append(available, channel)
 			}
@@ -362,6 +371,9 @@ func acquireBoundRouteChannel(c *gin.Context, channelID int, modelName string, g
 	rows, err := routeCandidates(c.Request.Context(), scope, modelName, GetChannelConstraints(c).Filters)
 	if err != nil {
 		return nil, err
+	}
+	if gate != boundCapacityOnly {
+		rows, _ = FilterRouteCandidatesByProfit(rows, modelName)
 	}
 	for _, channel := range rows {
 		if channel.Id != channelID {

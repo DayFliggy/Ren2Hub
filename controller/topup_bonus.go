@@ -49,9 +49,54 @@ func UpdateTopUpBonusConfig(c *gin.Context) {
 		common.ApiErrorStatus(c, http.StatusBadRequest, errors.New("expected_version and config are required"), gin.H{"code": "topup_bonus_invalid_config"})
 		return
 	}
-	settings, err := model.SaveTopUpBonusConfig(request.Config, *request.ExpectedVersion, c.GetInt("id"), time.Now())
+	draftSettings, err := model.ValidateTopUpBonusDraft(request.Config, time.Now())
 	if err != nil {
 		respondTopUpBonusError(c, err)
+		return
+	}
+	force := c.Query("force") == "1"
+	var (
+		eval     *service.ProfitEvaluateResult
+		settings *model.TopUpBonusSettings
+		blocked  bool
+		evalErr  error
+	)
+	saveErr := service.WithProfitMutationLock(func() error {
+		pc, pcErr := model.CurrentProfitControlSettings()
+		if pcErr != nil {
+			evalErr = pcErr
+			return nil
+		}
+		if pc.Config.Enabled {
+			eval, evalErr = service.EvaluateProfitDraft(service.ProfitEvaluateRequest{
+				TopUpBonusOverride: &draftSettings.Config,
+			})
+			if evalErr != nil {
+				return nil
+			}
+			if eval.Blocked && !force {
+				blocked = true
+				return nil
+			}
+		}
+		var err error
+		settings, err = model.SaveTopUpBonusConfig(request.Config, *request.ExpectedVersion, c.GetInt("id"), time.Now())
+		if err != nil {
+			return err
+		}
+		service.InvalidateProfitControlCache()
+		return nil
+	})
+	if evalErr != nil {
+		respondProfitGateUnavailable(c, "evaluating top-up bonus save", evalErr)
+		return
+	}
+	if blocked {
+		respondMarginBelowFloor(c, eval.Warnings)
+		return
+	}
+	if saveErr != nil {
+		respondTopUpBonusError(c, saveErr)
 		return
 	}
 	recordManageAudit(c, "topup_bonus.config.update", map[string]any{
@@ -63,8 +108,13 @@ func UpdateTopUpBonusConfig(c *gin.Context) {
 		"day_mode":     settings.Day.Mode,
 		"week_mode":    settings.Week.Mode,
 		"month_mode":   settings.Month.Mode,
+		"force":        force,
 	})
-	common.ApiSuccess(c, newTopUpBonusConfigView(settings))
+	resp := gin.H{"success": true, "message": "", "data": newTopUpBonusConfigView(settings)}
+	if eval != nil && len(eval.Warnings) > 0 {
+		resp["margin_warnings"] = eval.Warnings
+	}
+	c.JSON(http.StatusOK, resp)
 }
 
 func GetTopUpBonusStatus(c *gin.Context) {

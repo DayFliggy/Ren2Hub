@@ -23,7 +23,7 @@ func TestUpstreamRoutesAuthzPermissionsAndRetiredGroups(t *testing.T) {
 	master := common.IsMasterNode
 	common.IsMasterNode = true
 	t.Cleanup(func() { common.IsMasterNode = master })
-	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamChannelBinding{}, &model.CasbinRule{}, &model.AuthzRole{}, &model.Channel{}))
+	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamChannelBinding{}, &model.CasbinRule{}, &model.AuthzRole{}, &model.Channel{}, &model.ProfitControlConfigVersion{}))
 	require.NoError(t, authz.Init(db))
 	root, rootSession := createSystemStatusSession(t, db, 92101, "up-root", common.RoleRootUser)
 	_, admin := createSystemStatusSession(t, db, 92102, "up-admin", common.RoleAdminUser)
@@ -122,7 +122,7 @@ func TestUpstreamTwoAccountsContendForChannelThroughRouter(t *testing.T) {
 	original := common.IsMasterNode
 	common.IsMasterNode = true
 	t.Cleanup(func() { common.IsMasterNode = original })
-	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamChannelBinding{}, &model.Channel{}, &model.CasbinRule{}, &model.AuthzRole{}))
+	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamChannelBinding{}, &model.Channel{}, &model.CasbinRule{}, &model.AuthzRole{}, &model.ProfitControlConfigVersion{}))
 	require.NoError(t, authz.Init(db))
 	_, token := createSystemStatusSession(t, db, 92111, "up-contend", common.RoleRootUser)
 	t.Setenv("CRYPTO_SECRET", "fixture")
@@ -204,7 +204,7 @@ func TestChannelUpstreamAccountServerFilterAndAuthz(t *testing.T) {
 	master := common.IsMasterNode
 	common.IsMasterNode = true
 	t.Cleanup(func() { common.IsMasterNode = master })
-	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamChannelBinding{}, &model.CasbinRule{}, &model.AuthzRole{}, &model.Channel{}, &model.Model{}, &model.Vendor{}))
+	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamChannelBinding{}, &model.CasbinRule{}, &model.AuthzRole{}, &model.Channel{}, &model.Model{}, &model.Vendor{}, &model.ProfitControlConfigVersion{}))
 	require.NoError(t, authz.Init(db))
 
 	_, rootSession := createSystemStatusSession(t, db, 92301, "ch-filter-root", common.RoleRootUser)

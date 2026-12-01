@@ -15,7 +15,7 @@
 
 ## 实现
 
-- Go 1.26；独立 relaykit/ 和 tokenkit/ 不得依赖根模块，受影响时以 GOWORK=off 单独验证。
+- Go 1.26；独立 pluginkit/、relaykit/ 和 tokenkit/ 不得依赖根模块，受影响时以 GOWORK=off 单独验证。
 - 保持 Router → Controller → Service → Model 分层。后端对齐[同步账本](docs/upstream/SYNC_LEDGER.md)记录的冻结目标：原生文件保持上游原文，本地逻辑写在扩展文件里，只保留批准的产品合同及 Vue 实际对接的最小接点，历史 `verified_fix` 不构成保留理由。混合文件逐段拆分，来源及裁定见 `docs/upstream/NATIVE_B388_REVIEW.json`；新的必要差异记入 docs/upstream/SYNC_LEDGER.md。
 - 与上游相同的已知缺陷不在本地修复，登记在同步账本或 docs/upstream/WAITING_UPSTREAM.md。
 - JSON 使用 common.Marshal / Unmarshal 等共享封装。数据库支持 SQLite、MySQL、PostgreSQL；保持上游锁和事务习惯。

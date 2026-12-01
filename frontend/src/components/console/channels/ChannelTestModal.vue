@@ -24,6 +24,10 @@ import type {
   ChannelModelTestResult,
 } from '@/composables/useAdminChannels'
 import { getTaskPluginOptions } from '@/features/task-plugins/api'
+import {
+  enabledPluginRelayPaths,
+  parsePluginRoutes,
+} from '@/features/channels/lib/plugin-routes'
 import { CHANNEL_TEST_ENDPOINT_OPTIONS } from '@/constants/adminChannels'
 import type { AdminChannel } from '@/types/console'
 
@@ -308,11 +312,30 @@ watch(
       ) as {
         task_plugin_key?: string
       }
+      let routeToggles: Record<string, boolean> | null = {}
+      const settingsRedacted =
+        props.channel.redacted_fields?.includes('settings') === true
+      if (settingsRedacted) {
+        routeToggles = null
+      } else {
+        try {
+          const other = JSON.parse(
+            typeof props.channel.settings === 'string' && props.channel.settings
+              ? props.channel.settings
+              : '{}'
+          ) as { plugin_routes?: unknown }
+          routeToggles = parsePluginRoutes(other.plugin_routes)
+        } catch {
+          routeToggles = null
+        }
+      }
       const options = await getTaskPluginOptions(request.signal)
-      if (!request.signal.aborted)
-        relayPaths.value =
-          options.find((item) => item.key === settings.task_plugin_key)
-            ?.relayPaths ?? null
+      if (!request.signal.aborted) {
+        const matched = options.find(
+          (item) => item.key === settings.task_plugin_key
+        )
+        relayPaths.value = enabledPluginRelayPaths(matched, routeToggles)
+      }
     } catch (cause) {
       if (!request.signal.aborted)
         pluginOptionsError.value =

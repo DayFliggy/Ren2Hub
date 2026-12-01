@@ -222,7 +222,14 @@ func (channelUpstreamRatioHandler) Enabled() bool {
 	if err != nil {
 		common.SysLog(common.LogText("channel upstream ratio orphan check failed: %v", err))
 	}
-	return orphans
+	if orphans {
+		return true
+	}
+	profitOrphans, err := model.HasOrphanChannelProfitConfigs()
+	if err != nil {
+		common.SysLog(common.LogText("channel profit config orphan check failed: %v", err))
+	}
+	return profitOrphans
 }
 
 func (channelUpstreamRatioHandler) Interval() time.Duration { return time.Minute }

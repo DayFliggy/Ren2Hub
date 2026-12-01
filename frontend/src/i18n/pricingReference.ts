@@ -2,6 +2,9 @@ const zh = {
   sort: '参考价排序',
   sorts: {
     default: '目录顺序',
+    recommended: '推荐',
+    requests: '请求最多',
+    tokens: 'Token 最多',
     name: '模型名称',
     'input-asc': '输入参考价 · 低到高',
     'input-desc': '输入参考价 · 高到低',
@@ -43,6 +46,9 @@ const en: typeof zh = {
   sort: 'Reference price order',
   sorts: {
     default: 'Catalog order',
+    recommended: 'Recommended',
+    requests: 'Most requests',
+    tokens: 'Most tokens',
     name: 'Model name',
     'input-asc': 'Input reference · low to high',
     'input-desc': 'Input reference · high to low',

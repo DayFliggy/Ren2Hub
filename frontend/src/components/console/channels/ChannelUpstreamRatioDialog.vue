@@ -8,13 +8,22 @@ import {
   type ChannelUpstreamRatioUpdate,
   type UpstreamRatioMode,
 } from '@/api/channelUpstreamRatio'
+import {
+  extractMarginFloorWarnings,
+  formatMarginWarningSummary,
+  type ProfitChannelVerdict,
+  type ProfitMarginWarning,
+} from '@/api/profitControl'
 import { ApiError } from '@/api/types'
 import { upstreamsApi, type UpstreamBinding } from '@/api/upstreams'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
 import TextInput from '@/components/common/TextInput.vue'
+import ChannelProfitConfigPanel from '@/components/console/channels/ChannelProfitConfigPanel.vue'
+import { profitControlText } from '@/i18n/profitControl'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
 import { upstreamErrorText } from '@/features/upstreams/lib/upstreamText'
@@ -50,9 +59,24 @@ const emit = defineEmits<{
   close: []
   saved: [view: ChannelUpstreamRatio]
   'binding-updated': []
+  'profit-saved': [verdict: ProfitChannelVerdict]
 }>()
 const { t, te, locale } = useI18n()
+const tp = (key: string, params?: Record<string, string | number>) =>
+  profitControlText(locale.value, key, params)
 const toast = useToast()
+const profitOpen = ref(false)
+const profitPanelRef = ref<InstanceType<
+  typeof ChannelProfitConfigPanel
+> | null>(null)
+let bindingRequestEpoch = 0
+const marginConfirm = ref<{
+  epoch: number
+  accountId: number
+  channelId: number
+  warnings: ProfitMarginWarning[]
+  payload: { ratio_sync_enabled?: boolean; ratio_sync_factor?: string }
+} | null>(null)
 const hasRouter = Boolean(inject(routerKey, null))
 const request = useLatestRequest()
 const view = ref<ChannelUpstreamRatio | null>(null)
@@ -125,50 +149,108 @@ const previewTargetRatio = computed(() => {
   return product
 })
 
-async function saveBindingSync() {
-  const b = activeBinding.value
-  if (
-    !b ||
-    !props.canManageBinding ||
-    !syncDirty.value ||
-    !syncFactorValid.value
-  )
-    return
-  bindingBusy.value = true
-  bindingError.value = ''
-  try {
-    await upstreamsApi.updateBinding(b.account_id, b.channel_id, {
+async function saveBindingSync(
+  force = false,
+  preset?: {
+    epoch: number
+    accountId: number
+    channelId: number
+    payload: { ratio_sync_enabled?: boolean; ratio_sync_factor?: string }
+  }
+) {
+  let accountId: number
+  let channelId: number
+  let payload: { ratio_sync_enabled?: boolean; ratio_sync_factor?: string }
+  let epoch: number
+  if (preset) {
+    if (preset.epoch !== bindingRequestEpoch) return
+    accountId = preset.accountId
+    channelId = preset.channelId
+    payload = preset.payload
+    epoch = preset.epoch
+  } else {
+    const b = activeBinding.value
+    if (
+      !b ||
+      !props.canManageBinding ||
+      (!force && (!syncDirty.value || !syncFactorValid.value))
+    )
+      return
+    accountId = b.account_id
+    channelId = b.channel_id
+    epoch = bindingRequestEpoch
+    payload = {
       ...(syncDraft.enabled !== b.ratio_sync_enabled
         ? { ratio_sync_enabled: syncDraft.enabled }
         : {}),
       ...(syncDraft.factor.trim() !== b.ratio_sync_factor
         ? { ratio_sync_factor: syncDraft.factor.trim() }
         : {}),
-    })
+    }
+  }
+  bindingBusy.value = true
+  bindingError.value = ''
+  try {
+    if (force) {
+      await upstreamsApi.updateBinding(
+        accountId,
+        channelId,
+        payload,
+        undefined,
+        true
+      )
+    } else {
+      await upstreamsApi.updateBinding(accountId, channelId, payload)
+    }
+    if (epoch !== bindingRequestEpoch) return
     toast.success(t('upstreams.bindings.saved'))
     emit('binding-updated')
     load()
+    void profitPanelRef.value?.reload()
   } catch (cause) {
+    if (epoch !== bindingRequestEpoch) return
+    const warnings = extractMarginFloorWarnings(cause)
+    if (warnings) {
+      marginConfirm.value = { epoch, accountId, channelId, warnings, payload }
+      return
+    }
     bindingError.value = upstreamErrorText(cause, t, te)
   } finally {
-    bindingBusy.value = false
+    if (epoch === bindingRequestEpoch) bindingBusy.value = false
+  }
+}
+
+function confirmBindingForceSave() {
+  const pending = marginConfirm.value
+  marginConfirm.value = null
+  if (pending && pending.epoch === bindingRequestEpoch) {
+    void saveBindingSync(true, {
+      epoch: pending.epoch,
+      accountId: pending.accountId,
+      channelId: pending.channelId,
+      payload: pending.payload,
+    })
   }
 }
 
 async function reverifyBinding() {
   const b = activeBinding.value
   if (!b || !props.canManageBinding) return
+  const epoch = bindingRequestEpoch
+  const { account_id: accountId, channel_id: channelId } = b
   bindingBusy.value = true
   bindingError.value = ''
   try {
-    await upstreamsApi.reverifyBinding(b.account_id, b.channel_id)
+    await upstreamsApi.reverifyBinding(accountId, channelId)
+    if (epoch !== bindingRequestEpoch) return
     toast.success(t('upstreams.bindings.reverified'))
     emit('binding-updated')
     load()
   } catch (cause) {
+    if (epoch !== bindingRequestEpoch) return
     bindingError.value = upstreamErrorText(cause, t, te)
   } finally {
-    bindingBusy.value = false
+    if (epoch === bindingRequestEpoch) bindingBusy.value = false
   }
 }
 
@@ -239,7 +321,10 @@ async function refresh() {
   const next = await run((signal) =>
     channelUpstreamRatioApi.refresh(id, signal)
   )
-  if (next) emit('saved', next)
+  if (next) {
+    emit('saved', next)
+    void profitPanelRef.value?.reload()
+  }
 }
 
 function buildUpdate(
@@ -267,16 +352,24 @@ async function save() {
   const next = await run((signal) =>
     channelUpstreamRatioApi.update(id, update, signal)
   )
-  if (next) emit('saved', next)
+  if (next) {
+    emit('saved', next)
+    void profitPanelRef.value?.reload()
+  }
 }
 
 watch(
   () => props.channel?.id,
   (id) => {
+    bindingRequestEpoch++
+    marginConfirm.value = null
+    bindingBusy.value = false
+    bindingError.value = ''
     request.cancel()
     view.value = null
     busy.value = false
     error.value = ''
+    profitOpen.value = false
     if (id) load()
   },
   { immediate: true }
@@ -372,7 +465,7 @@ watch(
             :disabled="!syncDirty || !syncFactorValid || bindingBusy"
             :loading="bindingBusy"
             data-upstream-ratio-save-sync
-            @click="saveBindingSync"
+            @click="saveBindingSync(false)"
           >
             {{ t('upstreams.bindings.save') }}
           </ConsoleButton>
@@ -562,6 +655,38 @@ watch(
         </label>
       </fieldset>
     </div>
+    <div v-if="channel" class="mt-4">
+      <ConsoleButton
+        size="sm"
+        variant="secondary"
+        data-toggle-channel-profit
+        @click="profitOpen = !profitOpen"
+      >
+        {{ tp('channelCard.title') }}
+      </ConsoleButton>
+      <ChannelProfitConfigPanel
+        v-if="profitOpen"
+        ref="profitPanelRef"
+        class="mt-3"
+        :channel-id="channel.id"
+        :can-write="canWrite"
+        @saved="emit('profit-saved', $event)"
+      />
+    </div>
+    <ConfirmDialog
+      :open="marginConfirm !== null"
+      :title="tp('marginConfirm.title')"
+      :message="
+        tp('marginConfirm.body', {
+          summary: formatMarginWarningSummary(marginConfirm?.warnings ?? []),
+        })
+      "
+      :confirm-text="tp('marginConfirm.confirm')"
+      :cancel-text="tp('marginConfirm.cancel')"
+      :loading="bindingBusy"
+      @confirm="confirmBindingForceSave"
+      @cancel="marginConfirm = null"
+    />
     <template #footer>
       <div class="flex flex-wrap items-center justify-end gap-3">
         <ConsoleButton

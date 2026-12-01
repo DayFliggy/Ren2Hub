@@ -134,11 +134,22 @@ export type TaskPluginStatusResult = TaskPluginChangeNotice & {
   unbound_channels: number
 }
 
+/** One non-management relay route of a provider plugin, toggleable per channel. */
+export type PluginRelayRoute = {
+  key: string
+  incoming_path: string
+  upstream_path: string
+  converter?: string
+  models?: string[]
+  default_enabled: boolean
+}
+
 /** Bind options from GET /api/task_plugin_options (admin with task_plugin.bind). */
 export type TaskPluginOption = TaskPluginParts & {
   channelConfig?: RequestPluginConfigSchema
   keyHint?: LocalizedTextValue
   relayPaths?: string[]
+  relayRoutes?: PluginRelayRoute[]
   responsesWebsocket?: boolean
   checkKey?: boolean
   /** A request processing plugin whose failure is skipped instead of refusing. */

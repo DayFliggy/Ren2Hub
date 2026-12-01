@@ -3,7 +3,13 @@ import { computed, nextTick, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Calculator, ChevronDown, RefreshCw, Users } from 'lucide-vue-next'
 import { isTopupBonusConflict, topupBonusApi } from '@/api/topupBonus'
+import {
+  extractMarginFloorWarnings,
+  formatMarginWarningSummary,
+  type ProfitMarginWarning,
+} from '@/api/profitControl'
 import { ApiError } from '@/api/types'
+import { profitControlText } from '@/i18n/profitControl'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ErrorBanner from '@/components/common/ErrorBanner.vue'
@@ -30,7 +36,12 @@ import {
 import { formatQuota } from '@/utils/format'
 import '@/components/admin/admin.css'
 
-const { t } = useI18n({ useScope: 'local', messages: topupBonusMessages })
+const { t, locale } = useI18n({
+  useScope: 'local',
+  messages: topupBonusMessages,
+})
+const tp = (key: string, params?: Record<string, string | number>) =>
+  profitControlText(locale.value, key, params)
 const id = useId()
 const RATE_FIELDS = ['fixed', 'cap'] as const
 const selectedWindow = ref<TopupBonusWindow>('day')
@@ -48,6 +59,9 @@ const loadError = ref(''),
   message = ref('')
 // Set by a 409. version is the server's current version once it is read.
 const conflict = ref<{ version: number | null; error: string } | null>(null)
+const marginConfirm = ref<{
+  warnings: ProfitMarginWarning[]
+} | null>(null)
 const configRequest = useLatestRequest()
 
 const result = computed(() => (draft.value ? buildConfig(draft.value) : null))
@@ -109,24 +123,36 @@ async function recordConflict() {
     ? { version: run.value.version, error: '' }
     : { version: null, error: failure(run.error) }
 }
-async function save() {
+async function save(force = false) {
   if (!canSave.value || !baseline.value || !result.value?.ok) return
   saving.value = true
   saveError.value = ''
   message.value = ''
   try {
-    const saved = await topupBonusApi.save(
-      baseline.value.version,
-      result.value.config
-    )
+    const saved = force
+      ? await topupBonusApi.save(
+          baseline.value.version,
+          result.value.config,
+          true
+        )
+      : await topupBonusApi.save(baseline.value.version, result.value.config)
     apply(saved)
     message.value = t('saved', { version: saved.version })
   } catch (cause) {
+    const warnings = extractMarginFloorWarnings(cause)
+    if (warnings) {
+      marginConfirm.value = { warnings }
+      return
+    }
     if (isTopupBonusConflict(cause)) void recordConflict()
     else saveError.value = `${t('saveFailed')} ${failure(cause)}`
   } finally {
     saving.value = false
   }
+}
+function confirmMarginForceSave() {
+  marginConfirm.value = null
+  void save(true)
 }
 function reload() {
   if (saving.value) return
@@ -559,7 +585,7 @@ onMounted(load)
           size="sm"
           :loading="saving"
           :disabled="!canSave"
-          @click="save"
+          @click="save(false)"
           >{{ t('save') }}</ConsoleButton
         >
       </div>
@@ -572,6 +598,19 @@ onMounted(load)
       :confirm-text="t('reload')"
       @confirm="confirmReload"
       @cancel="reloadOpen = false"
+    />
+    <ConfirmDialog
+      :open="marginConfirm !== null"
+      :title="tp('marginConfirm.title')"
+      :message="
+        tp('marginConfirm.body', {
+          summary: formatMarginWarningSummary(marginConfirm?.warnings ?? []),
+        })
+      "
+      :confirm-text="tp('marginConfirm.confirm')"
+      :cancel-text="tp('marginConfirm.cancel')"
+      @confirm="confirmMarginForceSave"
+      @cancel="marginConfirm = null"
     />
   </section>
 </template>

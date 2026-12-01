@@ -33361,7 +33361,7 @@
       ]
     },
     "middleware/distributor.go": {
-      "local_sha256": "99bda12b257df46ade1746613c9015c8e38119cf59e278e1f298122e3e079964",
+      "local_sha256": "8c7abd38f0a8f553efe91ae15d06e3417253b352d0c0fd437e04e66e627e843e",
       "hunks": [
         {
           "header": "@@ -17,18 +17,17 @@",
@@ -33380,87 +33380,87 @@
         },
         {
           "header": "@@ -120,18 +132,15 @@",
-          "sha256": "d6eceb927a20d5d3dced84e21b96120288902c132b97d2ef356883bd86b90289",
+          "sha256": "86c1e82ff9ea1b63370d6d424a2749a46ded72ffc8065847bddac98552e3def5",
           "basis": "插件端点预选的渠道经 ReacquireSelectedRouteChannel 正式重取并核对准入，选路错误统一由 abortWithChannelSelectError 输出（token-routing、concurrency）。"
         },
         {
-          "header": "@@ -142,7 +151,7 @@",
-          "sha256": "2d7af478bb222514483a569065ac7e097956b5074d63a2f4aca6027b6bdcb957",
+          "header": "@@ -141,7 +150,7 @@",
+          "sha256": "c857b6d33a43364c20007c37d37d7fe8101814e0fe2fd60664ed8a2a29bb1b9d",
           "basis": "删除业务分组：noAvailableChannelMessage 去掉 group 参数。"
         },
         {
-          "header": "@@ -155,10 +164,10 @@",
-          "sha256": "71d12e34a70a2446aeb97bb5dbc596750b832bacf2d196e9ba338fd42b16410f",
+          "header": "@@ -154,12 +163,12 @@",
+          "sha256": "f3fed8b068d49d2190a6ad1ea5941642e8e89949e220442d208e2b33acf64a47",
           "basis": "删除业务分组：无可用渠道的日志与提示不带分组。"
         },
         {
-          "header": "@@ -316,7 +325,7 @@",
-          "sha256": "e0102792056a7dd4e2ab21b3885b4391cc1d9bf881e4f8790f7f4f8390c6c90a",
+          "header": "@@ -317,7 +326,7 @@",
+          "sha256": "a91fe928aed49e70bb66a411517750a27fe12d6cfbe02b91b09946816bb0dcb6",
           "basis": "删除业务分组：请求体只读 model，另读 stream、stream_format 供流式桶（token-routing）。"
         },
         {
-          "header": "@@ -324,10 +333,6 @@",
-          "sha256": "13b37e4e327ad0c7c03791307cb1f2d1ada27b25941986d3c6059d30659ef394",
+          "header": "@@ -325,10 +334,6 @@",
+          "sha256": "5ee9bf5b760bd3aa04fa75cc064b20f30f6a6133dff39056c707b1855be59586",
           "basis": "删除业务分组：删除 group 字段读取。"
         },
         {
-          "header": "@@ -335,8 +340,9 @@",
-          "sha256": "9f712bda2045c472073c0ee5f8552a4a13d85a074ca7b67b5689f424e5a694e6",
+          "header": "@@ -336,8 +341,9 @@",
+          "sha256": "eb45501d56b61e0fa19b59d23ac6bdfa6fae0cdbc76d9e3a3563ef692cab0ec8",
           "basis": "删除业务分组：ModelRequest 不带 Group，带流式维度（token-routing）。"
         },
         {
-          "header": "@@ -418,6 +424,16 @@",
-          "sha256": "4b699f5e68f051d88cb6e77cee657d781ef246f56a7759fbd339f239daf5df5e",
+          "header": "@@ -419,6 +425,16 @@",
+          "sha256": "e34623a66aa98d2f54dbd542f3443f4f50b8f39e5a1451e6a503134b2bf73f9e",
           "basis": "新增 abortWithChannelSelectError，HTTP 与插件端点共用选路错误输出（token-routing）。"
         },
         {
-          "header": "@@ -452,6 +468,9 @@",
-          "sha256": "6cdc8a3889157d2b50e75439ca91c16a97ce2a2c1e7b44720b7aeb2cf288c3cc",
+          "header": "@@ -453,6 +469,9 @@",
+          "sha256": "6119ccfb89a76007c7c7951b08203823f1b9dce7864e3e682e3a0361b7944921",
           "basis": "Midjourney 原任务查找固定原渠道（origin-task-continuation）。"
         },
         {
-          "header": "@@ -472,7 +491,7 @@",
-          "sha256": "41ec9c8cc12ee98400bc2a118656b31c6697d5613ba6dca9017c263a8cc74020",
+          "header": "@@ -473,7 +492,7 @@",
+          "sha256": "01638f55bcdd0c2a70f986511c919e76823a39cbf78833f4dcc454434a8b3bf2",
           "basis": "解析出的请求整体保留（含流式维度）而不只取 model（token-routing）。"
         },
         {
-          "header": "@@ -487,7 +506,7 @@",
-          "sha256": "a3f5f203c359cb7faeacc835bb4da1e7cf870f3bfa508a5b8b637f7b6cc2a924",
+          "header": "@@ -488,7 +507,7 @@",
+          "sha256": "a4b4100a7000956a32b231d69d40b6f58cf48ede9af2fa32317fa52e0c9f4fc0",
           "basis": "同上：解析出的请求整体保留（token-routing）。"
         },
         {
-          "header": "@@ -501,6 +520,14 @@",
-          "sha256": "6c14ee7733d417f0999a493b18b43391650f88592fbd9a36f17bc0e104e06502",
+          "header": "@@ -502,6 +521,14 @@",
+          "sha256": "07cfc6b13ff4e747aabc555a9fb2a0e3b90f59195580e94c525936dd1be3f65e",
           "basis": "原生计数路径（Gemini countTokens）按路径解析模型并标为 NativeCount，不占生成样本（native-count）。"
         },
         {
-          "header": "@@ -510,7 +537,7 @@",
-          "sha256": "852cb3838a44fa6d7e76d97ebf14095e2474162be4ebd90f6e3dbb1bec64c885",
+          "header": "@@ -511,7 +538,7 @@",
+          "sha256": "901413d35a6f207191f1b606e51484a5511278c5f202b9e812a21da8ea4019b6",
           "basis": "同上：解析出的请求整体保留（token-routing）。"
         },
         {
-          "header": "@@ -541,7 +568,7 @@",
-          "sha256": "4dd148433fab882aeda63df29c265370bedc5693b07d81091259a4db418b2f3d",
+          "header": "@@ -542,7 +569,7 @@",
+          "sha256": "6dfdd75bfa8e2e9c7abf269b1e65086f05a7a5d431339861579fdebb52a32c37",
           "basis": "同上：解析出的请求整体保留（token-routing）。"
         },
         {
-          "header": "@@ -553,29 +580,19 @@",
-          "sha256": "41a8dff3c6cff959f536466a8639251103130cf4dbac87ab15da23d36c93c6b1",
+          "header": "@@ -554,29 +581,19 @@",
+          "sha256": "e1f400c7b3c3dc05b489335e42339049acf8e91620d0adf6338a8df2e3dcbacc",
           "basis": "删除业务分组：解析出的请求整体保留；删除 Playground 路径（retired）。"
         },
         {
-          "header": "@@ -586,13 +603,7 @@",
-          "sha256": "57675262eb7b0487f08e2ff2f83e013abd0683cb2a90a87ec62fe98bd13b09b6",
+          "header": "@@ -587,13 +604,7 @@",
+          "sha256": "9d50bfb41ca9084d3a33ea18c7b65181bc2bbc64751450033fc779315d41dab8",
           "basis": "Token 模型限制改用 service.TokenModelLimitAllows，去掉依赖内置价格表的模型名归一（catalog-stats、retired）。"
         },
         {
-          "header": "@@ -617,6 +628,10 @@",
-          "sha256": "c8e61e4c2c399db284a7d07936a826a3ea068425b7ffc9bfc4492f636e24db39",
+          "header": "@@ -618,6 +629,10 @@",
+          "sha256": "46174a481e69dd7b8b4cef7fc3358020ea1dd5eba1d07f510f11b1ad7c2d2676",
           "basis": "选定渠道后在上下文写入渠道倍率与选中渠道，供计费按基础价×渠道倍率和路由决策使用（channel-ratio、token-routing）。"
         },
         {
-          "header": "@@ -713,19 +728,8 @@",
-          "sha256": "5671c244edb982a7289af44a8d197b965e84b861faacb867cefe2b9d006ea70b",
+          "header": "@@ -714,19 +729,8 @@",
+          "sha256": "91ba94262656870885701d88a39f1f414447d82b68d106d3f2f7f148dabc6530",
           "basis": "一条渠道只保存一把 Key：不再选 Key，不写多 Key 上下文，直接用渠道 Key（single-key-channel）。"
         }
       ]
@@ -33640,31 +33640,6 @@
         }
       ]
     },
-    "pkg/jsplugin/routing.go": {
-      "local_sha256": "82ba332403d7cda1c52b98b30e3c834a960c942e07e79d064596b3a383f6eabb",
-      "hunks": [
-        {
-          "header": "@@ -453,6 +453,15 @@",
-          "sha256": "0512e62a62319aa3f309f3ad3350d0f57fc07e3f6b61da2a885777bf37891a8b",
-          "basis": "Vue 前端与通用插件路由共存。（对应原审查 pkg/jsplugin/routing.go#1）"
-        }
-      ]
-    },
-    "pkg/jsplugin/transform.go": {
-      "local_sha256": "c149fc6602f928fdfbf07abc82f607776dc8d0c69a6944264074ff7f62f9e982",
-      "hunks": [
-        {
-          "header": "@@ -156,7 +156,6 @@",
-          "sha256": "2a8a590ed61f638065694c1ed591938d389bbc0956abca22ccd8dfa839fa7513",
-          "basis": "无业务分组。（对应原审查 pkg/jsplugin/transform.go#1）按新上游 3a407cc9b 重算段指纹，本地差异内容未变。"
-        },
-        {
-          "header": "@@ -359,7 +358,6 @@",
-          "sha256": "f48f3a8876d104a5d1802ab94c8acf4b45787df5e10a42ba02d6fcb685b3c0c6",
-          "basis": "无业务分组。（对应原审查 pkg/jsplugin/transform.go#2）按新上游 3a407cc9b 重算段指纹，本地差异内容未变。"
-        }
-      ]
-    },
     "relay/channel/claude/relay_responses.go": {
       "local_sha256": "e660049e989de2673d6431b5884fd24c9c3a13b0cddb1a3c25dda1868c7849a1",
       "hunks": [
@@ -33686,17 +33661,17 @@
       ]
     },
     "relay/channel/gemini/relay-gemini.go": {
-      "local_sha256": "63730cd490fd15a64e195438486f53fbf2293b5682ba172bda9654ade4241de1",
+      "local_sha256": "f1ea4793c18d0e37a66be5b1604f55075c75f4602f7335bfeafc292bc166774b",
       "hunks": [
         {
-          "header": "@@ -211,6 +211,7 @@",
-          "sha256": "f7e68ae6c16e815b1257169878e31a7d34e9a5a2a31e550af9a7a08e800c0af7",
-          "basis": "在 geminiStreamHandler、GeminiChatHandler 接收供应商原始计数，转换、填补和结算前按路由尝试记录缓存字段存在性。"
+          "header": "@@ -324,6 +324,7 @@",
+          "sha256": "d2e2143b2f2271883ad71261dd1d4c71e32484066633b084f8dbe2602a877490",
+          "basis": "预吸收上游 3333fc676：无 completion usage 时区分图片与 PCM 音频按 25 tokens/s 计费（SYNC_LEDGER.md#现行本地差异）。"
         },
         {
-          "header": "@@ -417,6 +418,7 @@",
-          "sha256": "2e464ed74c50aece0cdf0054d9c2bf4ae7381fbcb48a838902389843b73617e6",
-          "basis": "在 geminiStreamHandler、GeminiChatHandler 接收供应商原始计数，转换、填补和结算前按路由尝试记录缓存字段存在性。"
+          "header": "@@ -523,6 +524,7 @@",
+          "sha256": "3bc4f4c8dfe7c4c974645e3ac6648e0bf3607bbc65e5334d2965ea2f2ac433c3",
+          "basis": "预吸收上游 3333fc676：无 completion usage 时区分图片与 PCM 音频按 25 tokens/s 计费（SYNC_LEDGER.md#现行本地差异）。"
         }
       ]
     },
@@ -33943,7 +33918,7 @@
       ]
     },
     "relay/requestplugin/reply.go": {
-      "local_sha256": "3bdf35f96a9cd374e081d0d90a998cb96c61124c439e5853e5b03a7cae99f639",
+      "local_sha256": "6b0d2a4dc0a3edd8ac0cc022e973b7f24b3a35f5976a6af1655b5b875c4edbc7",
       "hunks": [
         {
           "header": "@@ -79,21 +79,20 @@",
@@ -33958,7 +33933,7 @@
       ]
     },
     "relay/requestplugin/report.go": {
-      "local_sha256": "447a2d2cd11d743c900f819a308a2f18e9b7ad6cef2665acc29719f953b9e57c",
+      "local_sha256": "b8e3c4eecbc30f3b06fdcceead48662b4cc50ca7feeff38b0018022814a0585e",
       "hunks": [
         {
           "header": "@@ -105,8 +105,8 @@",
@@ -34003,7 +33978,7 @@
       ]
     },
     "relay/requestplugin/task_report.go": {
-      "local_sha256": "38b875ebceefb6675ddd947d79c703d390e54f9eb13913d8402dfdede0e9052c",
+      "local_sha256": "856358216798f658dd86ad2691d56915092ec8b7501f0605669bf10b744d38bc",
       "hunks": [
         {
           "header": "@@ -63,7 +63,7 @@",
@@ -34018,7 +33993,7 @@
       ]
     },
     "relay/responses_websocket.go": {
-      "local_sha256": "0cf9930b52f7e40aebb7a5bf3dff54689d25a0a2d909612505379649c1c113c2",
+      "local_sha256": "c1e1bee9170a46dd6a575f672a37f8120d5f4c30e17230d5d466eae2f61304f5",
       "hunks": [
         {
           "header": "@@ -120,9 +120,7 @@",
@@ -34118,7 +34093,7 @@
       ]
     },
     "service/channel_select.go": {
-      "local_sha256": "5fd73389e6f9f46bf64704b712e672ee47ebf8527088be28881ca15df727ae67",
+      "local_sha256": "91d5b9fcb90e4cd89ef1451224afc03395d3cfc67b0cfaf143d07699423abdba",
       "hunks": [
         {
           "header": "@@ -1,7 +1,6 @@",
@@ -34131,28 +34106,28 @@
           "basis": "删除业务分组：RetryParam 删除 TokenGroup 及分组轮换游标。"
         },
         {
-          "header": "@@ -67,149 +64,10 @@",
-          "sha256": "293f80df4bd61e07045a9fd0dad65d0ad5d651b09bc64613df68b5b5ca68f01a",
+          "header": "@@ -67,151 +64,10 @@",
+          "sha256": "d7272003d18ce28bccc6aaf7e379bd0aff20de386ea7df85ee14031000642ae2",
           "basis": "删除业务分组：删除按分组轮换的重试逻辑（自动选路在扩展文件 service/route_*.go）。"
         },
         {
-          "header": "@@ -221,10 +79,9 @@",
-          "sha256": "e597645b23f16df7b0d30403174aa4c483ca295672329900f82659a07573c3c9",
+          "header": "@@ -223,10 +79,9 @@",
+          "sha256": "a79fda4fdff5253ea7c3b9da788aab9dba52fca264af8e72207b727817ae205e",
           "basis": "插件端点身份统一经 taskPluginEndpointIdentities（扩展文件 service/route_request.go），预览与派发共用（token-routing）。"
         },
         {
-          "header": "@@ -236,28 +93,8 @@",
-          "sha256": "15578016988a970cebf06730392de3ad8cc4dbbc659c104e50ec3720daf31f57",
+          "header": "@@ -238,28 +93,8 @@",
+          "sha256": "12507d9eb45a41318e1850ce260b3c6082e8e7e4661b07c41b06099f2c4cccf7",
           "basis": "同上：共享端点的候选身份逻辑迁到 taskPluginIdentities；上游 #8335 的“多插件共享渠道类型”在那里实现（token-routing）。"
         },
         {
-          "header": "@@ -265,14 +102,7 @@",
-          "sha256": "0b161ee4d9de215bf2ca0c7d16fafea66cfa670106bd8ec561a154223cf6b90e",
+          "header": "@@ -267,14 +102,7 @@",
+          "sha256": "9cf73f44a2dbda08e756149a99b764d2d59c46139f70150cd8a942b05a9f677c",
           "basis": "同上：单插件固定身份经 taskPluginIdentities（token-routing）。"
         },
         {
-          "header": "@@ -289,120 +119,63 @@",
-          "sha256": "70110e7e6642bcba20b90979b333dde58865b58b71391b67778b041aa2b1f122",
+          "header": "@@ -295,127 +123,105 @@",
+          "sha256": "daffe52ad1d12c702c4fd78387053fab69282330572ee3b3fcf81bb0926891e6",
           "basis": "删除业务分组：ChannelSelectError 与 SelectChannelForRequest 改为渠道级自动/顺序路由（token-routing、concurrency、origin-task-continuation）。"
         }
       ]
@@ -34313,7 +34288,7 @@
       ]
     },
     "controller/relay.go": {
-      "local_sha256": "e72e22d5be107525465b79f7e8f92e7bf59780da84565bc42a3f9a46d33170ba",
+      "local_sha256": "5586d084defc89be1cc918d416a813d69bc5b37004646549d1adf9cac83a4eb9",
       "hunks": [
         {
           "header": "@@ -73,7 +73,6 @@",
@@ -34418,7 +34393,7 @@
       ]
     },
     "model/task.go": {
-      "local_sha256": "1a41cf97ec221782d4ae9dac7490d3d6e2c7b1d21c184890afcd287bdf31e3d9",
+      "local_sha256": "96a80bcfc565fcfecac4036bea15543212cf9c69e9817468cb3500f98a618660",
       "hunks": [
         {
           "header": "@@ -55,7 +55,6 @@",
@@ -34431,64 +34406,64 @@
           "basis": "任务资金来源保留钱包，去掉订阅标识。"
         },
         {
-          "header": "@@ -191,7 +189,7 @@",
-          "sha256": "8b083757603111c2cd9ed39d02ea81e45e83d41978d4b5bd1b7e78fe6cac5de2",
+          "header": "@@ -189,7 +187,7 @@",
+          "sha256": "16d4783314bcb8cbae619649e3931ae6fb105835c6068f685982c371bb7b87a1",
+          "basis": "预吸收上游 def76a60d：ResultDiscarded 序列化时清空 ResultURL 防止大内联图写入任务表（SYNC_LEDGER.md#现行本地差异）。"
+        },
+        {
+          "header": "@@ -242,7 +240,7 @@",
+          "sha256": "591c6952eebfed43dc1ed0973e2861e294c410a1d41bee7fd8a0d7ed0f91ff27",
           "basis": "任务计价快照保存渠道倍率。"
         },
         {
-          "header": "@@ -239,7 +237,7 @@",
-          "sha256": "a1232129ed007d574fc6081e824a9e821078895271cd61beb03b265f59f4a02e",
-          "basis": "私有任务数据的空值判断不检查已退役的订阅标识。"
-        },
-        {
-          "header": "@@ -301,7 +299,6 @@",
-          "sha256": "d036dff315159141c56c7c494b0b50ad2945365218ae339891874fbbe47e452e",
-          "basis": "任务创建不再写业务分组。"
+          "header": "@@ -304,7 +302,6 @@",
+          "sha256": "a1a89000682d5f4b3ea865bcb8e14a2dc8974b542fdc91b3263bac72ae98c59f",
+          "basis": "私有任务数据的空值判断不检查已退役的订阅标识。 预吸收上游 def76a60d：ResultDiscarded 序列化时清空 ResultURL 防止大内联图写入任务表（SYNC_LEDGER.md#现行本地差异）。"
         }
       ]
     },
     "relay/channel/task/jsplugin/adaptor.go": {
-      "local_sha256": "5bbdd95da0754f10eebe7b28e6495103652d719d5c6857a478e82aedd9865a05",
+      "local_sha256": "c805904d77d211580c62f94f865bb5f96bae1ba42b4ae43e8b1706ae37c0494f",
       "hunks": [
         {
-          "header": "@@ -848,14 +848,14 @@",
-          "sha256": "9a9e7a23175f75b81f0eb177d4f7880530c13c743d196237f3f93999a796255c",
+          "header": "@@ -656,14 +656,14 @@",
+          "sha256": "d640641d1cfe7cc23e64f4e1b2c5849df75b9c2e3a1889a47309a6d3a2aa9a9b",
+          "basis": "预吸收上游 def76a60d：submitReplyLimit 复用 DiscardsImmediateResult 支持 openai_image 大内联图（SYNC_LEDGER.md#现行本地差异）。"
+        },
+        {
+          "header": "@@ -680,18 +680,18 @@",
+          "sha256": "50bb5815907724e10a39af19af6b6463adec1e8c321512aa7b0b81becec0ef84",
           "basis": "批量轮询凭据解析继承请求的取消与超时。"
         },
         {
-          "header": "@@ -872,18 +872,18 @@",
-          "sha256": "6f714578227e19842a3ad5326dc39e3d174aab4bda7e9b6ba9b64cb3a9289259",
+          "header": "@@ -700,11 +700,11 @@",
+          "sha256": "b18f2523bd8a4a3d84b7b12ee84dbeb5395f5d34fb7e0d6b20ccd51e8da72dcc",
           "basis": "批量查询描述、HTTP 获取和单任务凭据解析传递同一轮询上下文。"
         },
         {
-          "header": "@@ -892,11 +892,11 @@",
-          "sha256": "060f0681924eba97258a390902b2c94a0d93ee03b665a16d0a019a0fedbab5b3",
+          "header": "@@ -713,7 +713,7 @@",
+          "sha256": "b5fd5f211e3e4938b6d4cec226dd42161b7a85be49a017536fab0a38a8b373a7",
           "basis": "单任务查询描述与 HTTP 获取使用调用方的上下文。"
         },
         {
-          "header": "@@ -905,7 +905,7 @@",
-          "sha256": "c3f4cf31f82f615c2e6f0bc08fcbbb013b19234e26e015a7c182817b5c2cd399",
+          "header": "@@ -741,7 +741,7 @@",
+          "sha256": "8f3d0862c8eccdaa712947b4f04a2abfe14b3d1003d3857d48b7e33a2445963c",
           "basis": "获取任务描述的请求函数接收轮询上下文。"
         },
         {
-          "header": "@@ -933,7 +933,7 @@",
-          "sha256": "a475d6518d1c3fb129cfa36d88848e21e4e41f7f5dc667b9ca3ebab97f0a4f94",
+          "header": "@@ -868,7 +868,7 @@",
+          "sha256": "0bc99f3728a052ce13f4eb5d2fff280e5596a0fef79cd01a8708e61e80f82eb6",
           "basis": "HTTP 请求绑定轮询上下文，取消时释放占用。"
         },
         {
-          "header": "@@ -1073,7 +1073,7 @@",
-          "sha256": "1e41261e5e082ec8b65fdded46cbcbb0da40352a9b00420325091965e2c483e9",
+          "header": "@@ -941,7 +941,7 @@",
+          "sha256": "5a5f53f4eeecfe693c3562e9405f54573fbbe0be4bed9d350e195049ee4f4ebe",
           "basis": "批量结果解析插件沿用该 HTTP 响应的请求上下文。"
         },
         {
-          "header": "@@ -1145,7 +1145,7 @@",
-          "sha256": "5e5a1eee30d5ed55e1a78cae0f7bc253fbf33a73b0eb86ceaa6bff335863d02f",
+          "header": "@@ -1999,3 +1999,10 @@",
+          "sha256": "7c33a8dca4880328c920df497d930d789d096645d6bcf73c1f01dee67b02346c",
           "basis": "单任务结果解析插件沿用该 HTTP 响应的请求上下文。"
-        },
-        {
-          "header": "@@ -2303,3 +2303,10 @@",
-          "sha256": "46eee62a84dae19b4cef29c28561103067a4986fcf1aaf35814efd638dc9fc8b",
-          "basis": "通过响应取原请求上下文，兼容没有关联 HTTP 请求的响应。"
         }
       ]
     },
@@ -34653,7 +34628,7 @@
       ]
     },
     "relaykit/dto/billing_usage.go": {
-      "local_sha256": "3f4a2f11bc5fc503c65f4847eb99c7b4313e92b15264811b681d407fe22400ec",
+      "local_sha256": "3ad35f5a7c1f94ddb76f14a7f87785c157ee4707bf1babdba70815896de85ea0",
       "hunks": [
         {
           "header": "@@ -92,6 +92,7 @@",
@@ -35128,7 +35103,7 @@
       ]
     },
     "controller/channel.go": {
-      "local_sha256": "ea1eec4a7f28d11b2db5f0eb94faacbbf5bbfc2fafa5059cb0898928d53bb8fe",
+      "local_sha256": "3185782edf44fbab1b0002ad5d3c6467bb4a251dfaa20b595adfe2c04504016d",
       "hunks": [
         {
           "header": "@@ -2,7 +2,6 @@",
@@ -35136,228 +35111,228 @@
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -10,11 +9,11 @@",
-          "sha256": "5fc70cc694b0dd84ddda106dea15c79085e6561face10486bb5fd41560123850",
+          "header": "@@ -11,11 +10,11 @@",
+          "sha256": "ea93de91040d0d7da46cd7ba036d7c330ef2e95471586fb82b4a0a7b79ee07e0",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -46,7 +45,6 @@",
-          "sha256": "b75682915c339cad94504d428274f7f971f6135fd472a6c8b5cc677fb67b2e69",
+          "header": "@@ -47,7 +46,6 @@",
+          "sha256": "944dd27783d098184ab89bd145fbb06a369f358686e74d25d383dd4bb4acee5b",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -69,12 +67,10 @@",
-          "sha256": "e27e3adb6670fbeb1d50ffff3db5c5068e77d90c70717a5b122d25b3ce1ba5fa",
+          "header": "@@ -70,12 +68,10 @@",
+          "sha256": "045f046dd83a674f998c9ddb65fa5f81cd2376804eca531cf7190f328f79ef90",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -91,81 +87,6 @@",
-          "sha256": "e082d2984197886d308e4efec288faa6ac99bf7a24dff861f2a6fed4cc46dad7",
+          "header": "@@ -92,81 +88,6 @@",
+          "sha256": "4c94cc02f2c283a093a69e28206d0d8daccfe6f478de6d88bd849454ce6dc11a",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -176,9 +97,9 @@",
-          "sha256": "bade4ac72c1991e618376acdc2f96b527d6e0d719ec2eeb647c8c26a6f3f71dc",
+          "header": "@@ -177,9 +98,9 @@",
+          "sha256": "4175500957d6005d2aca914d954a5a75ad5e7551729c1823b903f106db9d64ca",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -225,7 +146,6 @@",
-          "sha256": "984ad4203a1c4343ae6fa4cb7b992fa9fe4f8ea8b0de2f851baccff580b6d515",
+          "header": "@@ -226,7 +147,6 @@",
+          "sha256": "e13b4cc8022be3243f549f0ead0b13126756f8b85ffea091ab5343c10abb4445",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -238,16 +158,26 @@",
-          "sha256": "aacbf91de2b8df2fdee0eec3240773b894b5c267bd444eeff88e30d237a79dea",
+          "header": "@@ -239,16 +159,26 @@",
+          "sha256": "ab2d376b921a45c5c96417a3d58513ffb5ff2d191223c4febad69c7517f48e1f",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。 上游管理与渠道管理联动：GetAllChannels/SearchChannels 通过扩展文件 channel_upstream_filter.go 支持服务端 upstream_account 分页筛选（校验 upstream:read 权限）。"
         },
         {
-          "header": "@@ -258,7 +188,7 @@",
-          "sha256": "99023a0fe2fbcaa433e87630c88a89cada327e0ec2f693c6827954f74d74d222",
+          "header": "@@ -259,7 +189,7 @@",
+          "sha256": "fd05c3b3ae1e126c076024c93875bf3ce4c3ca65d8620d3b3245808b2cd7a117",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -269,13 +199,13 @@",
-          "sha256": "5ab4c7aa93b3010a74d2e9fd4792bffcb9cda66da21832cce9e5cde20633b46b",
+          "header": "@@ -270,13 +200,13 @@",
+          "sha256": "0a2013efb97c725f00831e93282e23597d8c0723341199f4b1d774a94cd51a2d",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -287,11 +217,16 @@",
-          "sha256": "d0e5868a5749a75ba7b1e7ecd5e246eea24875b0b2d8779f0c999c8a596501e3",
+          "header": "@@ -288,11 +218,16 @@",
+          "sha256": "ca5aeaf9266320a933769322c5288d063816c04590cea9ea61e82ca443e7421e",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -306,7 +241,7 @@",
-          "sha256": "1459afd1621332c6c4f13eca6aee3140e8932708e029c8a7079219c784bfa34b",
+          "header": "@@ -307,7 +242,7 @@",
+          "sha256": "8cbd5bfa5d47fd169ab20352d5eaaf0eb263912a4feba455a3a08a2b73a39bba",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -392,8 +327,16 @@",
-          "sha256": "37792c9a9b803fe1c973ff82219bb890d5c17ff89769a629de56a964983ea3b6",
+          "header": "@@ -393,8 +328,16 @@",
+          "sha256": "14ae0a798d01c4b2bab80de33661f99d7bc9a915f617b17a59560edc9ea22eee",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。 上游管理与渠道管理联动：GetAllChannels/SearchChannels 通过扩展文件 channel_upstream_filter.go 支持服务端 upstream_account 分页筛选（校验 upstream:read 权限）。"
         },
         {
-          "header": "@@ -402,7 +345,7 @@",
-          "sha256": "16012f7d1575c39314c2f1b5edf89e677eca90b6f17e4779bb89af8413f783ef",
+          "header": "@@ -403,7 +346,7 @@",
+          "sha256": "5240449b4bd77aad8c5e6bd84a0ae7c18cc1f20b94fca3e7c751fff399c61d30",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -410,7 +353,7 @@",
-          "sha256": "49811be1b9999d78d9a5383bf445f32af297fd93f5de883efcaab6b0a6128700",
+          "header": "@@ -411,7 +354,7 @@",
+          "sha256": "7d0f560e02b231f97610f321114760ab71b6a4bad24c6dcfc3dd01c9ae75f871",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -421,7 +364,7 @@",
-          "sha256": "94d90ccc2a59c83ba98db390dc1e64e78f9476574a9f11c383e7202d55b849fe",
+          "header": "@@ -422,7 +365,7 @@",
+          "sha256": "6bba7f2f9417e091b2613fe51bb007da4878700d7143c33a419561006b812970",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -443,6 +386,22 @@",
-          "sha256": "a69b603c8fbcbb8988443284f0688993b1aff9bafa754e524e278311816c2ea3",
+          "header": "@@ -444,6 +387,22 @@",
+          "sha256": "e82d443403eb58e970494300efac8101813a08bcd921c8175fcd2b3dac31ffb3",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。 上游管理与渠道管理联动：GetAllChannels/SearchChannels 通过扩展文件 channel_upstream_filter.go 支持服务端 upstream_account 分页筛选（校验 upstream:read 权限）。"
         },
         {
-          "header": "@@ -490,7 +449,7 @@",
-          "sha256": "f98e513a11f19e4298e6ef0195ef409fd70a5c72b0e22af5e0ad68c22e56b930",
+          "header": "@@ -491,7 +450,7 @@",
+          "sha256": "6ee7e5f49df1dc0abb45a34d666abb4afc61c8e2b3a10c3ada71dd49e3da3505",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -510,12 +469,17 @@",
-          "sha256": "467cead506685788fa880b4108de84a332e566c9a355922789f383159bcbb01e",
+          "header": "@@ -511,12 +470,17 @@",
+          "sha256": "46949c214abd30d9c6b3dedba67ea9f866fcdef2cc1cdfb5e8d7f8f3186cf3fe",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -718,66 +682,18 @@",
-          "sha256": "98ea4b5d6cbe4c5ca3d3c38bcbbe2311bd1403b90287225ed6ed05e0c543ef9b",
+          "header": "@@ -722,66 +686,18 @@",
+          "sha256": "e14cba13eaf0aed1acac2c8a240c55d6d89f903c208352928b8731a2d078b819",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -816,17 +732,58 @@",
-          "sha256": "ddd59f014b3e0a731b7f01cb23fe16a4b200e79b19ea2c23619fcd9c762cf4ff",
+          "header": "@@ -820,17 +736,58 @@",
+          "sha256": "dc1881a9bf2960860d5e006bdd46830eed84e9e1409948c950cc69c41d79df3c",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -859,32 +816,6 @@",
-          "sha256": "5b677fdc325ca62b9dea12886a0abf0dbf561f2084dbd7eeeb0e41c17d5bf6f5",
+          "header": "@@ -863,32 +820,6 @@",
+          "sha256": "64733a4d5f4cea629f672d27bd98ff87d3b56875afe5cf154a5665a5783cc970",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -915,6 +846,10 @@",
-          "sha256": "c35c024bd88069de1a0ed51558ca3cf18bf746746071ccf9f60c1460649db54f",
+          "header": "@@ -919,6 +850,10 @@",
+          "sha256": "40b9127035d178b2bd94e66b17c1d5fff6d8a05e654089bd2f081965ec21d3b4",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -923,11 +858,7 @@",
-          "sha256": "379aa2445856a1ba08a0e38c8baa2c5f00a1ea50b404b0ca82ff9ed10033473f",
+          "header": "@@ -927,11 +862,7 @@",
+          "sha256": "c9077b3cd0ebd0c2dafb803acf0d8c5587cd2a830e85381c00f66b5debe96e9e",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -971,27 +902,20 @@",
-          "sha256": "00bfb3e5b16e3856d964e9b0f7849927b0338c88d17bf77fc85720fe97fddb16",
+          "header": "@@ -975,27 +906,20 @@",
+          "sha256": "e91f8b5d9eef3a27318eed090ee9138e6a11833fc1834082bc9fdd81c7c69b05",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1009,26 +933,19 @@",
-          "sha256": "d476f2cf786886ce0132d8db3b608cfbe31ead230ed10063f222dc481016e477",
+          "header": "@@ -1013,26 +937,19 @@",
+          "sha256": "1813da95d87a57781d3aa2809fdd3d35f9a40844a13981d45dee17a899283a18",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1051,7 +968,6 @@",
-          "sha256": "e131514c0ea0bc713c14368b9948a4ea7e95fdd0c44860dc01df767a0a83f7b6",
+          "header": "@@ -1055,7 +972,6 @@",
+          "sha256": "ba5b5856a336bc612ea166879a60126b8b8bec32197e2494bdb18c5a9c9010bc",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1116,12 +1032,17 @@",
-          "sha256": "a664c2e980bd6ae4395b6d7b6c14edce3b34a5c320c4bba1ecee3f8ecbe61e4f",
+          "header": "@@ -1120,12 +1036,17 @@",
+          "sha256": "509c869db9bc8cfc8c3d2b64f04f31fea55ba55775731d30a9f4a8ef0ef2bb9e",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1141,7 +1062,7 @@",
-          "sha256": "f157ecb58a0732f1fb97205b233b746bc794588c4ab6d588b920599203962dde",
+          "header": "@@ -1145,7 +1066,7 @@",
+          "sha256": "00e4e7c9da976ad3854fa6003ef252ef9f2c994d4be7e06c505cd04c74520535",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1169,18 +1090,15 @@",
-          "sha256": "2527ba083bc0ac248db362a02e27331a3d8096bc7bb0954bd536be9ff7787ee9",
+          "header": "@@ -1173,18 +1094,15 @@",
+          "sha256": "7332af49d1824474e0590954dae56267bf7d616141eb25acb96a9875720d0919",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1198,8 +1116,6 @@",
-          "sha256": "af65d46e9d841577f8f664a1771568bca431155819e690e54a91e209ee42ab43",
+          "header": "@@ -1202,8 +1120,6 @@",
+          "sha256": "4faeee26798ebdbd7172cde70f4d92a8a7ffaeb5d19b24ca824c76050ea6de5c",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1231,10 +1147,25 @@",
-          "sha256": "f1587f51a6777643ae6434fe371e94f2a189e818a7c5733f4537adf50b779400",
+          "header": "@@ -1235,10 +1151,25 @@",
+          "sha256": "1abaca1043c43b82ad89caecaa01b6fc0bb5cc4c1d044c97969699aa04b398af",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1244,14 +1175,25 @@",
-          "sha256": "5fe98c717c471c9a1f97d34810bd2eb848a4d290cd0c32409341fc33fe3714f9",
+          "header": "@@ -1248,14 +1179,25 @@",
+          "sha256": "1e6c0568ce2cc337f294b9b69beb27ed0e55aa52dbf25f4c132407cc7ecb69aa",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1268,7 +1210,7 @@",
-          "sha256": "6a5c0dbf532352eddb314323c41148ff656df02799e613769b8bc48b1cc715f0",
+          "header": "@@ -1272,7 +1214,7 @@",
+          "sha256": "09aa9e09580b1a5a3d26d2d6105a6432b6c4c785ff4ebafbb74ccca9a98c7563",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1276,102 +1218,13 @@",
-          "sha256": "da08ac169bef4781fccf9b6888257ecbae037ecf3fb447482bf98cc98345509d",
+          "header": "@@ -1280,102 +1222,13 @@",
+          "sha256": "5ac7efc8adb7880224a301347b3105d9947b1431e170d9db29715a91ead706a5",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1386,18 +1239,28 @@",
-          "sha256": "dc7469882f6e95e086b85eb05d35cc3e320291380369b0c63b01f7e5e4a9af7f",
+          "header": "@@ -1390,18 +1243,28 @@",
+          "sha256": "0d0362e0af4f75d8fcfc0fcef298206060f2e20cb594f84c67de4323a9439c74",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1415,19 +1278,16 @@",
-          "sha256": "c7bdf1d2db14ce52f112fe12f3d0548fe27345284da2b87bbefe3b3e4f94366c",
+          "header": "@@ -1419,19 +1282,16 @@",
+          "sha256": "dd19630862341580bf2c39e2341d235d53b6d644f25a5b7a1dcae1b929b9011c",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1436,6 +1296,7 @@",
-          "sha256": "bfa0564b680c35292d05a8a57d4358b3b26c9ebdc5a81f6155d375dfc7f712df",
+          "header": "@@ -1440,6 +1300,7 @@",
+          "sha256": "c57b8dc624ecdd656152bbf6f71febcc2cbd45375cdf68719fe65b969e032d4c",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1453,9 +1314,6 @@",
-          "sha256": "c2a44f6263def496de747ada1e1ea45f23cdb8b5e6c01ae03c978d4f9e290ae3",
+          "header": "@@ -1457,9 +1318,6 @@",
+          "sha256": "dd8ef0d0bb7a46bacdef11cb73d33b725aafd3d99a585325742b1ce6104974dc",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1474,13 +1332,14 @@",
-          "sha256": "8fdbb6ff05bac57fb9f860dd239ca70c22352c47da3de9fe296cb7ea09ba444e",
+          "header": "@@ -1478,13 +1336,14 @@",
+          "sha256": "b4846f3179bfb5434a74a83c9d20c39950b94a5fca78ff35c98472bbd956b9c3",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1495,22 +1354,31 @@",
-          "sha256": "b14a9ccfb007df17de78524ef5b0c44b79baa7dbb9fc5e3898520c886e59b557",
+          "header": "@@ -1499,22 +1358,31 @@",
+          "sha256": "aa6887595ec4d072f0e760fdbf0f2466ca524bf496f555ca17952d6f25bb090d",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1522,29 +1390,48 @@",
-          "sha256": "d6ddb5ac7bc013d8e1a123cae9616f875e4a54277f27ed7425e6c9cb452d58e8",
+          "header": "@@ -1526,29 +1394,48 @@",
+          "sha256": "2437d0b5f64883bb206fa4add83609cffd6490539bb21280d7dac4dd90c649f5",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1716,9 +1603,7 @@",
-          "sha256": "31611a110c2f674737604b017582921f012d59d1cf233fa49c4473b31492cc7e",
+          "header": "@@ -1720,9 +1607,7 @@",
+          "sha256": "62d5cb8f62ec095e63a2d13272813563d305f2bb1270011ee2059776f9c8d67e",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1835,7 +1720,7 @@",
-          "sha256": "d7501e7245bec5684b6aa6385653ee81bf12e267cf73d3831facacca2eb86ce6",
+          "header": "@@ -1839,7 +1724,7 @@",
+          "sha256": "45b2162211324c23237fede2abf0311c8752152c99f027f8ac48188e1548fa75",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -1875,485 +1760,6 @@",
-          "sha256": "d94114c9f90768a86925e3e392cc86b68baa61fbc1060cb6a5a067352e2257d4",
+          "header": "@@ -1879,485 +1764,6 @@",
+          "sha256": "74bd04c018d3873690e5d301a042dd33a04ba62eac111419dc7fdcdcd507142d",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         },
         {
-          "header": "@@ -2609,3 +2015,10 @@",
-          "sha256": "65715b2a360879c3074e268b00f534dd38787e383d9bbe8e2ca7b21fbfdbd36f",
+          "header": "@@ -2613,3 +2019,10 @@",
+          "sha256": "ef2f4e6db90c3b0c26ae5bdfa3c1b6f29b34c144076bd8fe62db2b82a6413f91",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/channel.go#1, controller/channel.go#11, controller/channel.go#12, controller/channel.go#13, controller/channel.go#14, controller/channel.go#15, controller/channel.go#16, controller/channel.go#17, controller/channel.go#18, controller/channel.go#19, controller/channel.go#2, controller/channel.go#20, controller/channel.go#21, controller/channel.go#22, controller/channel.go#23, controller/channel.go#24, controller/channel.go#25, controller/channel.go#26, controller/channel.go#27, controller/channel.go#28, controller/channel.go#29, controller/channel.go#3, controller/channel.go#30, controller/channel.go#4, controller/channel.go#5, controller/channel.go#6, controller/channel.go#7, controller/channel.go#8, controller/channel.go#9。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。 R2 AUD-AUTH-1/3/7：共用字段定义脱敏param_override与插件配置，新增和标签入口拒绝占位，保存后重读投影并明确已保存的读取失败。"
         }
       ]
@@ -36023,7 +35998,7 @@
       ]
     },
     "model/user.go": {
-      "local_sha256": "8789b2d58986fa08e0eccc6c5ff96575435057ca776511c541723997f22a93a2",
+      "local_sha256": "8e4e78b5dbc3d606722a0cd4d131298aa761871e8c43b7ca189bc50811b7ceb2",
       "hunks": [
         {
           "header": "@@ -10,7 +10,6 @@",
@@ -36131,19 +36106,19 @@
           "basis": "硬删除用户事务内同步清理公告已读记录（deleteUserAnnouncementReads，announcements）。"
         },
         {
-          "header": "@@ -1269,34 +1194,6 @@",
-          "sha256": "43683b551f9edb847dd82bc53a3325254d023a7e13103644cbb2a1c9892fc4b1",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
+          "header": "@@ -1285,34 +1210,6 @@",
+          "sha256": "ea269e445a3e15a12f52b48de8011b87694703f27f97aba73fdb72762a8a12e0",
+          "basis": "预吸收上游 00056f5db：GetUniqueUserByEmail/FillUserByEmail/ValidateAndFill 改为 Go 侧精确邮箱比对防重音排序碰撞（SYNC_LEDGER.md#现行本地差异）。"
         },
         {
-          "header": "@@ -1345,23 +1242,9 @@",
-          "sha256": "6a7eafa24f0703e29dfdfa684eeacccf92fb3e18acb1a9e352550359a7cb3057",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
+          "header": "@@ -1361,23 +1258,9 @@",
+          "sha256": "011a29df0c91289abae84981d48564b23f923bae96be2a5db59458d51a4493de",
+          "basis": "预吸收上游 00056f5db：GetUniqueUserByEmail/FillUserByEmail/ValidateAndFill 改为 Go 侧精确邮箱比对防重音排序碰撞（SYNC_LEDGER.md#现行本地差异）。"
         },
         {
-          "header": "@@ -1388,17 +1271,10 @@",
-          "sha256": "532265051fe88748ac8b748b282f1069024f52089ec3d3cd355d2363b93069b6",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
+          "header": "@@ -1404,17 +1287,10 @@",
+          "sha256": "550b152b038029bd0f6ba2da74b493b927e69b9e49ab8ca4c4d75723159a44b9",
+          "basis": "预吸收上游 00056f5db：GetUniqueUserByEmail/FillUserByEmail/ValidateAndFill 改为 Go 侧精确邮箱比对防重音排序碰撞（SYNC_LEDGER.md#现行本地差异）。"
         }
       ]
     },
@@ -36208,7 +36183,7 @@
       ]
     },
     "router/api-router.go": {
-      "local_sha256": "08d12f0a49d767a6253e051d88a124570ea248f241c29c7db1f6f802910f0ff4",
+      "local_sha256": "3e01ea5fe3f1f3c062451f049e262a9c274691b6f276117415665e6a76090359",
       "hunks": [
         {
           "header": "@@ -17,9 +17,10 @@",
@@ -36261,8 +36236,8 @@
           "basis": "裁剪退役的 /system-info、/group 与 8542c9d64 按分组拆分的 /data/perf-metrics/summary，保留本地 /data/self/summary 与 /data/summary 仪表盘汇总。"
         },
         {
-          "header": "@@ -424,30 +383,5 @@",
-          "sha256": "3c63fe3abcee9bd05b8531630e684688fbd2f1bb36617943eb50bf41af110298",
+          "header": "@@ -425,30 +384,5 @@",
+          "sha256": "1dfa7520411d8d8c4c537a779b79c03a8d5be6703b9c3752155ca86445597c41",
           "basis": "裁剪退役的 /deployments (io.net) 路由。"
         }
       ]

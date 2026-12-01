@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { ChannelUpstreamRatio } from '@/api/channelUpstreamRatio'
+import type { ProfitChannelVerdict } from '@/api/profitControl'
 import type { UpstreamBinding } from '@/api/upstreams'
 import ChannelBalanceDetails from '@/features/channels/components/ChannelBalanceDetails.vue'
 import {
   Activity,
+  AlertTriangle,
   ChevronDown,
   ChevronRight,
   Coins,
@@ -38,6 +40,7 @@ import {
   labDisplayName,
   supportsBalanceQuery,
 } from '@/constants/adminChannels'
+import { profitControlText } from '@/i18n/profitControl'
 import type { AdminChannel } from '@/types/console'
 import { formatDecimal } from '@/utils/decimal'
 import { formatQuota, relativeTime } from '@/utils/format'
@@ -117,6 +120,8 @@ const props = withDefaults(
     upstreamBindings?: Record<number, UpstreamBinding>
     /** Upstream ratio records keyed by channel id. */
     upstreamRatios?: Record<number, ChannelUpstreamRatio>
+    /** Channel profit verdicts keyed by channel id. */
+    profitSummaries?: Record<number, ProfitChannelVerdict>
     openUpstreamRatio?: (channel: AdminChannel) => void
   }>(),
   {
@@ -125,11 +130,14 @@ const props = withDefaults(
     canRead: true,
     upstreamBindings: () => ({}),
     upstreamRatios: () => ({}),
+    profitSummaries: () => ({}),
     openUpstreamRatio: undefined,
   }
 )
 
 const { t, locale } = useI18n()
+const tp = (key: string, params?: Record<string, string | number>) =>
+  profitControlText(locale.value, key, params)
 
 const flatChannels = computed<AdminChannel[]>(
   () => props.channels ?? props.groups.flatMap((group) => group.channels)
@@ -627,6 +635,27 @@ function onRowMenuSelect(channel: AdminChannel, key: string) {
                       <UpstreamRatioSummary
                         :view="upstreamRatios[channel.id]!"
                       />
+                      <span
+                        v-if="
+                          profitSummaries?.[channel.id] &&
+                          !profitSummaries[channel.id]!.exempt &&
+                          profitSummaries[channel.id]!.status === 'fail'
+                        "
+                        class="inline-flex items-center gap-0.5 rounded bg-[var(--status-danger-soft)] px-1 py-0.5 text-[10px] font-medium text-[var(--status-danger-text)]"
+                        :title="
+                          tp('channelColumn.failTooltip', {
+                            cost:
+                              profitSummaries[channel.id]!.worst_cost_cny ||
+                              '-',
+                            cap:
+                              profitSummaries[channel.id]!.cost_cap_cny || '-',
+                          })
+                        "
+                        data-channel-mobile-profit-fail-badge
+                      >
+                        <AlertTriangle :size="10" aria-hidden="true" />
+                        {{ tp('channelColumn.failBadge') }}
+                      </span>
                     </button>
                   </div>
                   <IconButton

@@ -23,7 +23,13 @@ import {
 import { useI18n } from 'vue-i18n'
 import { localizedText } from '@/utils/localizedText'
 
+import {
+  formatMarginWarningSummary,
+  profitControlApi,
+  type ProfitMarginWarning,
+} from '@/api/profitControl'
 import { ApiError } from '@/api/types'
+import { profitControlText } from '@/i18n/profitControl'
 import {
   assessBaseUrlTrust,
   nextTaskPluginBaseUrl,
@@ -31,8 +37,10 @@ import {
 } from '@/features/channels/lib/task-plugin-base-url'
 import { getTaskPluginOptions } from '@/features/task-plugins/api'
 import PluginConfigEditor from '@/features/task-plugins/components/PluginConfigEditor.vue'
+import PluginChannelRoutes from '@/features/channels/components/PluginChannelRoutes.vue'
 import PluginCredentials from '@/features/channels/components/PluginCredentials.vue'
 import ChannelRequestPlugins from '@/features/channels/components/ChannelRequestPlugins.vue'
+import { parsePluginRoutes } from '@/features/channels/lib/plugin-routes'
 import type { TaskPluginOption } from '@/features/task-plugins/types'
 import { metadataApi, type PrefillGroup } from '@/api/adminManagement'
 import { appendModelNames } from '@/utils/modelEndpoints'
@@ -98,6 +106,12 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const tp = (key: string, params?: Record<string, string | number>) =>
+  profitControlText(locale.value, key, params)
+const marginConfirm = ref<{
+  warnings: ProfitMarginWarning[]
+  update: AdminChannelUpdateInput
+} | null>(null)
 
 const binding = computed(() => {
   const value = props.upstreamBinding
@@ -226,6 +240,7 @@ const validAdvancedConfig = computed(() => {
   }
 })
 const pluginConfig = ref<Record<string, unknown>>({})
+const pluginRoutes = ref<Record<string, boolean>>({})
 const requestPlugins = ref<string[]>([])
 const pluginConfigValid = ref(true)
 const pluginOptions = ref<TaskPluginOption[]>([])
@@ -274,10 +289,18 @@ const taskPluginBaseUrlTrust = computed(() =>
 // The key bound before the current change; set where a channel loads, so
 // loading is never treated as a change.
 let boundKeyBeforeChange: string | undefined
+let initialBoundPluginKey: string | undefined
 function selectPluginKeys() {
   if (form.type !== 61) return
   pluginKeys.value = pluginKeys.value.slice(-1)
-  if (pluginKeys.value[0] !== boundKeyBeforeChange) pluginConfig.value = {}
+  if (pluginKeys.value[0] !== boundKeyBeforeChange) {
+    pluginConfig.value = {}
+    pluginRoutes.value =
+      pluginKeys.value[0] !== undefined &&
+      pluginKeys.value[0] === initialBoundPluginKey
+        ? parsePluginRoutes(originalOtherSettings.value.plugin_routes)
+        : {}
+  }
   const previous = pluginOptions.value.find(
     (item) => item.key === boundKeyBeforeChange
   )
@@ -666,6 +689,7 @@ watch(
         !Array.isArray(storedConfig)
           ? structuredClone(storedConfig as Record<string, unknown>)
           : {}
+      pluginRoutes.value = parsePluginRoutes(otherSettings.plugin_routes)
       awsApiType.value =
         typeof originalOtherSettings.value.aws_api_type === 'string' &&
         originalOtherSettings.value.aws_api_type
@@ -706,9 +730,11 @@ watch(
       pluginKeys.value = formTaskPluginKeys(form.type, setting)
     } catch {
       pluginKeys.value = []
+      pluginRoutes.value = {}
       settingsError.value = t('channels.invalidStoredSettings')
     }
     boundKeyBeforeChange = pluginKeys.value[0]
+    initialBoundPluginKey = pluginKeys.value[0]
     // A stored mapping the relay cannot decode stays verbatim in the JSON tab
     // with its error, so saving can neither clear nor rewrite it.
     modelMappingJson.value =
@@ -842,6 +868,12 @@ async function submit() {
           'plugin_config' in otherSettings)
       )
         otherSettings.plugin_config = pluginConfig.value
+      if (canBindPlugin.value && form.type === 61) {
+        if (Object.keys(pluginRoutes.value).length > 0)
+          otherSettings.plugin_routes = pluginRoutes.value
+        else if ('plugin_routes' in otherSettings)
+          delete otherSettings.plugin_routes
+      }
       if (
         JSON.stringify(otherSettings) !==
         JSON.stringify(originalOtherSettings.value)
@@ -870,7 +902,41 @@ async function submit() {
       ? { ...base }
       : withoutSensitiveChannelFields(base)
     if (ratioManaged.value) delete update.channel_ratio
+    const originalRatio = (props.editing.channel_ratio ?? '1').trim()
+    const nextRatio = (update.channel_ratio ?? '').trim()
+    if (!ratioManaged.value && nextRatio && nextRatio !== originalRatio) {
+      try {
+        const evalRes = await profitControlApi.evaluate({
+          channel_ratio_override: {
+            channel_id: props.editing.id,
+            channel_ratio: nextRatio,
+          },
+        })
+        if (evalRes.blocked && evalRes.warnings.length > 0) {
+          marginConfirm.value = { warnings: evalRes.warnings, update }
+          return
+        }
+      } catch (cause) {
+        settingsError.value =
+          cause instanceof Error && cause.message
+            ? `${tp('marginConfirm.evalFailed')} (${cause.message})`
+            : tp('marginConfirm.evalFailed')
+        return
+      }
+    }
     if (await props.save(update)) emit('close')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function confirmMarginSave() {
+  const pending = marginConfirm.value
+  marginConfirm.value = null
+  if (!pending) return
+  saving.value = true
+  try {
+    if (await props.save(pending.update)) emit('close')
   } finally {
     saving.value = false
   }
@@ -1337,6 +1403,18 @@ async function submit() {
         </div>
 
         <div class="channel-form-section-body">
+          <PluginChannelRoutes
+            v-if="
+              form.type === 61 &&
+              canBindPlugin &&
+              boundTaskPlugin?.relayRoutes?.length &&
+              !settingsHidden
+            "
+            v-model="pluginRoutes"
+            :routes="boundTaskPlugin.relayRoutes"
+            :disabled="!canSensitiveWrite || saving"
+          />
+
           <!-- Models tag input -->
           <div>
             <div class="mb-1.5 flex items-center justify-between">
@@ -1865,6 +1943,20 @@ async function submit() {
     :confirm-text="t('channels.clearHiddenOverrideConfirm')"
     @confirm="clearHiddenOverride"
     @cancel="confirmingClear = null"
+  />
+  <ConfirmDialog
+    :open="open && marginConfirm !== null"
+    :title="tp('marginConfirm.title')"
+    :message="
+      tp('marginConfirm.body', {
+        summary: formatMarginWarningSummary(marginConfirm?.warnings ?? []),
+      })
+    "
+    :confirm-text="tp('marginConfirm.confirm')"
+    :cancel-text="tp('marginConfirm.cancel')"
+    :loading="saving"
+    @confirm="confirmMarginSave"
+    @cancel="marginConfirm = null"
   />
   <FetchedModelsDialog
     :open="open && modelPickerOpen"

@@ -1,4 +1,5 @@
 import { compareReferencePrices } from '@/features/pricing/reference'
+import { isModelSquareOrderSort } from '@/utils/modelSquareOrder'
 import type {
   CatalogModel,
   CatalogOffer,
@@ -141,6 +142,7 @@ export function buildModelMarketCatalog(
   return {
     models,
     channels,
+    ...(response.model_order ? { modelOrder: response.model_order } : {}),
     serverAddress: response.server_address,
     generatedAt: response.generated_at,
   }
@@ -151,7 +153,7 @@ export function compareMarketOffers(
   b: MarketOffer,
   sort: ModelMarketSort
 ): number {
-  if (sort !== 'default' && sort !== 'name') {
+  if (sort !== 'default' && sort !== 'name' && !isModelSquareOrderSort(sort)) {
     const audio = (offer: MarketOffer) =>
       offer.endpointTypes.length > 0 &&
       offer.endpointTypes.every(isAudioEndpoint)

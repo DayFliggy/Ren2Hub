@@ -12,14 +12,17 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	appdto "github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/model_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 type streamedBodyStorage struct {
@@ -325,6 +328,85 @@ func TestTokenModelLimitAllowsExemptAtNameByFullName(t *testing.T) {
 	assert.False(t, TokenModelLimitAllows(baseOnly, "opaque@sha256:deadbeef"))
 }
 
+func TestDistributeModelAvailability(t *testing.T) {
+	require.NoError(t, i18n.Init())
+
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			db := endpointRouteDatabase(t, dialect)
+			online := &model.Channel{Type: constant.ChannelTypeOpenAI, Key: "routing-test", Models: "online", Status: common.ChannelStatusEnabled}
+			autoPaused := &model.Channel{Type: constant.ChannelTypeOpenAI, Key: "routing-test", Models: "auto-paused", Status: common.ChannelStatusAutoDisabled}
+			manualDisabled := &model.Channel{Type: constant.ChannelTypeOpenAI, Key: "routing-test", Models: "deepseek-flash", Status: common.ChannelStatusManuallyDisabled}
+			for _, channel := range []*model.Channel{online, autoPaused, manualDisabled} {
+				require.NoError(t, db.Create(channel).Error)
+				require.NoError(t, channel.AddAbilities(db))
+			}
+
+			for _, cache := range []bool{false, true} {
+				common.MemoryCacheEnabled = cache
+				model.InitChannelCache()
+				for _, tc := range []struct {
+					name, model, path string
+					tokenChannels     []int
+					status            int
+					lookupFailure     bool
+				}{
+					{name: "unknown", model: "unknown", status: http.StatusNotFound},
+					{name: "case mismatch", model: "ONLINE", status: http.StatusNotFound},
+					{name: "normalized case mismatch", model: "DEEPSEEK-FLASH@effort:max", status: http.StatusNotFound},
+					{name: "manually disabled", path: "/v1/messages", model: "deepseek-flash", status: http.StatusServiceUnavailable},
+					{name: "automatically disabled", model: "auto-paused", status: http.StatusServiceUnavailable},
+					{name: "normalized model on disabled channel", model: "deepseek-flash@effort:max", status: http.StatusServiceUnavailable},
+					{name: "token selected channel lacks model", tokenChannels: []int{online.Id}, model: "deepseek-flash", status: http.StatusNotFound},
+					{name: "token selected channel has disabled model", tokenChannels: []int{manualDisabled.Id}, model: "deepseek-flash", status: http.StatusServiceUnavailable},
+					{name: "enabled", model: "online", status: http.StatusNoContent},
+					{name: "lookup error", model: "unknown", status: http.StatusInternalServerError, lookupFailure: true},
+				} {
+					t.Run(fmt.Sprintf("cache=%t/%s", cache, tc.name), func(t *testing.T) {
+						if tc.lookupFailure {
+							failNext := true
+							queries := db.Callback().Query()
+							abilityTable := db.NamingStrategy.TableName("Ability")
+							const callback = "test:fail_first_route_lookup"
+							require.NoError(t, queries.Before("gorm:query").Register(callback, func(tx *gorm.DB) {
+								if failNext && tx.Statement.Table == abilityTable {
+									failNext = false
+									tx.AddError(errors.New("channel lookup failed"))
+								}
+							}))
+							t.Cleanup(func() {
+								require.NoError(t, queries.Remove(callback))
+								assert.False(t, failNext, "lookup failure callback must fire")
+							})
+						}
+						path := common.GetStringIfEmpty(tc.path, "/v1/chat/completions")
+						router := gin.New()
+						router.POST(path, func(c *gin.Context) {
+							c.Set("id", endpointRouteUserID)
+							if tc.tokenChannels != nil {
+								service.GetChannelConstraints(c).AddFilter(appdto.ChannelFilter{
+									Kind:       appdto.FilterTokenRoute,
+									ChannelIDs: tc.tokenChannels,
+								})
+							}
+						}, Distribute(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+						req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(fmt.Sprintf(`{"model":%q}`, tc.model)))
+						req.Header.Set("Content-Type", "application/json")
+						req.Header.Set("Accept-Language", "en")
+						w := httptest.NewRecorder()
+						router.ServeHTTP(w, req)
+						require.Equal(t, tc.status, w.Code, w.Body.String())
+						if tc.status == http.StatusNotFound {
+							assert.Contains(t, w.Body.String(), `"code":"model_not_found"`)
+							assert.Contains(t, w.Body.String(), "Model "+tc.model+" is not configured for this request")
+						}
+					})
+				}
+			}
+		})
+	}
+}
+
 func TestDistributeHidesTaskPluginDetailsButLogsDiagnostics(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	previousCacheEnabled := common.MemoryCacheEnabled
@@ -332,6 +414,10 @@ func TestDistributeHidesTaskPluginDetailsButLogsDiagnostics(t *testing.T) {
 	t.Cleanup(func() { common.MemoryCacheEnabled = previousCacheEnabled })
 
 	setupOriginTaskDB(t)
+	channel := &model.Channel{Type: constant.ChannelTypeKling, Models: "task-model", Status: common.ChannelStatusManuallyDisabled}
+	require.NoError(t, model.DB.Create(channel).Error)
+	require.NoError(t, channel.AddAbilities(model.DB))
+	model.InitChannelCache()
 	for _, locale := range []struct{ language, message string }{
 		{"en", "No available channel for model task-model: the model is claimed by a task plugin, which has no enabled channel serving it (distributor)"},
 		{"zh-CN", "模型 task-model 无可用渠道：该模型由任务插件认领，但当前没有启用的渠道可服务此模型（distributor）"},
@@ -405,7 +491,7 @@ func TestNoAvailableChannelMessageWithoutPlugin(t *testing.T) {
 	plain, _ := gin.CreateTestContext(nil)
 	plain.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
 	plain.Request.Header.Set("Accept-Language", "en")
-	generic := noAvailableChannelMessage(plain, "gpt-4o")
+	generic := noAvailableChannelMessage(plain, "gpt-4o", i18n.MsgDistributorNoAvailableChannel)
 	assert.NotContains(t, generic, "task plugin")
 	assert.Contains(t, generic, "gpt-4o")
 }

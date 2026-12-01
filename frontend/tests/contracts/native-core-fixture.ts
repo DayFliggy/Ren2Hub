@@ -520,6 +520,28 @@ export async function nativeCoreFixture(
       const ids = (url.searchParams.get('ids') ?? '').split(',').map(Number)
       return ok(ids.map((id) => ({ ...view, channel_id: id })))
     }
+    if (path === '/api/admin/profit/channels') {
+      return ok({
+        enabled: false,
+        config_version: 0,
+        generated_at: now,
+        site_charge_price_cny: '7.3',
+        site_charge_price_source: 'price',
+        exchange_rate_valid: true,
+        payment_fee_percent: '0',
+        effective_bonus_percent: '0',
+        bonus_source: 'none',
+        affiliate_cost_percent: '0',
+        net_revenue_factor: '1',
+        margin_compose: 'additive',
+        default_enforce_mode: 'warn',
+        default_all_fail_policy: 'fallback_cheapest',
+        unknown_cost_policy: 'allow',
+        sub2api_peak_policy: 'max_peak',
+        channels: [],
+        summary: { total: 0, ok: 0, fail: 0, unknown: 0, exempt: 0 },
+      })
+    }
     if (path === '/api/channel/') return ok({ ...emptyPage, type_counts: {} })
     if (path === '/api/channel/models_enabled')
       return ok(['contract-chat', 'contract-image'])

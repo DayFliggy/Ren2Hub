@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 # 本轮已审计的 NewAPI 核心版本；清单的 upstream_sha 与 reference_newapi_sha 都取这里。
-UPSTREAM_SHA = '6627f0e3f37c002564b630a73e5afb0d28a92d3b'
+UPSTREAM_SHA = '04dfcbb7128982d78b63a2ecb15f6d20c7305f44'
 TEST_ASSETS = {'router/frontend/embed-dist/probe.txt': 'router/native_restored_web_test.go',
                'router/frontend/embed-dist/brotli-probe.js': 'router/web_brotli_test.go',
                'router/frontend/embed-dist/brotli-probe.js.br': 'router/web_brotli_test.go'}
@@ -43,7 +43,7 @@ previous = {row['path'] for row in data['files']}
 reasons = {row['path']: row['reasons'] for row in data['files'] if row.get('reasons')}
 reviews = {row['path']: row['review'] for row in data['files'] if row.get('review')}
 contracts = data.get('contracts', {})
-directories = sorted({path.split('/')[0] for path in previous if '/' in path})
+directories = sorted({path.split('/')[0] for path in previous if '/' in path} | {'pluginkit'})
 root_files = sorted({path for path in previous if '/' not in path}
                     | {path.name for path in ROOT.glob('*.go')})
 scopes = directories + root_files

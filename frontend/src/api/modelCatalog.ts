@@ -7,6 +7,8 @@ import {
   requiredString,
 } from './contracts'
 import { isDecimal } from '@/utils/decimal'
+import { parseModelSquareOrder } from '@/utils/modelSquareOrder'
+import type { ModelSquareOrder } from '@/types/pricingReference'
 
 export type PriceStatus = 'configured' | 'default' | 'zero' | 'unavailable'
 export type CatalogPrices = Record<string, string>
@@ -64,6 +66,7 @@ export interface ModelCatalog {
   supported_endpoints: Record<string, { path: string; method: string }>
   channels: CatalogChannel[]
   offers: CatalogOffer[]
+  model_order?: ModelSquareOrder
   server_address: string
   generated_at: number
 }
@@ -279,11 +282,13 @@ export function parseModelCatalog(value: unknown): ModelCatalog {
       invalidResponse(endpoint)
     }
   }
+  const model_order = parseModelSquareOrder(value.model_order, endpoint)
   return {
     schema_version: 1,
     models,
     channels,
     offers,
+    ...(model_order ? { model_order } : {}),
     vendors: records(value.vendors).map((vendor) => ({
       id: requiredStrictInteger(vendor.id, endpoint),
       name: requiredString(vendor.name, endpoint),

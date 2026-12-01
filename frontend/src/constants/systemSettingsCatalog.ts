@@ -51,6 +51,7 @@ export interface SystemSettingsSection {
     | 'waffo-pancake'
     | 'gmpay'
     | 'topup-bonus'
+    | 'profit-control'
     | 'payment-compliance'
     | 'operations-maintenance'
 }
@@ -304,6 +305,13 @@ export const SYSTEM_SETTINGS_DOMAINS: readonly SystemSettingsDomain[] = [
         descriptionKey: 'systemSettings.sections.topupBonusDescription',
         fields: [],
         integration: 'topup-bonus',
+      },
+      {
+        id: 'profit-control',
+        titleKey: 'systemSettings.sections.profitControl',
+        descriptionKey: 'systemSettings.sections.profitControlDescription',
+        fields: [],
+        integration: 'profit-control',
       },
       {
         id: 'affiliate',

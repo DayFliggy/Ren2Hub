@@ -17,6 +17,7 @@ func handleSessionRoute(group *gin.RouterGroup, method, path string, handlers ..
 func registerExtensionRoutes(api *gin.RouterGroup) {
 	registerUpstreamRoutes(api)
 	registerAnnouncementRoutes(api)
+	registerProfitControlRoutes(api)
 	system := api.Group("/admin/system", middleware.RootAuth())
 	handleSessionRoute(system, http.MethodGet, "/version", controller.SystemUpdates.Version)
 	handleSessionRoute(system, http.MethodGet, "/check-updates", controller.SystemUpdates.CheckUpdates)
@@ -112,4 +113,19 @@ func registerAnnouncementRoutes(api *gin.RouterGroup) {
 	handlePermissionRoute(admin, http.MethodPut, "/:id", authz.AnnouncementWrite, controller.UpdateAdminAnnouncement)
 	handlePermissionRoute(admin, http.MethodDelete, "/:id", authz.AnnouncementWrite, controller.DeleteAdminAnnouncement)
 	handlePermissionRoute(admin, http.MethodGet, "/:id/read-status", authz.AnnouncementRead, controller.ListAdminAnnouncementReadStatus)
+}
+
+func registerProfitControlRoutes(api *gin.RouterGroup) {
+	option := api.Group("/option/profit-control", middleware.RootAuth(), middleware.DisableCache())
+	handleSessionRoute(option, http.MethodGet, "", controller.GetProfitControlConfig)
+	handleSessionRoute(option, http.MethodPatch, "", controller.UpdateProfitControlConfig)
+
+	profit := api.Group("/admin/profit", middleware.AdminAuth(), middleware.DisableCache())
+	handlePermissionRoute(profit, http.MethodGet, "/matrix", authz.ChannelRead, controller.GetProfitMatrix)
+	handlePermissionRoute(profit, http.MethodPost, "/evaluate", authz.ChannelRead, controller.EvaluateProfitDraft)
+	handlePermissionRoute(profit, http.MethodGet, "/channels", authz.ChannelRead, controller.ListChannelProfitSummaries)
+
+	channelProfit := api.Group("/admin/channels", middleware.AdminAuth(), middleware.DisableCache())
+	handlePermissionRoute(channelProfit, http.MethodGet, "/:id/profit", authz.ChannelRead, controller.GetChannelProfitDetail)
+	handlePermissionRoute(channelProfit, http.MethodPut, "/:id/profit", authz.ChannelWrite, controller.UpdateChannelProfitConfig)
 }

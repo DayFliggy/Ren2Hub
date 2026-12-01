@@ -18,7 +18,7 @@ import time
 sys.dont_write_bytecode = True
 
 SOURCE = Path(__file__).resolve().parents[2]
-MODULES = ('.', 'relaykit', 'tokenkit')
+MODULES = ('.', 'pluginkit', 'relaykit', 'tokenkit')
 # Invitation URLs render window.location.origin. A random transport port changes
 # visible content between reference creation and verification. Fail if occupied.
 UI_CONTRACTS_PORT = 41739

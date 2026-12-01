@@ -23,8 +23,9 @@ type UpstreamAccount struct {
 	GroupsJSON           string `json:"-" gorm:"type:text"`
 	SubscriptionsJSON    string `json:"-" gorm:"type:text"`
 	SiteMetaJSON         string `json:"-" gorm:"type:text"`
-	LastError            string `json:"last_error" gorm:"size:96"`
-	NextSyncAt           int64  `json:"next_sync_at" gorm:"index:,composite:due,priority:2"`
+	LastError               string `json:"last_error" gorm:"size:96"`
+	DefaultRechargePriceCNY string `json:"default_recharge_price_cny" gorm:"column:default_recharge_price_cny;type:varchar(64);not null;default:''"`
+	NextSyncAt              int64  `json:"next_sync_at" gorm:"index:,composite:due,priority:2"`
 	LastSyncAt           int64  `json:"last_sync_at"`
 	Version              int64  `json:"version" gorm:"not null;default:1"`
 	CreatedAt            int64  `json:"created_at"`

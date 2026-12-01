@@ -24,7 +24,7 @@ LABEL = "io.ren2hub.local-test.run-id"
 IMAGES = {"mysql": "mysql:8.4", "postgres": "postgres:15.19"}
 # 显式清单使测试改名、被删除或未运行都成为失败，而非自动缩减覆盖范围。
 MATRIX_TESTS = {
-    "middleware": ("TestRouteTaskPluginEndpointUsesSelectedChannel", "TestTaskPluginEndpointScanDiagnostics"),
+    "middleware": ("TestDistributeModelAvailability", "TestRouteTaskPluginEndpointUsesSelectedChannel", "TestTaskPluginEndpointScanDiagnostics"),
     "model": (
         "TestUnfinishedTaskQueriesDatabaseMatrix",
         "TestTokenRoutingDatabases", "TestTokenRouteChannelMutationLockOrderDatabases",
@@ -38,14 +38,16 @@ MATRIX_TESTS = {
         "TestInferencePresetSettingsAndDatabaseRoundTrip", "TestAuditLogSortIndexDatabaseMatrix",
         "TestMigrationSchemaStability", "TestRedemptionSortingDatabases",
         "TestRequestPolicyDatabaseMatrix", "TestAdminTicketsKeepDeletedOwnersDatabases",
-        "TestTopUpQueryDatabases", "TestTopUpBonusDatabaseMatrix", "TestChannelUpstreamRatioDatabases",
+        "TestTopUpQueryDatabases", "TestTopUpBonusDatabaseMatrix", "TestProfitControlDatabaseMatrix", "TestChannelUpstreamRatioDatabases",
         "TestNativeTopUpFacadeDatabaseMatrix", "TestQuotaReserveRedisLossDatabaseMatrix", "TestQuotaBatchHydrationAtomicityDatabaseMatrix", "TestQuotaDirectSyncHydrationDatabaseMatrix", "TestQuotaBatchDeletedBalancesDatabaseMatrix", "TestVerifiedTopUpReceiptDatabaseMatrix", "TestBackupPaymentLinksOptionDatabaseRoundTrip",
         "TestBatchSetChannelTagDatabaseMatrix",
         "TestReadRouteChannelsAndModelsDatabaseMatrix",
         "TestCheckUserExistOrDeletedCaseInsensitiveDatabases",
+        "TestExactAccountEmailLookup",
     ),
     "controller": (
         "TestModelPricingConversionDatabaseMatrix", "TestProviderChannelManagementDatabaseMatrix", "TestModelManagementDatabaseMatrix",
+        "TestModelSquareOrderFollowsSavedSetting",
         "TestVendorManagementDatabaseMatrix", "TestModelDeletionDatabaseMatrix",
         "TestSharedModelPluginPricingDatabaseMatrix", "TestDeleteRedemptionBatch",
         "TestAuditDatabaseMatrix", "TestPreConsumePolicyDatabaseMatrix",
@@ -175,6 +177,7 @@ PROVIDER_TESTS = (
     ('model', 'TestUpdateAuthFlowPayloadSwapsOnlyTheExpectedPayload'),
     ('model', 'TestUpdateChannelLocked'),
     ('model', 'TestProviderChannelSelectionFollowsRelayRoutes'),
+    ('model', 'TestProviderChannelSelectionFollowsChannelRouteToggles'),
     ('model', 'TestPricingProviderChannelUsesRelayRoutes'),
     ('model', 'TestPricingConversionOfProviderChannelModels'),
     ('model', 'TestScheduledChannelLockedStatus'),

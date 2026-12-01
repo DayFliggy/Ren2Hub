@@ -41,7 +41,7 @@ func writeUpstreamResult(c *gin.Context, data any, err error) {
 		status = http.StatusConflict
 	case "remote_key_not_found":
 		status = http.StatusNotFound
-	case "channel_key_mismatch", "invalid_base_url", "invalid_proxy_url", "invalid_upstream_request", "unsupported_platform", "challenge_invalid", "invalid_ratio_sync_factor", "invalid_key_name", "invalid_account_name", "invalid_credentials", "invalid_expires_at", "invalid_expired_time", "invalid_verification_code", "upstream_channel_base_url_required":
+	case "channel_key_mismatch", "invalid_base_url", "invalid_proxy_url", "invalid_upstream_request", "unsupported_platform", "challenge_invalid", "invalid_ratio_sync_factor", "invalid_recharge_price_cny", "invalid_key_name", "invalid_account_name", "invalid_credentials", "invalid_expires_at", "invalid_expired_time", "invalid_verification_code", "upstream_channel_base_url_required":
 		status = http.StatusBadRequest
 	case "challenge_limit", "upstream_rate_limited":
 		status = http.StatusTooManyRequests
@@ -123,7 +123,11 @@ func upstreamAccountView(a *model.UpstreamAccount) (gin.H, error) {
 	if subscriptions == nil {
 		subscriptions = []service.UpstreamSubscription{}
 	}
-	return gin.H{"id": a.ID, "name": a.Name, "platform": a.Platform, "base_url": a.BaseURL, "has_proxy": a.ProxyURL != "", "status": a.Status, "last_error": a.LastError, "last_sync_at": a.LastSyncAt, "next_sync_at": a.NextSyncAt, "upstream_groups": groups, "subscriptions": subscriptions, "site_meta": meta}, nil
+	view := gin.H{"id": a.ID, "name": a.Name, "platform": a.Platform, "base_url": a.BaseURL, "has_proxy": a.ProxyURL != "", "status": a.Status, "last_error": a.LastError, "last_sync_at": a.LastSyncAt, "next_sync_at": a.NextSyncAt, "upstream_groups": groups, "subscriptions": subscriptions, "site_meta": meta}
+	if a.DefaultRechargePriceCNY != "" {
+		view["default_recharge_price_cny"] = a.DefaultRechargePriceCNY
+	}
+	return view, nil
 }
 
 func ListManagedUpstreams(c *gin.Context) {
@@ -208,17 +212,81 @@ func EditManagedUpstream(c *gin.Context) {
 		return
 	}
 	var body struct {
-		Name    *string `json:"name"`
-		Enabled *bool   `json:"enabled"`
+		Name                    *string `json:"name"`
+		Enabled                 *bool   `json:"enabled"`
+		DefaultRechargePriceCNY *string `json:"default_recharge_price_cny"`
 	}
 	if !upstreamBody(c, &body) {
 		return
 	}
-	if body.Name == nil && body.Enabled == nil {
+	if body.Name == nil && body.Enabled == nil && body.DefaultRechargePriceCNY == nil {
 		upstreamFailure(c, 400, "invalid_upstream_request")
 		return
 	}
-	writeUpstreamResult(c, nil, service.UpdateManagedUpstream(id, body.Name, nil, nil, body.Enabled))
+	if body.DefaultRechargePriceCNY != nil {
+		if _, err := model.NormalizeOptionalRechargePriceCNY(*body.DefaultRechargePriceCNY); err != nil {
+			upstreamFailure(c, 400, "invalid_recharge_price_cny")
+			return
+		}
+	}
+	force := c.Query("force") == "1"
+	var (
+		eval    *service.ProfitEvaluateResult
+		blocked bool
+		evalErr error
+	)
+	saveErr := service.WithProfitMutationLock(func() error {
+		if body.DefaultRechargePriceCNY != nil {
+			pc, pcErr := model.CurrentProfitControlSettings()
+			if pcErr != nil {
+				evalErr = pcErr
+				return nil
+			}
+			if pc.Config.Enabled {
+				eval, evalErr = service.EvaluateProfitDraft(service.ProfitEvaluateRequest{
+					AccountPriceOverride: &service.ProfitAccountPriceOverride{
+						AccountID:               id,
+						DefaultRechargePriceCNY: *body.DefaultRechargePriceCNY,
+					},
+				})
+				if evalErr != nil {
+					if errors.Is(evalErr, gorm.ErrRecordNotFound) {
+						return gorm.ErrRecordNotFound
+					}
+					return nil
+				}
+				if eval.Blocked && !force {
+					blocked = true
+					return nil
+				}
+			}
+		}
+		return service.UpdateManagedUpstream(id, body.Name, nil, nil, body.Enabled, body.DefaultRechargePriceCNY)
+	})
+	if evalErr != nil && !errors.Is(evalErr, gorm.ErrRecordNotFound) {
+		respondProfitGateUnavailable(c, "evaluating upstream account default recharge price", evalErr)
+		return
+	}
+	if blocked {
+		respondMarginBelowFloor(c, eval.Warnings)
+		return
+	}
+	if saveErr != nil {
+		writeUpstreamResult(c, nil, saveErr)
+		return
+	}
+	if body.DefaultRechargePriceCNY != nil {
+		recordManageAudit(c, "upstream.account.update", map[string]any{
+			"account_id":                 id,
+			"default_recharge_price_cny": *body.DefaultRechargePriceCNY,
+			"force":                      force,
+		})
+	}
+	resp := gin.H{"success": true, "data": nil}
+	if eval != nil && len(eval.Warnings) > 0 {
+		resp["margin_warnings"] = redactWarningsForCaller(c, eval.Warnings)
+	}
+	c.JSON(http.StatusOK, resp)
 }
 func EditManagedEndpoint(c *gin.Context) {
 	id, _, ok := upstreamIDs(c, "")
@@ -236,7 +304,7 @@ func EditManagedEndpoint(c *gin.Context) {
 		upstreamFailure(c, 400, "invalid_upstream_request")
 		return
 	}
-	writeUpstreamResult(c, nil, service.UpdateManagedUpstream(id, nil, body.BaseURL, body.ProxyURL, nil))
+	writeUpstreamResult(c, nil, service.UpdateManagedUpstream(id, nil, body.BaseURL, body.ProxyURL, nil, nil))
 }
 func DeleteManagedUpstream(c *gin.Context) {
 	id, _, ok := upstreamIDs(c, "")
@@ -369,7 +437,96 @@ func EditManagedBinding(c *gin.Context) {
 		upstreamFailure(c, 400, "invalid_upstream_request")
 		return
 	}
-	writeUpstreamResult(c, nil, service.UpdateManagedBinding(c.Request.Context(), id, ch, body.Enabled, body.Factor))
+	if body.Factor != nil {
+		if _, err := model.NormalizeChannelRatio(*body.Factor); err != nil {
+			upstreamFailure(c, 400, "invalid_ratio_sync_factor")
+			return
+		}
+	}
+	// Resolve any missing/stale Sub2API upstream ratio BEFORE evaluating the margin floor
+	// without mutating binding or channel_ratio. If profit control is active and force is false,
+	// commit skips inline re-probing so a failed pre-probe never triggers an un-gated second probe writeback.
+	pc, pcErr := model.CurrentProfitControlSettings()
+	if pcErr != nil {
+		respondProfitGateUnavailable(c, "loading profit control config for binding save", pcErr)
+		return
+	}
+	force := c.Query("force") == "1"
+	if pc.Config.Enabled {
+		if probeErr := service.PrepareManagedBindingSyncProbe(c.Request.Context(), id, ch, body.Enabled, body.Factor); probeErr != nil {
+			writeUpstreamResult(c, nil, probeErr)
+			return
+		}
+	}
+	var (
+		eval    *service.ProfitEvaluateResult
+		blocked bool
+		evalErr error
+	)
+	saveErr := service.WithProfitMutationLock(func() error {
+		pcLocked, lockErr := model.CurrentProfitControlSettings()
+		if lockErr != nil {
+			evalErr = lockErr
+			return nil
+		}
+		allowInlineSub2Probe := true
+		if pcLocked.Config.Enabled {
+			eval, evalErr = service.EvaluateProfitDraft(service.ProfitEvaluateRequest{
+				BindingOverride: &service.ProfitBindingOverride{
+					ChannelID:        ch,
+					RatioSyncEnabled: body.Enabled,
+					RatioSyncFactor:  body.Factor,
+				},
+			})
+			if evalErr != nil {
+				if errors.Is(evalErr, gorm.ErrRecordNotFound) {
+					return gorm.ErrRecordNotFound
+				}
+				if errors.Is(evalErr, service.ErrProfitTargetRatioUnavailable) && force {
+					evalErr = nil
+				} else {
+					return nil
+				}
+			}
+			if eval != nil && eval.Blocked && !force {
+				blocked = true
+				return nil
+			}
+			if !force {
+				allowInlineSub2Probe = false
+			}
+		}
+		return service.UpdateManagedBindingWithProbeControl(c.Request.Context(), id, ch, body.Enabled, body.Factor, allowInlineSub2Probe)
+	})
+	if evalErr != nil && !errors.Is(evalErr, gorm.ErrRecordNotFound) {
+		respondProfitGateUnavailable(c, "evaluating upstream binding save", evalErr)
+		return
+	}
+	if blocked {
+		respondMarginBelowFloor(c, eval.Warnings)
+		return
+	}
+	if saveErr != nil {
+		writeUpstreamResult(c, nil, saveErr)
+		return
+	}
+	auditPayload := map[string]any{
+		"account_id": id,
+		"channel_id": ch,
+		"force":      force,
+	}
+	if body.Enabled != nil {
+		auditPayload["ratio_sync_enabled"] = *body.Enabled
+	}
+	if body.Factor != nil {
+		auditPayload["ratio_sync_factor"] = *body.Factor
+	}
+	recordManageAudit(c, "upstream.binding.update", auditPayload)
+	resp := gin.H{"success": true, "data": nil}
+	if eval != nil && len(eval.Warnings) > 0 {
+		resp["margin_warnings"] = redactWarningsForCaller(c, eval.Warnings)
+	}
+	c.JSON(http.StatusOK, resp)
 }
 func ReverifyManagedBinding(c *gin.Context) {
 	id, ch, ok := upstreamIDs(c, "channel_id")

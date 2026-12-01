@@ -122,12 +122,17 @@ func main() {
 
 	// Every node reloads a topic within seconds of a write to it on any node.
 	// The periodic reloads below stay for writes that do not bump a topic.
-	service.RegisterSyncTopic(model.SyncTopicOptions, func(context.Context) error { return model.LoadOptionsFromDatabase() })
+	service.RegisterSyncTopic(model.SyncTopicOptions, func(context.Context) error {
+		err := model.LoadOptionsFromDatabase()
+		service.InvalidateProfitControlCache()
+		return err
+	})
 	if common.MemoryCacheEnabled || common.IsMasterNode {
 		service.RegisterSyncTopic(model.SyncTopicChannels, func(ctx context.Context) error {
 			if common.MemoryCacheEnabled {
 				model.InitChannelCache()
 			}
+			service.InvalidateProfitControlCache()
 			return service.ScanScheduledPlugins(ctx)
 		})
 	}

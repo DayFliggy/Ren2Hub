@@ -105,4 +105,40 @@ describe('advanced route editing', () => {
     })
     wrapper.unmount()
   })
+
+  it('applies Anthropic Messages upstream defaults and validates incoming_path for openai_responses_to_claude_messages', async () => {
+    const wrapper = setup({
+      advanced_routes: [
+        {
+          incoming_path: '/v1/responses',
+          upstream_path: '/v1/responses',
+          converter: 'none',
+          pass_through_body_enabled: true,
+          auth: {
+            type: 'header',
+            name: 'Authorization',
+            value: 'Bearer {api_key}',
+          },
+        },
+      ],
+    })
+    const converterSelect = wrapper.findAll('select')[0]!
+    await converterSelect.setValue('openai_responses_to_claude_messages')
+    await flushPromises()
+    const config = JSON.parse(wrapper.props('modelValue'))
+    expect(config.advanced_routes[0]).toMatchObject({
+      incoming_path: '/v1/responses',
+      upstream_path: '/v1/messages',
+      converter: 'openai_responses_to_claude_messages',
+      pass_through_body_enabled: false,
+      auth: { type: 'header', name: 'x-api-key', value: '{api_key}' },
+    })
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+
+    // Selecting a mismatched incoming path must fail validation in the editor.
+    await wrapper.findAll('input')[0]!.setValue('/v1/chat/completions')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
 })

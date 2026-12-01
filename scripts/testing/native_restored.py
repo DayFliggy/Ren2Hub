@@ -79,7 +79,7 @@ def load_manifest(root):
         require(isinstance(ident, str) and ident not in seen and isinstance(test, str)
                 and re.fullmatch(r'Test\w+', test), 'invalid_or_duplicate_probe')
         seen.add(ident)
-        require(case.get('module') in ('.', 'relaykit', 'tokenkit')
+        require(case.get('module') in ('.', 'pluginkit', 'relaykit', 'tokenkit')
                 and re.fullmatch(r'\.|[A-Za-z0-9_/-]+', case.get('package', ''))
                 and '..' not in Path(case['package']).parts, 'invalid_probe_package')
         fixtures = case.get('fixtures')

@@ -16,7 +16,13 @@ import {
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { AlertCircle, List, Plus, RefreshCw } from 'lucide-vue-next'
+import {
+  AlertCircle,
+  ArrowUpDown,
+  List,
+  Plus,
+  RefreshCw,
+} from 'lucide-vue-next'
 import { metadataApi, type ModelVendor } from '@/api/adminManagement'
 import ActionMenu from '@/components/common/ActionMenu.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
@@ -24,6 +30,7 @@ import ConsoleTabs from '@/components/common/ConsoleTabs.vue'
 import MetadataSyncDialog from '@/components/admin/MetadataSyncDialog.vue'
 import MissingModelsDialog from '@/components/admin/MissingModelsDialog.vue'
 import ModelMetadataDrawer from '@/components/admin/ModelMetadataDrawer.vue'
+import ModelSquareOrderDialog from '@/components/admin/ModelSquareOrderDialog.vue'
 import ModelsSection from '@/components/admin/ModelsSection.vue'
 import PrefillGroupDialog from '@/components/admin/PrefillGroupDialog.vue'
 import PricingActionBar from '@/components/admin/PricingActionBar.vue'
@@ -62,6 +69,7 @@ const editingId = ref<number | null>(null)
 const initialName = ref('')
 const syncOpen = ref(false)
 const missingOpen = ref(false)
+const orderOpen = ref(false)
 
 provide(pricingBarHostKey, (state) => {
   pricingBar.value = state ? { state } : null
@@ -165,6 +173,16 @@ onMounted(loadVendors)
         v-if="section === 'metadata'"
         class="flex flex-wrap items-center gap-2"
       >
+        <ConsoleButton
+          v-if="auth.isRoot"
+          variant="secondary"
+          size="sm"
+          @click="orderOpen = true"
+        >
+          <ArrowUpDown :size="14" aria-hidden="true" />{{
+            t('modelSquareOrder')
+          }}
+        </ConsoleButton>
         <ConsoleButton variant="secondary" size="sm" @click="syncOpen = true">
           {{ t('syncMetadata') }}
         </ConsoleButton>
@@ -251,6 +269,11 @@ onMounted(loadVendors)
     />
     <!-- Prefill groups feed channel forms; nothing on this page reloads. -->
     <PrefillGroupDialog :open="prefillOpen" @close="closePrefill" />
+    <ModelSquareOrderDialog
+      v-if="auth.isRoot"
+      :open="orderOpen"
+      @close="orderOpen = false"
+    />
   </div>
 </template>
 

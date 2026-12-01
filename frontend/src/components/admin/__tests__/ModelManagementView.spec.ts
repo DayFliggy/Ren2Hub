@@ -340,6 +340,11 @@ describe('model management sections', () => {
 
   it('shows the pricing tab only to root and keeps it on the same workspace', async () => {
     const { wrapper, router } = await setup()
+    expect(
+      wrapper
+        .findAll('button')
+        .some((btn) => btn.text().includes('Model square order'))
+    ).toBe(true)
     await wrapper.get('#model-management-panel-tab-pricing').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/models/pricing')
@@ -350,6 +355,11 @@ describe('model management sections', () => {
     const admin = await setup()
     expect(
       admin.wrapper.find('#model-management-panel-tab-pricing').exists()
+    ).toBe(false)
+    expect(
+      admin.wrapper
+        .findAll('button')
+        .some((btn) => btn.text().includes('Model square order'))
     ).toBe(false)
     admin.wrapper.unmount()
   })

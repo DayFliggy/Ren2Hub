@@ -10,12 +10,18 @@ import {
   type ChannelUpstreamRatio,
 } from '@/api/channelUpstreamRatio'
 import {
+  extractMarginFloorWarnings,
+  formatMarginWarningSummary,
+  type ProfitMarginWarning,
+} from '@/api/profitControl'
+import {
   upstreamsApi,
   type UpstreamAccount,
   type UpstreamBinding,
   type UpstreamBindingUpdate,
   type UpstreamRemoteKey,
 } from '@/api/upstreams'
+import { profitControlText } from '@/i18n/profitControl'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
@@ -47,9 +53,16 @@ const emit = defineEmits<{ reload: []; retry: [] }>()
 const ROW_COLUMNS =
   '@3xl:grid-cols-[minmax(6rem,0.8fr)_minmax(9rem,1.4fr)_6.5rem_auto_7rem_auto_auto]'
 const root = ref<HTMLElement | null>(null)
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
+const tp = (key: string, params?: Record<string, string | number>) =>
+  profitControlText(locale.value, key, params)
 const auth = useAuthStore()
 const toast = useToast()
+const marginConfirm = ref<{
+  binding: UpstreamBinding
+  update: UpstreamBindingUpdate
+  warnings: ProfitMarginWarning[]
+} | null>(null)
 
 const canReadChannel = computed(() => auth.hasPermission('channel', 'read'))
 const canEdit = computed(
@@ -217,24 +230,49 @@ function ratioErrorText(code: string) {
   return code
 }
 
-async function save(binding: UpstreamBinding) {
-  const update = draftUpdate(binding)
+async function save(
+  binding: UpstreamBinding,
+  force = false,
+  presetUpdate?: UpstreamBindingUpdate
+) {
+  const update = presetUpdate ?? draftUpdate(binding)
   if (!Object.keys(update).length || !factorValid(binding)) return
   busyChannel.value = binding.channel_id
   try {
-    await upstreamsApi.updateBinding(
-      props.account.id,
-      binding.channel_id,
-      update
-    )
+    if (force) {
+      await upstreamsApi.updateBinding(
+        props.account.id,
+        binding.channel_id,
+        update,
+        undefined,
+        true
+      )
+    } else {
+      await upstreamsApi.updateBinding(
+        props.account.id,
+        binding.channel_id,
+        update
+      )
+    }
     toast.success(t('upstreams.bindings.saved'))
     emit('reload')
     void loadChannelMeta()
   } catch (error) {
+    const warnings = extractMarginFloorWarnings(error)
+    if (warnings) {
+      marginConfirm.value = { binding, update, warnings }
+      return
+    }
     toast.error(upstreamErrorText(error, t, te))
   } finally {
     busyChannel.value = null
   }
+}
+
+function confirmMarginForceSave() {
+  const pending = marginConfirm.value
+  marginConfirm.value = null
+  if (pending) void save(pending.binding, true, pending.update)
 }
 
 async function unbind() {
@@ -522,6 +560,20 @@ async function unbind() {
       :loading="busyChannel !== null"
       @confirm="unbind"
       @cancel="unbinding = null"
+    />
+    <ConfirmDialog
+      :open="marginConfirm !== null"
+      :title="tp('marginConfirm.title')"
+      :message="
+        tp('marginConfirm.body', {
+          summary: formatMarginWarningSummary(marginConfirm?.warnings ?? []),
+        })
+      "
+      :confirm-text="tp('marginConfirm.confirm')"
+      :cancel-text="tp('marginConfirm.cancel')"
+      :loading="busyChannel !== null"
+      @confirm="confirmMarginForceSave"
+      @cancel="marginConfirm = null"
     />
   </section>
 </template>
