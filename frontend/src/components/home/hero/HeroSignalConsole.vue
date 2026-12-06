@@ -3,9 +3,14 @@
     class="signal-console pointer-events-none font-mono"
     :class="`signal-console--${snapshot.phase}`"
     :data-phase="snapshot.phase"
+    :data-motion-paused="motionPaused ? '' : undefined"
     :aria-label="t('signalConsole.a11y')"
   >
-    <div class="signal-console__rail" aria-hidden="true" />
+    <div
+      class="signal-console__rail"
+      data-hero-map-exclude
+      aria-hidden="true"
+    />
 
     <div class="signal-console__body">
       <!-- The only interactive part of the rail. It deliberately absorbs map input. -->
@@ -13,13 +18,13 @@
         ref="traceHeadEl"
         class="signal-console__telemetry-head"
         data-canvas-interaction-boundary
+        data-hero-map-exclude
         @pointerenter="onInspectorPointerEnter"
         @pointerleave="onInspectorPointerLeave"
         @focusin="onInspectorFocusIn"
         @focusout="onInspectorFocusOut"
         @mousemove.stop
         @pointerdown.stop
-        @keydown.esc.stop.prevent="closeTraceDrawer"
       >
         <button
           ref="traceInspectorEl"
@@ -32,7 +37,7 @@
         >
           <span class="signal-console__telemetry-content" aria-hidden="true">
             <span class="signal-console__eyebrow">
-              <span class="signal-console__live-dot" />
+              <span class="signal-console__live-dot" :data-tone="dotTone" />
               <span>{{ t('signalConsole.live') }}</span>
               <span class="signal-console__phase"
                 >[{{ phaseLabel(snapshot.phase) }}]</span
@@ -168,7 +173,7 @@
       <div class="signal-console__canvas-window" aria-hidden="true" />
 
       <!-- Lower deck: the ledger stays anchored so the map has room to breathe. -->
-      <div class="signal-console__lower-deck">
+      <div class="signal-console__lower-deck" data-hero-map-exclude>
         <div class="signal-console__rule" aria-hidden="true">
           . . . . . . . . . . . . . . . .
         </div>
@@ -201,6 +206,7 @@
           <SignalDotMatrix
             compact
             :phase="snapshot.phase"
+            :motion-paused="motionPaused"
             :active-capability="phaseCapability"
             :active-requests="snapshot.activeRequests ?? 0"
             :target-count="snapshot.targetCount ?? 0"
@@ -227,12 +233,14 @@
 
     <!-- 移动端单行 Live Ticker（桌面端由完整 rail + baseline 承载，CSS 控制显隐） -->
     <div class="signal-console__ticker" aria-hidden="true">
-      <span class="signal-console__ticker-dot" />
-      <span>{{ t('signalConsole.demo') }}</span>
+      <span class="signal-console__ticker-dot" :data-tone="dotTone" />
+      <span class="signal-console__ticker-demo">{{
+        t('signalConsole.demo')
+      }}</span>
       <span class="signal-console__ticker-phase">{{
         phaseLabel(snapshot.phase)
       }}</span>
-      <span aria-hidden="true">·</span>
+      <span class="signal-console__ticker-sep" aria-hidden="true">·</span>
       <span class="signal-console__ticker-target">{{ tickerTarget }}</span>
       <span class="signal-console__ticker-latency">{{ tickerLatency }}</span>
     </div>
@@ -242,10 +250,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SignalDotMatrix from './SignalDotMatrix.vue'
 import SignalLatencyMeter from './SignalLatencyMeter.vue'
+import type { PublicLoadState } from '@/stores/app'
+import { hasOpenModalDialog } from '@/utils/modalStack'
 import {
   SIGNAL_CAPABILITIES,
   type SignalCapabilityId,
@@ -254,21 +264,35 @@ import {
   type SignalRequestTrace,
 } from '@/constants/home/signalConsole'
 
+const HOLD_OPEN_DELAY_MS = 650
+const LEAVE_CLOSE_DELAY_MS = 100
+
 const props = defineProps<{
   snapshot: SignalConsoleSnapshot
+  systemPhase?: PublicLoadState
+  motionPaused?: boolean
 }>()
 
 const { t, locale } = useI18n()
 const traceHeadEl = ref<HTMLElement | null>(null)
 const traceInspectorEl = ref<HTMLElement | null>(null)
 const traceDrawerOpen = ref(false)
+const traceDrawerPinned = ref(false)
 const pointerWithinInspector = ref(false)
 const focusWithinInspector = ref(false)
 let traceOpenTimer: number | undefined
+let leaveCloseTimer: number | undefined
 let focusCheckTimer: number | undefined
 // An explicit close holds until pointer and focus have both left, so the
-// lingering hover or the trigger's own focus cannot re-arm the 3s auto-open.
+// lingering hover or the trigger's own focus cannot re-arm the auto-open.
 let traceDrawerDismissed = false
+let restoringFocus = false
+
+const dotTone = computed<'success' | 'warning' | 'danger'>(() => {
+  if (props.systemPhase === 'error') return 'danger'
+  if (props.systemPhase === 'degraded') return 'warning'
+  return 'success'
+})
 
 const formatIndex = (index: number) =>
   String(Math.max(0, index)).padStart(2, '0')
@@ -516,13 +540,21 @@ function clearTraceOpenTimer() {
   traceOpenTimer = undefined
 }
 
+function clearLeaveCloseTimer() {
+  if (!leaveCloseTimer) return
+  window.clearTimeout(leaveCloseTimer)
+  leaveCloseTimer = undefined
+}
+
 function syncTraceDrawer() {
   const shouldRemainOpen =
     pointerWithinInspector.value || focusWithinInspector.value
   if (!shouldRemainOpen) {
     clearTraceOpenTimer()
-    traceDrawerOpen.value = false
-    traceDrawerDismissed = false
+    if (!traceDrawerPinned.value) {
+      traceDrawerOpen.value = false
+      traceDrawerDismissed = false
+    }
     return
   }
 
@@ -531,22 +563,49 @@ function syncTraceDrawer() {
     traceOpenTimer = undefined
     if (pointerWithinInspector.value || focusWithinInspector.value)
       traceDrawerOpen.value = true
-  }, 3000)
+  }, HOLD_OPEN_DELAY_MS)
 }
 
 function onInspectorPointerEnter() {
   // A new hover visit is a fresh request, even if focus stayed on the trigger.
+  clearLeaveCloseTimer()
   traceDrawerDismissed = false
   pointerWithinInspector.value = true
   syncTraceDrawer()
 }
 
 function onInspectorPointerLeave() {
-  pointerWithinInspector.value = false
-  syncTraceDrawer()
+  clearLeaveCloseTimer()
+  if (traceDrawerPinned.value || !traceDrawerOpen.value) {
+    pointerWithinInspector.value = false
+    syncTraceDrawer()
+    return
+  }
+  leaveCloseTimer = window.setTimeout(() => {
+    leaveCloseTimer = undefined
+    pointerWithinInspector.value = false
+    syncTraceDrawer()
+  }, LEAVE_CLOSE_DELAY_MS)
+}
+
+function restoreInspectorFocus() {
+  const button = traceInspectorEl.value
+  if (!button) return
+  restoringFocus = true
+  try {
+    button.focus()
+  } finally {
+    restoringFocus = false
+  }
 }
 
 function onInspectorFocusIn() {
+  // Programmatic focus return after closing the drawer must update
+  // focusWithinInspector without clearing traceDrawerDismissed.
+  if (restoringFocus) {
+    focusWithinInspector.value = true
+    return
+  }
   // Focus arriving from outside is a fresh keyboard visit, even while the
   // pointer still rests on the head.
   if (!focusWithinInspector.value) traceDrawerDismissed = false
@@ -560,29 +619,75 @@ function onInspectorFocusOut() {
     focusCheckTimer = undefined
     // The scrollable drawer belongs to the inspector too; checking only the
     // trigger would close the drawer as soon as focus moved into it.
-    focusWithinInspector.value = Boolean(
-      traceHeadEl.value?.contains(document.activeElement)
-    )
+    const active = document.activeElement
+    const inside = Boolean(traceHeadEl.value?.contains(active))
+    focusWithinInspector.value = inside
+    if (
+      !inside &&
+      traceDrawerPinned.value &&
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      active !== document.documentElement
+    ) {
+      traceDrawerPinned.value = false
+    }
     syncTraceDrawer()
   }, 0)
 }
 
-function closeTraceDrawer() {
+function closeTraceDrawer(restoreFocus = true) {
+  const hadFocusInside =
+    focusWithinInspector.value ||
+    Boolean(traceHeadEl.value?.contains(document.activeElement))
   clearTraceOpenTimer()
+  clearLeaveCloseTimer()
+  traceDrawerPinned.value = false
   traceDrawerOpen.value = false
   traceDrawerDismissed = true
-  nextTick(() => traceInspectorEl.value?.focus())
+  if (restoreFocus && hadFocusInside) nextTick(restoreInspectorFocus)
 }
 
 function toggleTraceDrawer() {
   clearTraceOpenTimer()
-  traceDrawerOpen.value = !traceDrawerOpen.value
-  traceDrawerDismissed = !traceDrawerOpen.value
-  if (!traceDrawerOpen.value) nextTick(() => traceInspectorEl.value?.focus())
+  clearLeaveCloseTimer()
+  if (traceDrawerOpen.value) {
+    closeTraceDrawer(true)
+    return
+  }
+  traceDrawerOpen.value = true
+  traceDrawerPinned.value = true
+  traceDrawerDismissed = false
 }
+
+function onDocumentPointerDown(event: Event) {
+  if (event instanceof PointerEvent && event.button > 0) return
+  if (!traceDrawerOpen.value || !traceDrawerPinned.value) return
+  const target = event.target
+  if (target instanceof Node && traceHeadEl.value?.contains(target)) return
+  closeTraceDrawer(false)
+  traceDrawerDismissed = focusWithinInspector.value
+}
+
+function onDocumentKeydown(event: KeyboardEvent) {
+  if (event.defaultPrevented || hasOpenModalDialog()) return
+  if (event.key !== 'Escape' || !traceDrawerOpen.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  closeTraceDrawer(true)
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', onDocumentPointerDown, {
+    passive: true,
+  })
+  document.addEventListener('keydown', onDocumentKeydown)
+})
 
 onBeforeUnmount(() => {
   clearTraceOpenTimer()
+  clearLeaveCloseTimer()
   if (focusCheckTimer) window.clearTimeout(focusCheckTimer)
+  document.removeEventListener('pointerdown', onDocumentPointerDown)
+  document.removeEventListener('keydown', onDocumentKeydown)
 })
 </script>

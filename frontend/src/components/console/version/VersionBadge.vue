@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { onClickOutside, useEventListener } from '@vueuse/core'
+import {
+  onClickOutside,
+  useDocumentVisibility,
+  useEventListener,
+} from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import {
   AlertTriangle,
@@ -58,6 +62,7 @@ type Operation = 'update' | 'rollback' | 'restart'
 
 const app = useAppStore()
 const releases = useSystemUpdateStore()
+const visibility = useDocumentVisibility()
 const { info, loading, error: checkError } = storeToRefs(releases)
 
 const root = ref<HTMLElement | null>(null)
@@ -363,8 +368,11 @@ onBeforeUnmount(() => {
       ref="trigger"
       type="button"
       class="version-badge"
+      :class="{ 'is-motion-paused': visibility === 'hidden' }"
       data-version-badge
       :data-version-tone="tone"
+      :data-version-state="state"
+      :data-version-restarting="restartState === 'waiting' ? '' : undefined"
       :aria-label="badgeLabel"
       aria-haspopup="dialog"
       :aria-expanded="open"

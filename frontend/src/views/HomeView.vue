@@ -9,6 +9,8 @@
     <!-- ===== 开屏 Hero ===== -->
     <section
       id="hero-immersive-stage"
+      ref="heroStageEl"
+      :data-hero-motion-paused="heroMotionPaused ? '' : undefined"
       class="relative flex min-h-[100svh] items-center overflow-hidden rounded-none pt-[calc(env(safe-area-inset-top)+5.5rem)] pb-[calc(env(safe-area-inset-bottom)+4.75rem)] [@media(max-height:843px)_and_(max-width:1023px)]:pb-[calc(env(safe-area-inset-bottom)+3.5rem)] lg:min-h-screen lg:pt-20 lg:pb-0"
     >
       <!-- 全屏背景：点阵世界地图 + 网关路由动画 -->
@@ -41,6 +43,8 @@
         <div class="relative h-full">
           <HeroSignalConsole
             :snapshot="signalSnapshot"
+            :system-phase="phase"
+            :motion-paused="heroMotionPaused"
             :class="{ 'is-immersive': immersive }"
           />
         </div>
@@ -168,7 +172,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useDocumentVisibility, useIntersectionObserver } from '@vueuse/core'
+import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import AppNavbar from '@/components/layout/AppNavbar.vue'
 import AppFooter from '@/components/layout/AppFooter.vue'
@@ -179,12 +185,29 @@ import HomeProgressDots from '@/components/home/hero/HomeProgressDots.vue'
 import HomeShowcase from '@/components/home/showcase/HomeShowcase.vue'
 import { useHeroScrollChrome } from '@/composables/useHeroScrollChrome'
 import { useImmersiveStage } from '@/composables/useImmersiveStage'
+import { useAppStore } from '@/stores'
 import {
   INITIAL_SIGNAL_SNAPSHOT,
   type SignalConsoleSnapshot,
 } from '@/constants/home/signalConsole'
 
 const { t } = useI18n()
+const { phase } = storeToRefs(useAppStore())
+
+const heroStageEl = ref<HTMLElement | null>(null)
+const heroVisible = ref(true)
+const visibility = useDocumentVisibility()
+const heroMotionPaused = computed(
+  () => !heroVisible.value || visibility.value === 'hidden'
+)
+const { stop: stopHeroObserver } = useIntersectionObserver(
+  heroStageEl,
+  (entries) => {
+    heroVisible.value = Boolean(entries.at(-1)?.isIntersecting ?? true)
+  },
+  { rootMargin: '-1px 0px' }
+)
+onBeforeUnmount(stopHeroObserver)
 
 const signalSnapshot = ref<SignalConsoleSnapshot>({
   ...INITIAL_SIGNAL_SNAPSHOT,

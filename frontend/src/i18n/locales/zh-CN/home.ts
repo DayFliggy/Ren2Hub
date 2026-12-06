@@ -24,7 +24,9 @@ export default {
     operational: '服务正常',
     checking: '正在检查系统状态',
     degraded: '部分状态数据暂不可用',
+    degradedShort: '部分降级',
     unavailable: '连接异常',
+    unavailableShort: '连接异常',
     telemetry: {
       ready: 'READY',
       degraded: 'DEGRADED',
@@ -131,7 +133,7 @@ export default {
       traces: '{count} TRACES',
       sources: '{count} SOURCES',
       nodes: '{count} NODES',
-      hold: 'HOLD 3S',
+      hold: 'INSPECT',
       standby: 'STANDBY',
       edgeReady: 'EDGE READY',
       edgeSource: 'EDGE SOURCE',

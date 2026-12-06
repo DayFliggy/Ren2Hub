@@ -1,7 +1,7 @@
 <template>
   <div
     class="signal-dot-matrix"
-    :class="{ 'is-compact': compact }"
+    :class="{ 'is-compact': compact, 'is-motion-paused': motionPaused }"
     :data-phase="phase"
     aria-hidden="true"
   >
@@ -34,12 +34,14 @@ const props = withDefaults(
   defineProps<{
     phase: SignalConsolePhase
     compact?: boolean
+    motionPaused?: boolean
     activeCapability?: SignalCapabilityId
     activeRequests?: number
     targetCount?: number
   }>(),
   {
     compact: false,
+    motionPaused: false,
     activeCapability: 'governance',
     activeRequests: 0,
     targetCount: 0,
@@ -99,7 +101,12 @@ const dots = computed<SignalDot[]>(() => {
               : 'quiet'
         break
       case 'hub_hold':
-        tone = distance === 0 ? 'accent' : distance === 1 ? 'warm' : 'quiet'
+        tone =
+          distance === 0
+            ? 'accent'
+            : distance === 1 && row === 1
+              ? 'warm'
+              : 'quiet'
         break
       case 'route':
         tone = distance === 0 ? 'accent' : distance === 1 ? 'warm' : 'quiet'
@@ -113,12 +120,7 @@ const dots = computed<SignalDot[]>(() => {
               : 'quiet'
         break
       case 'settle':
-        tone =
-          distance === 0 && row === 1
-            ? 'warm'
-            : distance === 1
-              ? 'quiet'
-              : 'quiet'
+        tone = distance <= 1 && row === 1 ? 'warm' : 'quiet'
         break
     }
 
@@ -168,7 +170,7 @@ const dots = computed<SignalDot[]>(() => {
   height: 5px;
   border-radius: 999px;
   background: rgb(var(--signal-rgb) / 0.84);
-  opacity: 0.11;
+  opacity: var(--signal-dot-quiet-opacity, 0.16);
   transform: scale(0.76);
   transition:
     opacity 560ms ease,
@@ -220,6 +222,10 @@ const dots = computed<SignalDot[]>(() => {
 
 [data-phase='idle'] .signal-dot-matrix__dot.is-warm {
   animation: signal-dot-idle 5.8s ease-in-out infinite;
+}
+
+.signal-dot-matrix.is-motion-paused .signal-dot-matrix__dot.is-warm {
+  animation-play-state: paused;
 }
 
 @keyframes signal-dot-idle {

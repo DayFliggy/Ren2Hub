@@ -24,7 +24,9 @@ export default {
     operational: 'All systems operational',
     checking: 'Checking system status',
     degraded: 'Some status data is unavailable',
+    degradedShort: 'Degraded',
     unavailable: 'Connection unavailable',
+    unavailableShort: 'Offline',
     telemetry: {
       ready: 'READY',
       degraded: 'DEGRADED',
@@ -136,7 +138,7 @@ export default {
       traces: '{count} TRACES',
       sources: '{count} SOURCES',
       nodes: '{count} NODES',
-      hold: 'HOLD 3S',
+      hold: 'INSPECT',
       standby: 'STANDBY',
       edgeReady: 'EDGE READY',
       edgeSource: 'EDGE SOURCE',

@@ -1380,3 +1380,72 @@ for (const theme of ['light', 'dark'] as VisualTheme[]) {
     }
   })
 }
+
+test('signal console drawer supports hover bridge, click pinning, and pauses hero motion off screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await configureStablePage(page, { theme: 'dark', authenticated: true })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.locator('#app > *').first().waitFor({ state: 'visible' })
+  await page.evaluate(() => document.fonts.ready)
+
+  const hero = page.locator('#hero-immersive-stage')
+  await expect(hero).not.toHaveAttribute('data-hero-motion-paused', '')
+
+  const trigger = page.locator('.signal-console__telemetry-trigger')
+  await trigger.hover()
+  const drawer = page.locator('#signal-trace-drawer')
+  await expect(drawer).toBeVisible({ timeout: 2_500 })
+
+  const drawerBox = (await drawer.boundingBox())!
+  await page.mouse.move(
+    drawerBox.x + drawerBox.width / 2,
+    drawerBox.y + drawerBox.height / 2,
+    { steps: 25 }
+  )
+  await expect(drawer).toBeVisible()
+
+  await trigger.click()
+  await expect(drawer).toHaveCount(0)
+  await trigger.click()
+  await expect(drawer).toBeVisible()
+  await page.mouse.move(10, 10, { steps: 10 })
+  await expect(drawer).toBeVisible()
+
+  await page.locator('.hero-subtitle').click()
+  await expect(drawer).toHaveCount(0)
+
+  // Shrink viewport height below footer + showcase height so Hero leaves viewport completely
+  await page.setViewportSize({ width: 1440, height: 260 })
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  )
+  await expect(hero).toHaveAttribute('data-hero-motion-paused', '')
+  const playStates = await page.evaluate(() => ({
+    liveDotRing: getComputedStyle(
+      document.querySelector('.signal-console__live-dot')!,
+      '::after'
+    ).animationPlayState,
+    cursor: getComputedStyle(document.querySelector('.type-cursor')!)
+      .animationPlayState,
+  }))
+  expect(playStates).toEqual({ liveDotRing: 'paused', cursor: 'paused' })
+})
+
+test('narrow 320px ticker displays standby target without truncation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await configureStablePage(page, { theme: 'dark', authenticated: true })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await waitForStablePage(page)
+
+  const target = page.locator('.signal-console__ticker-target')
+  await expect(target).toBeVisible()
+  const truncated = await target.evaluate(
+    (el) => el.scrollWidth > el.clientWidth + 1
+  )
+  expect(truncated).toBe(false)
+})

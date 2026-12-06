@@ -746,7 +746,14 @@ describe('version badge', () => {
     vi.useFakeTimers()
     await view.get('[data-version-restart]').trigger('click')
     await accept()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(
+      view.get('[data-version-badge]').attributes('data-version-restarting')
+    ).toBe('')
     await vi.advanceTimersByTimeAsync(125_000)
+    expect(
+      view.get('[data-version-badge]').attributes('data-version-restarting')
+    ).toBeUndefined()
     expect(view.get('[data-version-restart-unknown]').text()).toContain(
       'could not be confirmed within 120 seconds'
     )

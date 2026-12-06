@@ -11,6 +11,8 @@ const props = defineProps<{
   /** null when no uptime source reports availability; the row is omitted. */
   uptimeLabel: string | null
   requestMetrics: HomeRequestMetrics | null
+  /** Semantic tone reflected on the runtime status indicator. */
+  statusTone?: 'success' | 'warning' | 'danger'
   /** The band is off screen; its endless motion stops. */
   motionPaused?: boolean
 }>()
@@ -181,7 +183,15 @@ onBeforeUnmount(() => {
       <!-- 左栏：运行时长翻牌 -->
       <div class="runtime-ledger-panel runtime-ledger-panel--uptime">
         <header class="runtime-ledger-heading">
-          <span class="runtime-status-dot" aria-hidden="true" />
+          <span
+            class="runtime-status-dot"
+            :class="
+              statusTone && statusTone !== 'success'
+                ? `runtime-status-dot--${statusTone}`
+                : undefined
+            "
+            aria-hidden="true"
+          />
           <Activity :size="18" aria-hidden="true" />
           <strong>{{ t('showcase.runtime.running') }}</strong>
           <span aria-hidden="true">·</span>

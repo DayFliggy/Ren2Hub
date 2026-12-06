@@ -3,21 +3,30 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HeroWorldMap from '@/components/home/hero/HeroWorldMap.vue'
+import { useTheme } from '@/composables/useTheme'
 import i18n from '@/i18n'
 
-const { resize, initGate } = vi.hoisted(() => ({
+const { resize, setTheme, order, initGate } = vi.hoisted(() => ({
   resize: vi.fn(),
+  setTheme: vi.fn(),
+  order: [] as string[],
   initGate: { wait: Promise.resolve() },
 }))
 
 vi.mock('@/canvas/MapScene', () => ({
   MapScene: class {
-    resize = resize
+    resize(...args: unknown[]) {
+      order.push('resize')
+      return resize(...args)
+    }
     init = () => initGate.wait
     start() {}
     stop() {}
     dispose() {}
-    setTheme() {}
+    setTheme(theme: unknown) {
+      order.push('setTheme')
+      return setTheme(theme)
+    }
   },
 }))
 
@@ -41,12 +50,15 @@ function stubRects() {
 }
 
 const Stage = defineComponent({
-  props: { immersive: Boolean },
+  props: { immersive: Boolean, withExclude: Boolean },
   setup(props) {
     return () =>
       h('section', [
         h(HeroWorldMap, { immersive: props.immersive }),
         ...Object.keys(RECTS).map((attr) => h('div', { [attr]: '' })),
+        ...(props.withExclude
+          ? [h('div', { 'data-hero-map-exclude': '' })]
+          : []),
       ])
   },
 })
@@ -58,6 +70,8 @@ describe('HeroWorldMap layout', () => {
 
   beforeEach(() => {
     resize.mockClear()
+    setTheme.mockClear()
+    order.length = 0
     initGate.wait = Promise.resolve()
     stubRects()
     vi.stubGlobal(
@@ -142,5 +156,36 @@ describe('HeroWorldMap layout', () => {
 
     expect(topInset()).toBe(64)
     navbar.remove()
+  })
+
+  it('collects visible [data-hero-map-exclude] boxes and passes them to MapScene.resize', async () => {
+    wrapper = mount(Stage, {
+      props: { withExclude: true },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+    const excludeRegions = resize.mock.lastCall?.[3] as Array<{
+      x: number
+      y: number
+      width: number
+      height: number
+    }>
+    expect(Array.isArray(excludeRegions)).toBe(true)
+    expect(excludeRegions).toHaveLength(1)
+    expect(excludeRegions[0]).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+  })
+
+  it('resizes before applying the new theme so ViewTransition snapshots stay painted', async () => {
+    const { setThemePreference } = useTheme()
+    await setThemePreference('dark')
+    wrapper = mount(Stage, { global: { plugins: [i18n] } })
+    await flushPromises()
+    order.length = 0
+
+    await setThemePreference('light')
+    await flushPromises()
+    expect(order).toEqual(['resize', 'setTheme'])
+    expect(setTheme).toHaveBeenCalledWith('light')
+    await setThemePreference('auto')
   })
 })

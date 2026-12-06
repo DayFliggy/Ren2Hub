@@ -1,6 +1,7 @@
 <template>
   <nav
     class="home-progress-dots"
+    :class="{ 'is-motion-paused': visibility === 'hidden' }"
     :aria-label="t('showcase.progress.label')"
     data-home-progress-dots
     data-hero-canvas-boundary
@@ -23,9 +24,11 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useDocumentVisibility } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
+const visibility = useDocumentVisibility()
 const sections = computed(() => [
   {
     id: 'hero-immersive-stage',
@@ -195,6 +198,13 @@ onBeforeUnmount(() => {
   animation: home-progress-breathe 1.8s ease-in-out infinite;
 }
 
+.home-progress-dots.is-motion-paused .home-progress-dots__dot.is-active span,
+.home-progress-dots.is-motion-paused
+  .home-progress-dots__dot.is-active
+  span::after {
+  animation-play-state: paused;
+}
+
 /* The breathing glow sits on its own layer and only fades, so the compositor
    runs it without repainting the dot's shadow on every frame. At its peak it
    adds to the dot's resting ring rather than replacing it. */
@@ -221,16 +231,17 @@ onBeforeUnmount(() => {
   }
 }
 
-/* On touch screens each dot answers a 44px square; the dots spread out so the
-   squares do not overlap. */
-@media (pointer: coarse) {
+/* On touch or hybrid touch screens each dot answers a 44px square; the dots
+   spread out so the squares do not overlap. */
+@media (pointer: coarse), (any-pointer: coarse) {
   .home-progress-dots {
+    right: max(env(safe-area-inset-right), 0.375rem);
     gap: 1.25rem;
   }
 
   .home-progress-dots__dot::after {
     position: absolute;
-    inset: -0.625rem;
+    inset: -0.625rem -0.25rem -0.625rem -0.625rem;
     content: '';
   }
 }

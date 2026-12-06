@@ -157,4 +157,29 @@ describe('RuntimePulseBand', () => {
     expect(wrapper.find('.runtime-trend-placeholder').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it('applies warning and danger status tones to the runtime status dot', () => {
+    const baseProps = {
+      runtime: { days: 1, hours: 0, minutes: 0, seconds: 0 },
+      uptimeLabel: '99.95%',
+      requestMetrics: null,
+    }
+    const warning = mount(RuntimePulseBand, {
+      global: { plugins: [i18n] },
+      props: { ...baseProps, statusTone: 'warning' },
+    })
+    expect(warning.get('.runtime-status-dot').classes()).toContain(
+      'runtime-status-dot--warning'
+    )
+    warning.unmount()
+
+    const danger = mount(RuntimePulseBand, {
+      global: { plugins: [i18n] },
+      props: { ...baseProps, statusTone: 'danger' },
+    })
+    expect(danger.get('.runtime-status-dot').classes()).toContain(
+      'runtime-status-dot--danger'
+    )
+    danger.unmount()
+  })
 })

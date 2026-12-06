@@ -8,7 +8,7 @@ import {
 } from '@/constants/home/signalConsole'
 import i18n, { setLocale } from '@/i18n'
 
-const HOLD_MS = 3000
+const HOLD_MS = 650
 
 function mountConsole() {
   return mount(HeroSignalConsole, {
@@ -131,6 +131,140 @@ describe('HeroSignalConsole trace drawer', () => {
     await vi.advanceTimersByTimeAsync(HOLD_MS)
 
     expect(trigger.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('keeps a click-opened drawer pinned on pointerleave until clicked again or clicked outside', async () => {
+    wrapper = mountConsole()
+    const { head, trigger } = parts(wrapper)
+
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    await head.trigger('pointerleave')
+    await vi.advanceTimersByTimeAsync(120)
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    // Non-primary click (right-click) must not dismiss a pinned drawer
+    document.body.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, button: 2 })
+    )
+    await vi.advanceTimersByTimeAsync(0)
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    // Escape closes the pinned drawer even when focus moved away from trigger
+    ;(trigger.element as HTMLElement).blur()
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    )
+    await vi.advanceTimersByTimeAsync(HOLD_MS)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+
+    // Re-pin then verify outside left-click (button 0) dismisses it
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    document.body.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, button: 0 })
+    )
+    await vi.advanceTimersByTimeAsync(0)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+
+    // Re-pin then verify Tab-out to an external control unpins and closes
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    const outsideBtn = document.createElement('button')
+    document.body.appendChild(outsideBtn)
+    outsideBtn.focus()
+    await head.trigger('focusout')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    outsideBtn.remove()
+  })
+
+  it('stays closed after hover Escape or Safari unfocused click-close under a resting pointer', async () => {
+    wrapper = mountConsole()
+    const { head, trigger } = parts(wrapper)
+
+    // Hover open without focusing trigger, then press Escape: must not steal
+    // focus onto trigger or re-arm the 650ms hold timer.
+    await head.trigger('pointerenter')
+    await vi.advanceTimersByTimeAsync(HOLD_MS)
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    )
+    await vi.advanceTimersByTimeAsync(HOLD_MS + 50)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).not.toBe(trigger.element)
+
+    // Pointer leaves & re-enters, user clicks trigger twice without DOM focus
+    // (Safari <button> behavior): drawer stays shut under the resting pointer.
+    await head.trigger('pointerleave')
+    await head.trigger('pointerenter')
+    await trigger.trigger('click')
+    await trigger.trigger('click')
+    await vi.advanceTimersByTimeAsync(HOLD_MS + 50)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+
+    // When Escape closes while focus IS inside the drawer body, focus returns
+    // to trigger without clearing traceDrawerDismissed.
+    await head.trigger('pointerleave')
+    await head.trigger('pointerenter')
+    ;(trigger.element as HTMLElement).focus()
+    await trigger.trigger('click')
+    const drawer = wrapper.get('#signal-trace-drawer')
+    ;(drawer.element as HTMLElement).focus()
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    )
+    await vi.advanceTimersByTimeAsync(HOLD_MS + 50)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(trigger.element)
+  })
+
+  it('keeps an unpinned hover drawer open across brief 100ms pointer leave grace', async () => {
+    wrapper = mountConsole()
+    const { head, trigger } = parts(wrapper)
+
+    await head.trigger('pointerenter')
+    await vi.advanceTimersByTimeAsync(HOLD_MS)
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    await head.trigger('pointerleave')
+    await vi.advanceTimersByTimeAsync(60)
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    await head.trigger('pointerenter')
+    await vi.advanceTimersByTimeAsync(120)
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    await head.trigger('pointerleave')
+    await vi.advanceTimersByTimeAsync(120)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('reflects degraded and error systemPhase tones on the live and ticker dots', async () => {
+    wrapper = mount(HeroSignalConsole, {
+      props: {
+        snapshot: { ...INITIAL_SIGNAL_SNAPSHOT },
+        systemPhase: 'degraded',
+      },
+      global: { plugins: [i18n] },
+    })
+    expect(
+      wrapper.get('.signal-console__live-dot').attributes('data-tone')
+    ).toBe('warning')
+    expect(
+      wrapper.get('.signal-console__ticker-dot').attributes('data-tone')
+    ).toBe('warning')
+
+    await wrapper.setProps({ systemPhase: 'error' })
+    expect(
+      wrapper.get('.signal-console__live-dot').attributes('data-tone')
+    ).toBe('danger')
+    expect(
+      wrapper.get('.signal-console__ticker-dot').attributes('data-tone')
+    ).toBe('danger')
   })
 })
 

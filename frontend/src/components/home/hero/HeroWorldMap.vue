@@ -24,14 +24,32 @@ const props = withDefaults(defineProps<{ immersive?: boolean }>(), {
   immersive: false,
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { resolvedTheme } = useTheme()
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const ready = ref(false) // 图标就绪前画布透明（下方是干净页面底），就绪后淡入
 let scene: MapScene | null = null
 let io: IntersectionObserver | null = null
+let boxObserver: ResizeObserver | null = null
+let boxResizeFrame: number | undefined
 
-watch(resolvedTheme, (theme) => scene?.setTheme(theme), { flush: 'post' })
+function scheduleBoxResize() {
+  if (boxResizeFrame !== undefined) return
+  boxResizeFrame = window.requestAnimationFrame(() => {
+    boxResizeFrame = undefined
+    if (!disposed) resizeScene()
+  })
+}
+
+watch(
+  resolvedTheme,
+  (theme) => {
+    resizeScene()
+    scene?.setTheme(theme)
+  },
+  { flush: 'post' }
+)
+watch(locale, () => void nextTick(resizeScene), { flush: 'post' })
 
 /** Reads the first rendered element matching `selector` in canvas coordinates. */
 function readRegion(selector: string): SceneRegion | null {
@@ -72,6 +90,32 @@ function readTopInset(): number {
   return Math.max(0, navbar.getBoundingClientRect().bottom - canvasTop)
 }
 
+/** Collects all rendered exclusion boxes (such as the left signal rail/headers). */
+function readExcludeRegions(): SceneRegion[] {
+  const canvas = canvasEl.value
+  if (!canvas) return []
+  const canvasRect = canvas.getBoundingClientRect()
+  const regions: SceneRegion[] = []
+  for (const element of canvas.parentElement?.querySelectorAll<HTMLElement>(
+    '[data-hero-map-exclude]'
+  ) ?? []) {
+    const rect = element.getBoundingClientRect()
+    if (
+      rect.width <= 0 ||
+      rect.height <= 0 ||
+      getComputedStyle(element).display === 'none'
+    )
+      continue
+    regions.push({
+      x: rect.left - canvasRect.left,
+      y: rect.top - canvasRect.top,
+      width: rect.width,
+      height: rect.height,
+    })
+  }
+  return regions
+}
+
 // The hub sits in the map focus column; model markers hide behind the copy
 // and stay clear of the navigation bar. Immersive mode hides the copy, so the
 // hub re-centres on the whole stage.
@@ -83,7 +127,8 @@ function resizeScene() {
         : '[data-hero-map-focus]'
     ),
     readRegion('[data-hero-map-copy]'),
-    readTopInset()
+    readTopInset(),
+    readExcludeRegions()
   )
 }
 watch(
@@ -362,6 +407,32 @@ onMounted(async () => {
     // reach the scene, so listen before awaiting it.
     window.addEventListener('resize', onResize)
     window.visualViewport?.addEventListener('resize', onResize)
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      document.fonts.ready
+        .then(() => {
+          if (!disposed) resizeScene()
+        })
+        .catch(() => {})
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      const observedSizes = new WeakMap<Element, string>()
+      boxObserver = new ResizeObserver((entries) => {
+        let changed = false
+        for (const entry of entries) {
+          const box = entry.contentRect
+          const key = `${Math.round(box.width)}x${Math.round(box.height)}`
+          const prev = observedSizes.get(entry.target)
+          observedSizes.set(entry.target, key)
+          if (prev !== undefined && prev !== key) changed = true
+        }
+        if (changed) scheduleBoxResize()
+      })
+      for (const el of canvasEl.value.parentElement?.querySelectorAll<HTMLElement>(
+        '[data-hero-map-exclude], [data-hero-map-copy]'
+      ) ?? []) {
+        boxObserver.observe(el)
+      }
+    }
     await scene.init()
   } catch (error) {
     // No 2D context (unsupported/constrained env) or init failed. The map is
@@ -419,6 +490,12 @@ onBeforeUnmount(() => {
   window.removeEventListener('pagehide', onPageHide)
   window.removeEventListener('pageshow', onPageShow)
   io?.disconnect()
+  if (boxResizeFrame !== undefined) {
+    window.cancelAnimationFrame(boxResizeFrame)
+    boxResizeFrame = undefined
+  }
+  boxObserver?.disconnect()
+  boxObserver = null
   scene?.dispose()
   scene = null // 卸载后防抖尾调用触发时 scene?.resize() 即为 no-op
 })

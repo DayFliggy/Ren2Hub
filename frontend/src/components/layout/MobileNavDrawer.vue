@@ -20,7 +20,7 @@
 
         <aside
           ref="panel"
-          class="mobile-nav-drawer__panel relative flex h-full w-[min(86vw,22rem)] flex-col border-l border-[var(--border-subtle)] bg-[var(--surface-overlay)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] backdrop-blur-2xl"
+          class="mobile-nav-drawer__panel relative flex h-full w-[min(86vw,22rem)] flex-col overflow-y-auto overscroll-contain border-l border-[var(--border-subtle)] bg-[var(--surface-overlay)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] backdrop-blur-2xl"
           data-hero-canvas-boundary
           data-handdrawn="navigation-drawer"
           role="dialog"
@@ -64,6 +64,25 @@
           </div>
 
           <nav class="mt-10" :aria-label="t('nav.navigation')">
+            <div
+              v-if="notice"
+              data-mobile-nav-notice
+              class="mb-4 flex items-start gap-2.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--accent-soft)] px-3.5 py-2.5 text-xs text-[var(--text-primary)]"
+            >
+              <span
+                class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+                aria-hidden="true"
+              />
+              <div class="min-w-0">
+                <span
+                  class="mr-1.5 font-mono text-[10px] font-bold uppercase tracking-wide text-[var(--accent-text)]"
+                  >{{ t('notice.badge') }}</span
+                >
+                <span class="break-words text-[var(--text-secondary)]">{{
+                  notice
+                }}</span>
+              </div>
+            </div>
             <ul class="sibling-space-y-2">
               <li>
                 <div
@@ -214,7 +233,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { systemName, docsLink, showDocs, showPricing, phase } =
+const { systemName, docsLink, showDocs, showPricing, phase, notice } =
   storeToRefs(useAppStore())
 const { isAuthenticated } = storeToRefs(useAuthStore())
 const accountTarget = computed(() =>

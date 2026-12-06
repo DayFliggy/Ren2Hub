@@ -34,10 +34,40 @@
   left: 0;
   width: 8px;
   height: 8px;
+  border: 1px solid color-mix(in srgb, var(--text-primary) 24%, transparent);
   border-radius: 9999px;
   background: var(--text-tertiary);
   box-shadow: 0 0 0 2px var(--surface-solid);
   transition: background-color 0.15s;
+}
+.version-badge[data-version-restarting] .version-badge-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 1.5px solid var(--status-warning);
+  border-radius: inherit;
+  opacity: 0;
+  animation: version-dot-ping 1.8s ease-out infinite;
+}
+.version-badge.is-motion-paused .version-badge-dot::after {
+  animation-play-state: paused;
+}
+@keyframes version-dot-ping {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.75);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .version-badge[data-version-restarting] .version-badge-dot::after {
+    animation: none;
+    opacity: 0.6;
+  }
 }
 .version-badge:focus-visible .version-badge-dot {
   outline: 2px solid var(--focus-ring);

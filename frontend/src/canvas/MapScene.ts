@@ -169,6 +169,7 @@ export class MapScene {
   private rain: CharRain
   private focusRegion: SceneRegion | null = null
   private copyRegion: SceneRegion | null = null
+  private excludeRegions: SceneRegion[] = []
   /** Canvas height covered by the navigation bar; no marker is drawn there. */
   private topInset = 0
   private markers: ModelMarker[] = []
@@ -265,9 +266,14 @@ export class MapScene {
   }
 
   async init(): Promise<void> {
-    const images = await Promise.all(
-      MODEL_NODES.map((model) => loadIcon(model.icon).catch(() => new Image()))
-    )
+    const [images, hubLogo] = await Promise.all([
+      Promise.all(
+        MODEL_NODES.map((model) =>
+          loadIcon(model.icon).catch(() => new Image())
+        )
+      ),
+      loadIcon(BRAND_LOGO_PATH).catch(() => null),
+    ])
     const imageById = new Map(
       MODEL_NODES.map((model, index) => [model.id, images[index]])
     )
@@ -280,11 +286,7 @@ export class MapScene {
         this.theme
       )
     })
-    loadIcon(BRAND_LOGO_PATH)
-      .then((image) => {
-        if (!this.disposed) this.hub.setLogo(image)
-      })
-      .catch(() => {})
+    if (hubLogo) this.hub.setLogo(hubLogo)
     this.placeMarkers()
     this.placeHub()
     this.publishSignal()
@@ -345,11 +347,13 @@ export class MapScene {
   resize(
     focusRegion: SceneRegion | null = this.focusRegion,
     copyRegion: SceneRegion | null = this.copyRegion,
-    topInset = this.topInset
+    topInset = this.topInset,
+    excludeRegions: SceneRegion[] = this.excludeRegions
   ) {
     this.focusRegion = focusRegion
     this.copyRegion = copyRegion
     this.topInset = topInset
+    this.excludeRegions = excludeRegions
     const rect = this.canvas.getBoundingClientRect()
     this.w = rect.width
     this.h = rect.height
@@ -357,20 +361,33 @@ export class MapScene {
       window.devicePixelRatio || 1,
       this.isCompactStage() ? MAX_COMPACT_PIXEL_RATIO : MAX_PIXEL_RATIO
     )
-    this.canvas.width = Math.floor(this.w * this.dpr)
-    this.canvas.height = Math.floor(this.h * this.dpr)
+    const nextWidth = Math.floor(this.w * this.dpr)
+    const nextHeight = Math.floor(this.h * this.dpr)
+    const bitmapReset =
+      this.canvas.width !== nextWidth || this.canvas.height !== nextHeight
+    if (bitmapReset) {
+      this.canvas.width = nextWidth
+      this.canvas.height = nextHeight
+    }
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
     const focus = this.resolveFocusPoint(this.nodeRadius())
     this.map.setFocusPoint(focus.x, focus.y)
     this.map.setLayout(this.w, this.h)
     this.rain.setLayout(this.w, this.h)
-    if (!this.markers.length) return
+    if (!this.markers.length) {
+      if (bitmapReset) {
+        this.map.draw(this.ctx)
+        this.rain.draw(this.theme)
+      }
+      return
+    }
     this.markers.forEach((marker) => (marker.r = this.nodeRadius()))
     this.placeMarkers()
     this.placeHub()
-    // Resizing clears the canvas and reduced motion runs no frame loop to
-    // repaint it, so draw the static frame here.
-    if (this.reduced) this.draw()
+    // Resizing / relayout can reset the backing bitmap or hide/relocate markers
+    // when no frame loop is running (reduced motion, offscreen pause, or
+    // ViewTransition snapshot), so draw synchronously here.
+    this.draw()
   }
 
   private placeMarkers() {
@@ -432,11 +449,24 @@ export class MapScene {
       if (
         marker.visible &&
         (this.markerIntersectsHeroCopy(marker) ||
+          this.markerIntersectsExcludeRegions(marker) ||
           marker.y - marker.r - TOP_INSET_MARGIN < this.topInset)
       ) {
         marker.visible = false
       }
     }
+  }
+
+  private markerIntersectsExcludeRegions(marker: ModelMarker): boolean {
+    if (!this.excludeRegions.length) return false
+    const margin = marker.r + 8
+    return this.excludeRegions.some(
+      (region) =>
+        marker.x + margin > region.x &&
+        marker.x - margin < region.x + region.width &&
+        marker.y + margin > region.y &&
+        marker.y - margin < region.y + region.height
+    )
   }
 
   private markerIntersectsHeroCopy(marker: ModelMarker): boolean {

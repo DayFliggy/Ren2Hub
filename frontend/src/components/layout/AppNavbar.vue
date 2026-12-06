@@ -38,11 +38,15 @@
 
       <div class="flex shrink-0 items-center gap-2.5 md:gap-2">
         <span
-          class="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-[var(--text-secondary)] md:inline-flex"
+          data-nav-status-pill
+          class="hidden items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm md:inline-flex"
+          :class="statusPillClass"
           :title="statusLabel"
         >
           <StatusDot />
-          <span aria-hidden="true">{{ t('nav.status') }}</span>
+          <span class="max-w-28 truncate lg:max-w-none" aria-hidden="true">{{
+            pillShortLabel
+          }}</span>
           <span class="sr-only">{{
             t('nav.statusSummary', { label: statusLabel })
           }}</span>
@@ -168,6 +172,20 @@ const statusLabel = computed(() => {
   if (phase.value === 'degraded') return t('nav.degraded')
   if (phase.value === 'error') return t('nav.unavailable')
   return t('nav.checking')
+})
+
+const pillShortLabel = computed(() => {
+  if (phase.value === 'degraded') return t('nav.degradedShort')
+  if (phase.value === 'error') return t('nav.unavailableShort')
+  return t('nav.status')
+})
+
+const statusPillClass = computed(() => {
+  if (phase.value === 'error')
+    return 'border border-[var(--status-danger)] bg-[var(--status-danger-soft)] text-[var(--status-danger-text)]'
+  if (phase.value === 'degraded')
+    return 'border border-[var(--status-warning)] bg-[var(--status-warning-soft)] text-[var(--status-warning-text)]'
+  return 'text-[var(--text-secondary)]'
 })
 
 // The drawer is teleported to <body>, so the shared lock's inert #app only

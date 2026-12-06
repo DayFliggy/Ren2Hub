@@ -331,4 +331,62 @@ describe('canvas scene motion', () => {
     expect(canvas.width).toBe(1440 * 2)
     scene.dispose()
   })
+
+  it('hides model markers that intersect left excludeRegions such as the signal console', async () => {
+    rect = DOMRect.fromRect({ x: 0, y: 0, width: 1024, height: 768 })
+    const scene = await createScene()
+    const markers = (
+      scene as unknown as {
+        markers: { x: number; y: number; r: number; visible: boolean }[]
+      }
+    ).markers
+
+    scene.resize(null, null, 0, [])
+    const target = markers.find((m) => m.visible)
+    expect(target).toBeDefined()
+    const blocker = {
+      x: target!.x - 10,
+      y: target!.y - 10,
+      width: 20,
+      height: 20,
+    }
+
+    scene.resize(null, null, 0, [blocker])
+    expect(target!.visible).toBe(false)
+    scene.dispose()
+  })
+
+  it('redraws synchronously on resize and avoids resetting unchanged canvas dimensions', async () => {
+    rect = DOMRect.fromRect({ x: 0, y: 0, width: 1024, height: 768 })
+    const scene = await createScene()
+    const internals = scene as unknown as SceneInternals & {
+      canvas: HTMLCanvasElement
+    }
+    const drawSpy = vi.spyOn(internals, 'draw')
+    const descriptor = Object.getOwnPropertyDescriptor(
+      HTMLCanvasElement.prototype,
+      'width'
+    )
+    let widthWrites = 0
+    let backingWidth = internals.canvas.width
+    Object.defineProperty(internals.canvas, 'width', {
+      configurable: true,
+      get: () => backingWidth,
+      set: (value: number) => {
+        widthWrites++
+        backingWidth = value
+        descriptor?.set?.call(internals.canvas, value)
+      },
+    })
+
+    scene.resize()
+    expect(widthWrites).toBe(0)
+    expect(drawSpy).toHaveBeenCalledTimes(1)
+
+    rect = DOMRect.fromRect({ x: 0, y: 0, width: 1280, height: 768 })
+    scene.resize()
+    expect(widthWrites).toBe(1)
+    expect(drawSpy).toHaveBeenCalledTimes(2)
+    scene.dispose()
+  })
 })
