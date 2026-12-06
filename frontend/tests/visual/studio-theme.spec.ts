@@ -755,6 +755,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 1024, height: 900 })
     const trigger = page.locator('[aria-controls="console-mobile-navigation"]')
     await expect(trigger).toBeVisible()
+    await expect(nav.locator('.topbar-brand-mark')).toBeHidden()
     for (const button of await nav.locator('button:visible').all()) {
       const bounds = (await button.boundingBox())!
       expect(bounds.x).toBeGreaterThanOrEqual(0)

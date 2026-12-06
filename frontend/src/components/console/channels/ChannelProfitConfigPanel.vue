@@ -430,7 +430,7 @@ defineExpose({ reload: load })
           <select
             v-model="form.enforceMode"
             :disabled="!canWrite || saving"
-            class="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text-primary)]"
+            class="h-10 w-full truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] pl-3 pr-8 text-sm text-[var(--text-primary)]"
           >
             <option value="">{{ t('channelCard.inheritGlobal') }}</option>
             <option v-for="m in PROFIT_ENFORCE_MODES" :key="m" :value="m">
@@ -454,7 +454,7 @@ defineExpose({ reload: load })
           <select
             v-model="form.allFailPolicy"
             :disabled="!canWrite || saving"
-            class="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text-primary)]"
+            class="h-10 w-full truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] pl-3 pr-8 text-sm text-[var(--text-primary)]"
           >
             <option value="">{{ t('channelCard.inheritGlobal') }}</option>
             <option v-for="p in PROFIT_ALL_FAIL_POLICIES" :key="p" :value="p">

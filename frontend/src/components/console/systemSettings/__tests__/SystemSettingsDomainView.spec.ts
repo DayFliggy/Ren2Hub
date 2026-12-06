@@ -5,6 +5,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import SystemSettingsDomainView from '../SystemSettingsDomainView.vue'
+import {
+  captureResizeObservers,
+  overflowScrollRegions,
+  resizeObservers,
+} from '@/components/console/dashboard/__tests__/scrollFadeTestUtils'
 import { useSystemSettings } from '@/composables/useSystemSettings'
 import {
   SYSTEM_SETTINGS_DOMAINS,
@@ -684,5 +689,20 @@ describe('system settings in English', () => {
         wrapper.unmount()
       }
     }
+  })
+})
+
+describe('mobile section nav scroll fade', () => {
+  it('exposes horizontal scroll fade hints when section nav overflows', async () => {
+    captureResizeObservers()
+    overflowScrollRegions('.settings-section-nav', 240, 480)
+    const wrapper = await render('billing', 'topup-bonus')
+    resizeObservers.forEach((observer) => observer.fire())
+    await flushPromises()
+    expect(wrapper.find('[data-settings-section-fade-right]').exists()).toBe(
+      true
+    )
+    wrapper.unmount()
+    vi.restoreAllMocks()
   })
 })

@@ -328,4 +328,47 @@ describe('top-up bonus editor', () => {
       button(page, 'Save configuration').element.matches(':disabled')
     ).toBe(false)
   })
+
+  it('snapshots the confirmed draft on 409 MARGIN_BELOW_FLOOR and replays it with force=true', async () => {
+    const page = await setup()
+    await field(page, 'Fixed bonus').setValue('2')
+    mocks.save
+      .mockRejectedValueOnce(
+        new ApiError('below floor', {
+          status: 409,
+          code: 'MARGIN_BELOW_FLOOR',
+          data: [
+            {
+              channel_id: 2,
+              channel_name: 'costly-fail',
+              channel_ratio: '1',
+              cost_cap_cny: '4.4',
+              worst_cost_cny: '5.5',
+              worst_margin_percent: '19.8',
+              enforce_mode: 'exclude',
+              failing_models: ['gpt-5'],
+            },
+          ],
+        })
+      )
+      .mockResolvedValueOnce(serverVersion(1, '0.02'))
+
+    await button(page, 'Save configuration').trigger('click')
+    await flushPromises()
+
+    // Mutate the input after the 409 prompt opened; confirming should replay the snapshot ('0.02').
+    await field(page, 'Fixed bonus').setValue('3')
+    const dialogs = page.findAllComponents(ConfirmDialog)
+    const marginDialog = dialogs.find((d) => d.props('open'))
+    expect(marginDialog).toBeDefined()
+    marginDialog!.vm.$emit('confirm')
+    await flushPromises()
+
+    expect(mocks.save).toHaveBeenCalledTimes(2)
+    expect(mocks.save).toHaveBeenLastCalledWith(
+      0,
+      expect.objectContaining({ fixed_rate: '0.02' }),
+      true
+    )
+  })
 })

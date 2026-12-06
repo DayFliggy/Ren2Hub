@@ -584,7 +584,7 @@ onMounted(() => {
               <select
                 v-model="draft.bonus_mode"
                 :disabled="saving"
-                class="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text-primary)]"
+                class="h-10 w-full truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] pl-3 pr-8 text-sm text-[var(--text-primary)]"
               >
                 <option v-for="m in PROFIT_BONUS_MODES" :key="m" :value="m">
                   {{
@@ -667,7 +667,7 @@ onMounted(() => {
               <select
                 v-model="draft.margin_compose"
                 :disabled="saving"
-                class="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text-primary)]"
+                class="h-10 w-full truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] pl-3 pr-8 text-sm text-[var(--text-primary)]"
               >
                 <option v-for="c in PROFIT_MARGIN_COMPOSES" :key="c" :value="c">
                   {{
@@ -690,7 +690,7 @@ onMounted(() => {
               <select
                 v-model="draft.enforce_mode"
                 :disabled="saving"
-                class="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text-primary)]"
+                class="h-10 w-full truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] pl-3 pr-8 text-sm text-[var(--text-primary)]"
               >
                 <option v-for="m in PROFIT_ENFORCE_MODES" :key="m" :value="m">
                   {{
@@ -715,7 +715,7 @@ onMounted(() => {
               <select
                 v-model="draft.all_fail_policy"
                 :disabled="saving"
-                class="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text-primary)]"
+                class="h-10 w-full truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] pl-3 pr-8 text-sm text-[var(--text-primary)]"
               >
                 <option
                   v-for="p in PROFIT_ALL_FAIL_POLICIES"
@@ -742,7 +742,7 @@ onMounted(() => {
               <select
                 v-model="draft.unknown_cost_policy"
                 :disabled="saving"
-                class="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text-primary)]"
+                class="h-10 w-full truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] pl-3 pr-8 text-sm text-[var(--text-primary)]"
               >
                 <option
                   v-for="u in PROFIT_UNKNOWN_COST_POLICIES"
@@ -769,7 +769,7 @@ onMounted(() => {
               <select
                 v-model="draft.sub2api_peak_policy"
                 :disabled="loading || saving"
-                class="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text-primary)]"
+                class="h-10 w-full truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-solid)] pl-3 pr-8 text-sm text-[var(--text-primary)]"
               >
                 <option
                   v-for="p in PROFIT_SUB2API_PEAK_POLICIES"

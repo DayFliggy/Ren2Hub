@@ -78,16 +78,19 @@ const unbinding = ref<UpstreamBinding | null>(null)
 const keyById = computed(() => new Map(props.keys.map((key) => [key.id, key])))
 const channelById = ref<Record<number, AdminChannel>>({})
 const ratioByChannelId = ref<Record<number, ChannelUpstreamRatio>>({})
+const metaLoadFailed = ref(false)
 const metaRequest = useLatestRequest()
 
 async function loadChannelMeta() {
   const ids = [...new Set(props.bindings.map((item) => item.channel_id))]
   if (!canReadChannel.value || !ids.length) {
     metaRequest.cancel()
+    metaLoadFailed.value = false
     channelById.value = {}
     ratioByChannelId.value = {}
     return
   }
+  metaLoadFailed.value = false
   const result = await metaRequest.run(async (signal) => {
     const [channelsRes, ratiosRes] = await Promise.allSettled([
       api
@@ -102,9 +105,12 @@ async function loadChannelMeta() {
     return {
       channels: channelsRes.status === 'fulfilled' ? channelsRes.value : [],
       ratios: ratiosRes.status === 'fulfilled' ? ratiosRes.value : [],
+      partialFailure:
+        channelsRes.status === 'rejected' || ratiosRes.status === 'rejected',
     }
   })
   if (result.stale || !result.ok) return
+  metaLoadFailed.value = result.value.partialFailure
   channelById.value = Object.fromEntries(
     result.value.channels.map((ch) => [ch.id, ch])
   )
@@ -300,6 +306,17 @@ async function unbind() {
     >
       {{ t('upstreams.bindings.count', { count: bindings.length }) }}
     </p>
+    <div
+      v-if="metaLoadFailed"
+      role="status"
+      data-upstream-bindings-meta-error
+      class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--status-warning-soft)] px-3 py-2 text-xs text-[var(--status-warning-text)]"
+    >
+      <span>{{ t('upstreams.bindings.metaLoadFailed') }}</span>
+      <ConsoleButton size="sm" variant="secondary" @click="loadChannelMeta">
+        {{ t('upstreams.retry') }}
+      </ConsoleButton>
+    </div>
     <div
       v-if="error"
       role="alert"

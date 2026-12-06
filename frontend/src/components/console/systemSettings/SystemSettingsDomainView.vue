@@ -25,6 +25,7 @@ import { useToast } from '@/composables/useToast'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import RequestPolicyPanel from '@/components/console/systemSettings/RequestPolicyPanel.vue'
+import { useTableScrollFade } from '@/composables/useTableScrollFade'
 import { discoverOidcEndpoints } from '@/api/oidcDiscovery'
 import { ApiError } from '@/api/types'
 import { provideSettingsDraftGuard } from './settingsDraftGuard'
@@ -65,6 +66,9 @@ const baseline = reactive<Record<string, SystemSettingValue>>({})
 const draftValid = reactive<Record<string, boolean>>({})
 const saving = reactive({ value: false })
 const searchQuery = ref('')
+const sectionNavRef = ref<HTMLElement | null>(null)
+const { canScrollLeft, canScrollRight, updateScrollFade } =
+  useTableScrollFade(sectionNavRef)
 
 const activeFields = computed(() => {
   const fields = activeSection.value?.fields ?? []
@@ -259,8 +263,9 @@ watch(
   () => {
     normalizeRoute()
     syncDraft()
+    void updateScrollFade()
   },
-  { immediate: true }
+  { immediate: true, flush: 'post' }
 )
 watch(rawOptions, () => {
   if (!dirty.value) syncDraft()
@@ -276,29 +281,44 @@ onMounted(() => load())
   <div v-if="domainConfig && activeSection" class="settings-domain-layout">
     <!-- Left Section Navigation Rail -->
     <aside class="settings-section-aside">
-      <nav
-        class="settings-section-nav"
-        data-handdrawn="surface"
-        :aria-label="t(domainConfig.titleKey)"
-      >
-        <button
-          v-for="section in domainConfig.sections"
-          :key="section.id"
-          type="button"
-          :disabled="saving.value || sharedSaving"
-          class="settings-section-link focus-ring"
-          :class="section.id === activeSection.id ? 'is-active' : ''"
-          :aria-current="section.id === activeSection.id ? 'page' : undefined"
-          @click="toSection(section.id)"
+      <div class="settings-section-nav-shell">
+        <nav
+          ref="sectionNavRef"
+          class="settings-section-nav"
+          data-handdrawn="surface"
+          :aria-label="t(domainConfig.titleKey)"
         >
-          <span
-            v-if="section.id === activeSection.id"
-            class="settings-active-bar"
-            aria-hidden="true"
-          />
-          <span class="truncate">{{ t(section.titleKey) }}</span>
-        </button>
-      </nav>
+          <button
+            v-for="section in domainConfig.sections"
+            :key="section.id"
+            type="button"
+            :disabled="saving.value || sharedSaving"
+            class="settings-section-link focus-ring"
+            :class="section.id === activeSection.id ? 'is-active' : ''"
+            :aria-current="section.id === activeSection.id ? 'page' : undefined"
+            @click="toSection(section.id)"
+          >
+            <span
+              v-if="section.id === activeSection.id"
+              class="settings-active-bar"
+              aria-hidden="true"
+            />
+            <span class="truncate">{{ t(section.titleKey) }}</span>
+          </button>
+        </nav>
+        <div
+          v-if="canScrollLeft"
+          aria-hidden="true"
+          data-settings-section-fade-left
+          class="settings-section-fade table-scroll-fade table-scroll-fade--start"
+        />
+        <div
+          v-if="canScrollRight"
+          aria-hidden="true"
+          data-settings-section-fade-right
+          class="settings-section-fade table-scroll-fade"
+        />
+      </div>
     </aside>
 
     <div
@@ -446,6 +466,13 @@ onMounted(() => load())
   position: sticky;
   top: 1rem;
 }
+.settings-section-nav-shell {
+  position: relative;
+}
+.settings-section-fade {
+  display: none;
+  border-radius: 1.25rem;
+}
 .settings-section-nav {
   display: flex;
   flex-direction: column;
@@ -572,6 +599,13 @@ onMounted(() => load())
     flex-direction: row;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  .settings-section-nav-shell {
+    overflow: hidden;
+    border-radius: 1.25rem;
+  }
+  .settings-section-fade {
+    display: block;
   }
   .settings-section-nav::-webkit-scrollbar {
     display: none;

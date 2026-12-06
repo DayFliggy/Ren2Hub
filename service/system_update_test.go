@@ -408,3 +408,17 @@ func TestSystemUpdateStageErrors(t *testing.T) {
 		require.NotErrorIs(t, err, ErrSystemRelease)
 	})
 }
+
+func TestSystemUpdateRejectsOversizedReleaseMetadata(t *testing.T) {
+	updateTestBuild(t, "v1.0.9")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, `{"tag_name":"v1.0.10","name":"Release","body":"`)
+		_, _ = io.WriteString(w, strings.Repeat("a", (4<<20)+1024))
+		_, _ = io.WriteString(w, `"}`)
+	}))
+	defer server.Close()
+	s := NewSystemUpdateService(server.URL, server.Client())
+	_, err := s.CheckUpdate(t.Context(), true)
+	require.ErrorIs(t, err, ErrSystemRelease)
+}

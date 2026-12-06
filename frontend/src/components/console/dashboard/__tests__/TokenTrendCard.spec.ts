@@ -1,6 +1,8 @@
 import { beforeAll, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import TokenTrendCard from '../TokenTrendCard.vue'
+import { useEChart, type OptionBuilder } from '@/charts/useEChart'
+import { chartPalette } from '@/charts/palette'
 import i18n, { loadMessageDomain, setLocale } from '@/i18n'
 vi.mock('@/charts/useEChart', () => ({ useEChart: vi.fn() }))
 beforeAll(async () => {
@@ -36,5 +38,26 @@ it('shows a skipped-window reason instead of a zero-value chart', async () => {
   await wrapper.setProps({ unavailableReason: null })
   expect(wrapper.find('[data-token-trend-unavailable]').exists()).toBe(false)
   expect(wrapper.find('[role="img"]').exists()).toBe(true)
+  wrapper.unmount()
+})
+
+it('uses a scrollable single-line legend with enough top grid padding to clear y-axis labels', () => {
+  vi.mocked(useEChart).mockClear()
+  const wrapper = mount(TokenTrendCard, {
+    props: {
+      points: [
+        { date: '2026-10-18', total: 150, cache_create: 10, cache_read: 25 },
+      ],
+    },
+    global: { plugins: [i18n] },
+  })
+  const buildOption = vi.mocked(useEChart).mock.calls[0]?.[1] as OptionBuilder
+  expect(buildOption).toBeTypeOf('function')
+  const option = buildOption(chartPalette(), 2) as {
+    grid: { top: number }
+    legend: { type?: string }
+  }
+  expect(option.legend.type).toBe('scroll')
+  expect(option.grid.top).toBeGreaterThanOrEqual(68)
   wrapper.unmount()
 })

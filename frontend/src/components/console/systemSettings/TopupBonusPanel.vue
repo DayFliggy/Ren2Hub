@@ -29,6 +29,7 @@ import {
 import { topupBonusMessages } from '@/i18n/topupBonus'
 import {
   TOPUP_BONUS_WINDOWS,
+  type TopupBonusConfig,
   type TopupBonusEstimate,
   type TopupBonusSettings,
   type TopupBonusWindow,
@@ -61,6 +62,8 @@ const loadError = ref(''),
 const conflict = ref<{ version: number | null; error: string } | null>(null)
 const marginConfirm = ref<{
   warnings: ProfitMarginWarning[]
+  version: number
+  config: TopupBonusConfig
 } | null>(null)
 const configRequest = useLatestRequest()
 
@@ -123,25 +126,34 @@ async function recordConflict() {
     ? { version: run.value.version, error: '' }
     : { version: null, error: failure(run.error) }
 }
-async function save(force = false) {
-  if (!canSave.value || !baseline.value || !result.value?.ok) return
+async function save(
+  force = false,
+  presetVersion?: number,
+  presetConfig?: TopupBonusConfig
+) {
+  if (!baseline.value) return
+  if (!force && (!canSave.value || !result.value?.ok)) return
+  const targetVersion = presetVersion ?? baseline.value.version
+  const targetConfig =
+    presetConfig ?? (result.value?.ok ? result.value.config : null)
+  if (!targetConfig) return
   saving.value = true
   saveError.value = ''
   message.value = ''
   try {
     const saved = force
-      ? await topupBonusApi.save(
-          baseline.value.version,
-          result.value.config,
-          true
-        )
-      : await topupBonusApi.save(baseline.value.version, result.value.config)
+      ? await topupBonusApi.save(targetVersion, targetConfig, true)
+      : await topupBonusApi.save(targetVersion, targetConfig)
     apply(saved)
     message.value = t('saved', { version: saved.version })
   } catch (cause) {
     const warnings = extractMarginFloorWarnings(cause)
     if (warnings) {
-      marginConfirm.value = { warnings }
+      marginConfirm.value = {
+        warnings,
+        version: targetVersion,
+        config: targetConfig,
+      }
       return
     }
     if (isTopupBonusConflict(cause)) void recordConflict()
@@ -151,8 +163,9 @@ async function save(force = false) {
   }
 }
 function confirmMarginForceSave() {
+  const pending = marginConfirm.value
   marginConfirm.value = null
-  void save(true)
+  if (pending) void save(true, pending.version, pending.config)
 }
 function reload() {
   if (saving.value) return

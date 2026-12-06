@@ -385,7 +385,7 @@ export default {
     groupConsole: 'Console',
     groupAdmin: 'Administration',
     announcementManagement: 'Announcements',
-    channelManagement: 'Channel management',
+    channelManagement: 'Channels',
     upstreamManagement: 'Upstreams',
     ticketManagement: 'Ticket management',
     userManagement: 'User management',
@@ -3438,7 +3438,7 @@ export default {
         'Track channel margins from native exchange rates, bonuses and upstream recharge prices, enforce routing floors, and guard pricing changes.',
       quotaDescription:
         'New-user quota, pre-consumption, top-up access, and currency display.',
-      payment: 'Shared payment settings and other gateways',
+      payment: 'Payment & gateways',
       paymentDescription:
         'Manage shared top-up rules and other configured gateways. EPay and GMPay merchant settings have their own pages. Blank credentials retain the saved value.',
       epay: 'EPay',

@@ -274,6 +274,7 @@ const zhCN = {
   bindings: {
     empty: '暂无关联渠道',
     loadFailed: '关联渠道加载失败',
+    metaLoadFailed: '部分关联渠道信息加载失败，当前仅显示渠道编号',
     channel: '渠道 #{id}',
     remoteKey: '远端 Key #{id}',
     remoteKeyName: '{name} · {prefix}',
@@ -671,6 +672,7 @@ const en: typeof zhCN = {
   bindings: {
     empty: 'No linked channels',
     loadFailed: 'Could not load linked channels',
+    metaLoadFailed: 'Could not load channel metadata; showing channel IDs only',
     channel: 'Channel #{id}',
     remoteKey: 'Remote key #{id}',
     remoteKeyName: '{name} · {prefix}',

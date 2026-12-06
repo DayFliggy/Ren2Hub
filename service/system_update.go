@@ -60,7 +60,10 @@ type RollbackVersion struct {
 	HTMLURL     string `json:"html_url"`
 }
 
-const maxReleaseSize int64 = 500 << 20
+const (
+	maxReleaseSize         int64 = 500 << 20
+	maxReleaseMetadataSize int64 = 4 << 20
+)
 
 var stableReleaseTag = regexp.MustCompile(`^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 
@@ -122,7 +125,17 @@ func releaseMetadata(ctx context.Context, client *http.Client, endpoint string, 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%w: GitHub returned %d", ErrSystemRelease, resp.StatusCode)
 	}
-	if err := common.DecodeJsonBody(resp.Body, dst); err != nil {
+	if resp.ContentLength > maxReleaseMetadataSize {
+		return fmt.Errorf("%w: release metadata too large", ErrSystemRelease)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxReleaseMetadataSize+1))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrSystemRelease, err)
+	}
+	if int64(len(body)) > maxReleaseMetadataSize {
+		return fmt.Errorf("%w: release metadata too large", ErrSystemRelease)
+	}
+	if err := common.DecodeJsonBody(bytes.NewReader(body), dst); err != nil {
 		return fmt.Errorf("%w: invalid release metadata: %w", ErrSystemRelease, err)
 	}
 	return nil

@@ -426,3 +426,33 @@ it('shows linked channel name, live ratio formula preview, and reverify action o
     '已一致'
   )
 })
+
+it('shows an explicit warning with retry when binding channel metadata fails to load', async () => {
+  signIn(null)
+  let failMeta = true
+  vi.spyOn(api, 'get').mockImplementation(
+    (url: string, _params?: unknown, config?: { signal?: AbortSignal }) => {
+      if (url === '/api/channel/' && failMeta) {
+        return Promise.reject(new Error('channel list unavailable')) as never
+      }
+      return new Promise((resolve) => {
+        calls.push({ url, signal: config?.signal, resolve })
+        if (auto) resolve(answer(url))
+      }) as never
+    }
+  )
+
+  const view = await mountWorkspace({ account: account(), tab: 'bindings' })
+  await flushPromises()
+
+  const notice = view.get('[data-upstream-bindings-meta-error]')
+  expect(notice.text()).toContain(
+    i18n.global.t('upstreams.bindings.metaLoadFailed')
+  )
+
+  failMeta = false
+  await notice.get('button').trigger('click')
+  await flushPromises()
+  expect(view.find('[data-upstream-bindings-meta-error]').exists()).toBe(false)
+  expect(view.text()).toContain('NewAPI Relay')
+})

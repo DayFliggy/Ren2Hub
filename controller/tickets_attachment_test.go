@@ -266,3 +266,32 @@ func TestTicketAttachmentDownloadForbidsSniffing(t *testing.T) {
 	require.Equal(t, "nosniff", recorder.Header().Get("X-Content-Type-Options"))
 	require.Equal(t, "image/png", recorder.Header().Get("Content-Type"))
 }
+
+func TestTicketAttachmentDownloadUnicodeContentDisposition(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	useTicketTestDatabase(t)
+	dir := t.TempDir()
+	t.Setenv("TICKET_UPLOAD_DIR", dir)
+	ticket := &model.Ticket{UserID: 5, Title: "t", Category: "api", Priority: "normal"}
+	_, err := model.CreateTicket(ticket, "c", 5, []model.TicketAttachment{{
+		StorageKey:   "uni.png",
+		OriginalName: "中文截图 \"v1\"\r\n.png",
+		MimeType:     "image/png",
+		Size:         1,
+	}})
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(dir+"/uni.png", tinyPNG(t), 0600))
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Set("id", 5)
+	ctx.Params = gin.Params{{Key: "attachment_id", Value: "1"}}
+	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/tickets/attachments/1", nil)
+	DownloadTicketAttachment(ctx)
+	require.Equal(t, http.StatusOK, recorder.Code)
+	disp := recorder.Header().Get("Content-Disposition")
+	require.Contains(t, disp, "inline;")
+	require.Contains(t, disp, "filename*=UTF-8''%E4%B8%AD%E6%96%87%E6%88%AA%E5%9B%BE%20v1.png")
+	require.NotContains(t, disp, `\u`)
+	require.NotContains(t, disp, "\r")
+	require.NotContains(t, disp, "\n")
+}

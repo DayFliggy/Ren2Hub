@@ -10,9 +10,11 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -337,12 +339,37 @@ func respondTicketFormError(c *gin.Context, err error) {
 	common.ApiError(c, err)
 }
 
+func ticketAttachmentContentDisposition(originalName string) string {
+	var clean strings.Builder
+	var ascii strings.Builder
+	for _, r := range filepath.Base(strings.ReplaceAll(originalName, "\\", "/")) {
+		if unicode.IsControl(r) || r == '"' || r == '\\' || r == ';' {
+			continue
+		}
+		clean.WriteRune(r)
+		if r >= 0x20 && r <= 0x7e {
+			ascii.WriteRune(r)
+		} else {
+			ascii.WriteByte('_')
+		}
+	}
+	name := strings.TrimSpace(clean.String())
+	if name == "" {
+		name = "attachment"
+	}
+	fallback := strings.TrimSpace(ascii.String())
+	if fallback == "" {
+		fallback = "attachment"
+	}
+	return fmt.Sprintf("inline; filename=%q; filename*=UTF-8''%s", fallback, url.PathEscape(name))
+}
+
 // serveTicketAttachment 按上传时探测的类型返回附件，并禁止浏览器另行嗅探。
 func serveTicketAttachment(c *gin.Context, attachment *model.TicketAttachment) {
 	path := filepath.Join(ticketStorageDir(), filepath.Base(attachment.StorageKey))
 	c.Header("Content-Type", attachment.MimeType)
 	c.Header("X-Content-Type-Options", "nosniff")
-	c.Header("Content-Disposition", fmt.Sprintf("inline; filename=%q", attachment.OriginalName))
+	c.Header("Content-Disposition", ticketAttachmentContentDisposition(attachment.OriginalName))
 	c.Header("Cache-Control", "private, max-age=300")
 	c.File(path)
 }

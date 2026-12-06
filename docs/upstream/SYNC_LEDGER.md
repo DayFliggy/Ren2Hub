@@ -158,7 +158,7 @@ B2 已批准的权限与输出边界：
 
 ## 最近一次正式发布
 
-2026-11-23 首次安装 Ren2Hub `4de3817f1771945b7bd1d4af1a9dc7bd9043f88d`，部署根提交 `0768a973b7bd6def2875206ca7713d85bfbc9afe`，镜像 `sha256:93bb8cfbde25cddfaba6b5c57ac9654897ddc33631da8541c3cbedfc731bf72c`。生产实例运行镜像内程序，等待首次接管。正式 HTTPS 的版本、前端资源和两个日志导出接口均已核验；真实供应商、支付和 OAuth 未调用。当前无前一版正式回退目标。运行身份、证据与恢复边界见工作区 `docs/server/SERVER_PROFILE.md`。
+2026-12-01 在本机 `works` 经 `ren2hub-app.py upgrade --version v1.2.0` 升级至 GitHub Release [`v1.2.0`](https://github.com/DayFliggy/Ren2Hub/releases/tag/v1.2.0)（源码 `647241cc2af1ca64f2e1a3eda722fd2deddb1798`），部署根提交 `56ba96c9d082f7d2e58217c502da327094b1668a`，运行镜像 `ren2hub-runtime:51fb0d38c872`。正式 HTTPS 的版本、前端资源和两个日志导出接口均已核验；真实供应商、支付和 OAuth 未调用。回退目标为 `v1.1.8`（`1047e85fa871df2d7c21987b33fe4e8193574594`）。运行身份、证据与恢复边界见工作区 `docs/server/SERVER_PROFILE.md`。
 
 ## 记录规则
 

@@ -3,6 +3,7 @@ import { nativeUsageSummary } from '../contracts/channel-core-fixtures'
 
 import {
   assertNoHorizontalOverflow,
+  captureEvidence,
   configureStablePage,
   waitForStablePage,
 } from './fixtures'
@@ -58,4 +59,28 @@ test('token trend mounts a non-empty ECharts canvas', async ({ page }) => {
   })
   expect(size.width).toBeGreaterThan(0)
   expect(size.height).toBeGreaterThan(0)
+})
+
+test('token trend keeps chart clear at 1280px with 200 percent text', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 1000 })
+  await configureStablePage(page, {
+    theme: 'dark',
+    locale: 'en',
+    authenticated: true,
+  })
+  await page.addInitScript(() => localStorage.setItem('ren2hub_locale', 'en'))
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' })
+  await waitForStablePage(page)
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  const card = page.locator('[data-token-trend-card]')
+  await card.scrollIntoViewIfNeeded()
+  await expect(card.locator('canvas')).toBeVisible()
+  await assertNoHorizontalOverflow(page)
+  await captureEvidence(card, {
+    path: testInfo.outputPath('token-trend-200-percent.png'),
+  })
 })

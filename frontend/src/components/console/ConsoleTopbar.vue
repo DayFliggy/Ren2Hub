@@ -194,7 +194,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onGlobalKeydown))
   @container console-topbar (max-width: 40rem) {
     .topbar-desktop-navigation,
     .topbar-language,
-    .topbar-brand span,
+    .topbar-brand-mark,
     .topbar-divider {
       display: none;
     }

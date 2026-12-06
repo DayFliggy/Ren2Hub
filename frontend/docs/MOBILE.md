@@ -13,7 +13,6 @@
 | `src/components/common/DataTable.vue:107,492,553`                     | 无窄屏模式，`minTableWidth` 默认 `720px`，表头表体 `table-fixed`；19 个消费方                                                 | 390px 下只能横向拖动，一屏可见字段有限       | 增加 `mobileStrategy` 属性，取值 `scroll` 或 `card`；`card` 在 `md:hidden` 下复用 `base.css` 已有卡片样式。涉及全部消费方，先定方案 |
 | `src/components/common/DataTable.vue:695-729`                         | 横向滚动条 `scrollbar-color: transparent` 仅 `:hover` 显色；`useTableScrollFade` 与 `.table-scroll-fade` 只接在三张仪表盘卡片 | 触屏看不到“可横滑”提示                       | `scroll` 分支接入 `useTableScrollFade`，窄屏常显滚动条                                                                              |
 | `src/components/console/channels/ChannelTestModal.vue:446`            | 模型测试表格 `min-w-[720px]`                                                                                                  | 手机上需横滑才能看到状态、结果与行内测试按钮 | 随 DataTable 方案处理                                                                                                               |
-| `src/views/console/TicketsView.vue:170-240`                           | 用户工单列表只有 DataTable，没有 `lg:hidden` 移动卡片（日志、密钥等页已双渲染）                                               | 标题列被压窄，需横滑查看状态与时间           | 补移动卡片，或在 DataTable 定方案后改用 `card` 模式                                                                                 |
 | `src/components/common/ConsoleModal.vue:190`                          | 面板上限 `max-h-[calc(100dvh-2rem)]`，未读 `visualViewport`                                                                   | 软键盘弹起时 footer 被键盘遮住或贴在键盘上沿 | 聚焦时读 `window.visualViewport.height` 写入上限（先例 `DataTable.vue:257-260,457-462`）                                            |
 | `src/features/task-plugins/components/PluginsTable.vue:52,185-199`    | `isMobile`（≤639px）强制卡片视图并隐藏切换器，覆盖用户在 localStorage 的偏好                                                  | 窄屏无法切回表格                             | 保留 `SegmentedToggle`，窄屏表格横滚加提示                                                                                          |
 | `src/views/console/ActivityView.vue:139`、`AccountCenterView.vue:295` | 卡片栅格在 `md` 或 `sm` 起分栏，早于约定的 `lg` 两栏、`xl` 三栏                                                               | 640–1023px 区间卡片过窄，与同类页面不一致    | 统一为 `lg:grid-cols-2`（`ModelsView` 骨架改 `lg:grid-cols-2 xl:grid-cols-3`）                                                      |
@@ -45,7 +44,7 @@
 ## 建议顺序
 
 1. 共享层收口：`ConsoleModal` 聚焦时按 `visualViewport` 调整高度。
-2. DataTable 方案：先接 `useTableScrollFade` 与常显滚动条（低成本），再决定是否做 `card` 模式；`TicketsView` 随方案补移动形态。
+2. DataTable 方案：先接 `useTableScrollFade` 与常显滚动条（低成本），再决定是否做 `card` 模式。
 3. 首页：Canvas 补 `pageshow` 恢复与 `visualViewport` 监听。
 4. 页面级清理：栅格断点、公共页 `svh`、认证页键盘与 Turnstile。
 5. 补齐视觉回归：在 `mobile-touch-targets.spec.ts` 基础上扩成通用 44px 断言、320/360 视口、内层溢出断言、输入字号断言、非 reduced 动画用例。

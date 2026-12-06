@@ -2919,7 +2919,7 @@
       "path": "controller/tickets_attachment.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "4afd01a599cc4d62e1a0c25705acc2e3ea826855309453f502302e37e0c7d860",
+      "local_sha256": "2ae714b03e37212fccd452574af6bcac559d71767ed9c90f0a43d8283725ef34",
       "reasons": [
         "ticket"
       ],
@@ -3063,7 +3063,7 @@
       "path": "controller/tickets_attachment_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "4675cbcd12bbd821606732802d678aaf318ab882f1bd8b0a5dc0715efecad7b4"
+      "local_sha256": "932d26271d04790ef94153afff89d793001e349111613ad155d43a79cbcd4fb4"
     },
     {
       "path": "controller/tickets_deleted_owner_test.go",
@@ -14822,7 +14822,7 @@
       "path": "service/system_update.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "263a2cc8bd3e6ddd194f2e4a099e6e7f23a2bade4583c1fd640c85a50b8c7c77",
+      "local_sha256": "8372e4637466cd3d03e174714720b823ab7a4656e1c73796db4fc9707d84427f",
       "reasons": [
         "system-update"
       ],
@@ -14835,7 +14835,7 @@
       "path": "service/system_update_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "31b59f787036a61f0f869aa957b4cf027db5e82e5e004c6fbb5c5635fca97e82"
+      "local_sha256": "adcb822cdfbea5bd1ce8c50e3327323bff8cecabdef4bdd4840d79764189e19d"
     },
     {
       "path": "service/task.go",
