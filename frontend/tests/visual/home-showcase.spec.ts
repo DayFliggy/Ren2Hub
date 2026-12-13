@@ -471,6 +471,10 @@ for (const theme of ['light', 'dark'] as VisualTheme[]) {
               loaded: ['Ren2HomeSerif', 'Ren2JetBrainsMono', 'Ren2Inter'],
             }
       expect(displayFont).toContain(expectedFonts.display)
+      await expect(page.locator('.hero-title').first()).toHaveCSS(
+        'font-weight',
+        theme === 'light' ? '400' : '700'
+      )
       expect(
         await page.evaluate(
           (font) => document.fonts.check(`16px ${font}`),

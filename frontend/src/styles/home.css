@@ -16,7 +16,7 @@ html:not(.dark) .landing-shell::before {
 html:not(.dark) .landing-shell .hero-title {
   font-family: var(--home-font-display);
   font-weight: 400;
-  letter-spacing: 0;
+  letter-spacing: 0.015em;
   font-synthesis: none;
 }
 
@@ -25,8 +25,8 @@ html:not(.dark) .landing-shell .hero-title {
 html:not(.dark) .landing-shell .hero-title__key {
   font-family: var(--font-mono);
   font-size: 0.9em;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 html.light .landing-shell .hero-title {
@@ -113,11 +113,9 @@ html.light .landing-shell .signal-console__rail {
 
 .landing-shell {
   font-family: var(--font-sans);
-  --home-font-display:
-    'Ren2HomeTime', 'Ren2NotoSerifSC', 'Noto Serif SC', serif;
+  --home-font-display: 'Ren2HomeTime', var(--font-display);
   --home-font-hand: 'Ren2HomeSketch', var(--font-sans);
-  --home-font-stamp:
-    'Ren2HomeStamp', 'Ren2JetBrainsMono', ui-monospace, monospace;
+  --home-font-stamp: 'Ren2HomeStamp', var(--font-mono);
   --hero-copy-overlay: var(--home-hero-copy-overlay);
   --surface-overlay: rgba(246, 243, 235, 0.96);
   --signal-dot-quiet-opacity: 0.24;
@@ -130,8 +128,8 @@ html.dark .landing-shell {
 
 html.dark .landing-shell .hero-title {
   font-family: var(--home-font-display);
-  font-weight: 400;
-  letter-spacing: 0;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   font-synthesis: none;
 }
 
@@ -256,11 +254,9 @@ html.dark .landing-shell .signal-dot-matrix {
 /* Homepage showcase: continuous full-width bands, with controls as the only
    rounded surfaces. */
 .home-showcase {
-  --home-font-display:
-    'Ren2HomeTime', 'Ren2NotoSerifSC', 'Noto Serif SC', serif;
+  --home-font-display: 'Ren2HomeTime', var(--font-display);
   --home-font-hand: 'Ren2HomeSketch', var(--font-sans);
-  --home-font-stamp:
-    'Ren2HomeStamp', 'Ren2JetBrainsMono', ui-monospace, monospace;
+  --home-font-stamp: 'Ren2HomeStamp', var(--font-mono);
   --showcase-rule: color-mix(in srgb, var(--text-primary) 16%, transparent);
   --showcase-runtime-surface: var(--page-background);
   --showcase-flap-surface: var(--surface-solid);
@@ -274,12 +270,9 @@ html.dark .landing-shell .signal-dot-matrix {
 
 html.dark .landing-shell,
 html.dark .home-showcase {
-  --home-font-display:
-    'Ren2HomeSerif', 'Ren2NotoSerifSC', 'Noto Serif SC', 'Source Han Serif SC',
-    serif;
+  --home-font-display: 'Ren2HomeSerif', var(--font-display);
   --home-font-hand: var(--font-sans);
-  --home-font-stamp:
-    'Ren2JetBrainsMono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --home-font-stamp: var(--font-mono);
 }
 
 .home-band {
@@ -1427,12 +1420,6 @@ html.dark .mobile-nav-drawer {
 
 .landing-shell .hero-copy-glow {
   font-family: inherit;
-}
-
-.landing-shell .font-mono,
-.mobile-nav-drawer .font-mono {
-  font-family:
-    'Ren2JetBrainsMono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 }
 
 /* HomeView owns its progress dots. Native chrome is removed rather than merely

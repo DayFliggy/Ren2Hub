@@ -210,7 +210,7 @@ const cells = computed<Cell[]>(() => [
             />
             <p
               v-else
-              class="display-number mt-1 max-w-full overflow-x-auto scrollbar-none break-all text-xl sm:text-2xl leading-tight tabular-nums tracking-tight"
+              class="display-number mt-1 max-w-full overflow-x-auto scrollbar-none break-all text-xl sm:text-2xl lg:text-[1.75rem] leading-tight"
               :style="{ color: cell.color }"
               :title="cell.value"
             >
@@ -249,6 +249,10 @@ const cells = computed<Cell[]>(() => [
   container-type: inline-size;
 }
 
+[data-overview-kpi] .display-number {
+  letter-spacing: 0;
+}
+
 /* The user's enlarged font can make even a desktop card narrower than a
    normal phone. Give each value a whole row before it becomes unreadable. */
 @container (max-width: 17.5rem) {
@@ -275,12 +279,6 @@ html.dark [data-kpi-cell] {
 html.dark button[data-kpi-cell]:hover {
   background: var(--state-hover-layer) !important;
   box-shadow: inset 0 1px 0 rgba(228, 192, 107, 0.16);
-}
-
-html.dark [data-overview-kpi] .display-number {
-  font-weight: 500 !important;
-  letter-spacing: -0.025em;
-  font-variant-numeric: tabular-nums;
 }
 
 html.dark [data-kpi-cell] :deep(svg) {

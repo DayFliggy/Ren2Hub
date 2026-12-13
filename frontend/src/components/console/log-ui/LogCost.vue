@@ -13,7 +13,7 @@ const amount = computed(() => formatQuota(props.quota.replace(/^-/, '')))
     :class="
       quota === '0'
         ? 'text-[var(--text-tertiary)]'
-        : 'font-semibold text-[var(--text-primary)]'
+        : 'font-semibold dark:font-medium text-[var(--text-primary)]'
     "
     :title="amount"
     >{{ amount }}</span

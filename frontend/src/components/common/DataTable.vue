@@ -549,7 +549,9 @@ onBeforeUnmount(() => {
             />
           </colgroup>
           <thead>
-            <tr class="text-left text-xs text-[var(--text-secondary)]">
+            <tr
+              class="text-left font-sans text-xs font-semibold tracking-[0.02em] text-[var(--text-tertiary)] dark:text-[var(--text-secondary)]"
+            >
               <td
                 v-if="selectable"
                 class="data-table-selection-cell px-3 py-3 text-center"
@@ -568,12 +570,7 @@ onBeforeUnmount(() => {
               <td
                 v-for="col in columns"
                 :key="col.key"
-                class="px-3 py-3 font-semibold tracking-[0.12em] uppercase"
-                style="
-                  font-size: 0.625rem;
-                  font-family: var(--font-display);
-                  color: var(--text-tertiary);
-                "
+                class="px-3 py-3 uppercase"
                 :class="alignClass(col.align)"
               >
                 <slot :name="`header-${col.key}`" :column="col">
@@ -806,14 +803,6 @@ html.dark
 .data-table-header {
   background: var(--surface-table-header);
   border-bottom: 1px solid var(--dec-gold-line);
-}
-
-html.dark .data-table-header-clip thead td {
-  color: var(--text-secondary) !important;
-  font-weight: 600 !important;
-  font-size: 0.6875rem !important;
-  letter-spacing: 0.06em !important;
-  font-family: inherit !important;
 }
 
 html.dark .data-table-body-viewport tbody > tr {

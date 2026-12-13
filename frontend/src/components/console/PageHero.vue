@@ -66,7 +66,7 @@ const accentClass = computed(() => [
       <div class="min-w-0" :class="titleSide === 'right' ? 'self-end' : ''">
         <h1
           v-if="titleSide === 'left'"
-          class="display-title text-4xl font-bold text-[var(--text-primary)] lg:text-5xl leading-tight"
+          class="display-title text-[1.75rem] font-bold text-[var(--text-primary)] lg:text-[2rem] leading-tight"
           :class="{ 'gesture-mark': accentVariant !== 'underline' }"
           :data-accent-variant="accentVariant"
         >
@@ -96,7 +96,7 @@ const accentClass = computed(() => [
       >
         <h1
           v-if="titleSide === 'right'"
-          class="display-title whitespace-nowrap text-right text-4xl font-bold leading-tight text-[var(--text-primary)] lg:text-5xl"
+          class="display-title whitespace-nowrap text-right text-[1.75rem] font-bold leading-tight text-[var(--text-primary)] lg:text-[2rem]"
           :class="{ 'gesture-mark': accentVariant !== 'underline' }"
           :data-accent-variant="accentVariant"
         >
@@ -152,12 +152,9 @@ const accentClass = computed(() => [
 }
 
 :global(html.dark [data-handdrawn='page-hero'] h1) {
-  font-family: var(--font-display);
-  font-size: 2.125rem;
-  line-height: 1.25;
-  letter-spacing: -0.022em;
+  font-family: var(--font-sans);
+  font-size: 1.75rem;
   font-weight: 600;
-  color: var(--text-primary);
 }
 
 :global(html.dark [data-handdrawn='page-hero'] > .ink-divider) {
@@ -185,9 +182,7 @@ const accentClass = computed(() => [
   }
 
   :global(html.dark [data-handdrawn='page-hero'] h1) {
-    font-size: 1.8125rem;
-    line-height: 1.25;
-    letter-spacing: -0.025em;
+    font-size: 1.625rem;
   }
 }
 </style>

@@ -1,10 +1,10 @@
 # 主题与样式结构
 
-前端只维护一套语义令牌和两种视觉主题：日间 `Desert Ledger` 与夜间 `B1 Studio`。夜间采用曜石炭蓝、暖金强调、展示级衬线标题、轻玻璃导航和不透明数据表面；日间保留原有配色、字体与手账质感，共享必要的响应式结构改进。
+前端只维护一套语义令牌和两种视觉主题：日间 `Desert Ledger` 与夜间 `B1 Studio`。夜间采用曜石炭蓝、暖金强调、首页衬线标题、控制台无衬线页标题、轻玻璃导航和不透明数据表面；日间保留原有配色、字体与手账质感，共享必要的响应式结构改进。
 
 ## 文件职责
 
-- `src/styles/fonts.css`：本地自托管 WOFF2 字体声明。
+- `src/styles/fonts.css` 与 `src/styles/ui-font-subsets.css` 定义自托管可变字体及简体中文补充分片。
 - `src/styles/home-font-subsets.css`：首页展示字体的声明，由 `bun run fonts:home` 生成，不手改。
 - `src/styles/tokens.css`：颜色、阴影、状态、品牌和 Canvas 共享令牌。
 - `src/styles/tailwind.css`：Tailwind 4 入口、CSS 主题映射和保持现有布局的兼容 utility。
@@ -121,7 +121,9 @@ Tailwind 4 通过 `vite.config.ts` 中的官方 `@tailwindcss/vite` 插件构建
 - JetBrains Mono：代码、数字和等宽信息
 - Noto Sans SC：中文无衬线字符的兜底
 
-中文正文使用设备自带的中文字体（苹方、微软雅黑、Noto Sans CJK 等），页面不为正文下载中文字形。Noto Sans SC 排在字体栈最后，只在设备画不出某个字符时按分片下载。无衬线字体栈只在 `tailwind.css` 的 `--font-sans` 定义一次，`body` 和首页都引用它。
+中文正文优先使用设备字体（苹方、微软雅黑、Noto Sans CJK 等），设备缺字时按需加载 Noto Sans SC。正文和等宽字体栈在 `tailwind.css` 统一维护，等宽与展示字体都保留中文回退。Inter、JetBrains Mono、Noto Sans SC 和 Noto Serif SC 使用字体文件的实际可变字重范围。仪表盘问候语与登录表单标题日间分别用宋体和汇文明朝体，夜间改用无衬线体。认证页左侧两行宣传语在两种主题下均保留汇文明朝体，字重 400。数据表头在两种主题下均为 0.75rem、600 字重。
+
+`tests/visual/typography.spec.ts` 用浏览器实际绘制简体中文界面和服务端译文，检查黑体与宋体是否能独立覆盖汉字及全角标点。动态昵称、模型名和用户输入仍依赖设备回退。新增文案超出覆盖范围时，把 Google Fonts 发布的 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 和 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 可变字体分别存为临时目录中的 `NotoSansSC.ttf`、`NotoSerifSC.ttf`，在 `frontend/` 执行 `bun scripts/ui-font-subsets.mjs <临时目录>`。脚本校验原文件 SHA-256，跳过已有分片覆盖的字符，生成 `src/assets/fonts/*-ui.woff2` 和 `src/styles/ui-font-subsets.css`。提交生成结果并保留 `public/fonts/` 下的许可文件。构建和运行时均无需访问外部字体服务。
 
 首页的三款日间展示字体和夜间标题衬线按文案裁剪成子集。`scripts/home-font-faces.json` 写明每款字体渲染哪些 `home` 文案，`bun run fonts:home` 据此生成 `src/assets/fonts/home/subset/` 和 `src/styles/home-font-subsets.css`。改动这些文案后重新运行并提交生成结果；文案超出子集，或子集文件与样式表不是同一次生成的，`src/styles/__tests__/homeFontSubsets.spec.ts` 失败。子集之外的字符由完整字体（日间）或 Noto Serif SC 分片（夜间）补上，代价是多一次下载。日间标题字体的大写 K 画成小写 k，所以标题里的 “Key” 单独取自 `hero.titleKey`，日间用 JetBrains Mono 排成代码样式。
 

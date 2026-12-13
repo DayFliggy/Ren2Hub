@@ -333,6 +333,10 @@ for (const scenario of [
     if (all) await expect(entry).toContainText('alice')
     else await expect(entry).not.toContainText('alice')
     if (scenario.mobile) {
+      await expect(entry.locator('[data-log-model]')).toHaveCSS(
+        'font-size',
+        '15px'
+      )
       const filter = page.locator('[data-log-mobile-filters-toggle]')
       const exportButton = page.getByRole('button', {
         name: '导出',
@@ -347,6 +351,14 @@ for (const scenario of [
         await navLinks.last().evaluate((el) => el.getBoundingClientRect().right)
       ).toBeLessThanOrEqual(390)
     } else {
+      const header = page.locator('.data-table-header-clip thead td').first()
+      await expect(header).toHaveCSS('font-family', /Ren2Inter/)
+      await expect(header).toHaveCSS('font-size', '12px')
+      await expect(header).toHaveCSS('font-weight', '600')
+      await expect(entry.locator('time span').last()).toHaveCSS(
+        'font-size',
+        '12px'
+      )
       await expect(page.getByRole('columnheader')).toHaveText([
         '时间',
         '状态',

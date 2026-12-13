@@ -11,14 +11,12 @@ const time = computed(() =>
 
 <template>
   <time
-    class="whitespace-nowrap font-mono text-xs tabular-nums"
+    class="whitespace-nowrap font-mono text-xs font-medium tabular-nums"
     :title="`${date} ${time}`"
   >
     <template v-if="stacked">
       <span class="block text-[var(--text-secondary)]">{{ time }}</span>
-      <span class="block text-[0.6875rem] text-[var(--text-tertiary)]">{{
-        date.slice(5)
-      }}</span>
+      <span class="block text-[var(--text-tertiary)]">{{ date.slice(5) }}</span>
     </template>
     <template v-else>{{ date }} {{ time }}</template>
   </time>

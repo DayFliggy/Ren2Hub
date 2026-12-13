@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
           metricValue(metric)
         }}</strong>
       </span>
-      <span class="text-[0.6875rem] text-[var(--text-tertiary)]">
+      <span class="text-[var(--text-tertiary)]">
         {{ stream ? t('logs.stream') : t('logs.sync') }} · {{ tpsLabel }}
       </span>
     </button>
@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
         :key="metric"
         class="flex min-w-0 items-baseline gap-1"
       >
-        <span class="shrink-0 text-[0.6875rem] text-[var(--text-tertiary)]">
+        <span class="shrink-0 text-[var(--text-tertiary)]">
           {{
             metric === 'duration' ? t('logs.duration') : t('logs.firstToken')
           }}
@@ -242,11 +242,11 @@ onBeforeUnmount(() => {
         <span
           v-else-if="stream"
           :title="tpsLabel"
-          class="truncate font-mono text-[0.6875rem] tabular-nums text-[var(--text-tertiary)]"
+          class="truncate font-mono tabular-nums text-[var(--text-tertiary)]"
           >· {{ tpsLabel }}</span
         >
       </div>
-      <span v-if="!stream" class="text-[0.6875rem] text-[var(--text-tertiary)]">
+      <span v-if="!stream" class="text-[var(--text-tertiary)]">
         {{ t('logs.sync')
         }}<span v-if="log.tps > 0" class="font-mono tabular-nums">
           · {{ tpsLabel }}</span

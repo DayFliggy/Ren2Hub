@@ -13,7 +13,6 @@
  * Runs on Node 22.18 or later, which imports the TypeScript message files as
  * they are.
  */
-import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { Blob, Face } from 'harfbuzzjs'
 import subsetFont from 'subset-font'
 
+import { fontFace, ranges } from './font-face.mjs'
 import FACES from './home-font-faces.json' with { type: 'json' }
 
 const frontend = new URL('../', import.meta.url)
@@ -72,17 +72,6 @@ async function subset(source, points, face, targetFormat) {
   })
 }
 
-/** The inclusive code point ranges that hold exactly these code points. */
-function ranges(points) {
-  const result = []
-  for (const point of [...points].sort((a, b) => a - b)) {
-    const last = result.at(-1)
-    if (last && point === last[1] + 1) last[1] = point
-    else result.push([point, point])
-  }
-  return result
-}
-
 /** The ranges that hold every code point outside these ranges. */
 function complement(covered) {
   const result = []
@@ -93,33 +82,6 @@ function complement(covered) {
   }
   if (next <= LAST_CODE_POINT) result.push([next, LAST_CODE_POINT])
   return result
-}
-
-/**
- * One `@font-face` rule. A subset file's rule names the file's digest, which
- * ties the committed file to the ranges declared for it.
- */
-function fontFace(face, file, unicodeRanges, content) {
-  const hex = (point) => point.toString(16).toUpperCase()
-  const terms = unicodeRanges.map(([from, to]) =>
-    from === to ? `U+${hex(from)}` : `U+${hex(from)}-${hex(to)}`
-  )
-  const lines = []
-  for (let index = 0; index < terms.length; index += 8)
-    lines.push(`    ${terms.slice(index, index + 8).join(', ')}`)
-  const digest = content
-    ? `/* ${file.slice(SUBSET_DIR.length)} sha256 ${createHash('sha256').update(content).digest('hex')} */\n`
-    : ''
-  return `${digest}@font-face {
-  font-family: '${face.family}';
-  font-style: normal;
-  font-weight: ${face.weight};
-  font-display: swap;
-  src: url(../${file.slice('src/'.length)}) format('woff2');
-  unicode-range:
-${lines.join(',\n')};
-}
-`
 }
 
 /** The generated files, keyed by their path under the frontend directory. */

@@ -16,7 +16,7 @@
          typedLine 的 clientWidth 随当前词变化 → 逐词缩放基准跟着内容漂移。
          w-full 后测量基准 = HeroContent 容器宽（与内容无关），缩放只随视口变化。 -->
     <h1
-      class="hero-title mt-3 w-full font-extrabold leading-[1.08] tracking-normal text-[var(--text-primary)] sm:mt-4 sm:leading-[1.15]"
+      class="hero-title mt-3 w-full leading-[1.08] sm:leading-[1.18] sm:dark:leading-[1.17] text-[var(--text-primary)] sm:mt-4"
     >
       <I18nT
         keypath="hero.titleLead"
@@ -43,7 +43,7 @@
 
     <!-- 副标题 -->
     <p
-      class="hero-subtitle mt-3 max-w-lg animate-fade-in text-[15px] leading-relaxed text-[var(--text-secondary)] max-sm:[@media(min-height:701px)]:mt-4 sm:mt-5 sm:text-lg"
+      class="hero-subtitle mt-3 max-w-lg animate-fade-in text-[0.9375rem] leading-relaxed text-[var(--text-secondary)] max-sm:[@media(min-height:701px)]:mt-4 sm:mt-5 sm:text-lg"
       style="animation-delay: 0.5s"
     >
       {{ t('hero.subtitle') }}

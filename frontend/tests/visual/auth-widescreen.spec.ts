@@ -60,6 +60,21 @@ for (const theme of ['light', 'dark'] as const) {
         if (size.width === 1440) {
           expect(layout.card.width).toBe(448)
           expect(layout.titleSize).toBe(60)
+          const lines = page.locator('.auth-panel h2 span')
+          await expect(lines).toHaveCount(2)
+          for (const line of await lines.all()) {
+            await expect(line).toHaveCSS('font-family', /^["']?Ren2AuthHuiwen/)
+            await expect(line).toHaveCSS('font-weight', '400')
+            await expect(line).toHaveCSS('letter-spacing', 'normal')
+          }
+          const title = page.locator('.auth-card h1')
+          await expect(title).toHaveCSS(
+            'font-family',
+            theme === 'light' ? /Ren2AuthHuiwen/ : /Ren2Inter/
+          )
+          const hint = page.locator('.auth-card h1 + p')
+          await expect(hint).toHaveCSS('font-size', '14px')
+          await expect(hint).toHaveCSS('font-style', 'normal')
         } else {
           expect(layout.body.width).toBeGreaterThan(1440)
           expect(layout.body.width).toBeLessThanOrEqual(2560)

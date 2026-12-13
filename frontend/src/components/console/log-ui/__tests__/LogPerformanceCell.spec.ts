@@ -231,7 +231,7 @@ describe('log performance presentation', () => {
     })
 
     expect(wrapper.get('[data-log-mobile-card]').text()).toContain('gpt-4o')
-    expect(wrapper.get('h3').classes()).toContain('text-base')
+    expect(wrapper.get('h3').attributes('title')).toBe('gpt-4o')
     expect(wrapper.text()).toContain('OpenAI')
     expect(wrapper.text()).toContain('Production key')
     expect(wrapper.text()).toContain('320')

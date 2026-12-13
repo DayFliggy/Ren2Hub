@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
       </div>
       <div
         data-log-usage-cache
-        class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[0.6875rem] leading-none text-[var(--text-tertiary)]"
+        class="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs leading-none text-[var(--text-tertiary)]"
       >
         <button
           ref="cacheBarRef"

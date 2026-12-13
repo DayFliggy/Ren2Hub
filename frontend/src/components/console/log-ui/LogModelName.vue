@@ -13,8 +13,12 @@ const vendor = computed(() => resolveModelProvider(props.model)?.name)
     <component
       :is="mobile ? 'h3' : 'span'"
       data-log-model
-      class="truncate font-mono font-semibold leading-5 text-[var(--text-primary)]"
-      :class="mobile ? 'text-base' : 'text-[0.8125rem]'"
+      class="truncate font-mono leading-5 text-[var(--text-primary)]"
+      :class="
+        mobile
+          ? 'text-[0.9375rem] font-semibold'
+          : 'text-[0.8125rem] font-medium'
+      "
       :title="model"
       >{{ model || '—' }}</component
     >

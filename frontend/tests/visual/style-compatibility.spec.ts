@@ -54,11 +54,11 @@ for (const theme of ['light', 'dark'] as VisualTheme[]) {
         'line-height',
         theme === 'dark'
           ? width < 1024
-            ? '36.25px'
-            : '42.5px'
+            ? '32.5px'
+            : '35px'
           : width < 1024
-            ? '45px'
-            : '48px'
+            ? '35px'
+            : '40px'
       )
     }
   })

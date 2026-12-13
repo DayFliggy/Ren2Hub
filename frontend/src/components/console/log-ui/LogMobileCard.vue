@@ -104,7 +104,7 @@ const linkedTask = computed(() => logLinkedTask(props.log))
             {{ t('logs.colChannel') }}
           </dt>
           <dd
-            class="mt-0.5 truncate text-[var(--text-secondary)]"
+            class="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]"
             :title="log.channel"
           >
             {{ log.channel || '—' }}
@@ -113,7 +113,7 @@ const linkedTask = computed(() => logLinkedTask(props.log))
         <div class="min-w-0">
           <dt class="text-[var(--text-tertiary)]">{{ t('logs.colToken') }}</dt>
           <dd
-            class="mt-0.5 truncate font-mono text-[var(--text-secondary)]"
+            class="mt-0.5 truncate text-[0.8125rem] font-mono text-[var(--text-secondary)]"
             :title="logTokenName(log, getLocale())"
           >
             {{ logTokenName(log, getLocale()) || '—' }}
@@ -124,7 +124,7 @@ const linkedTask = computed(() => logLinkedTask(props.log))
             {{ t('logs.colAccount') }}
           </dt>
           <dd
-            class="mt-0.5 truncate text-[var(--text-secondary)]"
+            class="mt-0.5 truncate text-[0.8125rem] text-[var(--text-secondary)]"
             :title="log.username"
           >
             {{ log.username || '—' }}

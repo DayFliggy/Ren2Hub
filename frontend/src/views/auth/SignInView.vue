@@ -242,11 +242,13 @@ async function signInOAuth(provider: string) {
   <AuthLayout>
     <div class="text-center">
       <h1
-        class="auth-huiwen-title display-title mt-3 text-3xl font-bold text-[var(--text-primary)]"
+        class="sign-in-title mt-3 text-3xl dark:text-[1.75rem] text-[var(--text-primary)]"
       >
         {{ t('auth.signInTitle') }}
       </h1>
-      <p class="mt-2 text-xs italic tracking-wide text-[var(--text-tertiary)]">
+      <p
+        class="mt-2 text-sm leading-relaxed tracking-[0.025em] text-[var(--text-tertiary)]"
+      >
         {{ t('auth.cardMotto') }}
       </p>
     </div>
@@ -460,10 +462,16 @@ async function signInOAuth(provider: string) {
 </template>
 
 <style scoped>
-.auth-huiwen-title {
+.sign-in-title {
   font-family: 'Ren2AuthHuiwen', var(--font-display);
   font-weight: 400;
-  letter-spacing: 0;
+  letter-spacing: 0.02em;
   font-synthesis: none;
+}
+
+html.dark .sign-in-title {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.015em;
 }
 </style>
