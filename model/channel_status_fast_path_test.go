@@ -33,7 +33,7 @@ func TestChannelStatusCacheFastPathDatabaseMatrix(t *testing.T) {
 			require.NoError(t, DB.Callback().Query().Before("gorm:query").Register("fast:no-query", func(tx *gorm.DB) { queries.Add(1); tx.AddError(errors.New("unexpected status query")) }))
 			channelStatusLock.Lock()
 			done := make(chan ChannelStatusUpdateResult, 1)
-			go func() { done <- UpdateChannelStatusAutomatic(channel.Id, tc.target, "already satisfied") }()
+			go func() { done <- UpdateChannelStatusAutomatic(channel.Id, channel.Key, tc.target, "already satisfied") }()
 			var result ChannelStatusUpdateResult
 			fast := false
 			select {
@@ -56,7 +56,7 @@ func TestChannelStatusCacheFastPathDatabaseMatrix(t *testing.T) {
 		channelSyncLock.Lock()
 		delete(channelsIDM, channel.Id)
 		channelSyncLock.Unlock()
-		result := UpdateChannelStatusAutomatic(channel.Id, common.ChannelStatusEnabled, "recover")
+		result := UpdateChannelStatusAutomatic(channel.Id, channel.Key, common.ChannelStatusEnabled, "recover")
 		require.NoError(t, result.Err)
 		require.True(t, result.Changed)
 		requireChannelAndAbilities(t, channel.Id, common.ChannelStatusEnabled)
@@ -64,7 +64,7 @@ func TestChannelStatusCacheFastPathDatabaseMatrix(t *testing.T) {
 	t.Run("database_remains_write_authority", func(t *testing.T) {
 		require.NoError(t, DB.Model(&Channel{}).Where("id = ?", channel.Id).Update("status", common.ChannelStatusManuallyDisabled).Error)
 		CacheUpdateChannelStatus(channel.Id, common.ChannelStatusEnabled)
-		result := UpdateChannelStatusAutomatic(channel.Id, common.ChannelStatusAutoDisabled, "stale enabled")
+		result := UpdateChannelStatusAutomatic(channel.Id, channel.Key, common.ChannelStatusAutoDisabled, "stale enabled")
 		require.NoError(t, result.Err)
 		require.False(t, result.Changed)
 		var stored Channel

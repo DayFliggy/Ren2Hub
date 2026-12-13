@@ -933,8 +933,9 @@
       ],
       "archive": "scripts/testing/fixtures/known_upstream_restored/control/archive/concurrency_test.go.txt",
       "original_sha256": "0f98539e6bee71ff275506ad2e3c4faae372d2c5f1f32d3fa103bd145ba5acfa",
-      "diagnostics": ["TestRestoredNativeControlChannelPostCommitReadFailure"],
+      "diagnostics": [],
       "retained": [
+        "TestRestoredNativeControlChannelPostCommitReadFailure",
         "TestChannelUpdatePublishesConcurrencyBeforePostCommitReadFailure"
       ],
       "reason": "发布被观察；故障恰好命中一次；新请求受限；Limit=1/InFlight=1；未加入NoError反向断言",
@@ -2793,8 +2794,8 @@
       "scope": "channel_update",
       "test": "TestRestoredNativeControlChannelPostCommitReadFailure",
       "engines": ["sqlite", "mysql", "postgres"],
-      "evidence": "preflight/control/channel-update-databases/assessment.json",
-      "ordinary_pass": false
+      "evidence": "model/channel_post_commit_test.go",
+      "ordinary_pass": true
     },
     {
       "scope": "control/audit-round3",

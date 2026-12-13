@@ -1,6 +1,6 @@
 /**
  * Single source of truth for the console sidebar navigation.
- * Consumed by ConsoleSidebar (desktop) and ConsoleNavStrip (mobile).
+ * Consumed by ConsoleSidebar (desktop) and ConsoleMobileNavDrawer (mobile).
  */
 
 export interface ConsoleNavItem {

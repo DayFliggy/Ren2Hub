@@ -149,12 +149,21 @@ async function auditScenario(
     await waitForStablePage(page)
   }
   if (scenario.openLogDetails) {
-    const trigger = page.locator('[data-log-detail-trigger]:visible').first()
+    await expect(page.locator('[data-log-detail-trigger]:visible')).toHaveCount(
+      0
+    )
+    const trigger = page
+      .locator(
+        viewport === 'desktop'
+          ? '[data-log-page] tbody tr:visible'
+          : '[data-log-mobile-card]:visible'
+      )
+      .first()
     await expect(trigger).toBeVisible()
     await trigger.click()
     const dialog = page.locator('[role="dialog"][aria-modal="true"]')
     await expect(dialog).toBeVisible()
-    const evidence = dialog.locator('dl').locator('..')
+    const evidence = dialog.locator('dl').first().locator('..')
     await expect(evidence).toBeVisible()
     await expect(
       evidence.getByText('gpt-native', { exact: true })
@@ -170,9 +179,9 @@ async function auditScenario(
         .allTextContents()
         .then((costs) => costs.every((cost) => !/[+-]/.test(cost.trim())))
     ).toBe(true)
-    await expect(
-      page.locator('[data-log-detail-trigger]:visible').first()
-    ).toHaveCSS('text-align', viewport === 'desktop' ? 'right' : 'left')
+    await expect(page.locator('[data-log-detail-trigger]:visible')).toHaveCount(
+      0
+    )
     await assertNoHorizontalOverflow(page)
     if (!scenario.openUsageDetails && !scenario.openLogDetails) {
       await assertInteractiveCentersVisible(page)
@@ -240,6 +249,8 @@ test('dark wide logs keeps a balanced content width', async ({ page }) => {
   )
   expect(logWidth).toBeGreaterThan(1500)
   expect(logWidth).toBeLessThanOrEqual(1688)
+  await page.getByRole('button', { name: '列设置', exact: true }).click()
+  await page.getByRole('button', { name: '详情', exact: true }).click()
   const detailTrigger = page
     .locator('[data-log-detail-trigger]:visible')
     .first()

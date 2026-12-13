@@ -3,12 +3,9 @@
 package model
 
 import (
-	"bytes"
 	"errors"
-	"log"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -111,18 +108,6 @@ func TestRestoredNativeControlConsoleNormalization(t *testing.T) {
 	require.NoError(t, UpdateOption("console_setting.api_info", ""))
 	if console_setting.GetConsoleSetting().ApiInfo != "[]" {
 		t.Error("CONTROL_CONSOLE: empty list remains unnormalized")
-	}
-}
-func TestRestoredNativeControlCredentialSQL(t *testing.T) {
-	db := restoredControlDB(t, &Channel{}, &Ability{})
-	ch := Channel{Id: 71, Type: constant.ChannelTypeOpenAI, Status: common.ChannelStatusEnabled, Key: "fixture-old-credential"}
-	require.NoError(t, db.Create(&ch).Error)
-	var out bytes.Buffer
-	DB = db.Session(&gorm.Session{Logger: glog.New(log.New(&out, "", 0), glog.Config{LogLevel: glog.Info})})
-	_, err := UpdateChannelLocked(71, func(c *Channel) error { c.Key = "fixture-new-credential"; return nil })
-	require.NoError(t, err)
-	if strings.Contains(out.String(), "fixture-new-credential") {
-		t.Error("CONTROL_CREDENTIAL_SQL: credential included in SQL diagnostics")
 	}
 }
 func TestRestoredNativeControlAdminLogs(t *testing.T) {

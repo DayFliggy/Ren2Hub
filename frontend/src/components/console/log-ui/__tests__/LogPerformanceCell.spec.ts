@@ -47,19 +47,21 @@ describe('log performance presentation', () => {
     })
 
     const triggers = wrapper.findAll('[data-log-performance-trigger]')
-    const [durationTrigger, firstTokenTrigger] = triggers
+    const [firstTokenTrigger, durationTrigger] = triggers
 
     expect(wrapper.findAll('[data-log-performance-summary]')).toHaveLength(1)
     expect(triggers).toHaveLength(2)
+    // Stream rows read first-token above the total, matching the split bar.
     expect(
       triggers.map((trigger) => trigger.attributes('data-metric'))
-    ).toEqual(['duration', 'first-token'])
+    ).toEqual(['first-token', 'duration'])
     expect(wrapper.text()).toContain('Stream')
     expect(wrapper.text()).toContain('34 t/s')
     expect(wrapper.text()).toContain('6.99s')
     expect(wrapper.text()).toContain('4.04s')
-    expect(wrapper.text()).not.toContain('First token')
-    expect(wrapper.text()).not.toContain('Total duration')
+    // Both metrics are labelled by default so the stacked numbers are readable.
+    expect(wrapper.text()).toContain('First token')
+    expect(wrapper.text()).toContain('Duration')
     expect(wrapper.text()).not.toContain('Healthy')
     expect(durationTrigger.attributes('title')).toBeUndefined()
     expect(durationTrigger.attributes('aria-label')).toBe(
@@ -222,7 +224,7 @@ describe('log performance presentation', () => {
     expect(wrapper.find('[data-log-performance-empty]').exists()).toBe(true)
   })
 
-  it('renders all mobile card fields without an expand control', () => {
+  it('hides detail preview by default on mobile cards and emits view-details on click', async () => {
     const wrapper = mount(LogMobileCard, {
       props: { log: baseLog },
       global: { plugins: [i18n] },
@@ -237,11 +239,15 @@ describe('log performance presentation', () => {
     expect(wrapper.text()).not.toContain('1,700')
     expect(wrapper.find('[data-log-usage-cache-bar]').exists()).toBe(true)
     expect(wrapper.find('[data-log-usage-cache-fill]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Request completed')
+    expect(wrapper.text()).not.toContain('Request completed')
+    expect(wrapper.find('[data-log-detail-trigger]').exists()).toBe(false)
     expect(wrapper.find('[data-log-usage-trigger]').exists()).toBe(true)
     expect(wrapper.find('[data-log-performance-trigger]').exists()).toBe(false)
     expect(wrapper.find('[data-log-performance-details]').exists()).toBe(true)
     expect(wrapper.get('[data-metric="duration"]').text()).toContain('6.99s')
+
+    await wrapper.get('[data-log-mobile-card]').trigger('click')
+    expect(wrapper.emitted('view-details')).toEqual([[baseLog]])
   })
 })
 

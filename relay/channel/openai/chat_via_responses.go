@@ -60,6 +60,12 @@ func OaiResponsesToChatBufferedStreamHandler(c *gin.Context, info *relaycommon.R
 	if resp == nil || resp.Body == nil {
 		return nil, types.NewOpenAIError(fmt.Errorf("invalid response"), types.ErrorCodeBadResponse, http.StatusInternalServerError)
 	}
+	if isJSON, err := DetectJSONResponse(resp); err != nil {
+		service.CloseResponseBodyGracefully(resp)
+		return nil, types.NewOpenAIError(err, types.ErrorCodeReadResponseBodyFailed, http.StatusInternalServerError)
+	} else if isJSON {
+		return OaiResponsesToChatHandler(c, info, resp)
+	}
 	defer service.CloseResponseBodyGracefully(resp)
 
 	info.StreamStatus = relaycommon.NewStreamStatus()
@@ -145,6 +151,10 @@ func OaiResponsesToChatBufferedStreamHandler(c *gin.Context, info *relaycommon.R
 		return nil, types.NewOpenAIError(err, types.ErrorCodeJsonMarshalFailed, http.StatusInternalServerError)
 	}
 
+	if resp.Header == nil {
+		resp.Header = make(http.Header)
+	}
+	resp.Header.Set("Content-Type", "application/json")
 	service.IOCopyBytesGracefully(c, resp, responseBody)
 	return usage, nil
 }
@@ -161,6 +171,7 @@ func convertResponsesResponseForClient(c *gin.Context, info *relaycommon.RelayIn
 		response.Usage = relayconvert.UsageFromChatUsage(usage)
 	}
 
+	filterHostedSearch(info, response)
 	result, err := service.ConvertResponse(c, info, info.RelayFormat, response)
 	if err != nil {
 		return nil, nil, err
@@ -267,6 +278,7 @@ func OaiResponsesToChatStreamHandler(c *gin.Context, info *relaycommon.RelayInfo
 		}
 	}
 
+	var hosted hostedSearchStream
 	helper.StreamScannerHandler(c, resp, info, func(data string, sr *helper.StreamResult) {
 		service.ObserveRouteUsage(c, "openai", []byte(data))
 		if streamErr != nil {
@@ -299,6 +311,9 @@ func OaiResponsesToChatStreamHandler(c *gin.Context, info *relaycommon.RelayInfo
 			return
 		}
 
+		if hosted.skip(info, &streamResp) {
+			return
+		}
 		results, err := service.ConvertStreamResponseChunk(c, info, state, &streamResp)
 		if err != nil {
 			streamErr = types.NewOpenAIError(err, types.ErrorCodeBadResponse, http.StatusInternalServerError)

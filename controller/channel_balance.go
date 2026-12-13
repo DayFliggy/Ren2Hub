@@ -156,7 +156,7 @@ func updateBalanceInRun(channel *model.Channel) {
 		}
 		result, _, err := updatePluginChannelBalance(channel, plugin)
 		if err == nil && emptyBalance(result) {
-			service.DisableChannel(*types.NewChannelError(channel.Id, channel.Type, channel.Name, "", channel.GetAutoBan()), "Insufficient balance")
+			service.DisableChannel(*types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.Key, channel.GetAutoBan()), "Insufficient balance")
 		}
 		return
 	}
@@ -164,7 +164,7 @@ func updateBalanceInRun(channel *model.Channel) {
 		return updateChannelBalance(channel)
 	})
 	if err == nil && result.RawResponse == "" && emptyBalance(jsplugin.BalanceResult{Amount: &result.Balance}) {
-		service.DisableChannel(*types.NewChannelError(channel.Id, channel.Type, channel.Name, "", channel.GetAutoBan()), "Insufficient balance")
+		service.DisableChannel(*types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.Key, channel.GetAutoBan()), "Insufficient balance")
 	}
 }
 

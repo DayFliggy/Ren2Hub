@@ -300,6 +300,25 @@ func TestAdaptorSwitchesGeminiGenerateContentURLForStream(t *testing.T) {
 	assert.Equal(t, "sk-test", parsedURL.Query().Get("key"))
 }
 
+func TestNativeGeminiStreamURL(t *testing.T) {
+	info := advancedCustomRelayInfo(&dto.AdvancedCustomConfig{
+		Routes: []dto.AdvancedCustomRoute{{
+			IncomingPath: "/v1beta/models/{model}:generateContent",
+			UpstreamPath: "https://upstream.example/v1beta/models/{model}:generateContent?existing=1",
+			Converter:    relayconvert.ConverterNone,
+		}},
+	})
+	info.RelayFormat = types.RelayFormatGemini
+	info.RelayMode = relayconstant.RelayModeGemini
+	info.UpstreamModelName = "gemini-2.5-flash"
+	info.RequestURLPath = "/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse"
+	info.IsStream = true
+	requestURL, err := (&Adaptor{}).GetRequestURL(info)
+	require.NoError(t, err)
+	assert.Equal(t, "https://upstream.example/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&existing=1", requestURL)
+	assert.True(t, info.DisablePing)
+}
+
 func TestAdaptorMatchesGeminiIncomingPathTemplate(t *testing.T) {
 	tests := []struct {
 		name            string

@@ -11,6 +11,23 @@ beforeAll(async () => {
 })
 
 describe('native plugin routes and pricing notices', () => {
+  it('distinguishes the two read sources from task queries', () => {
+    const wrapper = mount(PluginEndpoints, {
+      props: {
+        pluginKey: 'catalog',
+        routes: [
+          { method: 'GET', path: '/models', type: 'read', source: 'models' },
+          { method: 'GET', path: '/voices', type: 'read', source: 'upstream' },
+        ],
+      },
+      global: { plugins: [i18n] },
+    })
+    expect(wrapper.text()).toContain('List available models')
+    expect(wrapper.text()).toContain('Read upstream resource')
+    expect(wrapper.text()).not.toContain('Retrieve result')
+    wrapper.unmount()
+  })
+
   it('marks unregistered vendor routes and copies their reachable key address', async () => {
     const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) }
     vi.stubGlobal('navigator', { ...navigator, clipboard })

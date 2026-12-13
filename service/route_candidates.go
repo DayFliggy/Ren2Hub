@@ -90,6 +90,11 @@ func routeCandidates(ctx context.Context, scope routeScope, modelName string, fi
 	if err != nil {
 		return nil, err
 	}
+	orderSelectedChannels(result, route)
+	return result, nil
+}
+
+func orderSelectedChannels(result []*model.Channel, route model.TokenRouting) {
 	if route.EffectiveMode() == model.TokenRouteOrdered {
 		positions := make(map[int]int, len(route.Entries))
 		for i, e := range route.Entries {
@@ -97,7 +102,34 @@ func routeCandidates(ctx context.Context, scope routeScope, modelName string, fi
 		}
 		sort.SliceStable(result, func(i, j int) bool { return positions[result[i].Id] < positions[result[j].Id] })
 	}
-	return result, nil
+}
+
+func visibleRouteModels(names []string, limitsEnabled bool, limits map[string]bool) []string {
+	if limitsEnabled {
+		abilities := make(map[string]bool, len(names))
+		for _, ability := range names {
+			abilities[ability] = true
+		}
+		requests := make(map[string]bool, len(limits))
+		for name, allowed := range limits {
+			if allowed {
+				requests[name] = true
+			}
+		}
+		for _, ability := range names {
+			if TokenModelLimitAllows(requests, ability) {
+				requests[ability] = true
+			}
+		}
+		names = []string{}
+		for requestName := range requests {
+			if abilities[requestName] || abilities[ratio_setting.RoutingMatchModelName(requestName)] {
+				names = append(names, requestName)
+			}
+		}
+		sort.Strings(names)
+	}
+	return names
 }
 
 func CatalogRouteChannels(ctx context.Context, userID, tokenID int) ([]RouteChannel, error) {
@@ -146,30 +178,7 @@ func catalogRouteChannelsWithScopeAndMappings(ctx context.Context, limitsEnabled
 	for _, row := range rows {
 		item := RouteChannel{ID: row.Id, Name: row.Name, Type: row.Type, Status: row.Status, Models: []string{}, SupportedEndpoints: map[string][]constant.EndpointType{}, ChannelRatio: row.ChannelRatio, MaxConcurrency: row.MaxConcurrency}
 		names := advertised[row.Id]
-		if limitsEnabled {
-			abilities := make(map[string]bool, len(names))
-			for _, ability := range names {
-				abilities[ability] = true
-			}
-			requests := make(map[string]bool, len(limits))
-			for name, allowed := range limits {
-				if allowed {
-					requests[name] = true
-				}
-			}
-			for _, ability := range names {
-				if TokenModelLimitAllows(requests, ability) {
-					requests[ability] = true
-				}
-			}
-			names = []string{}
-			for requestName := range requests {
-				if abilities[requestName] || abilities[ratio_setting.RoutingMatchModelName(requestName)] {
-					names = append(names, requestName)
-				}
-			}
-			sort.Strings(names)
-		}
+		names = visibleRouteModels(names, limitsEnabled, limits)
 		for _, name := range names {
 			item.Models = append(item.Models, name)
 			endpoints := common.GetEndpointTypesByChannelType(row.Type, name)

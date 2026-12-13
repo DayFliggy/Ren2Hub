@@ -13,18 +13,21 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-// FinalizeResponsesRequest normalizes the effective history and thinking mode
-// after channel parameter overrides, preserving unrelated raw JSON fields.
-func (a *Adaptor) FinalizeResponsesRequest(info *relaycommon.RelayInfo, body []byte) ([]byte, error) {
+func officialEndpoint(info *relaycommon.RelayInfo) bool {
 	baseURL := "https://api.deepseek.com"
 	if info != nil && info.ChannelMeta != nil && info.ChannelBaseUrl != "" {
 		baseURL = info.ChannelBaseUrl
 	}
 	upstream, parseErr := url.Parse(baseURL)
-	official := parseErr == nil && upstream.Scheme == "https" &&
+	return parseErr == nil && upstream.Scheme == "https" &&
 		strings.EqualFold(upstream.Hostname(), "api.deepseek.com") &&
 		(upstream.Port() == "" || upstream.Port() == "443")
-	if !official || gjson.GetBytes(body, "reasoning.effort").String() == "none" {
+}
+
+// FinalizeResponsesRequest normalizes the effective history and thinking mode
+// after channel parameter overrides, preserving unrelated raw JSON fields.
+func (a *Adaptor) FinalizeResponsesRequest(info *relaycommon.RelayInfo, body []byte) ([]byte, error) {
+	if !officialEndpoint(info) || gjson.GetBytes(body, "reasoning.effort").String() == "none" {
 		return body, nil
 	}
 	input := []byte(gjson.GetBytes(body, "input").Raw)

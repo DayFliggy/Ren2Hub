@@ -11,6 +11,25 @@ import (
 	"gorm.io/gorm"
 )
 
+func TestLateAutomaticChannelStatusIgnoresReplacedCredential(t *testing.T) {
+	db := setupAffinityChannels(t)
+	old, err := model.GetChannelById(11, true)
+	require.NoError(t, err)
+	_, err = model.UpdateChannelLocked(11, func(ch *model.Channel) error {
+		ch.Key = "replacement"
+		return nil
+	})
+	require.NoError(t, err)
+	DisableChannel(*types.NewChannelError(11, old.Type, old.Name, old.Key, true), "late failure")
+	var current model.Channel
+	require.NoError(t, db.First(&current, 11).Error)
+	require.Equal(t, common.ChannelStatusEnabled, current.Status)
+	require.True(t, model.UpdateChannelStatusDetailed(11, "", common.ChannelStatusAutoDisabled, "current failure").Changed)
+	EnableChannel(11, old.Key, old.Name)
+	require.NoError(t, db.First(&current, 11).Error)
+	require.Equal(t, common.ChannelStatusAutoDisabled, current.Status)
+}
+
 func TestAutomaticChannelStatusSourcesSkipCachedNoOps(t *testing.T) {
 	for _, status := range []int{common.ChannelStatusEnabled, common.ChannelStatusAutoDisabled, common.ChannelStatusManuallyDisabled} {
 		t.Run(fmt.Sprint(status), func(t *testing.T) {

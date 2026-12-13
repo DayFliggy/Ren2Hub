@@ -47,6 +47,10 @@ func newVideoRatePipeline(t *testing.T) *videoRatePipeline {
 	setupRelayRouterTestDB(t)
 	require.NoError(t, appI18n.Init())
 	require.NoError(t, model.DB.AutoMigrate(&model.Channel{}, &model.Model{}, &model.Vendor{}, &model.Option{}, &model.Task{}))
+	// Keep the no-channel (503) fixture distinct from an unknown model (404).
+	// No active channel or plugin may claim this model.
+	unavailable := model.Channel{Type: 1, Name: "unavailable", Models: "video-rate-unclaimed", Status: common.ChannelStatusManuallyDisabled}
+	require.NoError(t, unavailable.Insert())
 	previousEnabled, previousCount, previousSuccess, previousWindow := setting.ModelRequestRateLimitEnabled, setting.ModelRequestRateLimitCount, setting.ModelRequestRateLimitSuccessCount, setting.ModelRequestRateLimitDurationMinutes
 	previousMemory := common.MemoryCacheEnabled
 	setting.ModelRequestRateLimitEnabled, setting.ModelRequestRateLimitCount, setting.ModelRequestRateLimitSuccessCount, setting.ModelRequestRateLimitDurationMinutes = true, 1, 0, 1

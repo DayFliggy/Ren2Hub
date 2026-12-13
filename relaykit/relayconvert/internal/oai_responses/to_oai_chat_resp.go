@@ -104,6 +104,16 @@ func ResponsesResponseToChatCompletionsResponse(resp *dto.OpenAIResponsesRespons
 		Role:    "assistant",
 		Content: text,
 	}
+	for _, out := range resp.Output {
+		if out.Type != responsesOutputTypeMessage || (out.Role != "" && out.Role != "assistant") {
+			continue
+		}
+		for _, part := range out.Content {
+			if part.Type == "refusal" {
+				msg.Refusal += part.Refusal
+			}
+		}
+	}
 	if annotations, err := responsesAnnotationsToChat(resp); err != nil {
 		return nil, nil, err
 	} else if len(annotations) > 0 {

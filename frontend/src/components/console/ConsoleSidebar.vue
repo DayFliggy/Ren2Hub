@@ -140,13 +140,19 @@ defineExpose({ collapsed })
 
     <div
       class="subtle-scroll flex min-h-0 flex-1 flex-col overflow-y-auto py-4"
+      :class="{ 'console-sidebar__scroll--collapsed': collapsed }"
     >
       <!-- nav groups -->
       <div
-        v-for="group in visibleNavGroups"
+        v-for="(group, groupIndex) in visibleNavGroups"
         :key="group.key"
-        :class="['px-3', { 'mb-5': !collapsed }]"
+        :class="collapsed ? 'px-2' : 'mb-5 px-3'"
       >
+        <div
+          v-if="collapsed && groupIndex > 0"
+          class="console-sidebar__group-divider mx-2 my-2 h-px"
+          aria-hidden="true"
+        />
         <!-- group label: hand-drawn rust-red tick by day, gilded & slate tick by night -->
         <div v-if="!collapsed" class="mb-1 flex items-center gap-2 px-3 py-0.5">
           <!-- bamboo-node style: a cluster of short horizontal rules -->
@@ -183,14 +189,14 @@ defineExpose({ collapsed })
                   ? 'button'
                   : undefined
               "
-              class="console-sidebar__item group relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors focus-ring"
+              class="console-sidebar__item group relative flex h-10 w-full items-center gap-3 rounded-xl text-sm font-medium transition-colors focus-ring"
               :class="[
                 item.disabled
                   ? 'cursor-not-allowed opacity-40'
                   : activeName === item.name
                     ? 'console-sidebar__item--active'
                     : 'hover:bg-[var(--surface-warm-tile)]',
-                collapsed ? 'justify-center' : '',
+                collapsed ? 'justify-center px-0' : 'px-3',
               ]"
               :style="
                 activeName === item.name && !item.disabled
@@ -225,6 +231,7 @@ defineExpose({ collapsed })
                 stroke-width="1.8"
                 stroke-linecap="round"
                 stroke-linejoin="round"
+                class="shrink-0"
                 :class="
                   activeName === item.name ? 'text-[var(--accent-text)]' : ''
                 "
@@ -241,8 +248,12 @@ defineExpose({ collapsed })
                   item.name === 'ticket-management' &&
                   ticketQueue.summary.pending > 0
                 "
-                class="flex min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--status-danger)] px-1.5 text-[0.625rem] font-semibold leading-5 text-[var(--text-inverse)]"
-                :class="collapsed ? 'absolute right-1 top-1' : ''"
+                class="flex shrink-0 items-center justify-center rounded-full bg-[var(--status-danger)] font-semibold text-[var(--text-inverse)]"
+                :class="
+                  collapsed
+                    ? 'absolute right-0.5 top-0.5 h-4 min-w-4 px-1 text-[0.5625rem] leading-4 ring-1 ring-[var(--surface-solid)]'
+                    : 'min-w-5 px-1.5 text-[0.625rem] leading-5'
+                "
                 :aria-label="
                   t('tickets.admin.pendingCount', {
                     count: ticketQueue.summary.pending,
@@ -269,8 +280,16 @@ defineExpose({ collapsed })
     </div>
 
     <!-- bottom tools: ink-brush divider by day, gold hairline by night -->
-    <div class="shrink-0 px-3 py-3">
-      <div class="ink-divider mb-3 -mx-3" aria-hidden="true" />
+    <div class="shrink-0 py-3" :class="collapsed ? 'px-2' : 'px-3'">
+      <div
+        class="mb-3"
+        :class="
+          collapsed
+            ? 'console-sidebar__divider--collapsed mx-1'
+            : 'ink-divider -mx-3'
+        "
+        aria-hidden="true"
+      />
       <ul class="sibling-space-y-0.5">
         <li v-for="item in toolItems" :key="item.name">
           <component
@@ -289,12 +308,12 @@ defineExpose({ collapsed })
                 ? 'button'
                 : undefined
             "
-            class="flex h-9 w-full items-center gap-3 rounded-xl px-3 text-xs font-medium transition-colors focus-ring"
+            class="flex h-9 w-full items-center gap-3 rounded-xl text-xs font-medium transition-colors focus-ring"
             :class="[
               item.disabled
                 ? 'cursor-not-allowed opacity-40'
                 : 'hover:bg-[var(--surface-warm-tile)]',
-              collapsed ? 'justify-center' : '',
+              collapsed ? 'justify-center px-0' : 'px-3',
             ]"
             style="color: var(--text-tertiary)"
             :disabled="item.disabled || undefined"
@@ -315,6 +334,7 @@ defineExpose({ collapsed })
               stroke-width="1.8"
               stroke-linecap="round"
               stroke-linejoin="round"
+              class="shrink-0"
             >
               <path :d="item.icon" />
             </svg>
@@ -331,8 +351,8 @@ defineExpose({ collapsed })
       <!-- collapse toggle -->
       <button
         type="button"
-        class="console-sidebar__collapse mt-2 flex h-9 w-full items-center gap-3 rounded-xl px-3 text-xs font-medium text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-warm-tile)] focus-ring"
-        :class="collapsed ? 'justify-center' : ''"
+        class="console-sidebar__collapse mt-2 flex h-9 w-full items-center gap-3 rounded-xl text-xs font-medium text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-warm-tile)] focus-ring"
+        :class="collapsed ? 'justify-center px-0' : 'px-3'"
         :aria-label="collapsed ? t('nav.expand') : t('nav.collapse')"
         @click="collapsed = !collapsed"
       >
@@ -345,7 +365,7 @@ defineExpose({ collapsed })
           stroke-width="2"
           stroke-linecap="round"
           stroke-linejoin="round"
-          class="console-sidebar__collapse-icon shrink-0 text-[var(--status-danger-text)] transition-transform duration-[250ms]"
+          class="console-sidebar__collapse-icon shrink-0 transition-transform duration-[250ms]"
           :class="collapsed ? 'rotate-180' : ''"
         >
           <path d="m15 6-6 6 6 6" />
@@ -357,6 +377,37 @@ defineExpose({ collapsed })
 </template>
 
 <style scoped>
+.console-sidebar__scroll--collapsed {
+  scrollbar-width: none;
+}
+
+.console-sidebar__scroll--collapsed::-webkit-scrollbar {
+  display: none;
+}
+
+.console-sidebar__group-divider {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--border-default) 25%,
+    var(--border-default) 75%,
+    transparent
+  );
+  opacity: 0.7;
+}
+
+.console-sidebar__divider--collapsed {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--border-default) 22%,
+    var(--border-default) 78%,
+    transparent
+  );
+  opacity: 0.8;
+}
+
 .console-sidebar__tick-primary {
   background: var(--status-danger);
   opacity: 0.7;
@@ -365,6 +416,14 @@ defineExpose({ collapsed })
 .console-sidebar__tick-secondary {
   background: var(--status-danger);
   opacity: 0.45;
+}
+
+.console-sidebar__collapse-icon {
+  color: var(--text-tertiary);
+}
+
+.console-sidebar__collapse:hover .console-sidebar__collapse-icon {
+  color: var(--accent-text);
 }
 
 :global(html.dark .console-sidebar) {
@@ -410,6 +469,22 @@ defineExpose({ collapsed })
 :global(html.dark .console-sidebar__tick-secondary) {
   background: var(--signal);
   opacity: 0.48;
+}
+
+:global(html.dark .console-sidebar__group-divider) {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(228, 192, 107, 0.22) 30%,
+    rgba(226, 232, 245, 0.12) 70%,
+    transparent
+  );
+  opacity: 1;
+}
+
+:global(html.dark .console-sidebar__divider--collapsed) {
+  background: var(--hairline-gold);
+  opacity: 1;
 }
 
 :global(html.dark .console-sidebar__item) {

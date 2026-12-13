@@ -77,11 +77,17 @@ const modeLabel = (mode: string) =>
     sync: t('taskPlugins.synchronous'),
     background: t('taskPlugins.background'),
   })[mode] ?? ''
-const routeLabel = (type: TaskPluginRoute['type']) =>
+const routeLabel = ({ type, source }: TaskPluginRoute) =>
   ({
     submit: t('taskPlugins.submitRequest'),
     query: t('taskPlugins.retrieveResult'),
     dynamic: t('taskPlugins.dynamicOperation'),
+    read:
+      source === 'models'
+        ? t('taskPlugins.listModels')
+        : source === 'upstream'
+          ? t('taskPlugins.readResource')
+          : '',
   })[type]
 const method =
   'mt-1 inline-flex justify-center rounded-md border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]'
@@ -208,7 +214,7 @@ const chip =
                 route.type
               }}</span>
               <span class="text-xs text-[var(--text-tertiary)]">{{
-                routeLabel(route.type)
+                routeLabel(route)
               }}</span>
               <PluginModelList
                 v-if="route.models?.length"

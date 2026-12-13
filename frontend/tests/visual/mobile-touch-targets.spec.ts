@@ -306,6 +306,7 @@ for (const theme of ['light', 'dark'] as const satisfies VisualTheme[]) {
     await configureStablePage(page, { theme, authenticated: true })
     await page.goto('/logs', { waitUntil: 'domcontentloaded' })
     await waitForStablePage(page)
+    await page.locator('[data-log-mobile-filters-toggle]:visible').click()
     const trigger = page
       .getByRole('button', { name: '选择日期范围' })
       .filter({ visible: true })
@@ -397,6 +398,7 @@ test('a scrolled select panel follows its trigger without flashing or losing its
   await configureStablePage(page, { theme: 'light', authenticated: true })
   await page.goto('/logs', { waitUntil: 'domcontentloaded' })
   await waitForStablePage(page)
+  await page.locator('[data-log-mobile-filters-toggle]:visible').click()
   const trigger = page
     .getByRole('combobox', { name: '类型' })
     .filter({ visible: true })
@@ -404,11 +406,13 @@ test('a scrolled select panel follows its trigger without flashing or losing its
   await trigger.click()
   const panel = page.getByRole('listbox')
   await expect(panel).toBeVisible()
-  // Cap the list so it scrolls, then scroll it and the page.
-  await panel.evaluate((element) => {
-    element.style.maxHeight = '96px'
+  // Keep the three-option list short enough to scroll by the full 40px.
+  const initialListScroll = await panel.evaluate((element) => {
+    element.style.maxHeight = '64px'
     element.scrollTop = 40
+    return element.scrollTop
   })
+  expect(initialListScroll).toBe(40)
   const gap = async () => {
     const [anchor, box] = await Promise.all([
       trigger.boundingBox(),

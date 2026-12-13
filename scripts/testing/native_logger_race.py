@@ -15,7 +15,7 @@ from native_restored import InvalidEvidence, digest, regular_path, require, veri
 
 STAGE = 'known_upstream_logger_race'
 MANIFEST = 'scripts/testing/known_upstream_logger_race.json'
-FROZEN_MANIFEST = 'aa94d4439e30325d7fb404cb40f182b7e065c0da16fe6ab7ae29f6f4f6092669'
+FROZEN_MANIFEST = '7f25bc71ae01870557272fd3996167ebdf2fa4d076d2a567ed4625ad3cbb78bd'
 IMAGE = 'sha256:0d494ea9b5863337de0dfb4f938062bf0261a919016eb162d2be26381dbadafe'
 DOCKER = ['sudo', '-n', 'docker', '--host', 'unix:///var/run/docker.sock']
 PREFIX = 'github.com/QuantumNous/new-api/'

@@ -62,6 +62,11 @@ const canReadAll = computed(
 )
 
 const rows = ref<AuditLogItem[]>([])
+
+/** Rejected audit events are tinted so a scan finds them without reading chips. */
+function rowToneClass(row: AuditLogItem): string | undefined {
+  return auditLogResultTone(row) === 'danger' ? 'log-row-danger' : undefined
+}
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
@@ -87,20 +92,20 @@ const exportType = ref('csv')
 const exporting = ref(false)
 
 const columns = computed<TableColumn[]>(() => [
-  { key: 'created', label: t('auditLogs.columns.time'), width: '150px' },
-  { key: 'actor', label: t('auditLogs.columns.actor'), width: '170px' },
+  { key: 'created', label: t('auditLogs.columns.time'), width: '140px' },
+  { key: 'actor', label: t('auditLogs.columns.actor'), width: '148px' },
   {
     key: 'result',
     label: t('auditLogs.columns.categoryResult'),
-    width: '188px',
+    width: '172px',
   },
   { key: 'summary', label: t('auditLogs.columns.summary') },
-  { key: 'source', label: t('auditLogs.columns.source'), width: '150px' },
-  { key: 'request', label: t('auditLogs.columns.request'), width: '220px' },
+  { key: 'source', label: t('auditLogs.columns.source'), width: '132px' },
+  { key: 'request', label: t('auditLogs.columns.request'), width: '184px' },
   {
     key: 'detail',
     label: t('auditLogs.columns.detail'),
-    width: '72px',
+    width: '64px',
     align: 'right',
   },
 ])
@@ -524,6 +529,18 @@ async function doExport(): Promise<void> {
   }
 }
 
+function onMobileCardClick(event: MouseEvent, row: AuditLogItem): void {
+  if (
+    event.target instanceof Element &&
+    event.target.closest(
+      'a, button, input, select, textarea, [role="button"], [role="link"]'
+    )
+  ) {
+    return
+  }
+  detailLog.value = row
+}
+
 onMounted(load)
 onBeforeUnmount(() => {
   window.clearTimeout(searchTimer)
@@ -532,7 +549,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[var(--console-list-width)]">
+  <div data-audit-log-page class="mx-auto max-w-[var(--console-list-width)]">
     <PageBreadcrumb
       :crumbs="[t('logs.breadcrumb.0'), t('auditLogs.breadcrumb')]"
     >
@@ -579,7 +596,7 @@ onBeforeUnmount(() => {
         <DateRangePicker
           v-model:start="startDate"
           v-model:end="endDate"
-          class="w-full sm:w-56"
+          class="w-full sm:w-auto sm:min-w-[15.5rem]"
         />
       </template>
       <template #actions>
@@ -607,7 +624,11 @@ onBeforeUnmount(() => {
     </p>
 
     <ConsoleCard v-if="loadError && !loading" :padded="false">
-      <EmptyState :title="t('auditLogs.loadFailed')" illustration="empty-logs">
+      <EmptyState
+        role="alert"
+        :title="t('auditLogs.loadFailed')"
+        illustration="empty-logs"
+      >
         <ConsoleButton class="mt-5" variant="secondary" @click="load">
           {{ t('common.retry') }}
         </ConsoleButton>
@@ -619,15 +640,18 @@ onBeforeUnmount(() => {
         :columns="columns"
         :rows="rows"
         row-key="event_id"
+        row-clickable
         :loading="loading"
         :skeleton-rows="pageSize"
         adaptive-scroll
         :page-size="pageSize"
-        min-table-width="1120px"
+        min-table-width="960px"
+        :row-class="rowToneClass"
         :scroll-region-label="t('auditLogs.breadcrumb')"
         :empty-title="t('auditLogs.emptyTitle')"
         :empty-hint="t('auditLogs.emptyHint')"
         empty-illustration="empty-logs"
+        @row-click="detailLog = $event as AuditLogItem"
       >
         <template #cell-created="{ row }">
           <span
@@ -736,12 +760,13 @@ onBeforeUnmount(() => {
         <article
           v-for="row in rows"
           :key="row.event_id"
-          class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4"
+          class="pencil-surface cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4 transition-colors hover:border-[var(--border-strong)]"
           :aria-label="
             t('auditLogs.mobileCardLabel', {
               action: auditLogSummary(row, t),
             })
           "
+          @click="onMobileCardClick($event, row)"
         >
           <div class="flex flex-wrap items-center gap-1.5">
             <StatusChip :tone="auditLogDisplayCategoryTone(row)">
@@ -774,7 +799,12 @@ onBeforeUnmount(() => {
                 {{ formatTime(row.created_at) }}
               </p>
             </div>
-            <ConsoleButton size="sm" variant="ghost" @click="detailLog = row">
+            <ConsoleButton
+              size="sm"
+              variant="ghost"
+              class="min-h-11 lg:min-h-8"
+              @click="detailLog = row"
+            >
               <Eye :size="15" aria-hidden="true" />
               {{ t('auditLogs.viewDetails') }}
             </ConsoleButton>
@@ -783,7 +813,7 @@ onBeforeUnmount(() => {
       </div>
       <div
         v-else
-        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <EmptyState
           :title="t('auditLogs.emptyTitle')"
@@ -792,7 +822,7 @@ onBeforeUnmount(() => {
         />
       </div>
       <div
-        class="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface mt-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <TablePagination
           v-model:page="page"
@@ -805,6 +835,7 @@ onBeforeUnmount(() => {
       :open="detailLog !== null"
       :title="t('auditLogs.detailTitle')"
       size="lg"
+      footer-border
       @close="detailLog = null"
     >
       <div v-if="detailLog" class="sibling-space-y-6" data-audit-log-detail>
@@ -1027,3 +1058,19 @@ onBeforeUnmount(() => {
     </ConsoleModal>
   </div>
 </template>
+
+<!-- DataTable rows render outside this view's scope, so the row tint is scoped
+     by the page root instead of the component. -->
+<style>
+[data-audit-log-page] tr.log-row-danger {
+  background: color-mix(in srgb, var(--status-danger-soft) 55%, transparent);
+}
+
+[data-audit-log-page] tr.log-row-danger:hover {
+  background: color-mix(
+    in srgb,
+    var(--status-danger-soft) 55%,
+    var(--state-hover-layer)
+  );
+}
+</style>

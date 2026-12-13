@@ -10,6 +10,31 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestDedicatedFinishChunk(t *testing.T) {
+	for reason, want := range map[string]string{"STOP": types.FinishReasonToolCalls, "CONTINUATION": types.FinishReasonLength} {
+		t.Run(reason, func(t *testing.T) {
+			state := NewGeminiToChatStreamState("test", 1)
+			frame := &dto.GeminiChatResponse{Candidates: []dto.GeminiChatCandidate{{
+				Content:      dto.GeminiChatContent{Role: "model", Parts: []dto.GeminiPart{{FunctionCall: &dto.FunctionCall{FunctionName: "lookup"}}}},
+				FinishReason: &reason,
+			}}}
+			chunks, err := state.ConvertChunk(frame, "model", nil)
+			require.NoError(t, err)
+			require.Len(t, chunks, 2)
+			require.Len(t, chunks[0].Choices[0].Delta.ToolCalls, 1)
+			assert.Nil(t, chunks[0].Choices[0].FinishReason)
+			assert.Empty(t, chunks[1].Choices[0].Delta.ToolCalls)
+			assert.Equal(t, &want, chunks[1].Choices[0].FinishReason)
+			repeated, err := state.ConvertChunk(frame, "model", nil)
+			require.NoError(t, err)
+			assert.Empty(t, repeated)
+			last, err := state.Finalize("model")
+			require.NoError(t, err)
+			assert.Empty(t, last)
+		})
+	}
+}
+
 func TestContinuationMapsToLengthInStreamAndResponse(t *testing.T) {
 	finish := "CONTINUATION"
 	response := &dto.GeminiChatResponse{Candidates: []dto.GeminiChatCandidate{{

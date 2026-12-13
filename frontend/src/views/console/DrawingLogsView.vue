@@ -55,6 +55,13 @@ function queryStringParam(name: string): string {
 }
 
 const rows = ref<DrawingLogItem[]>([])
+
+/** Failed drawings are tinted so a scan finds them without reading every chip. */
+function rowToneClass(row: DrawingLogItem): string | undefined {
+  return relayTaskStatusMeta(row.status).tone === 'danger'
+    ? 'log-row-danger'
+    : undefined
+}
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
@@ -340,10 +347,25 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
     toast.error(t('common.copyFailed'))
   }
 }
+function onRowClick(row: DrawingLogItem): void {
+  detailRow.value = row
+}
+
+function onMobileCardClick(event: MouseEvent, row: DrawingLogItem): void {
+  if (
+    event.target instanceof Element &&
+    event.target.closest(
+      'a, button, input, select, textarea, [role="button"], [role="link"]'
+    )
+  ) {
+    return
+  }
+  detailRow.value = row
+}
 </script>
 
 <template>
-  <div class="mx-auto max-w-[var(--console-list-width)]">
+  <div data-drawing-log-page class="mx-auto max-w-[var(--console-list-width)]">
     <PageBreadcrumb
       :crumbs="[t('logs.breadcrumb.0'), t('relayLogs.drawingBreadcrumb')]"
     >
@@ -386,7 +408,7 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
         <DateRangePicker
           v-model:start="startDate"
           v-model:end="endDate"
-          class="w-full sm:w-56"
+          class="w-full sm:w-auto sm:min-w-[15.5rem]"
         />
       </template>
     </LogFilterToolbar>
@@ -408,15 +430,18 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
         :columns="columns"
         :rows="rows"
         row-key="id"
+        row-clickable
         :loading="loading"
         :skeleton-rows="pageSize"
         adaptive-scroll
         :page-size="pageSize"
         min-table-width="920px"
+        :row-class="rowToneClass"
         :scroll-region-label="t('relayLogs.drawingBreadcrumb')"
         :empty-title="t('relayLogs.emptyTitle')"
         :empty-hint="t('relayLogs.emptyHint')"
         empty-illustration="empty-logs"
+        @row-click="onRowClick($event as unknown as DrawingLogItem)"
       >
         <template #cell-submitted="{ row }">
           <div class="flex min-w-0 flex-col items-start gap-1.5">
@@ -583,7 +608,7 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
       <EmptyState
         v-else-if="loadError"
         role="alert"
-        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
         :title="t('logs.loadFailed')"
         :hint="loadError"
         illustration="empty-logs"
@@ -597,7 +622,8 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
         <article
           v-for="row in rows"
           :key="row.id"
-          class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4"
+          class="pencil-surface cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4 transition-colors hover:border-[var(--border-strong)]"
+          @click="onMobileCardClick($event, row)"
         >
           <div class="flex items-center justify-between gap-2">
             <StatusChip :tone="relayTaskStatusMeta(row.status).tone">
@@ -628,7 +654,7 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
           <button
             v-if="row.prompt || row.fail_reason"
             type="button"
-            class="mt-2 flex min-h-9 w-full flex-col justify-center gap-0.5 text-left"
+            class="mt-2 flex min-h-11 w-full flex-col justify-center gap-0.5 text-left lg:min-h-9"
             @click="detailRow = row"
           >
             <span
@@ -656,21 +682,21 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
           </div>
           <div
             v-if="rawResultUrl(row)"
-            class="mt-2 border-t border-[var(--border-subtle)] pt-2"
+            class="mt-2 border-t border-[var(--border-subtle)] pt-1.5"
           >
             <a
               v-if="resultUrl(row)"
               :href="resultUrl(row) ?? undefined"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex min-h-9 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-2 hover:underline"
+              class="inline-flex min-h-11 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-2 hover:underline lg:min-h-9"
             >
               {{ t('relayLogs.viewResult') }}
             </a>
             <button
               v-else
               type="button"
-              class="inline-flex min-h-9 items-center text-xs font-medium text-[var(--text-secondary)] underline-offset-2 hover:underline"
+              class="inline-flex min-h-11 items-center text-xs font-medium text-[var(--text-secondary)] underline-offset-2 hover:underline lg:min-h-9"
               @click="copyResultUrl(row)"
             >
               {{ t('relayLogs.copyResultLink') }}
@@ -681,7 +707,7 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
 
       <div
         v-else
-        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <EmptyState
           :title="t('relayLogs.emptyTitle')"
@@ -692,7 +718,7 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
 
       <div
         v-if="!loadError"
-        class="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface mt-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <TablePagination
           v-model:page="page"
@@ -707,6 +733,7 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
       :open="detailRow !== null"
       :title="t('relayLogs.detailTitle')"
       size="md"
+      footer-border
       @close="detailRow = null"
     >
       <div v-if="detailRow" class="sibling-space-y-4">
@@ -761,3 +788,19 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
     </ConsoleModal>
   </div>
 </template>
+
+<!-- DataTable rows render outside this view's scope, so the row tint is scoped
+     by the page root instead of the component. -->
+<style>
+[data-drawing-log-page] tr.log-row-danger {
+  background: color-mix(in srgb, var(--status-danger-soft) 55%, transparent);
+}
+
+[data-drawing-log-page] tr.log-row-danger:hover {
+  background: color-mix(
+    in srgb,
+    var(--status-danger-soft) 55%,
+    var(--state-hover-layer)
+  );
+}
+</style>

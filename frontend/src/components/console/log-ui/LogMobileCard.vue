@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { ChevronRight } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, routerKey } from 'vue-router'
 
-import StatusChip from '@/components/common/StatusChip.vue'
 import { getLocale } from '@/i18n'
-import type { LogItem, LogType } from '@/types/console'
-import { formatQuota, formatTime } from '@/utils/format'
+import type { LogItem } from '@/types/console'
 
-import {
-  logCallSubkind,
-  logLinkedTask,
-  type CallLogSubkind,
-} from './logClassification'
+import { logCallSubkind, logLinkedTask } from './logClassification'
+import LogCallStatus from './LogCallStatus.vue'
+import LogCost from './LogCost.vue'
+import LogTimestamp from './LogTimestamp.vue'
+import LogModelName from './LogModelName.vue'
 import { logContentText, logTokenName } from './logContent'
 import LogDetailTrigger from './LogDetailTrigger.vue'
 import LogModelMismatch from './LogModelMismatch.vue'
@@ -20,55 +19,38 @@ import LogPerformanceCell from './LogPerformanceCell.vue'
 import LogReasoningEffort from './LogReasoningEffort.vue'
 import LogUsageCell from './LogUsageCell.vue'
 
-const props = defineProps<{
-  log: LogItem
-  showAccount?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    log: LogItem
+    showAccount?: boolean
+    showDetailPreview?: boolean
+  }>(),
+  {
+    showAccount: false,
+    showDetailPreview: false,
+  }
+)
 
 const emit = defineEmits<{
   'view-details': [log: LogItem]
 }>()
 
+function onCardClick(event: MouseEvent): void {
+  if (
+    event.target instanceof Element &&
+    event.target.closest(
+      'a, button, input, select, textarea, [role="button"], [role="link"]'
+    )
+  ) {
+    return
+  }
+  // Selecting text to copy a model name or id must not open the detail modal.
+  if (window.getSelection()?.toString()) return
+  emit('view-details', props.log)
+}
+
 const { t } = useI18n()
 const hasRouter = Boolean(inject(routerKey, null))
-
-const typeTone: Record<
-  LogType,
-  'accent' | 'success' | 'warning' | 'info' | 'danger'
-> = {
-  consume: 'accent',
-  topup: 'success',
-  refund: 'warning',
-  manage: 'info',
-  error: 'danger',
-  system: 'info',
-  login: 'info',
-}
-
-const typeLabelKey: Record<LogType, string> = {
-  consume: 'logs.typeConsume',
-  topup: 'logs.typeTopup',
-  refund: 'logs.typeRefund',
-  manage: 'logs.typeManage',
-  error: 'logs.typeError',
-  system: 'logs.typeSystem',
-  login: 'logs.typeLogin',
-}
-
-const subkindLabelKey: Record<Exclude<CallLogSubkind, null>, string> = {
-  violation_fee: 'logs.callSubtypeViolationFee',
-  channel_test: 'logs.callSubtypeChannelTest',
-  task_billing: 'logs.callSubtypeTaskBilling',
-}
-
-const subkindTone: Record<
-  Exclude<CallLogSubkind, null>,
-  'danger' | 'neutral' | 'info'
-> = {
-  violation_fee: 'danger',
-  channel_test: 'neutral',
-  task_billing: 'info',
-}
 
 const subkind = computed(() => logCallSubkind(props.log))
 const linkedTask = computed(() => logLinkedTask(props.log))
@@ -78,102 +60,124 @@ const linkedTask = computed(() => logLinkedTask(props.log))
   <article
     data-log-mobile-card
     :data-log-type="log.type"
-    class="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4"
+    :data-log-subkind="subkind ?? undefined"
+    class="pencil-surface min-w-0 cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4 transition-colors hover:border-[var(--border-strong)]"
     :aria-label="t('logs.mobileCardLabel', { model: log.model })"
+    @click="onCardClick"
   >
-    <header class="flex min-w-0 items-start justify-between gap-3">
-      <div class="min-w-0">
-        <div class="flex min-w-0 flex-wrap items-center gap-2">
-          <h3
-            class="max-w-full truncate font-mono text-base font-semibold leading-5 text-[var(--text-primary)]"
-            :title="log.model"
-          >
-            {{ log.model }}
-          </h3>
-          <StatusChip :tone="typeTone[log.type]">
-            {{ t(typeLabelKey[log.type]) }}
-          </StatusChip>
-          <StatusChip v-if="subkind" :tone="subkindTone[subkind]">
-            {{ t(subkindLabelKey[subkind]) }}
-          </StatusChip>
+    <header>
+      <div class="flex min-w-0 items-center gap-2">
+        <div class="min-w-0 flex-1">
+          <LogModelName :model="log.model" mobile />
         </div>
-        <LogModelMismatch :log="log" />
-        <p class="mt-1 truncate text-xs text-[var(--text-tertiary)]">
-          <template v-if="showAccount && log.username">
-            {{ log.username }} ·
-          </template>
-          <template v-if="log.channel">{{ log.channel }} · </template>
-          {{ formatTime(log.created) }}
-        </p>
+        <div class="max-w-[40%]"><LogCost :quota="log.quota" /></div>
+        <button
+          type="button"
+          data-log-card-trigger
+          class="touch-target focus-ring relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-tertiary)] transition-colors hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-primary)]"
+          :aria-label="t('logs.viewLogDetails')"
+          @click="emit('view-details', log)"
+        >
+          <ChevronRight :size="16" aria-hidden="true" />
+        </button>
       </div>
-      <p
-        data-log-cost
-        class="shrink-0 font-mono text-sm font-semibold tabular-nums"
-        :class="
-          ['topup', 'refund', 'manage', 'system'].includes(log.type)
-            ? 'text-[var(--status-success-text)]'
-            : 'text-[var(--text-primary)]'
-        "
-      >
-        {{ formatQuota(log.quota.replace(/^-/, '')) }}
-      </p>
+      <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <LogCallStatus :log="log" />
+        <LogTimestamp
+          :created="log.created"
+          class="text-[var(--text-tertiary)]"
+        />
+      </div>
+      <LogModelMismatch :log="log" />
     </header>
 
-    <div
-      class="mt-3 min-h-[58px] rounded-lg border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] px-3 py-2.5"
+    <section
+      class="mt-3 flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] px-3 py-3"
     >
       <LogPerformanceCell :log="log" :interactive="false" />
-    </div>
+      <LogUsageCell :log="log" mobile />
+      <dl
+        class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 border-t border-[var(--row-divider-color)] pt-2 text-xs [border-top-style:var(--row-divider-style)]"
+      >
+        <div class="min-w-0">
+          <dt class="text-[var(--text-tertiary)]">
+            {{ t('logs.colChannel') }}
+          </dt>
+          <dd
+            class="mt-0.5 truncate text-[var(--text-secondary)]"
+            :title="log.channel"
+          >
+            {{ log.channel || '—' }}
+          </dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="text-[var(--text-tertiary)]">{{ t('logs.colToken') }}</dt>
+          <dd
+            class="mt-0.5 truncate font-mono text-[var(--text-secondary)]"
+            :title="logTokenName(log, getLocale())"
+          >
+            {{ logTokenName(log, getLocale()) || '—' }}
+          </dd>
+        </div>
+        <div v-if="showAccount" class="min-w-0">
+          <dt class="text-[var(--text-tertiary)]">
+            {{ t('logs.colAccount') }}
+          </dt>
+          <dd
+            class="mt-0.5 truncate text-[var(--text-secondary)]"
+            :title="log.username"
+          >
+            {{ log.username || '—' }}
+          </dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="text-[var(--text-tertiary)]">
+            {{ t('logs.colReasoning') }}
+          </dt>
+          <dd class="mt-1">
+            <LogReasoningEffort :log="log" mobile />
+          </dd>
+        </div>
+      </dl>
+    </section>
 
-    <dl class="mt-3 grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-xs">
-      <div class="min-w-0">
-        <dt class="text-[var(--text-tertiary)]">{{ t('logs.colToken') }}</dt>
-        <dd
-          class="mt-0.5 truncate font-mono text-[var(--text-secondary)]"
-          :title="logTokenName(log, getLocale())"
-        >
-          {{ logTokenName(log, getLocale()) }}
-        </dd>
-      </div>
-      <div class="min-w-0">
-        <dt class="text-[var(--text-tertiary)]">
-          {{ t('logs.colReasoning') }}
-        </dt>
-        <dd class="mt-1">
-          <LogReasoningEffort :log="log" mobile />
-        </dd>
-      </div>
-      <div
-        class="col-span-2 min-w-0 border-t border-[var(--border-subtle)] pt-3"
-      >
-        <dt class="text-[var(--text-tertiary)]">{{ t('logs.colUsage') }}</dt>
-        <dd class="mt-1">
-          <LogUsageCell :log="log" mobile />
-        </dd>
-      </div>
-      <div
-        v-if="linkedTask && hasRouter"
-        class="col-span-2 min-w-0 border-t border-[var(--border-subtle)] pt-3"
-      >
-        <RouterLink
-          :to="{ name: linkedTask.routeName, query: linkedTask.query }"
-          class="inline-flex min-h-8 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-2 hover:underline"
-        >
-          {{ t('logs.openLinkedTask') }} · {{ linkedTask.taskId }}
-        </RouterLink>
-      </div>
-      <div
-        class="col-span-2 min-w-0 border-t border-[var(--border-subtle)] pt-3"
-      >
-        <dt class="sr-only">{{ t('logs.colContent') }}</dt>
-        <dd>
-          <LogDetailTrigger
-            :content="logContentText(log, getLocale())"
-            :label="t('logs.viewLogDetails')"
-            @activate="emit('view-details', log)"
-          />
-        </dd>
-      </div>
-    </dl>
+    <RouterLink
+      v-if="linkedTask && hasRouter"
+      :to="{ name: linkedTask.routeName, query: linkedTask.query }"
+      class="mt-2 inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] text-xs font-medium text-[var(--accent-text)] underline-offset-2 hover:underline"
+    >
+      {{ t('logs.openLinkedTask') }} · {{ linkedTask.taskId }}
+    </RouterLink>
+
+    <div v-if="showDetailPreview" class="mt-2 min-w-0">
+      <LogDetailTrigger
+        :content="logContentText(log, getLocale())"
+        :label="t('logs.viewLogDetails')"
+        @activate="emit('view-details', log)"
+      />
+    </div>
   </article>
 </template>
+
+<style scoped>
+/* Low-intensity semantic tint for failed calls and special billing rows; the
+   text keeps its own colour so the tint never carries meaning alone. */
+[data-log-mobile-card][data-log-type='error'],
+[data-log-mobile-card][data-log-subkind='violation_fee'] {
+  background: color-mix(
+    in srgb,
+    var(--status-danger-soft) 55%,
+    var(--surface-solid)
+  );
+}
+
+[data-log-mobile-card][data-log-subkind='task_billing']:not(
+    [data-log-type='error']
+  ) {
+  background: color-mix(
+    in srgb,
+    var(--status-info-soft) 55%,
+    var(--surface-solid)
+  );
+}
+</style>

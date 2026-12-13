@@ -55,6 +55,57 @@ func waitRelayFinished(t *testing.T, fixture *responsesWSBillingTest) {
 	}
 }
 
+func TestClaudeInterruptedStreamAccounting(t *testing.T) {
+	for _, delivered := range []bool{false, true} {
+		t.Run(fmt.Sprintf("output=%t", delivered), func(t *testing.T) {
+			f := newResponsesWSBillingTest(t, `tier("request", fixed(0.002))`, func(*websocket.Conn, *http.Request) {})
+			oldRetries := common.RetryTimes
+			common.RetryTimes = 1
+			t.Cleanup(func() { common.RetryTimes = oldRetries })
+			require.NoError(t, model.DB.Model(f.channel).Updates(map[string]any{"type": constant.ChannelTypeAnthropic, "model_mapping": ""}).Error)
+			second := model.Channel{Name: "second", Type: constant.ChannelTypeAnthropic, Status: common.ChannelStatusEnabled, Models: "ws-billing", Key: "test", BaseURL: f.channel.BaseURL}
+			require.NoError(t, model.DB.Create(&second).Error)
+			require.NoError(t, second.AddAbilities(model.DB))
+			var attempts atomic.Int32
+			f.httpUpstream = func(w http.ResponseWriter, r *http.Request) {
+				attempts.Add(1)
+				w.Header().Set("Content-Type", "text/event-stream")
+				_, _ = io.WriteString(w, `data: {"type":"message_start","message":{"id":"msg_1","model":"ws-billing","usage":{"input_tokens":100,"output_tokens":1}}}`+"\n\n")
+				if delivered {
+					_, _ = io.WriteString(w, `data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hello"}}`+"\n\n")
+				}
+				_, _ = io.WriteString(w, `data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`+"\n\n")
+			}
+			engine := gin.New()
+			engine.POST("/v1/messages", middleware.TokenAuth(), middleware.Distribute(), func(c *gin.Context) {
+				Relay(c, types.RelayFormatClaude)
+			})
+			request := httptest.NewRequest(http.MethodPost, "/v1/messages", strings.NewReader(`{"model":"ws-billing","stream":true,"max_tokens":20,"messages":[{"role":"user","content":"test"}]}`))
+			request.Header.Set("Authorization", "Bearer sk-"+f.token.Key)
+			request.Header.Set("Content-Type", "application/json")
+			out := httptest.NewRecorder()
+			engine.ServeHTTP(out, request)
+			f.closeAndWait(t)
+			require.EqualValues(t, 1, attempts.Load(), out.Body.String())
+			require.Equal(t, 1, strings.Count(out.Body.String(), "event: error"), out.Body.String())
+			if delivered {
+				assertResponsesWSAccounting(t, f, []int{1000})
+				var log model.Log
+				require.NoError(t, model.LOG_DB.Where("type = ?", model.LogTypeConsume).First(&log).Error)
+				var other struct {
+					Stream struct {
+						Status string `json:"status"`
+					} `json:"stream_status"`
+				}
+				require.NoError(t, common.UnmarshalJsonStr(log.Other, &other))
+				require.Equal(t, "error", other.Stream.Status)
+			} else {
+				assertResponsesWSAccounting(t, f, nil)
+			}
+		})
+	}
+}
+
 // B2: a retry round without another candidate must not replace the real
 // upstream failure with "no available channel".
 func TestRelayRetryWithoutCandidateKeepsUpstreamError(t *testing.T) {

@@ -256,7 +256,7 @@ func TestAutoDisableKeepsManualDisable(t *testing.T) {
 				require.NoError(t, channel.Insert())
 				InitChannelCache()
 
-				changed := UpdateChannelStatusAutomatic(channel.Id, common.ChannelStatusAutoDisabled, "provider rejected key").Changed
+				changed := UpdateChannelStatusAutomatic(channel.Id, channel.Key, common.ChannelStatusAutoDisabled, "provider rejected key").Changed
 				assert.Equal(t, tc.wantChanged, changed)
 
 				stored, err := GetChannelById(channel.Id, true)
@@ -311,7 +311,7 @@ func TestUpdateChannelStatusBumpsChannelsOnlyForChangesByHand(t *testing.T) {
 				before := revision()
 				var changed bool
 				if step.usingKey != "" {
-					changed = UpdateChannelStatusAutomatic(step.id, step.status, step.name).Changed
+					changed = UpdateChannelStatusAutomatic(step.id, step.usingKey, step.status, step.name).Changed
 				} else {
 					changed = UpdateChannelStatus(step.id, step.usingKey, step.status, step.name)
 				}
@@ -346,7 +346,7 @@ func TestAutoDisableOfAPluginKeyKeepsLocalSyncRevision(t *testing.T) {
 			require.NoError(t, channel.Insert())
 
 			before := revision()
-			require.True(t, UpdateChannelStatusAutomatic(channel.Id, common.ChannelStatusAutoDisabled, "quota").Changed)
+			require.True(t, UpdateChannelStatusAutomatic(channel.Id, channel.Key, common.ChannelStatusAutoDisabled, "quota").Changed)
 			assert.Equal(t, before, revision())
 			stored, err := GetChannelById(channel.Id, true)
 			require.NoError(t, err)

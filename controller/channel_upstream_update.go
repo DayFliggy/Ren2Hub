@@ -554,13 +554,10 @@ func sendChannelRequest(channel *model.Channel, request *http.Request) (*http.Re
 
 func updateChannelUpstreamModelSettings(channel *model.Channel, settings dto.ChannelOtherSettings, updateModels bool) error {
 	channel.SetOtherSettings(settings)
-	updates := map[string]any{
-		"settings": channel.OtherSettings,
-	}
 	if updateModels {
-		updates["models"] = channel.Models
+		return channel.SaveUpstreamModels()
 	}
-	return model.DB.Model(&model.Channel{}).Where("id = ?", channel.Id).Updates(updates).Error
+	return model.DB.Model(&model.Channel{}).Where("id = ?", channel.Id).Update("settings", channel.OtherSettings).Error
 }
 
 func checkAndPersistChannelUpstreamModelUpdates(
@@ -608,14 +605,7 @@ func checkAndPersistChannelUpstreamModelUpdates(
 		return false, autoAdded, err
 	}
 	if modelsChanged {
-		err = channel.UpdateAbilities(nil)
 		model.BumpSyncTopic(model.SyncTopicChannels)
-		if err != nil {
-			if model.ChannelRoutingChanged != nil {
-				_ = model.ChannelRoutingChanged(channel.Id)
-			}
-			return true, autoAdded, err
-		}
 		if model.ChannelRoutingChanged != nil {
 			if err = model.ChannelRoutingChanged(channel.Id); err != nil {
 				return true, autoAdded, err
@@ -1083,14 +1073,7 @@ func applyChannelUpstreamModelUpdates(
 	}
 
 	if modelsChanged {
-		err := channel.UpdateAbilities(nil)
 		model.BumpSyncTopic(model.SyncTopicChannels)
-		if err != nil {
-			if model.ChannelRoutingChanged != nil {
-				_ = model.ChannelRoutingChanged(channel.Id)
-			}
-			return addModels, removeModels, remainingModels, remainingRemoveModels, true, err
-		}
 		if model.ChannelRoutingChanged != nil {
 			if err := model.ChannelRoutingChanged(channel.Id); err != nil {
 				return addModels, removeModels, remainingModels, remainingRemoveModels, true, err

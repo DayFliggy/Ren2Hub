@@ -110,10 +110,10 @@ function closePreview(): void {
   <template v-else>
     <button
       type="button"
-      class="focus-ring inline-flex items-center gap-1 rounded-md text-xs underline-offset-2 hover:underline"
+      class="touch-target focus-ring relative inline-flex min-h-11 items-center gap-1 rounded-md text-xs underline-offset-2 hover:underline lg:min-h-0"
       :class="
         mode === 'artifacts'
-          ? 'border border-[var(--border-default)] px-2 py-1 font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          ? 'border border-[var(--border-default)] px-2.5 py-1.5 font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] lg:px-2 lg:py-1'
           : 'text-[var(--accent-text)]'
       "
       data-task-artifacts-trigger

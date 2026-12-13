@@ -116,12 +116,8 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		if jsonData, newAPIError = requestplugin.Outbound(c, info, jsonData); newAPIError != nil {
 			return newAPIError
 		}
-		// apply param override
-		if len(info.ParamOverride) > 0 {
-			jsonData, err = relaycommon.ApplyParamOverrideWithRelayInfo(jsonData, info)
-			if err != nil {
-				return newAPIErrorFromParamOverride(err)
-			}
+		if jsonData, newAPIError = finalizeMessagesRequest(c, info, adaptor, jsonData); newAPIError != nil {
+			return newAPIError
 		}
 		if newAPIError = requestplugin.Egress(c, info, jsonData); newAPIError != nil {
 			return newAPIError

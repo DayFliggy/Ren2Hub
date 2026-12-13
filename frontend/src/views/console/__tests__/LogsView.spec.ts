@@ -1,4 +1,5 @@
 import { createPinia } from 'pinia'
+import { routeLocationKey } from 'vue-router'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import {
   afterEach,
@@ -13,6 +14,7 @@ import {
 import { api } from '@/api/console'
 import i18n, { loadMessageDomain, setLocale } from '@/i18n'
 import { mergeServerMessages } from '@/i18n/serverMessages'
+import { useAuthStore } from '@/stores/auth'
 import LogsView from '@/views/console/LogsView.vue'
 
 let wrapper: VueWrapper | null = null
@@ -48,6 +50,79 @@ afterEach(() => {
 })
 
 describe('LogsView business log filters', () => {
+  it('separates call columns and keeps one usable column after losing all-account access', async () => {
+    const pinia = createPinia()
+    const auth = useAuthStore(pinia)
+    auth.$patch({ user: { role: 10 } })
+    let resolveAll!: (value: unknown) => void
+    vi.mocked(api.get).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveAll = resolve
+      })
+    )
+    wrapper = mount(LogsView, {
+      attachTo: document.body,
+      global: {
+        plugins: [pinia, i18n],
+        provide: { [routeLocationKey as symbol]: { query: { scope: 'all' } } },
+        stubs: { LogsNavTabs: true },
+      },
+    })
+    await flushPromises()
+    const headers = () =>
+      wrapper!.findAll('th[scope="col"]').map((el) => el.text())
+    expect(headers()).toEqual([
+      '时间',
+      '状态',
+      '账号',
+      '令牌',
+      '模型',
+      '渠道',
+      '思考强度',
+      '性能',
+      '用量',
+      '费用',
+    ])
+    expect(vi.mocked(api.get).mock.calls[0]?.[0]).toBe('/api/log/')
+    await wrapper.get('button[aria-label="列设置"]').trigger('click')
+    for (const button of wrapper.findAll('button[aria-pressed="true"]')) {
+      if (button.text() !== '账号') await button.trigger('click')
+    }
+    expect(headers()).toEqual(['账号'])
+    auth.$patch({ user: { role: 1 } })
+    await flushPromises()
+    expect(vi.mocked(api.get).mock.calls.at(-1)?.[0]).toBe('/api/log/self')
+    expect(headers()).toEqual(['时间'])
+    expect(wrapper.get('[role="dialog"]').text()).not.toContain('账号')
+    await wrapper.get('button[aria-pressed="true"]').trigger('click')
+    expect(headers()).toEqual(['时间'])
+    // A late response from the previous scope must not replace the self list.
+    resolveAll({
+      page: 1,
+      page_size: 10,
+      total: 1,
+      items: [
+        {
+          id: 8,
+          type: 2,
+          token_name: 'prior-scope',
+          model_name: 'gpt-4o',
+          channel_name: 'test',
+          prompt_tokens: 1,
+          completion_tokens: 1,
+          quota: 1,
+          use_time: 1,
+          created_at: 1710000000,
+          content: '',
+          other: '{}',
+        },
+      ],
+    })
+    await flushPromises()
+    expect(wrapper.find('tbody tr').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('prior-scope')
+  })
+
   it('scopes the call logs tab to call types (2,5) and excludes non-call/account types', async () => {
     wrapper = mount(LogsView, {
       attachTo: document.body,
@@ -178,10 +253,92 @@ describe('LogsView log content', () => {
     await flushPromises()
 
     const text = wrapper.text()
-    expect(text).toContain('渠道测试 gpt-4o 用时 1.5 秒')
+    expect(wrapper.get('td[headers$="-status"]').text()).toBe('渠道测试')
+    expect(wrapper.get('td[headers$="-token"]').text()).toBe('模型测试')
+    expect(wrapper.get('td[headers$="-model"] img').attributes('src')).toBe(
+      '/models/openai.svg'
+    )
+    expect(wrapper.get('td[headers$="-channel"]').text()).toBe('OpenAI')
+    expect(wrapper.find('td[headers$="-account"]').exists()).toBe(false)
     expect(text).toContain('模型测试')
+    expect(text).not.toContain('渠道测试 gpt-4o 用时 1.5 秒')
     expect(text).not.toContain('Channel test for gpt-4o')
     expect(text).not.toContain('Model test')
+
+    await wrapper.get('tbody tr').trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('渠道测试 gpt-4o 用时 1.5 秒')
+  })
+
+  it('keeps the content column hidden by default and reveals it when toggled in column settings', async () => {
+    mergeServerMessages('zh-CN', {
+      'Model test': '模型测试',
+      'Channel test for {{model}} took {{seconds}}s':
+        '渠道测试 {{model}} 用时 {{seconds}} 秒',
+    })
+    vi.mocked(api.get).mockImplementation((path: string) => {
+      if (path === '/api/user/self/groups')
+        return Promise.resolve({ default: { ratio: 1, desc: 'Default' } })
+      if (path === '/api/log/self/stat') {
+        return Promise.resolve({
+          total_requests: 1,
+          total_quota: 0,
+          today_requests: 1,
+          today_quota: 0,
+        })
+      }
+      return Promise.resolve({
+        page: 1,
+        page_size: 10,
+        total: 1,
+        items: [
+          {
+            id: 22,
+            type: 2,
+            token_id: 0,
+            token_name: 'Model test',
+            model_name: 'gpt-4o',
+            channel_name: 'OpenAI',
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            other: JSON.stringify({
+              content_parts: [
+                {
+                  key: 'Channel test for {{model}} took {{seconds}}s',
+                  params: { model: 'gpt-4o', seconds: 1.5 },
+                },
+              ],
+            }),
+            quota: 0,
+            use_time: 1500,
+            is_stream: false,
+            content: 'Channel test for gpt-4o took 1.5s',
+            created_at: 1_700_000_000,
+          },
+        ],
+      })
+    })
+    wrapper = mount(LogsView, {
+      attachTo: document.body,
+      global: {
+        plugins: [createPinia(), i18n],
+        stubs: { LogsNavTabs: true },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-log-detail-trigger]').exists()).toBe(false)
+    await wrapper.get('button[aria-label="列设置"]').trigger('click')
+    const toggleDetailCol = wrapper
+      .findAll('button[aria-pressed]')
+      .find((btn) => btn.text().trim() === '详情')!
+    expect(toggleDetailCol.attributes('aria-pressed')).toBe('false')
+    await toggleDetailCol.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-log-detail-trigger]').text()).toContain(
+      '渠道测试 gpt-4o 用时 1.5 秒'
+    )
   })
 })
 
@@ -238,7 +395,10 @@ it('clears previously displayed rows and shows an error when filtering fails', a
 
   expect(wrapper.find('[data-log-model]').exists()).toBe(false)
   expect(wrapper.text()).toContain('日志加载失败')
-  expect(wrapper.text()).toContain('失败')
+  expect(wrapper.get('[role="alert"]').text()).toContain('日志加载失败')
+  expect(
+    wrapper.findAll('button').some((btn) => btn.text().trim() === '重试')
+  ).toBe(true)
 })
 
 it('filters native logs by request_id without sending the retired keyword parameter', async () => {

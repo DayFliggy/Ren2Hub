@@ -26,6 +26,21 @@ const (
 // update waited, which only a write outside UpdateChannelLocked can do.
 var ErrChannelKeyChanged = errors.New("channel key changed during the credential update")
 
+// PluginReadSnapshot 仅在已授权渠道的绑定和选路条件未变时重新读取凭据。
+func (candidate *Channel) PluginReadSnapshot(ctx context.Context) (*Channel, error) {
+	var channel Channel
+	if err := DB.WithContext(ctx).First(&channel, "id = ?", candidate.Id).Error; err != nil {
+		return nil, err
+	}
+	if channel.Type != constant.ChannelTypeTaskPlugin || channel.Status != common.ChannelStatusEnabled ||
+		channel.Setting == nil || candidate.Setting == nil || *channel.Setting != *candidate.Setting ||
+		channel.OtherSettings != candidate.OtherSettings || channel.GetBaseURL() != candidate.GetBaseURL() ||
+		channel.ChannelRatio != candidate.ChannelRatio || channel.Models != candidate.Models {
+		return nil, errors.New("plugin channel changed during read")
+	}
+	return &channel, nil
+}
+
 // SQLite serves one node, so process locks stand in for its row locks.
 var (
 	sqliteChannelKeyLocks sync.Map // channel id -> *sync.Mutex
@@ -62,6 +77,12 @@ func UpdateChannelLocked(channelID int, update func(channel *Channel) error) (*C
 		}
 	}
 	return channel, nil
+}
+
+// Keep raw credentials out of both UPDATE values and SQLite CAS predicates.
+// Database errors still propagate to the caller.
+func channelCredentialDB() *gorm.DB {
+	return DB.Session(&gorm.Session{Logger: logger.Discard})
 }
 
 func updateChannelStateAndCache(channelID int, update func(*Channel) error) (*Channel, bool, error) {
@@ -108,7 +129,7 @@ func updateChannelStateAndCache(channelID int, update func(*Channel) error) (*Ch
 			return nil, false, err
 		}
 		if len(updates) > 0 {
-			err := DB.Session(&gorm.Session{Logger: logger.Discard}).Transaction(func(tx *gorm.DB) error {
+			err := channelCredentialDB().Transaction(func(tx *gorm.DB) error {
 				result := tx.Model(&Channel{}).Where("id = ?", channelID).Where(map[string]any{"key": stored}).Updates(updates)
 				if result.Error != nil {
 					return result.Error
@@ -127,7 +148,7 @@ func updateChannelStateAndCache(channelID int, update func(*Channel) error) (*Ch
 			written = true
 		}
 	} else {
-		err := channelBindingTransaction(DB, func(tx *gorm.DB) error {
+		err := channelBindingTransaction(channelCredentialDB(), func(tx *gorm.DB) error {
 			if err := lockForUpdate(tx).Where("id = ?", channelID).First(&channel).Error; err != nil {
 				return err
 			}
@@ -171,7 +192,7 @@ func UpdateTaskPluginChannelLocked(channelID int, update func(channel *Channel, 
 		keyLock.Lock()
 		defer keyLock.Unlock()
 	}
-	err := DB.Transaction(func(tx *gorm.DB) error {
+	err := channelCredentialDB().Transaction(func(tx *gorm.DB) error {
 		var channels []*Channel
 		if err := lockForUpdate(tx).Where("type = ?", constant.ChannelTypeTaskPlugin).Order("id").Find(&channels).Error; err != nil {
 			return err
@@ -303,7 +324,7 @@ func UpdateScheduledChannelLocked(ctx context.Context, channelID int, update fun
 	var channel Channel
 	var keyChanged, statusChanged, otherChanged, written bool
 	// Failed SQL must not include a credential, including in debug mode.
-	db := DB.WithContext(ctx).Session(&gorm.Session{Logger: logger.Discard})
+	db := channelCredentialDB().WithContext(ctx)
 	err := db.Transaction(func(tx *gorm.DB) error {
 		if err := lockForUpdate(tx).Where("id = ?", channelID).First(&channel).Error; err != nil {
 			return err

@@ -76,16 +76,33 @@ for (const [theme, mobile] of [
 
     const rows = page.locator(mobile ? 'article:visible' : 'tbody tr:visible')
     await expect(rows).toHaveCount(2)
-    const topup = rows.nth(0).locator('[data-log-detail-trigger]')
-    await expect(topup).toHaveText(
-      '使用在线充值成功，充值金额: $10.000000，支付金额：72.00'
+    await expect(page.locator('[data-log-detail-trigger]:visible')).toHaveCount(
+      0
     )
     await expect(rows.nth(1)).toContainText('模型测试')
-    // Rows written before content_parts keep their stored text.
-    await expect(rows.nth(1).locator('[data-log-detail-trigger]')).toHaveText(
-      'Legacy channel test row'
-    )
     await expect(page.getByText('Online top-up succeeded')).toHaveCount(0)
+
+    await rows.nth(0).click()
+    const dialog = page.getByRole('dialog', { name: '日志详情' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText(
+      '使用在线充值成功，充值金额: $10.000000，支付金额：72.00'
+    )
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+
+    if (!mobile) {
+      await page.getByRole('button', { name: '列设置', exact: true }).click()
+      await page.getByRole('button', { name: '详情', exact: true }).click()
+      const topup = rows.nth(0).locator('[data-log-detail-trigger]')
+      await expect(topup).toHaveText(
+        '使用在线充值成功，充值金额: $10.000000，支付金额：72.00'
+      )
+      // Rows written before content_parts keep their stored text.
+      await expect(rows.nth(1).locator('[data-log-detail-trigger]')).toHaveText(
+        'Legacy channel test row'
+      )
+    }
     await assertNoHorizontalOverflow(page)
     await captureEvidence(page, {
       path: testInfo.outputPath('log-content-parts.png'),

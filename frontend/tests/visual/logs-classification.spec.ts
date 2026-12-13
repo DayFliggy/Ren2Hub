@@ -11,6 +11,29 @@ import {
 
 const CALL_ROWS = [
   {
+    id: 900,
+    type: 2,
+    username: 'alice',
+    token_id: 4,
+    token_name: 'Production',
+    model_name: 'claude-sonnet-4-5',
+    channel: 9,
+    channel_name: 'Primary',
+    prompt_tokens: 1_234_560,
+    completion_tokens: 24_860,
+    quota: 7_270_000,
+    use_time: 120,
+    is_stream: true,
+    content: '',
+    created_at: 1785124808,
+    other: JSON.stringify({
+      frt: 420,
+      stream_status: { status: 'error', end_reason: 'handler_stop' },
+      cache_tokens: 925920,
+      reasoning_effort: 'medium',
+    }),
+  },
+  {
     id: 901,
     request_id: 'req-call-1',
     type: 2,
@@ -282,10 +305,13 @@ for (const scenario of [
     )
 
     // 1. Calls tab (/usage-logs)
-    await page.goto('/usage-logs', { waitUntil: 'domcontentloaded' })
+    await page.goto('/usage-logs?scope=all', { waitUntil: 'domcontentloaded' })
     await waitForStablePage(page)
 
     const navLinks = page.locator('nav[aria-label="日志类别"] a')
+    await expect(
+      page.getByText('流式中断', { exact: true }).filter({ visible: true })
+    ).toBeVisible()
     await expect(navLinks).toHaveText([
       '调用日志',
       '异步任务',
@@ -293,6 +319,75 @@ for (const scenario of [
       '审计日志',
     ])
     expect(logQueries.some((q) => q.includes('types=2%2C5'))).toBe(true)
+    const all = scenario.role >= 10
+    expect(logQueries[0]).toMatch(
+      all ? /^\/api\/log\/\?/ : /^\/api\/log\/self\?/
+    )
+    const entry = page
+      .locator(
+        scenario.mobile
+          ? '[data-log-mobile-card]:visible'
+          : '[data-log-page] tbody tr:visible'
+      )
+      .first()
+    if (all) await expect(entry).toContainText('alice')
+    else await expect(entry).not.toContainText('alice')
+    if (scenario.mobile) {
+      const filter = page.locator('[data-log-mobile-filters-toggle]')
+      const exportButton = page.getByRole('button', {
+        name: '导出',
+        exact: true,
+      })
+      const filterBox = (await filter.boundingBox())!
+      const exportBox = (await exportButton.boundingBox())!
+      expect(filterBox.y).toBeCloseTo(exportBox.y, 0)
+      expect(filterBox.width).toBeCloseTo(exportBox.width, 0)
+      expect(filterBox.height).toBeGreaterThanOrEqual(44)
+      expect(
+        await navLinks.last().evaluate((el) => el.getBoundingClientRect().right)
+      ).toBeLessThanOrEqual(390)
+    } else {
+      await expect(page.getByRole('columnheader')).toHaveText([
+        '时间',
+        '状态',
+        ...(all ? ['账号'] : []),
+        '令牌',
+        '模型',
+        '渠道',
+        '思考强度',
+        '性能',
+        '用量',
+        '费用',
+      ])
+      expect(
+        await page
+          .locator('.data-table-body-viewport')
+          .evaluate((el) => el.scrollWidth - el.clientWidth)
+      ).toBeLessThanOrEqual(1)
+      expect(
+        await entry
+          .locator('td')
+          .evaluateAll((cells) =>
+            cells
+              .filter((el) => el.scrollWidth > el.clientWidth + 1)
+              .map((el) => el.getAttribute('headers'))
+          )
+      ).toEqual([])
+    }
+    await expect(entry.locator('[data-log-usage-input]')).toHaveText('1.23M')
+    await expect(entry.locator('[data-log-usage-cache]')).toContainText('75%')
+    const input = (await entry.locator('[data-log-usage-input]').boundingBox())!
+    const output = (await entry
+      .locator('[data-log-usage-output]')
+      .boundingBox())!
+    expect(input.y).toBeCloseTo(output.y, 0)
+    await entry.locator('[data-log-usage-trigger]').click()
+    await expect(page.locator('[data-log-usage-popover]')).toContainText(
+      '1,234,560'
+    )
+    await expect(page.getByRole('dialog', { name: '日志详情' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-log-usage-popover]')).toHaveCount(0)
     await expect(
       page
         .getByText('任务计费', { exact: true })

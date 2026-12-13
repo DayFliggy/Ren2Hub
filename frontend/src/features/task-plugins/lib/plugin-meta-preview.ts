@@ -60,7 +60,12 @@ function parseRoutes(value: unknown): Parsed<TaskPluginRoute[]> {
       typeof item !== 'object' ||
       !isText(item.method) ||
       !isText(item.path) ||
-      !['submit', 'query', 'dynamic'].includes(item.type)
+      !['submit', 'query', 'dynamic', 'read'].includes(item.type)
+    )
+      return NO_VALUE
+    if (
+      item.type === 'read' &&
+      (item.method !== 'GET' || !['models', 'upstream'].includes(item.source))
     )
       return NO_VALUE
     const models =
@@ -70,6 +75,7 @@ function parseRoutes(value: unknown): Parsed<TaskPluginRoute[]> {
       method: item.method,
       path: item.path,
       type: item.type,
+      source: item.type === 'read' ? item.source : undefined,
       models,
     })
   }

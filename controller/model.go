@@ -192,7 +192,7 @@ func buildOpenAIModel(modelName string, ownerByModel map[string]string) dto.Open
 	return oaiModel
 }
 
-func ListModels(c *gin.Context, modelType int) {
+func acceptsUnpricedModels(c *gin.Context) bool {
 	acceptUnsetRatioModel := operation_setting.SelfUseModeEnabled
 	if !acceptUnsetRatioModel {
 		userId := c.GetInt("id")
@@ -204,6 +204,11 @@ func ListModels(c *gin.Context, modelType int) {
 		}
 	}
 
+	return acceptUnsetRatioModel
+}
+
+func ListModels(c *gin.Context, modelType int) {
+	acceptUnsetRatioModel := acceptsUnpricedModels(c)
 	catalog, err := service.BuildModelCatalog(c.Request.Context(), c.GetInt("id"), common.GetContextKeyInt(c, constant.ContextKeyTokenId))
 	if err != nil {
 		common.ApiError(c, err)

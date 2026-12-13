@@ -347,6 +347,18 @@ func TestFailedAdvancedCustomDetectionDoesNotStageFullRemoval(t *testing.T) {
 	require.Equal(t, "gpt-4.1,o3", reloaded.Models)
 }
 
+func TestVolcEngineModelDiscovery(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/api/v3/models", r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"data":[{"id":"doubao-test"}]}`))
+	}))
+	defer server.Close()
+	models, err := fetchChannelUpstreamModelIDs(&model.Channel{Type: constant.ChannelTypeVolcEngine, BaseURL: &server.URL, Key: "test"})
+	require.NoError(t, err)
+	require.Equal(t, []string{"doubao-test"}, models)
+}
+
 func TestFetchModelsUsesSharedChannelFetchBehavior(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/models" {
@@ -596,6 +608,23 @@ func TestDetectAllChannelUpstreamModelUpdatesRejectsExistingActiveTask(t *testin
 	require.Equal(t, http.StatusConflict, recorder.Code)
 	require.Contains(t, recorder.Body.String(), existing.TaskID)
 	require.Contains(t, recorder.Body.String(), "A model update task is already running or queued")
+}
+
+func TestUpstreamModelUpdateRebuildsCurrentAbilities(t *testing.T) {
+	db := setupModelListControllerTestDB(t)
+	ch := model.Channel{Type: constant.ChannelTypeOpenAI, Name: "sync", Key: "fixture", Models: "before", Status: common.ChannelStatusEnabled}
+	ch.SetOtherSettings(dto.ChannelOtherSettings{UpstreamModelUpdateLastDetectedModels: []string{"after"}})
+	require.NoError(t, ch.Insert())
+	require.True(t, model.UpdateChannelStatusDetailed(ch.Id, "", common.ChannelStatusManuallyDisabled, "admin").Changed)
+	_, _, _, _, changed, err := applyChannelUpstreamModelUpdates(&ch, []string{"after"}, nil, nil)
+	require.NoError(t, err)
+	require.True(t, changed)
+	var abilities []model.Ability
+	require.NoError(t, db.Where("channel_id = ?", ch.Id).Find(&abilities).Error)
+	require.Len(t, abilities, 2)
+	for _, ability := range abilities {
+		require.False(t, ability.Enabled)
+	}
 }
 
 // B5：定时检测按真实列查询启用渠道；已删除的 group 列不能出现在查询字段里。

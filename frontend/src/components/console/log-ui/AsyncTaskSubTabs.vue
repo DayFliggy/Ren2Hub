@@ -50,7 +50,7 @@ const items = [
         :class="
           active === item.key
             ? 'is-active bg-[var(--surface-solid)] text-[var(--text-primary)] font-semibold shadow-xs border border-[var(--border-subtle)]'
-            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         "
         :aria-selected="active === item.key"
       >

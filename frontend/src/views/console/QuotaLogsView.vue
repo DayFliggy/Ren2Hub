@@ -67,6 +67,11 @@ function queryStringParam(name: string): string {
 }
 
 const rows = ref<LogItem[]>([])
+
+/** Deductions and other negative entries are tinted so they stand out in a scan. */
+function rowToneClass(row: LogItem): string | undefined {
+  return classifyQuotaLog(row).tone === 'danger' ? 'log-row-danger' : undefined
+}
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
@@ -410,6 +415,18 @@ async function doExport() {
   }
 }
 
+function onMobileCardClick(event: MouseEvent, row: LogItem): void {
+  if (
+    event.target instanceof Element &&
+    event.target.closest(
+      'a, button, input, select, textarea, [role="button"], [role="link"]'
+    )
+  ) {
+    return
+  }
+  detailLog.value = row
+}
+
 onMounted(load)
 onBeforeUnmount(() => {
   exportController?.abort()
@@ -459,7 +476,7 @@ onBeforeUnmount(() => {
         <DateRangePicker
           v-model:start="startDate"
           v-model:end="endDate"
-          class="w-full sm:w-56"
+          class="w-full sm:w-auto sm:min-w-[15.5rem]"
         />
       </template>
       <template v-if="canExport" #actions>
@@ -492,15 +509,18 @@ onBeforeUnmount(() => {
         :columns="columns"
         :rows="rows"
         row-key="id"
+        row-clickable
         :loading="loading"
         :skeleton-rows="pageSize"
         adaptive-scroll
         :page-size="pageSize"
         min-table-width="920px"
+        :row-class="rowToneClass"
         :scroll-region-label="t('quotaLogs.breadcrumb')"
         :empty-title="t('quotaLogs.emptyTitle')"
         :empty-hint="t('quotaLogs.emptyHint')"
         empty-illustration="empty-logs"
+        @row-click="detailLog = $event as LogItem"
       >
         <template #cell-created="{ row }">
           <span
@@ -630,12 +650,13 @@ onBeforeUnmount(() => {
           v-for="row in rows"
           :key="row.id"
           data-quota-log-card
-          class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4"
+          class="pencil-surface cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4 transition-colors hover:border-[var(--border-strong)]"
           :aria-label="
             t('quotaLogs.mobileCardLabel', {
               kind: t(classifyQuotaLog(row).kindLabelKey),
             })
           "
+          @click="onMobileCardClick($event, row)"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
@@ -682,7 +703,7 @@ onBeforeUnmount(() => {
                   name: classifyQuotaLog(row).linkedTask!.routeName,
                   query: classifyQuotaLog(row).linkedTask!.query,
                 }"
-                class="font-mono text-[var(--accent-text)] underline-offset-2 hover:underline"
+                class="inline-flex min-h-11 items-center font-mono text-[var(--accent-text)] underline-offset-2 hover:underline lg:min-h-0"
               >
                 {{ classifyQuotaLog(row).linkedTask!.taskId }}
               </RouterLink>
@@ -690,7 +711,12 @@ onBeforeUnmount(() => {
                 {{ row.model || row.request_id || '—' }}
               </span>
             </div>
-            <ConsoleButton size="sm" variant="ghost" @click="detailLog = row">
+            <ConsoleButton
+              size="sm"
+              variant="ghost"
+              class="min-h-11 lg:min-h-8"
+              @click="detailLog = row"
+            >
               <Eye :size="15" aria-hidden="true" />
               {{ t('quotaLogs.viewDetails') }}
             </ConsoleButton>
@@ -700,7 +726,7 @@ onBeforeUnmount(() => {
 
       <div
         v-else
-        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <EmptyState
           :title="t('quotaLogs.emptyTitle')"
@@ -710,7 +736,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div
-        class="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface mt-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <TablePagination
           v-model:page="page"
@@ -723,7 +749,8 @@ onBeforeUnmount(() => {
     <ConsoleModal
       :open="detailLog !== null"
       :title="t('quotaLogs.detailTitle')"
-      size="md"
+      size="lg"
+      footer-border
       @close="detailLog = null"
     >
       <template v-if="detailLog">
@@ -801,3 +828,19 @@ onBeforeUnmount(() => {
     </ConsoleModal>
   </div>
 </template>
+
+<!-- DataTable rows render outside this view's scope, so the row tint is scoped
+     by the page root instead of the component. -->
+<style>
+[data-quota-log-page] tr.log-row-danger {
+  background: color-mix(in srgb, var(--status-danger-soft) 55%, transparent);
+}
+
+[data-quota-log-page] tr.log-row-danger:hover {
+  background: color-mix(
+    in srgb,
+    var(--status-danger-soft) 55%,
+    var(--state-hover-layer)
+  );
+}
+</style>

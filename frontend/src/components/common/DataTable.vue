@@ -195,6 +195,32 @@ function toggleRow(row: T) {
   emit('update:selected', next)
 }
 
+function isInteractiveRowTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(
+      target.closest(
+        'a, button, input, select, textarea, summary, [role="button"], [role="link"], label'
+      )
+    )
+  )
+}
+
+function handleRowClick(event: MouseEvent, row: T) {
+  if (!props.rowClickable || isInteractiveRowTarget(event.target)) return
+  if (typeof window !== 'undefined' && window.getSelection()?.toString()) return
+  emit('row-click', row)
+}
+
+function handleRowDblclick(event: MouseEvent, row: T) {
+  if (
+    (!props.rowClickable && !props.rowDblclickable) ||
+    isInteractiveRowTarget(event.target)
+  )
+    return
+  emit('row-dblclick', row)
+}
+
 function activateRowFromKeyboard(event: KeyboardEvent, row: T) {
   if (!rowInteractive.value || event.target !== event.currentTarget) return
   if (event.key !== 'Enter' && event.key !== ' ') return
@@ -640,14 +666,12 @@ onBeforeUnmount(() => {
                     : undefined
                 "
                 :class="[
-                  rowInteractive ? 'cursor-pointer select-none' : undefined,
+                  rowInteractive ? 'cursor-pointer' : undefined,
                   rowClass?.(row),
                 ]"
                 :tabindex="rowInteractive ? 0 : undefined"
-                @click="rowClickable && emit('row-click', row)"
-                @dblclick="
-                  (rowClickable || rowDblclickable) && emit('row-dblclick', row)
-                "
+                @click="handleRowClick($event, row)"
+                @dblclick="handleRowDblclick($event, row)"
                 @keydown="activateRowFromKeyboard($event, row)"
               >
                 <td

@@ -3,6 +3,21 @@ import { previewPluginSource } from '../lib/plugin-source-preview'
 import { previewFromServer } from '../lib/plugin-meta-preview'
 
 describe('native plugin metadata preview', () => {
+  it('keeps read sources and rejects invalid read routes during preview', async () => {
+    const routes = async (method: string, source: string) => {
+      const result = await previewPluginSource(
+        `export const meta = {routes: [{type:'read', method:'${method}', path:'/list', source:'${source}', render:'list'}]}`
+      )
+      return previewFromServer(result).fields.routes
+    }
+    expect(await routes('GET', 'models')).toMatchObject({
+      state: 'value',
+      value: [{ type: 'read', source: 'models' }],
+    })
+    expect((await routes('POST', 'models')).state).toBe('unknown')
+    expect((await routes('GET', 'other')).state).toBe('unknown')
+  })
+
   it('reads literal metadata without executing the rest of a plugin', async () => {
     const result = await previewPluginSource(`
       export const meta = { name: 'demo', models: ['a'], channelTypes: [1],

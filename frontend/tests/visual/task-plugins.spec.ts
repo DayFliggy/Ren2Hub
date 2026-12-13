@@ -38,7 +38,11 @@ for (const [theme, width] of [
       models: ['fixture-model'],
       icon: 'text:FD',
       description: { en: 'Image and video tasks', zh: '图片与视频任务' },
-      routes: [{ method: 'POST', path: '/v1/video/generate', type: 'submit' }],
+      routes: [
+        { method: 'POST', path: '/v1/video/generate', type: 'submit' },
+        { method: 'GET', path: '/v1/catalog', type: 'read', source: 'models' },
+        { method: 'GET', path: '/v1/voices', type: 'read', source: 'upstream' },
+      ],
       scope: { models: ['fixture-model'], channelTypes: [1, 14] },
     }
     let enabled = false
@@ -187,6 +191,8 @@ for (const [theme, width] of [
       exact: true,
     })
     await expect(conflict).toBeVisible()
+    await expect(sheet.getByText('列出可用模型')).toBeVisible()
+    await expect(sheet.getByText('读取上游资源')).toBeVisible()
     await expect(
       sheet.getByText('/v1/video/generate', { exact: true })
     ).toBeVisible()

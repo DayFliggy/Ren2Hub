@@ -351,9 +351,7 @@ func TestChannelUpdatePublishesConcurrencyBeforePostCommitReadFailure(t *testing
 		}
 	}))
 	channel := model.Channel{Id: 11, ChannelRatio: "1", MaxConcurrency: 1}
-	// Error propagation is preserved separately by the frozen native diagnostic.
-	// This test retains the routing publication and held-slot contract.
-	_ = channel.Update()
+	require.ErrorIs(t, channel.Update(), failure)
 	require.Equal(t, 1, failedPostCommitReads)
 	require.True(t, published)
 	_, err = AcquireChannelConcurrency(context.Background(), &model.Channel{Id: 11})

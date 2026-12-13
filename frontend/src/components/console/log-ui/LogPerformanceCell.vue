@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
-import { Zap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 
 import type { LogItem } from '@/types/console'
@@ -38,6 +37,9 @@ const available = computed(
   () => props.log.request_mode !== null && props.log.latency > 0
 )
 const stream = computed(() => props.log.request_mode === 'stream')
+const metrics = computed<PerformanceMetric[]>(() =>
+  stream.value ? ['first-token', 'duration'] : ['duration']
+)
 const firstTokenLabel = computed(() =>
   formatLogDuration(props.log.first_token_latency)
 )
@@ -148,163 +150,109 @@ onBeforeUnmount(() => {
     v-if="available"
     data-log-performance
     :data-log-performance-mode="log.request_mode"
-    class="flex w-full min-w-0 flex-col items-start gap-1.5"
+    class="flex min-w-0 items-stretch gap-1.5 text-xs"
   >
+    <span
+      data-log-performance-indicator
+      :data-mode="log.request_mode"
+      class="flex w-[3px] shrink-0 flex-col overflow-hidden rounded-full"
+      aria-hidden="true"
+    >
+      <span
+        v-for="metric in metrics"
+        :key="metric"
+        class="flex-1"
+        :class="barToneClass[metricTone(metric)]"
+      />
+    </span>
+
     <button
       v-if="showDetails && interactive"
       type="button"
       data-log-performance-details
       :aria-label="t('logs.hideTimingDetails')"
       :aria-expanded="true"
-      class="flex max-w-full flex-wrap items-center gap-1.5 text-left focus-visible:outline-hidden"
+      class="focus-ring flex min-w-0 flex-col items-start gap-1 text-left"
       @click="toggleDetails"
     >
       <span
-        v-if="stream"
+        v-for="metric in metrics"
+        :key="metric"
         data-log-performance-detail-metric
-        data-metric="first-token"
-        :data-tone="firstTokenTone"
-        class="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 font-mono text-xs tabular-nums"
-        :class="tonePillClass[firstTokenTone]"
+        :data-metric="metric"
+        :data-tone="metricTone(metric)"
+        class="inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-md border px-1.5 py-1"
+        :class="tonePillClass[metricTone(metric)]"
       >
-        <span class="font-sans opacity-80">{{ t('logs.firstToken') }}</span>
-        <strong class="font-semibold">{{ firstTokenLabel }}</strong>
+        <span class="opacity-80">{{ metricLabel(metric) }}</span>
+        <strong class="font-mono font-semibold tabular-nums">{{
+          metricValue(metric)
+        }}</strong>
       </span>
-      <span
-        data-log-performance-detail-metric
-        data-metric="duration"
-        :data-tone="durationTone"
-        class="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 font-mono text-xs tabular-nums"
-        :class="tonePillClass[durationTone]"
-      >
-        <span class="font-sans opacity-80">{{ t('logs.totalDuration') }}</span>
-        <strong class="font-semibold">{{ durationLabel }}</strong>
+      <span class="text-[0.6875rem] text-[var(--text-tertiary)]">
+        {{ stream ? t('logs.stream') : t('logs.sync') }} · {{ tpsLabel }}
       </span>
     </button>
-
-    <span
-      v-else-if="!interactive"
-      data-log-performance-details
-      class="flex min-w-0 items-center gap-2.5 text-left"
-    >
-      <span
-        data-log-performance-indicator
-        :data-mode="log.request_mode"
-        class="flex w-1 shrink-0 overflow-hidden rounded-full"
-        :class="stream ? 'h-9 flex-col' : 'h-5'"
-        aria-hidden="true"
-      >
-        <template v-if="stream">
-          <span class="flex-1" :class="barToneClass[firstTokenTone]" />
-          <span class="flex-1" :class="barToneClass[durationTone]" />
-        </template>
-        <span v-else class="flex-1" :class="barToneClass[durationTone]" />
-      </span>
-
-      <span class="flex min-w-0 flex-col gap-1 text-xs leading-none">
-        <span v-if="stream" class="flex items-center gap-2">
-          <span class="text-[var(--text-tertiary)]">{{
-            t('logs.firstToken')
-          }}</span>
-          <strong
-            data-metric="first-token"
-            :data-tone="firstTokenTone"
-            class="font-mono font-medium tabular-nums"
-            :class="toneTextClass[firstTokenTone]"
-          >
-            {{ firstTokenLabel }}
-          </strong>
-        </span>
-        <span class="flex items-center gap-2">
-          <span class="text-[var(--text-tertiary)]">{{
-            t('logs.totalDuration')
-          }}</span>
-          <strong
-            data-metric="duration"
-            :data-tone="durationTone"
-            class="font-mono font-medium tabular-nums"
-            :class="toneTextClass[durationTone]"
-          >
-            {{ durationLabel }}
-          </strong>
-        </span>
-      </span>
-    </span>
-
     <div
       v-else
-      data-log-performance-summary
-      class="flex w-full min-w-0 flex-wrap items-center gap-1.5"
+      :data-log-performance-summary="interactive ? '' : undefined"
+      :data-log-performance-details="!interactive ? '' : undefined"
+      class="flex min-w-0 flex-col justify-center gap-1 leading-4"
     >
-      <span
-        data-log-performance-indicator
-        :data-mode="log.request_mode"
-        class="inline-flex max-w-full flex-wrap items-center gap-1.5"
+      <div
+        v-for="metric in metrics"
+        :key="metric"
+        class="flex min-w-0 items-baseline gap-1"
       >
+        <span class="shrink-0 text-[0.6875rem] text-[var(--text-tertiary)]">
+          {{
+            metric === 'duration' ? t('logs.duration') : t('logs.firstToken')
+          }}
+        </span>
         <button
+          v-if="interactive"
           type="button"
           data-log-performance-trigger
-          data-metric="duration"
-          :data-tone="durationTone"
-          :aria-describedby="
-            tooltip?.metric === 'duration' ? tooltipId : undefined
-          "
-          :aria-label="`${metricLabel('duration')}: ${durationLabel}. ${t('logs.showTimingDetails')}`"
-          class="inline-flex h-6 items-center gap-1.5 rounded-md border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] px-2 font-mono text-xs font-medium tabular-nums transition-colors hover:border-[var(--outline)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
-          :class="toneTextClass[durationTone]"
-          @pointerenter="showTooltip('duration', $event)"
+          :data-metric="metric"
+          :data-tone="metricTone(metric)"
+          :aria-describedby="tooltip?.metric === metric ? tooltipId : undefined"
+          :aria-label="`${metricLabel(metric)}: ${metricValue(metric)}. ${t('logs.showTimingDetails')}`"
+          class="focus-ring -mx-0.5 shrink-0 rounded-sm px-0.5 font-mono font-medium tabular-nums transition-colors hover:bg-[var(--state-hover-layer)]"
+          :class="toneTextClass[metricTone(metric)]"
+          @pointerenter="showTooltip(metric, $event)"
           @pointerleave="hideTooltip"
-          @focus="showTooltip('duration', $event)"
+          @focus="showTooltip(metric, $event)"
           @blur="hideTooltip"
           @click="toggleDetails"
         >
-          <span
-            aria-hidden="true"
-            class="h-1.5 w-1.5 shrink-0 rounded-full"
-            :class="barToneClass[durationTone]"
-          />
-          <span>{{ durationLabel }}</span>
+          {{ metricValue(metric) }}
         </button>
-        <button
-          v-if="stream"
-          type="button"
-          data-log-performance-trigger
-          data-metric="first-token"
-          :data-tone="firstTokenTone"
-          :aria-describedby="
-            tooltip?.metric === 'first-token' ? tooltipId : undefined
-          "
-          :aria-label="`${metricLabel('first-token')}: ${firstTokenLabel}. ${t('logs.showTimingDetails')}`"
-          class="inline-flex h-6 items-center gap-1 rounded-md border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] px-2 font-mono text-xs font-medium tabular-nums transition-colors hover:border-[var(--outline)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
-          :class="toneTextClass[firstTokenTone]"
-          @pointerenter="showTooltip('first-token', $event)"
-          @pointerleave="hideTooltip"
-          @focus="showTooltip('first-token', $event)"
-          @blur="hideTooltip"
-          @click="toggleDetails"
+        <strong
+          v-else
+          :data-metric="metric"
+          :data-tone="metricTone(metric)"
+          class="font-mono font-medium tabular-nums"
+          :class="toneTextClass[metricTone(metric)]"
         >
-          <Zap :size="11" aria-hidden="true" class="shrink-0 opacity-80" />
-          <span>{{ firstTokenLabel }}</span>
-        </button>
+          {{ metricValue(metric) }}
+        </strong>
+        <span v-if="metric === 'first-token'" class="sr-only">{{
+          t('logs.stream')
+        }}</span>
+        <span
+          v-else-if="stream"
+          :title="tpsLabel"
+          class="truncate font-mono text-[0.6875rem] tabular-nums text-[var(--text-tertiary)]"
+          >· {{ tpsLabel }}</span
+        >
+      </div>
+      <span v-if="!stream" class="text-[0.6875rem] text-[var(--text-tertiary)]">
+        {{ t('logs.sync')
+        }}<span v-if="log.tps > 0" class="font-mono tabular-nums">
+          · {{ tpsLabel }}</span
+        >
       </span>
     </div>
-
-    <span
-      class="flex items-center gap-1.5 pl-0.5 text-[0.6875rem] leading-none text-[var(--text-tertiary)]"
-    >
-      <span
-        class="font-medium"
-        :class="
-          stream
-            ? 'text-[var(--status-info-text)]'
-            : 'text-[var(--text-secondary)]'
-        "
-      >
-        {{ stream ? t('logs.stream') : t('logs.sync') }}
-      </span>
-      <span aria-hidden="true">&middot;</span>
-      <span class="font-mono tabular-nums">{{ tpsLabel }}</span>
-    </span>
   </div>
 
   <span
@@ -338,7 +286,9 @@ onBeforeUnmount(() => {
           class="h-1.5 w-1.5 rounded-full"
           :class="barToneClass[tooltipTone]"
         />
-        <span class="text-[var(--text-secondary)]">{{ tooltipLabel }}</span>
+        <span class="text-[var(--text-tertiary-overlay)]">{{
+          tooltipLabel
+        }}</span>
         <strong
           class="font-semibold tabular-nums"
           :class="toneTextClass[tooltipTone]"

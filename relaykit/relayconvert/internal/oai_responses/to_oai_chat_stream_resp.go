@@ -654,6 +654,9 @@ type ResponsesBufferedAccumulator struct {
 }
 
 type responsesBufferedItem struct {
+	OutputIndex         *int
+	Completed           *dto.ResponsesOutput
+	Refusal             strings.Builder
 	Type                string
 	ID                  string
 	Text                strings.Builder
@@ -686,6 +689,14 @@ func (a *ResponsesBufferedAccumulator) ProcessEvent(event *dto.ResponsesStreamRe
 		return
 	}
 	switch event.Type {
+	case "response.refusal.delta", "response.refusal.done":
+		item := a.ensureItem(event, responsesOutputTypeMessage)
+		if event.Type == "response.refusal.delta" {
+			item.Refusal.WriteString(event.Delta)
+		} else if event.Refusal != "" {
+			item.Refusal.Reset()
+			item.Refusal.WriteString(event.Refusal)
+		}
 	case responsesEventOutputTextDelta:
 		item := a.ensureItem(event, responsesOutputTypeMessage)
 		item.Text.WriteString(event.Delta)
@@ -725,7 +736,15 @@ func (a *ResponsesBufferedAccumulator) ProcessEvent(event *dto.ResponsesStreamRe
 			item := a.ensureItem(event, event.Item.Type)
 			seedText := item.Text.Len() == 0
 			seedAnnotations := len(item.Annotations) == 0
+			seedRefusal := true
 			for _, content := range event.Item.Content {
+				if content.Type == "refusal" && content.Refusal != "" {
+					if seedRefusal {
+						item.Refusal.Reset()
+						seedRefusal = false
+					}
+					item.Refusal.WriteString(content.Refusal)
+				}
 				if content.Type == "output_text" {
 					if seedText {
 						item.Text.WriteString(content.Text)
@@ -741,6 +760,11 @@ func (a *ResponsesBufferedAccumulator) ProcessEvent(event *dto.ResponsesStreamRe
 				tool.Arguments.Reset()
 				tool.Arguments.WriteString(args)
 			}
+		case event.Type == responsesEventOutputItemDone && event.Item.Type != "":
+			// Hosted tools and generated images are complete items, not
+			// function calls. Preserve their typed payloads for consumers.
+			item := a.ensureItem(event, event.Item.Type)
+			item.Completed = event.Item
 		}
 	case responsesEventFunctionArgsDelta, responsesEventCustomToolInputDelta:
 		if idx, ok := a.findToolIndex(event); ok {
@@ -767,8 +791,12 @@ func (a *ResponsesBufferedAccumulator) BuildOutput() []dto.ResponsesOutput {
 		return nil
 	}
 	out := make([]dto.ResponsesOutput, 0, len(a.items))
-	for _, item := range a.items {
+	for _, item := range a.orderedItems() {
 		if item == nil {
+			continue
+		}
+		if item.Completed != nil {
+			out = append(out, *item.Completed)
 			continue
 		}
 		switch item.Type {
@@ -784,16 +812,21 @@ func (a *ResponsesBufferedAccumulator) BuildOutput() []dto.ResponsesOutput {
 				},
 			})
 		case responsesOutputTypeMessage:
-			if item.Text.Len() == 0 {
+			if item.Text.Len() == 0 && item.Refusal.Len() == 0 {
 				continue
 			}
+			var content []dto.ResponsesOutputContent
+			if item.Text.Len() > 0 {
+				content = append(content, dto.ResponsesOutputContent{Type: "output_text", Text: item.Text.String(), Annotations: item.Annotations})
+			}
+			if item.Refusal.Len() > 0 {
+				content = append(content, dto.ResponsesOutputContent{Type: "refusal", Refusal: item.Refusal.String()})
+			}
 			out = append(out, dto.ResponsesOutput{
-				Type: item.Type,
-				ID:   item.ID,
-				Role: "assistant",
-				Content: []dto.ResponsesOutputContent{
-					{Type: "output_text", Text: item.Text.String(), Annotations: item.Annotations},
-				},
+				Type:    item.Type,
+				ID:      item.ID,
+				Role:    "assistant",
+				Content: content,
 			})
 		case responsesOutputTypeFunctionCall, responsesOutputTypeCustomToolCall:
 			if item.ToolIndex < 0 || item.ToolIndex >= len(a.tools) || a.tools[item.ToolIndex] == nil {
@@ -811,6 +844,18 @@ func (a *ResponsesBufferedAccumulator) BuildOutput() []dto.ResponsesOutput {
 		}
 	}
 	return out
+}
+
+// Mixed streams without a complete set of indexes keep their arrival order.
+func (a *ResponsesBufferedAccumulator) orderedItems() []*responsesBufferedItem {
+	for _, item := range a.items {
+		if item == nil || item.OutputIndex == nil {
+			return a.items
+		}
+	}
+	items := append([]*responsesBufferedItem(nil), a.items...)
+	sort.SliceStable(items, func(i, j int) bool { return *items[i].OutputIndex < *items[j].OutputIndex })
+	return items
 }
 
 func (a *ResponsesBufferedAccumulator) ensureItem(event *dto.ResponsesStreamResponse, itemType string) *responsesBufferedItem {
@@ -841,6 +886,7 @@ func (a *ResponsesBufferedAccumulator) applyItemMetadata(idx int, item *response
 		return
 	}
 	if event.OutputIndex != nil {
+		item.OutputIndex = event.OutputIndex
 		a.outputIndexToItemIdx[*event.OutputIndex] = idx
 	}
 	if itemID := responseStreamEventItemID(event); itemID != "" {

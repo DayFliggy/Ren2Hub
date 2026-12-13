@@ -33240,7 +33240,7 @@
   "round5_adjudication_count": 1,
   "current_file_reviews": {
     "controller/model.go": {
-      "local_sha256": "fb835c6974aad5078f975063a776fb07d4f63d6ece295f0b9d1a0ca5d2dac656",
+      "local_sha256": "fe365bf23c53c8d897a87e8df95f2aeea9327e44ffaf431492838a8a2134a883",
       "hunks": [
         {
           "header": "@@ -2,7 +2,6 @@",
@@ -33263,14 +33263,14 @@
           "basis": "统一可用模型目录、无组：移除旧group解析/过滤导入，owner查询不依组（对应原审查 controller/model.go#4）按新上游 3a407cc9b 重算段指纹，本地差异内容未变。"
         },
         {
-          "header": "@@ -192,42 +190,6 @@",
-          "sha256": "467df1e302549840708faf504f2f80d2fde414518e5f5482327f650aaed709f1",
-          "basis": "统一可用模型目录、无组：移除旧group解析/过滤导入，owner查询不依组（对应原审查 controller/model.go#5）按新上游 3a407cc9b 重算段指纹，本地差异内容未变。"
+          "header": "@@ -194,51 +192,7 @@",
+          "sha256": "0c31969ee40df9dd60cc178b0557fdcc93355f5a44545cd11634767b2b4ff58b",
+          "basis": "共享未定价模型策略，移除分组解析。"
         },
         {
-          "header": "@@ -242,48 +204,25 @@",
-          "sha256": "67bf8b04a2aaf4b7fbbe14b84b90666eac31f048dd42504795461d168b7dbd5a",
-          "basis": "统一目录是本地合同：API模型列表和Vue目录共用授权/路由可用性，端点取可用渠道聚合（对应原审查 controller/model.go#6）按新上游 3a407cc9b 重算段指纹，本地差异内容未变。"
+          "header": "@@ -250,48 +204,30 @@",
+          "sha256": "179e3a7ba94afb2b98e95d4c1c69f258840543fa1fe89d1dc5839820623786b4",
+          "basis": "令牌可用目录与渠道端点统一投影。"
         }
       ]
     },
@@ -33369,104 +33369,109 @@
           "basis": "删除业务分组：删除 Playground 与分组校验所用导入；ModelRequest 去掉 group，加 stream 与 stream_format 供路由观测按流式桶记录（token-routing）。"
         },
         {
-          "header": "@@ -50,8 +49,21 @@",
-          "sha256": "685fee41b2e3b3136e555efeae21623f88ec53947903b049c534bc4fb59d9260",
-          "basis": "Distribute 在选路前确定流式维度（插件端点预选保留原请求的流式字段，Gemini 按路径和 alt=sse 判断），原任务续作的固定渠道也走本地准入（origin-task-continuation、token-routing）。"
+          "header": "@@ -39,11 +38,10 @@",
+          "sha256": "b1cbfd78413d1b3557e22c615f8bdf83edbd8ba5a660af1be019556479ca34bf",
+          "basis": "实际路径选路。"
         },
         {
-          "header": "@@ -78,40 +90,40 @@",
-          "sha256": "56ba9a558d8341e82b684d299c9ff3196c88b2f84eabef8aa0461ae3290a657c",
-          "basis": "删除业务分组：删除 Playground 分组切换；加用户并发准入与路由槽释放（concurrency）。"
+          "header": "@@ -51,8 +49,21 @@",
+          "sha256": "3355209f3636204f0a0d73e05c80c08c01e7b3f28cb8153d881a9644165a2b7f",
+          "basis": "插件预选与令牌约束。"
         },
         {
-          "header": "@@ -120,18 +132,15 @@",
-          "sha256": "86c1e82ff9ea1b63370d6d424a2749a46ded72ffc8065847bddac98552e3def5",
-          "basis": "插件端点预选的渠道经 ReacquireSelectedRouteChannel 正式重取并核对准入，选路错误统一由 abortWithChannelSelectError 输出（token-routing、concurrency）。"
+          "header": "@@ -79,41 +90,41 @@",
+          "sha256": "7b9aa3f3fcbc8889049018b9691147bf5ea79fe52caae53a16ef478971c57fed",
+          "basis": "删除 Playground 和组覆盖。"
         },
         {
-          "header": "@@ -141,7 +150,7 @@",
-          "sha256": "c857b6d33a43364c20007c37d37d7fe8101814e0fe2fd60664ed8a2a29bb1b9d",
-          "basis": "删除业务分组：noAvailableChannelMessage 去掉 group 参数。"
+          "header": "@@ -121,18 +132,15 @@",
+          "sha256": "30b9455d5c7f17de3a741a4917835d0ad16fd4c1ce4ef13c4529bcb3154067db",
+          "basis": "本地选路错误来源。"
         },
         {
-          "header": "@@ -154,12 +163,12 @@",
-          "sha256": "f3fed8b068d49d2190a6ad1ea5941642e8e89949e220442d208e2b33acf64a47",
-          "basis": "删除业务分组：无可用渠道的日志与提示不带分组。"
+          "header": "@@ -142,7 +150,7 @@",
+          "sha256": "807cd2100e9090d93a5969fa3b1eea902c22b3f6378dee4cc3a5c7cbc8e46b71",
+          "basis": "无分组错误消息。"
         },
         {
-          "header": "@@ -317,7 +326,7 @@",
-          "sha256": "a91fe928aed49e70bb66a411517750a27fe12d6cfbe02b91b09946816bb0dcb6",
-          "basis": "删除业务分组：请求体只读 model，另读 stream、stream_format 供流式桶（token-routing）。"
+          "header": "@@ -155,12 +163,12 @@",
+          "sha256": "54d7a021d66c3ed11a580bb925cb2b5126b0367aae05dedb61382925edfc44c9",
+          "basis": "单凭据插件诊断。"
         },
         {
-          "header": "@@ -325,10 +334,6 @@",
-          "sha256": "5ee9bf5b760bd3aa04fa75cc064b20f30f6a6133dff39056c707b1855be59586",
-          "basis": "删除业务分组：删除 group 字段读取。"
+          "header": "@@ -318,7 +326,7 @@",
+          "sha256": "bd1e7c034889ad3b7e071963b2def1f3cf1f471a5e2fc0bed61f6edfa9497ea1",
+          "basis": "请求移除分组，读取流式标志。"
         },
         {
-          "header": "@@ -336,8 +341,9 @@",
-          "sha256": "eb45501d56b61e0fa19b59d23ac6bdfa6fae0cdbc76d9e3a3563ef692cab0ec8",
-          "basis": "删除业务分组：ModelRequest 不带 Group，带流式维度（token-routing）。"
+          "header": "@@ -326,10 +334,6 @@",
+          "sha256": "96f800ba79421a083b16a7f67017232641c9f165a68915b6ef4d286e2481dfdd",
+          "basis": "不解析业务分组。"
         },
         {
-          "header": "@@ -419,6 +425,16 @@",
-          "sha256": "e34623a66aa98d2f54dbd542f3443f4f50b8f39e5a1451e6a503134b2bf73f9e",
-          "basis": "新增 abortWithChannelSelectError，HTTP 与插件端点共用选路错误输出（token-routing）。"
+          "header": "@@ -337,8 +341,9 @@",
+          "sha256": "ac634c04d10601cd875584efb4031163c14d2cc8759c5b706fd7dd4a40aff78b",
+          "basis": "保留流式路由上下文。"
         },
         {
-          "header": "@@ -453,6 +469,9 @@",
-          "sha256": "6119ccfb89a76007c7c7951b08203823f1b9dce7864e3e682e3a0361b7944921",
-          "basis": "Midjourney 原任务查找固定原渠道（origin-task-continuation）。"
+          "header": "@@ -420,6 +425,16 @@",
+          "sha256": "3cc8bba2a297dd9ccefe1eda418122600d7dda08426db95db03bc3edf5e5acac",
+          "basis": "统一选路拒绝与并发错误。"
         },
         {
-          "header": "@@ -473,7 +492,7 @@",
-          "sha256": "01638f55bcdd0c2a70f986511c919e76823a39cbf78833f4dcc454434a8b3bf2",
-          "basis": "解析出的请求整体保留（含流式维度）而不只取 model（token-routing）。"
+          "header": "@@ -454,6 +469,9 @@",
+          "sha256": "8313bc51d614332f48417834e73cd55a073c01d683c9424e157c1fcc2fa30c39",
+          "basis": "原任务渠道锁定。"
         },
         {
-          "header": "@@ -488,7 +507,7 @@",
-          "sha256": "a4b4100a7000956a32b231d69d40b6f58cf48ede9af2fa32317fa52e0c9f4fc0",
-          "basis": "同上：解析出的请求整体保留（token-routing）。"
+          "header": "@@ -474,7 +492,7 @@",
+          "sha256": "7ccbed9fc1a515e2af6065f745d19323c8873a6080c07637ee40f6d92def71a2",
+          "basis": "透传模型与流式标志。"
         },
         {
-          "header": "@@ -502,6 +521,14 @@",
-          "sha256": "07cfc6b13ff4e747aabc555a9fb2a0e3b90f59195580e94c525936dd1be3f65e",
-          "basis": "原生计数路径（Gemini countTokens）按路径解析模型并标为 NativeCount，不占生成样本（native-count）。"
+          "header": "@@ -489,7 +507,7 @@",
+          "sha256": "ed61d239f5ef57b40bbf00313840c1c71480d69c2616fd0aff1afcf0d0ccc5de",
+          "basis": "透传模型与流式标志。"
         },
         {
-          "header": "@@ -511,7 +538,7 @@",
-          "sha256": "901413d35a6f207191f1b606e51484a5511278c5f202b9e812a21da8ea4019b6",
-          "basis": "同上：解析出的请求整体保留（token-routing）。"
+          "header": "@@ -503,6 +521,14 @@",
+          "sha256": "5f1efbf1bb3db752f26e36435877f53fe0e4b50313a4975aee986a2b28de0fe0",
+          "basis": "原生计数路径独立。"
         },
         {
-          "header": "@@ -542,7 +569,7 @@",
-          "sha256": "6dfdd75bfa8e2e9c7abf269b1e65086f05a7a5d431339861579fdebb52a32c37",
-          "basis": "同上：解析出的请求整体保留（token-routing）。"
+          "header": "@@ -512,7 +538,7 @@",
+          "sha256": "7cdfb58d0bbacda0ba359bcc526b301e13b3a4f88c117c89ec5bb09f8d907c11",
+          "basis": "保留流式路由字段。"
         },
         {
-          "header": "@@ -554,29 +581,19 @@",
-          "sha256": "e1f400c7b3c3dc05b489335e42339049acf8e91620d0adf6338a8df2e3dcbacc",
-          "basis": "删除业务分组：解析出的请求整体保留；删除 Playground 路径（retired）。"
+          "header": "@@ -543,7 +569,7 @@",
+          "sha256": "2423672599a3e8daaec028f12487e9668f343103561892cd50069a52395df6ce",
+          "basis": "保留流式路由字段。"
         },
         {
-          "header": "@@ -587,13 +604,7 @@",
-          "sha256": "9d50bfb41ca9084d3a33ea18c7b65181bc2bbc64751450033fc779315d41dab8",
-          "basis": "Token 模型限制改用 service.TokenModelLimitAllows，去掉依赖内置价格表的模型名归一（catalog-stats、retired）。"
+          "header": "@@ -555,29 +581,19 @@",
+          "sha256": "cb41bcd469010c91aaec36468c47839c50d8a5afd8f803bbbf5b37cd460bb834",
+          "basis": "保留流式路由字段。"
         },
         {
-          "header": "@@ -618,6 +629,10 @@",
-          "sha256": "46174a481e69dd7b8b4cef7fc3358020ea1dd5eba1d07f510f11b1ad7c2d2676",
-          "basis": "选定渠道后在上下文写入渠道倍率与选中渠道，供计费按基础价×渠道倍率和路由决策使用（channel-ratio、token-routing）。"
+          "header": "@@ -588,13 +604,7 @@",
+          "sha256": "8c9a6609e2667d854d4ca4e792a1962a0456da0ec173eed767513e6b4d6bb075",
+          "basis": "统一模型限制匹配规则。"
         },
         {
-          "header": "@@ -714,19 +729,8 @@",
-          "sha256": "91ba94262656870885701d88a39f1f414447d82b68d106d3f2f7f148dabc6530",
-          "basis": "一条渠道只保存一把 Key：不再选 Key，不写多 Key 上下文，直接用渠道 Key（single-key-channel）。"
+          "header": "@@ -619,6 +629,10 @@",
+          "sha256": "135f244f9360840a8e6cbaa568d575801b6eeda785e4e1eb7b047ea177611ea3",
+          "basis": "写入渠道倍率。"
+        },
+        {
+          "header": "@@ -715,19 +729,8 @@",
+          "sha256": "3c0ddc70a4ab0bbfdbaa604a764031c3df675f6638be77823654da343c0b9936",
+          "basis": "唯一凭据无需轮询。"
         }
       ]
     },
     "model/channel.go": {
-      "local_sha256": "20a3e6a90468bacefb760bd8265b84962ef5889b5ad28b56b6f3a34ca8861177",
+      "local_sha256": "93c2c0bcadc1d0ee626203c2b3784788f33a03e2817373ecbe2bd175597a5eff",
       "hunks": [
         {
           "header": "@@ -3,11 +3,9 @@",
@@ -33514,43 +33519,43 @@
           "basis": "批量删除按有序行锁返回快照并发布路由变更（token-routing、concurrency）；提交前经 BeginChannelRoutingMutation 隔离目录健康投影，提交后经 ChannelRoutingDeleted 立即失效残留状态（catalog-stats）。"
         },
         {
-          "header": "@@ -620,48 +469,38 @@",
-          "sha256": "369cf96a8310672f7df4ee09f092202a82e13a050c35424eea1b60d405c6fc38",
-          "basis": "删除多 Key：编辑不再重算 MultiKeySize（single-key-channel）；编辑未带 channel_ratio 时沿用库内倍率，避免回落默认值（channel-ratio）；编辑在事务内写入并重建能力，提交后发布路由变更（token-routing）。"
+          "header": "@@ -620,48 +469,36 @@",
+          "sha256": "de6a7cc1dbaaa0dd37448e1dffd857d48f99dcb16e85a12c8148e08e34d57c72",
+          "basis": "单凭据编辑保留当前状态和其他信息，渠道字段与能力快照共用事务，提交后发布并报告回读错误。保留渠道倍率和并发限制（single-key-channel、token-routing、channel-ratio）。"
         },
         {
-          "header": "@@ -685,51 +524,11 @@",
-          "sha256": "aaf05055a9758e3b7c2813e6a80c2a7d80c6320b4f93860868e4d23a44ee0b3d",
+          "header": "@@ -685,51 +522,11 @@",
+          "sha256": "bbe6e4e540b59a4f05df94f146dee10366eed2437ad7b677d2f3485785f9d4f6",
           "basis": "删除渠道经本地有序删除并发布路由变更（token-routing、concurrency）；删除多 Key：删除按渠道的轮询锁（single-key-channel）；提交前经 BeginChannelRoutingMutation 隔离目录健康投影，提交后经 ChannelRoutingDeleted 立即失效残留状态（catalog-stats）。"
         },
         {
-          "header": "@@ -793,233 +592,28 @@",
-          "sha256": "efabe00d61259dcb0c0166317e11a032aadc12ade0ff22bb67847ffb52afca54",
+          "header": "@@ -793,233 +590,28 @@",
+          "sha256": "4e5872c4c4c1906a59348dc50b7dab21f1c700bf1174d2b6cb7ac3d65fed3f3c",
           "basis": "删除多 Key：删除 handlerMultiKeyUpdate、hasEnabledMultiKey，按标签禁用不再单独处理全部 Key 停用的渠道（single-key-channel）；渠道状态写入移到扩展文件 model/channel_status.go 的 UpdateChannelStatusDetailed（token-routing）；按标签启用、禁用经行锁事务并发布路由变更（token-routing、concurrency）；删除业务分组：EditChannelByTag 去掉 group 参数。"
         },
         {
-          "header": "@@ -1028,10 +622,6 @@",
-          "sha256": "9d223091cd7489997dd3791da58c5ea73cda43c5287312e50d9cf523fc979f54",
+          "header": "@@ -1028,10 +620,6 @@",
+          "sha256": "66bb5aa66dd40405b7ac02154fa21cb0d8e23fee2975007519167046a18b3c7c",
           "basis": "删除业务分组：按标签编辑不再改分组。"
         },
         {
-          "header": "@@ -1045,28 +635,12 @@",
-          "sha256": "97796bb23d19d5aa530e7053f408c614da15b224faf42f4a27494a98cd2f3b0f",
+          "header": "@@ -1045,28 +633,12 @@",
+          "sha256": "41690c9397dc6ceddc11940f6b79917e3fc0cea6a02a3e04e8dcb2966b563dde",
           "basis": "按标签编辑经行锁事务写入并发布路由变更（token-routing、concurrency）。"
         },
         {
-          "header": "@@ -1113,7 +687,7 @@",
-          "sha256": "30fffdd31b9889d994835b147ab773b9846b3a1e4cf470d6eecef431cb3e9911",
+          "header": "@@ -1113,7 +685,7 @@",
+          "sha256": "aa3bb44623dbcb672e19bbd5c8b065b55d51927bc750ffd8b5bb1773feb16134",
           "basis": "删除业务分组：SearchTags 去掉 group 参数。"
         },
         {
-          "header": "@@ -1139,7 +713,7 @@",
-          "sha256": "46481b3c39722a1304b6e6a29cb35fa2d1fe9a4533a31b59602cf0d1992a56dd",
+          "header": "@@ -1139,7 +711,7 @@",
+          "sha256": "ee40d93822a769ad767c02db23967860302960030d7ff6d04e0635c1834eaccf",
           "basis": "删除业务分组：标签搜索不加分组过滤。"
         },
         {
-          "header": "@@ -1281,41 +855,23 @@",
-          "sha256": "c076e2ca6c390173912e51ba8d84d95dd81d3b8c3b82474a05f1e62a522d0fbe",
+          "header": "@@ -1281,41 +853,23 @@",
+          "sha256": "127162a36b01256cc65e56a0146bd08f404d08cc0da713ecbb1d9c807e152278",
           "basis": "BatchSetChannelTag 用本地行锁事务（lockChannels 与 updateLockedChannels，在同一事务内加锁重读后重建能力）实现渠道变更锁顺序与路由发布；上游 ce8fc49e4 改为事务内读回，生产行为等价，保留本地实现并带入上游 TestBatchSetChannelTagDatabaseMatrix（去掉 Group，能力数按本地 2），并在提交前经 BeginChannelRoutingMutation 隔离目录健康投影（catalog-stats）。"
         }
       ]
@@ -33574,29 +33579,29 @@
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/channel_cache.go#1, model/channel_cache.go#2, model/channel_cache.go#3, model/channel_cache.go#4。冻结目标推进到 3a407cc9b 后按新上游逐段重新登记，现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews；删除多 Key 的段见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。"
         },
         {
-          "header": "@@ -118,108 +81,6 @@",
-          "sha256": "9d849580be386a12f9a2436e365b77826b853745ad04daf3bfe09de7e0216d7b",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/channel_cache.go#1, model/channel_cache.go#2, model/channel_cache.go#3, model/channel_cache.go#4。冻结目标推进到 3a407cc9b 后按新上游逐段重新登记，现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews；删除多 Key 的段见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。"
+          "header": "@@ -118,119 +81,6 @@",
+          "sha256": "55fa1dcaf03ef3f8c9cea3f60e3d0f50f48a0222b9e0c82ea57cd93599e59a89",
+          "basis": "令牌路由替代分组加权随机。"
         },
         {
-          "header": "@@ -236,24 +97,6 @@",
-          "sha256": "d3a8784196d37b8b192c942b215d95a828fbc432bf5ea08e875c7427ed64f60d",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/channel_cache.go#1, model/channel_cache.go#2, model/channel_cache.go#3, model/channel_cache.go#4。冻结目标推进到 3a407cc9b 后按新上游逐段重新登记，现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews；删除多 Key 的段见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。"
+          "header": "@@ -247,24 +97,6 @@",
+          "sha256": "f35d11f8bbe586bebdc6d5971a6149be2e2c5ea5f6f0220c63d97025dd3d708d",
+          "basis": "单凭据缓存快照。"
         },
         {
-          "header": "@@ -261,21 +104,9 @@",
-          "sha256": "2a20ec3d02ebaaeda935eb3d7b53515968773ce14ec3624fcae6a1e07aec2645",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/channel_cache.go#1, model/channel_cache.go#2, model/channel_cache.go#3, model/channel_cache.go#4。冻结目标推进到 3a407cc9b 后按新上游逐段重新登记，现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews；删除多 Key 的段见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。"
+          "header": "@@ -272,21 +104,9 @@",
+          "sha256": "3a3ca9569ec0be25786ead40f1caae7a5f5c28fb0f05f1d13dd4237f787842f9",
+          "basis": "渠道级停用。"
         },
         {
-          "header": "@@ -292,8 +123,8 @@",
-          "sha256": "726e6254ef9630fb0ef53008efe7d9065323cd3df9143f245953f272d0a63e94",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/channel_cache.go#1, model/channel_cache.go#2, model/channel_cache.go#3, model/channel_cache.go#4。冻结目标推进到 3a407cc9b 后按新上游逐段重新登记，现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews；删除多 Key 的段见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。"
+          "header": "@@ -303,8 +123,8 @@",
+          "sha256": "dd530227203f26a5ca35d1d656fa6448bd03369e2a711fd9ee2cc878d5aa37bf",
+          "basis": "渠道级缓存替换。"
         },
         {
-          "header": "@@ -305,7 +136,7 @@",
-          "sha256": "df592706b1f6dd11cc09c6037628aaa7f63da5cb4963cdf2ee47563e7d121a66",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/channel_cache.go#1, model/channel_cache.go#2, model/channel_cache.go#3, model/channel_cache.go#4。冻结目标推进到 3a407cc9b 后按新上游逐段重新登记，现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews；删除多 Key 的段见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 WEB-1、ROUTE-2/3/4：渠道秘密投影、有效权限交集、状态失败上抛和提交后缓存快照发布。"
+          "header": "@@ -316,7 +136,7 @@",
+          "sha256": "9ecef0ed77599bd6f36e2d0273132b8a3168501edf7fde7bb6e7de69c559689a",
+          "basis": "单凭据日志不记录轮询状态。"
         }
       ]
     },
@@ -33641,12 +33646,12 @@
       ]
     },
     "relay/channel/claude/relay_responses.go": {
-      "local_sha256": "e660049e989de2673d6431b5884fd24c9c3a13b0cddb1a3c25dda1868c7849a1",
+      "local_sha256": "8758ff8979c8b340fb258b53fcf6a001ff2330f40cf72fc12f26ffaabfc90da3",
       "hunks": [
         {
-          "header": "@@ -83,6 +83,7 @@",
-          "sha256": "44e10ba6b909198c239fbd8df58b3b474c1b9b808be48d32326a62ab7cb868d8",
-          "basis": "在 ClaudeResponsesStreamHandler 接收供应商原始计数，转换、填补和结算前按路由尝试记录缓存字段存在性。"
+          "header": "@@ -86,6 +86,7 @@",
+          "sha256": "837ef5bb2326400c8d5717e9496c8e12ec9036dc3ed3689535749792b25f22fa",
+          "basis": "转换前记录 Claude 路由用量。"
         }
       ]
     },
@@ -33661,7 +33666,7 @@
       ]
     },
     "relay/channel/gemini/relay-gemini.go": {
-      "local_sha256": "f1ea4793c18d0e37a66be5b1604f55075c75f4602f7335bfeafc292bc166774b",
+      "local_sha256": "486e512b0b8c5e48af4a3966d8ab2bcc28b4cf7f3aee71a6e50dff5b16ca5aee",
       "hunks": [
         {
           "header": "@@ -324,6 +324,7 @@",
@@ -33669,9 +33674,9 @@
           "basis": "预吸收上游 3333fc676：无 completion usage 时区分图片与 PCM 音频按 25 tokens/s 计费（SYNC_LEDGER.md#现行本地差异）。"
         },
         {
-          "header": "@@ -523,6 +524,7 @@",
-          "sha256": "3bc4f4c8dfe7c4c974645e3ac6648e0bf3607bbc65e5334d2965ea2f2ac433c3",
-          "basis": "预吸收上游 3333fc676：无 completion usage 时区分图片与 PCM 音频按 25 tokens/s 计费（SYNC_LEDGER.md#现行本地差异）。"
+          "header": "@@ -546,6 +547,7 @@",
+          "sha256": "047a6fa7abbcda5d97d60d3be2f8cdcd2a6172c7c2ff61b0f6f40717b6cb1b02",
+          "basis": "保留 Gemini 原生用量的路由观测。"
         }
       ]
     },
@@ -33686,7 +33691,7 @@
       ]
     },
     "relay/channel/openai/relay-openai.go": {
-      "local_sha256": "b2f8f37dcd26e3bcd1b1679760f3aff9ab2e56d19fc8e3109174d67faf77dab7",
+      "local_sha256": "149b091839ad9f0b263fa5b736819effcbd1171d4c5510c637beaa9d9e52df11",
       "hunks": [
         {
           "header": "@@ -124,6 +124,7 @@",
@@ -33741,7 +33746,7 @@
       ]
     },
     "relay/channel/openai/responses_via_chat.go": {
-      "local_sha256": "f556e1180daade1526b12dec97f440b388ed6d06bf001d38411a6cc9ed62b771",
+      "local_sha256": "5ff34ae60d66cad407c7a3357d67503978fda96285768879604ce6baa765cb9e",
       "hunks": [
         {
           "header": "@@ -28,6 +28,7 @@",
@@ -34101,9 +34106,9 @@
           "basis": "删除业务分组：删除只为分组重试使用的导入。"
         },
         {
-          "header": "@@ -47,12 +46,10 @@",
-          "sha256": "04cbc1ebbc87377bd82a0cff916b4455d6c860f02fdb997dd79066b1274dd843",
-          "basis": "删除业务分组：RetryParam 删除 TokenGroup 及分组轮换游标。"
+          "header": "@@ -41,18 +40,16 @@",
+          "sha256": "2d87a739810b15980f0c046e9db35327cbf45a2205d80a0cf04c003f2dd341d1",
+          "basis": "以真实请求路径筛选渠道。"
         },
         {
           "header": "@@ -67,151 +64,10 @@",
@@ -34288,137 +34293,137 @@
       ]
     },
     "controller/relay.go": {
-      "local_sha256": "5586d084defc89be1cc918d416a813d69bc5b37004646549d1adf9cac83a4eb9",
+      "local_sha256": "fab37b270fec69a892f88f4953d77b9a8f098adb2bf3a1a7469611225ee6cdfc",
       "hunks": [
         {
-          "header": "@@ -73,7 +73,6 @@",
-          "sha256": "33e7ef263bb9336c533082ea0195608dae42661c1d08ce5891d7069a088d8b14",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -72,7 +72,6 @@",
+          "sha256": "a1b91833afd0a5f88897e9ae2f4887d7a013c367abe01bb8cf03532006f54a5e",
+          "basis": "无业务分组。"
         },
         {
-          "header": "@@ -102,6 +101,7 @@",
-          "sha256": "a6f6f8558a43d91b1a3e755650ab997ada7780cc9d6c813e2fc5cbf9267bfa42",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -101,6 +100,7 @@",
+          "sha256": "6b2529a32e331d8b44efa2ddc69095894d36e97e6988e2f7025c733b780671cc",
+          "basis": "统一渠道错误上下文。"
         },
         {
-          "header": "@@ -141,7 +141,7 @@",
-          "sha256": "4569a3ce3ab7d4f2c09211976b60166c6df3842cf5a39bece93ff4a71bc08845",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -140,7 +140,7 @@",
+          "sha256": "8ce84845b5b1fb2c064293dc505081eea319d72cc3c95739d9d5f5894dbdd328",
+          "basis": "终止日志去重。"
         },
         {
-          "header": "@@ -169,6 +169,8 @@",
-          "sha256": "7fce349f043cea8a0416ca8c85b58589977218f343acafb47161b0316e9a34b5",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -168,6 +168,8 @@",
+          "sha256": "ad8591f6e6dbf421d3daea17449101d94ec29d98f1ba64546f27ea3bc4d4b7f9",
+          "basis": "结束路由观测并释放预扣。"
         },
         {
-          "header": "@@ -183,16 +185,9 @@",
-          "sha256": "419e1a78801e9390ed6fe917e410f9ec64d9d9ce80f5603849124f875dab5cce",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -182,18 +184,11 @@",
+          "sha256": "232426d0135357e6c8fff56f727949214c2a51ef63ebad9c302598d159b7b186",
+          "basis": "按所选渠道倍率预扣，使用真实请求路径。"
         },
         {
-          "header": "@@ -208,11 +203,11 @@",
-          "sha256": "93e6e1cfaf491f06536664e23befc3afff520101ec757f1eeb402d5995e48f25",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -207,11 +202,11 @@",
+          "sha256": "2210c89b0ee21df1f5160b14296fe14a3f3ce2ded88abf0ea6bf32f15bcfc15d",
+          "basis": "保留上次上游错误与本次选路预扣。"
         },
         {
-          "header": "@@ -244,6 +239,8 @@",
-          "sha256": "0a01935de9f7ed5572dfb1b6574d25037be75d1dcf28dda99d9508519c9e1833",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -243,6 +238,8 @@",
+          "sha256": "0afdf1046bf9ab24fb417cccf4e675614cdb490477955abf73ca9562a3cc7bcd",
+          "basis": "完成路由观测与策略状态。"
         },
         {
-          "header": "@@ -255,7 +252,7 @@",
-          "sha256": "6bb9cd61609f3d788c99d3f77848cfc53632d4a7b608d3b641eca5e006b05860",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -254,7 +251,7 @@",
+          "sha256": "606eb7b3ac3440ac32e295b3385272ef117a65ed2eb066b2f84f6ce5d79a6db6",
+          "basis": "单凭据错误处置及统一重试决策。"
         },
         {
-          "header": "@@ -286,38 +283,6 @@",
-          "sha256": "37acc470e73de48410a4ac522f0add288b371b3e99a9607eb61b8a17e1b93880",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -266,38 +263,6 @@",
+          "sha256": "9319ce0b286db46fb239183cbfea7ecd60a6bd65a06ed7f2833c147b39bf0150",
+          "basis": "独立原生计数入口与中继分离。"
         },
         {
-          "header": "@@ -326,37 +291,25 @@",
-          "sha256": "fcfb5fc466493787c6352f7cb14c62201450094a5716c2edc6d189b391ec4f19",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -308,37 +273,25 @@",
+          "sha256": "94b1cf512552add688ef331221fc41a19daa478c9ca56332db93a105123521c6",
+          "basis": "令牌路由首轮复用与重试选渠。"
         },
         {
-          "header": "@@ -395,7 +348,7 @@",
-          "sha256": "992b760a9fa0eaaa2ea328dcf0a460cf5766966ca09a733fafe8e6f74a582287",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -377,7 +330,7 @@",
+          "sha256": "1a1bdb81482eca3a5f1ee8a0982454387eb5cfe4533deccc4b5d404cb7f2c973",
+          "basis": "沿用原任务渠道和倍率。"
         },
         {
-          "header": "@@ -451,7 +404,7 @@",
-          "sha256": "6293074cb3309f659f57d745b73a874a3e13859aa3be52bbf2c26e9e934bdcac",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -433,7 +386,7 @@",
+          "sha256": "9f2f053a3fe24a23335f85570cc8690a285201baf44ab4a7e1d2c446d058cbd8",
+          "basis": "任务终态日志去重。"
         },
         {
-          "header": "@@ -604,11 +557,13 @@",
-          "sha256": "4b762a1784b2cca557aa2c8e83a65ad3da750035e54f0ec83cb98f5253d770d2",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -586,11 +539,13 @@",
+          "sha256": "617d51b485ea87f36c7daa36b1e407eb8de19c00ca120214e5bca4f5e7c847e0",
+          "basis": "释放即时并发并记录已送达尝试。"
         },
         {
-          "header": "@@ -644,7 +599,7 @@",
-          "sha256": "62ea4c2730023accb3d9bc36059bd2b9428e6d1248354374dea4c1701c09ae9a",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -626,7 +581,7 @@",
+          "sha256": "e7ac8ef0d1f5f4b585125bc0105f447fc82c7b81f670979c3230bdbb103c47be",
+          "basis": "入口拒绝日志去重。"
         },
         {
-          "header": "@@ -658,13 +613,15 @@",
-          "sha256": "9776e79a297a3ee2e6e28bd7627a9e9bd69cde553be377c950f2e32dd814b6b9",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -640,13 +595,15 @@",
+          "sha256": "70078549d6cfa6a6e7f9ffc08397406525fbd90460b6d81f965f1a1c37911011",
+          "basis": "移除分组与 Playground 路径。"
         },
         {
-          "header": "@@ -678,8 +635,18 @@",
-          "sha256": "8ac75d65b5ed715a3128d88de3dfa18cf88888f6c61a685cd51cf0bac6bdcdcf",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -660,8 +617,18 @@",
+          "sha256": "e4d695503f198851b7cf4b5b258c671435d214bd59b03566a92c9b8ba828c201",
+          "basis": "锁定原任务渠道也申请即时并发。"
         },
         {
-          "header": "@@ -691,9 +658,20 @@",
-          "sha256": "df9d7f1fd7361cd6644ac75040bc5475a6bf71188cd2697cc6fefb5bdcc453dd",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -673,9 +640,20 @@",
+          "sha256": "2db9a1e9e6a82b3faa3eb87d4313d03e7ea754a855ef4d0fecd8df6266142ac0",
+          "basis": "保留实际已发请求失败原因。"
         },
         {
-          "header": "@@ -712,6 +690,15 @@",
-          "sha256": "9e47b67f38a3bda575add1946d922be3fefbaedbadda40d4ba22dc3b665d2c4e",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -694,6 +672,15 @@",
+          "sha256": "7528cf9df34628c773877ec2b2eeac42fefdf29483f7b373301e5b90bb3f553d",
+          "basis": "按已发尝试观测结果。"
         },
         {
-          "header": "@@ -723,13 +710,15 @@",
-          "sha256": "c21964274c3b9ca5c6a0d3e614c707e0b469a2a41ff5e99b52eb2782c64e770b",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -705,13 +692,15 @@",
+          "sha256": "97b178c4ea547737231f2ab3be86123bfff8dea04b5ac2ffcd8c49e1ab590f4f",
+          "basis": "任务重试复用单凭据决策。"
         },
         {
-          "header": "@@ -794,12 +783,11 @@",
-          "sha256": "d754981c6dd1737952f373c84a3062172d7a8485d2dbdfa19a6ba02ae8ce920a",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：controller/relay.go#1, controller/relay.go#10, controller/relay.go#11, controller/relay.go#12, controller/relay.go#13, controller/relay.go#14, controller/relay.go#15, controller/relay.go#2, controller/relay.go#3, controller/relay.go#4, controller/relay.go#5, controller/relay.go#6, controller/relay.go#7, controller/relay.go#8, controller/relay.go#9。HTTP 中继和任务的入口插件、Midjourney 请求插件在写本地终止错误行前记录最终的策略决策。见 SYNC_LEDGER.md#自动选渠诊断接点。一条渠道一把 Key 的接点见 SYNC_LEDGER.md“单 Key 渠道接点”（single-key-channel）。 现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -776,12 +765,11 @@",
+          "sha256": "6cd0a2c6b63b9839c06101c58ce067a4a529851f56dba0d53ffa58f5948a06d3",
+          "basis": "任务仅记录钱包与渠道倍率。"
         }
       ]
     },
     "model/task.go": {
-      "local_sha256": "96a80bcfc565fcfecac4036bea15543212cf9c69e9817468cb3500f98a618660",
+      "local_sha256": "3ab4627feb1b11f76b6deafb9b2aba8ddee44b6e00abc20b3e2b0364c1cf2f88",
       "hunks": [
         {
-          "header": "@@ -55,7 +55,6 @@",
-          "sha256": "3803728f0664fd9854d3c71dfebb3ef7f6028dc0316053ebbc7dc70ad13bae19",
-          "basis": "移除任务表上的业务分组。"
+          "header": "@@ -56,7 +56,6 @@",
+          "sha256": "29eb6a51b2e51bc2ea41d0f12e94508ac11bf5896835a21ec7967592e0941899",
+          "basis": "任务无业务组。"
         },
         {
-          "header": "@@ -117,8 +116,7 @@",
-          "sha256": "3c9d040956725b1031900eaa9b37bca82ec6517f42e8ad24ee076039c3f2cd07",
-          "basis": "任务资金来源保留钱包，去掉订阅标识。"
+          "header": "@@ -118,8 +117,7 @@",
+          "sha256": "e79758aec34464687634a75b03fa0db2622d72b2638d783a847de3ee38dc9b86",
+          "basis": "钱包无订阅来源。"
         },
         {
-          "header": "@@ -189,7 +187,7 @@",
-          "sha256": "16d4783314bcb8cbae619649e3931ae6fb105835c6068f685982c371bb7b87a1",
-          "basis": "预吸收上游 def76a60d：ResultDiscarded 序列化时清空 ResultURL 防止大内联图写入任务表（SYNC_LEDGER.md#现行本地差异）。"
+          "header": "@@ -190,7 +188,7 @@",
+          "sha256": "fa86fbb24c69e98fbbd36aeeb074933c97d4779ffe33f2dd92b18543a1d20c38",
+          "basis": "任务快照使用渠道倍率。"
         },
         {
-          "header": "@@ -242,7 +240,7 @@",
-          "sha256": "591c6952eebfed43dc1ed0973e2861e294c410a1d41bee7fd8a0d7ed0f91ff27",
-          "basis": "任务计价快照保存渠道倍率。"
+          "header": "@@ -243,7 +241,7 @@",
+          "sha256": "cb8011af546b9e31523649cceda842d8eade99cc73de300ed52404573050409d",
+          "basis": "空值判断适配钱包字段。"
         },
         {
-          "header": "@@ -304,7 +302,6 @@",
-          "sha256": "a1a89000682d5f4b3ea865bcb8e14a2dc8974b542fdc91b3263bac72ae98c59f",
-          "basis": "私有任务数据的空值判断不检查已退役的订阅标识。 预吸收上游 def76a60d：ResultDiscarded 序列化时清空 ResultURL 防止大内联图写入任务表（SYNC_LEDGER.md#现行本地差异）。"
+          "header": "@@ -305,7 +303,6 @@",
+          "sha256": "347613ddbd5e6bccbb9ecf4958d25551f0d45384c618078ffc0f3f4557c514f2",
+          "basis": "创建任务不复制分组。"
         }
       ]
     },
@@ -35748,7 +35753,7 @@
       ]
     },
     "relay/helper/stream_scanner.go": {
-      "local_sha256": "d019838cac5a109f4210a6d0b04efb4649866dba2bcd3f4e61f9a4fc8599e46d",
+      "local_sha256": "66289b1d62a380acaa76166d3660f512904a4687ad4aa2df2a0e1685ee1217df",
       "hunks": [
         {
           "header": "@@ -50,7 +50,7 @@",
@@ -35766,19 +35771,19 @@
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：relay/helper/stream_scanner.go#1, relay/helper/stream_scanner.go#3, relay/helper/stream_scanner.go#4, relay/helper/stream_scanner.go#5 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
         },
         {
-          "header": "@@ -245,7 +249,7 @@",
-          "sha256": "d49d1f6e013f3d80cea74df4977f58185e51559dd9110dca4b6449558be652c3",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：relay/helper/stream_scanner.go#1, relay/helper/stream_scanner.go#3, relay/helper/stream_scanner.go#4, relay/helper/stream_scanner.go#5 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -268,7 +272,7 @@",
+          "sha256": "2fbb3bb0eb5d4fa5ebc6dbb118d795c1aefd60259f3b50a3760d33618cd1999b",
+          "basis": "流式写出预算与中断观测。"
         },
         {
-          "header": "@@ -324,8 +328,12 @@",
-          "sha256": "816898426e830e7e0eeb8e8cb983bb4f045d29df9b8282bba1ba7f38a6ae2aa0",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：relay/helper/stream_scanner.go#1, relay/helper/stream_scanner.go#3, relay/helper/stream_scanner.go#4, relay/helper/stream_scanner.go#5 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -349,8 +353,12 @@",
+          "sha256": "d675a71970c36524a603b47dd83932eb0ed0a9af618184f0f7daf038236e2583",
+          "basis": "下游停止后关闭上游读取。"
         },
         {
-          "header": "@@ -343,7 +351,11 @@",
-          "sha256": "c6683500ad75ceb6bb4c3b75e36e4b7ebab6b156a6e5501a36993a4a6c0d7ed2",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：relay/helper/stream_scanner.go#1, relay/helper/stream_scanner.go#3, relay/helper/stream_scanner.go#4, relay/helper/stream_scanner.go#5 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -368,7 +376,11 @@",
+          "sha256": "d1180c5c3f7c7b46aefb7fff1071ee60140d89aa7faa1f63288adc36727542b2",
+          "basis": "区分终止原因与日志级别。"
         }
       ]
     },
@@ -35823,17 +35828,17 @@
       ]
     },
     "service/channel.go": {
-      "local_sha256": "982a3c63b08f0feef99ace4878da7ad84f48bf8e0ff95b8b4dbee3bc1c6b144e",
+      "local_sha256": "ba20e3f43dbe9c2e2c05a863d99bef8b7ff20f96656e96a85bdf95492032aa45",
       "hunks": [
         {
           "header": "@@ -36,7 +36,7 @@",
-          "sha256": "4b28ff55c2c22e3454a01d7beaa0bc4aaaf28309f3f580fd91f088d6496a9bd8",
-          "basis": "自动停用后的 scheduled 触发按渠道进行，不再传使用的 Key（single-key-channel）。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。 R3 AUD-AUTH-9：显式自动来源才允许缓存快路径，手动单个、批量和标签状态以数据库事务为准。"
+          "sha256": "c04c48bd88113cfce2512a88e05593e230bb6b7e911545abc45c8c188fcdca44",
+          "basis": "自动停用和恢复携带实际使用的凭据，写入前在锁内核对。状态未变不发通知，scheduled 触发仍按渠道进行（single-key-channel）。"
         },
         {
           "header": "@@ -47,13 +47,13 @@",
-          "sha256": "d4e0d336bdbe8415438dc47308f08f6d97493c7c004ace43830d177b386db88b",
-          "basis": "自动停用后的 scheduled 触发按渠道进行，不再传使用的 Key（single-key-channel）。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。 R3 AUD-AUTH-9：显式自动来源才允许缓存快路径，手动单个、批量和标签状态以数据库事务为准。"
+          "sha256": "9135b41f844de8d28df106674d536a7b574bfef783b1013974f517803ff413ad",
+          "basis": "自动停用和恢复携带实际使用的凭据，写入前在锁内核对。状态未变不发通知，scheduled 触发仍按渠道进行（single-key-channel）。"
         },
         {
           "header": "@@ -86,7 +86,7 @@",
@@ -36239,6 +36244,756 @@
           "header": "@@ -425,30 +384,5 @@",
           "sha256": "1dfa7520411d8d8c4c537a779b79c03a8d5be6703b9c3752155ca86445597c41",
           "basis": "裁剪退役的 /deployments (io.net) 路由。"
+        }
+      ]
+    },
+    "common/gin.go": {
+      "local_sha256": "e4980272724c772dd95cae5f1ac3af062c3ab16654ba5ee999ab92d6a8ae01ab",
+      "hunks": [
+        {
+          "header": "@@ -35,15 +35,6 @@",
+          "sha256": "1133ec95aaf86c3f269e82ed1e8afdc727c8a2526cb420c175a4f1956e08eeb4",
+          "basis": "Playground 退役，实际 API 路径直接参与选路。"
+        }
+      ]
+    },
+    "common/log_text.zh-CN.json": {
+      "local_sha256": "db97cee39f0a0cb30b1d5227124316f3d21c58ab17fd86c661fb11b285859b9b",
+      "hunks": [
+        {
+          "header": "@@ -363,7 +363,6 @@",
+          "sha256": "f3c6c27946c818febff2d51f914d30919aca1ebcb974181cc146f3c7cd6ec4d2",
+          "basis": "单凭据无轮询。"
+        },
+        {
+          "header": "@@ -594,12 +593,10 @@",
+          "sha256": "a0ac09f16eaf431de353d71e14c60cb3919d68601d21691ca3182a9c15803a77",
+          "basis": "单凭据无多 Key 状态维护。"
+        },
+        {
+          "header": "@@ -684,7 +681,7 @@",
+          "sha256": "185d85078251a3456edbf713111e5951d223794c9f527d71ecc6efefdfdedce8",
+          "basis": "刷新只记录渠道。"
+        },
+        {
+          "header": "@@ -743,7 +740,6 @@",
+          "sha256": "e652a3aacc2fce8415d602f9dd31e992e52a131a245cb619aee98788069e9ce6",
+          "basis": "订阅已退役，钱包无此结算路径。"
+        },
+        {
+          "header": "@@ -871,5 +867,5 @@",
+          "sha256": "dc726bbb2abae33a973be60f603e6e30cbf4214713bf5b63a0cc33aba99ace39",
+          "basis": "单凭据定时任务无槽位。"
+        }
+      ]
+    },
+    "controller/plugin_read.go": {
+      "local_sha256": "31bfd85ba58a985cc0c1900dadb4c0721de65a5aad1c2def4874eb75c5c5da11",
+      "hunks": [
+        {
+          "header": "@@ -1,7 +1,6 @@",
+          "sha256": "6decffcdeef2f5266333875798766a8b663b30ecc20de22e997e3a5a8bbb2796",
+          "basis": "移除优先级比较。"
+        },
+        {
+          "header": "@@ -14,13 +13,13 @@",
+          "sha256": "a65fe557374ed25b3aa161038697f07d9a8ef32e3d459ba70d0e1cc6aa7bbc5f",
+          "basis": "复用计价校验和令牌限制。"
+        },
+        {
+          "header": "@@ -79,34 +78,23 @@",
+          "sha256": "a956131e9b3c6dbebff8b5f60f20cd6c1e9dae5463d7d68a5810fa9645b74a0a",
+          "basis": "按令牌路由快照取可读渠道，拒绝受限令牌读取任意资源。"
+        },
+        {
+          "header": "@@ -121,7 +109,7 @@",
+          "sha256": "787639d80dc8b70517116ce111ee26be87aabb29e21b8d0d67845637b5259f57",
+          "basis": "无跨组重试。"
+        },
+        {
+          "header": "@@ -152,14 +140,12 @@",
+          "sha256": "7793aa75a5c140601b32dcc03772c9183db795ca43e347f3a0b1f8760b954f37",
+          "basis": "单一渠道列表与已授权模型集合。"
+        },
+        {
+          "header": "@@ -174,72 +160,38 @@",
+          "sha256": "2a857ae5e94f5b54d226ddfd011ee066c43e2aa18abe3e0c2aa97ccfb7c48a85",
+          "basis": "按项目过滤、模型定价与令牌顺序逐渠道尝试。"
+        },
+        {
+          "header": "@@ -254,11 +206,7 @@",
+          "sha256": "52ad7cede8a8bb79e3d7ba370c430100c3bf98636b7223e131f92b608f5d47c2",
+          "basis": "复用渠道唯一模型列表凭据。"
+        },
+        {
+          "header": "@@ -274,8 +222,6 @@",
+          "sha256": "5efa809a88a4897851bbb4f9f29f7fa1ff21e51ee2135fd477aec175d4f8ce0f",
+          "basis": "中继上下文无多 Key 槽位。"
+        },
+        {
+          "header": "@@ -292,8 +238,7 @@",
+          "sha256": "369ed216a7b6e91914946cecad1ca11a73fac4a855c465d0fee481ac4dc7b2e2",
+          "basis": "刷新后核对当前唯一凭据和目标绑定。"
+        }
+      ]
+    },
+    "middleware/task_plugin.go": {
+      "local_sha256": "6a2696402fa72af4650a1a44d4bcfba56aa92c9e98f7f0dbdeccced5f87765f4",
+      "hunks": [
+        {
+          "header": "@@ -36,10 +36,13 @@",
+          "sha256": "2c0055a754fd65c5ed25b0e98d1c650a9d0e33dd03ade864e8ee732aef95e0ef",
+          "basis": "持有用户并发许可。"
+        },
+        {
+          "header": "@@ -542,9 +545,9 @@",
+          "sha256": "27acce41c982c37706ddab56e50cb372c1ad1028ac1237708f4a23a97c7776eb",
+          "basis": "按插件端点预选。"
+        },
+        {
+          "header": "@@ -560,25 +563,47 @@",
+          "sha256": "c0d07b2a8233e855a5f2673e2cec2f3a69b5dddf7c7c1f43756c3ab121392973",
+          "basis": "统一令牌过滤器。"
+        },
+        {
+          "header": "@@ -598,24 +623,7 @@",
+          "sha256": "c61bf63a3fe3279e85d5848aca12ebceb5811fe45b73426782353e2493153a9a",
+          "basis": "按锁定模型与映射选路。"
+        },
+        {
+          "header": "@@ -1666,6 +1674,11 @@",
+          "sha256": "e21b5715e6cc1b7cb76eecfe9b3e85914784ae4a0854fe0c4198e1effb8c920a",
+          "basis": "本地价格拒绝可观测。"
+        },
+        {
+          "header": "@@ -1857,26 +1870,12 @@",
+          "sha256": "74ebe72f4e79daf2aaa852beb76f5633363be4b67ff336d89553e951d52586d1",
+          "basis": "令牌路由与插件声明能力匹配。"
+        }
+      ]
+    },
+    "model/ability.go": {
+      "local_sha256": "458718fa137980fa553c9e5fded9e1be8f060e30cef2ce9433917196619c5a15",
+      "hunks": [
+        {
+          "header": "@@ -1,16 +1,11 @@",
+          "sha256": "b5c78618d02f31d777b140b2080cbab855dc257c8dd225cba1f5866d23179e81",
+          "basis": "无分组选路依赖。"
+        },
+        {
+          "header": "@@ -19,7 +14,6 @@",
+          "sha256": "09bae007ceb67236279f5f38c0b8a106334dde8dc35cacf8a13782fb93883f46",
+          "basis": "移除组主键与优先权重。"
+        },
+        {
+          "header": "@@ -43,65 +37,6 @@",
+          "sha256": "b25939c0543b3dbdaa9526ece11e7d3a8ab4bfd33101fcdd09f41b1d3fc19523",
+          "basis": "移除按组投影。"
+        },
+        {
+          "header": "@@ -109,197 +44,44 @@",
+          "sha256": "0a8d96bc5b1e0e6b45d0327552121dc0e6487abd072f36872259968d597392a1",
+          "basis": "统一按渠道能力与令牌选路。"
+        },
+        {
+          "header": "@@ -351,27 +133,14 @@",
+          "sha256": "634c332a78767d773adb93d48efe8cb3aa24c711d83ef9a00c12b49e2b9e3f85",
+          "basis": "按渠道和模型写入能力。"
+        },
+        {
+          "header": "@@ -395,11 +164,15 @@",
+          "sha256": "4b897be08d32ca9542e672d3fd0088ca3fa13687e5bd471eb0943ad0f11c51f2",
+          "basis": "更新能力时无分组权重。"
+        },
+        {
+          "header": "@@ -414,6 +187,20 @@",
+          "sha256": "f3e8c9b0b2236e03d2d9016683be3c2bbf205de0746515bba1a77fbc653ee0e9",
+          "basis": "移除优先级和权重更新。"
+        },
+        {
+          "header": "@@ -474,3 +261,9 @@",
+          "sha256": "c24332e068b46e99c7317701c39e72627bbbb35ef36860cff0fedf2e44fbd9fd",
+          "basis": "已启用能力供统一目录使用。"
+        }
+      ]
+    },
+    "model/channel_plugin_credential.go": {
+      "local_sha256": "83ea7f1cd24e680a9317198c56851d3147a6de47e628208eebc2e6deed5ff709",
+      "hunks": [
+        {
+          "header": "@@ -3,9 +3,6 @@",
+          "sha256": "bbf12fadd2ca3e2b86d8865924e9a4c9d083a93889599a7492fe4847c48e17b2",
+          "basis": "移除多凭据集合操作。"
+        },
+        {
+          "header": "@@ -29,9 +26,7 @@",
+          "sha256": "f3ac2866ff7087cde9836a1d8a5ee8932477f0d9fd58bd84300ee12f5e471e30",
+          "basis": "单凭据绑定复核。"
+        },
+        {
+          "header": "@@ -40,7 +35,7 @@",
+          "sha256": "1d6d62a65462ca2be3c81589fbabb191d9867944e462b0405207cff269119397",
+          "basis": "以倍率和模型复核令牌授权。"
+        },
+        {
+          "header": "@@ -60,29 +55,49 @@",
+          "sha256": "4861d86c04d6a665824ea16a541bddf78ec4cb55718ee99f784e2c027f7e70c7",
+          "basis": "单凭据变更按渠道持锁，写入凭据的操作共用无 SQL 日志会话。"
+        },
+        {
+          "header": "@@ -92,11 +107,6 @@",
+          "sha256": "5d38be5a114a55e9017ec68c2b30f5b4319d20e07f8c87d5a7a9b2ce216919e2",
+          "basis": "移除多密钥状态持久化。"
+        },
+        {
+          "header": "@@ -105,25 +115,40 @@",
+          "sha256": "ace4966c55effda3cc589a82642b9a32424ba0ba1cfb46a7f7840ab5e8029010",
+          "basis": "SQLite 比较并更新旧凭据以及其他数据库行锁事务均不记录含凭据的 SQL。"
+        },
+        {
+          "header": "@@ -132,36 +157,34 @@",
+          "sha256": "d2c2c84e9987ea41056a59f8e2223a9b356c66c58f01aa32b5d6fedbe3aba29e",
+          "basis": "写回单凭据并同步渠道状态。"
+        },
+        {
+          "header": "@@ -169,9 +192,7 @@",
+          "sha256": "150c6d8ffc084acec7adceec38a69e4d0699866537d6ab7ac18ceca761803c78",
+          "basis": "插件登录的事务不记录凭据 SQL，保留原有锁序和状态更新。"
+        },
+        {
+          "header": "@@ -192,24 +213,24 @@",
+          "sha256": "740b6d55e7b999b9d4a9559cbd41ca53e2a3798c4955d7c39bc10bf5d1c82185",
+          "basis": "发布渠道可用性。"
+        },
+        {
+          "header": "@@ -227,8 +248,6 @@",
+          "sha256": "6e5e4ce1e36f2e422bd2e62a6ae78d9a29bb5d8731481e0bcc4c918a895a1169",
+          "basis": "移除多凭据缓存。"
+        },
+        {
+          "header": "@@ -252,39 +271,68 @@",
+          "sha256": "b60a4a4de11d36373f56850469a01c7d41c2229dfd1e264b0a1782f9d5e568d7",
+          "basis": "模型目录按实际插件路由投影，定时任务保留请求上下文并统一使用无凭据 SQL 日志的会话，单渠道无需多凭据编码。"
+        },
+        {
+          "header": "@@ -295,16 +343,17 @@",
+          "sha256": "474eb9ad0a218358a9cb0128d5ca40e102def478f71a422194222a76daa19b13",
+          "basis": "按渠道写回凭据与状态。"
+        },
+        {
+          "header": "@@ -316,103 +365,44 @@",
+          "sha256": "f888d3db84295c56a2cb4a1a3ddc79aeba47d0981cbe2cfc9d8371689d2f175f",
+          "basis": "同步缓存和本地路由状态。"
+        }
+      ]
+    },
+    "pluginkit/v1.md": {
+      "local_sha256": "6914ae12e648d202d2bc173e2de6e4e4bead70fb37d25ac4a27f2a2448021fad",
+      "hunks": [
+        {
+          "header": "@@ -5,6 +5,8 @@",
+          "sha256": "49b1ebb3993e4ff790018bc30c4ac50377001151365664413953b9418519e1b6",
+          "basis": "标明单机与单凭据合同。"
+        },
+        {
+          "header": "@@ -1225,8 +1227,8 @@",
+          "sha256": "25357e8a55c72e180acf03ab1fd05c25a3b39a6e2fd8a00211d7119ab1c46d9c",
+          "basis": "令牌范围和倍率上限。"
+        },
+        {
+          "header": "@@ -1241,14 +1243,13 @@",
+          "sha256": "a10d12fe5ebb9c3d9a890bc21edf23a595dba5eedc25bdcd1c9a98912c1d4178",
+          "basis": "按令牌自动或顺序路由读取唯一凭据。"
+        }
+      ]
+    },
+    "relay/channel/advancedcustom/adaptor.go": {
+      "local_sha256": "71fed79cdd9c5cc22ce1d7226ef66058e0f1b2aaa2c6671051753f07f22aaf3e",
+      "hunks": [
+        {
+          "header": "@@ -8,7 +8,6 @@",
+          "sha256": "ab78b85c43f49795f3bcc4a3de062cc033f37617be1e973378e38a275abe8318",
+          "basis": "Playground 退役，原生路径直接透传。"
+        },
+        {
+          "header": "@@ -427,13 +426,12 @@",
+          "sha256": "be410c93a1fa0d29c4ff306e8cfc782b8c3855bc7a479a7b19641b5050eae619",
+          "basis": "Playground 退役，原生路径直接透传。"
+        }
+      ]
+    },
+    "relay/channel/aws/relay-aws.go": {
+      "local_sha256": "e9ae181120341992b3168ff83a4bfb8b214e26f73038e03a2c905c4a8f25255e",
+      "hunks": [
+        {
+          "header": "@@ -238,6 +238,7 @@",
+          "sha256": "9db6d9653859445ac6bcbe2b1ba75b4c749b8212462fc58ea00b8d2a03e1a579",
+          "basis": "发送时标记路由尝试，供并发和质量观测。"
+        },
+        {
+          "header": "@@ -268,6 +269,7 @@",
+          "sha256": "3279b0c958886cd7f37ea3080475f9d9c1130c2ad0196c92963122e82fd29dd4",
+          "basis": "发送时标记路由尝试，供并发和质量观测。"
+        },
+        {
+          "header": "@@ -329,6 +331,7 @@",
+          "sha256": "9c79d278ea06f8bf0fbdab947b8f179841c70d0c294256b195e20f4b9ed5e8aa",
+          "basis": "发送时标记路由尝试，供并发和质量观测。"
+        }
+      ]
+    },
+    "relay/channel/claude/relay-claude.go": {
+      "local_sha256": "69e2c3fa2b2721fe8a0ce3343327e476d0bb04610a7d35cfc729c552533b1912",
+      "hunks": [
+        {
+          "header": "@@ -217,7 +217,9 @@",
+          "sha256": "5a56ea17aee429b8dbd70350aaa6ae2679b64fd7da9307a8f2e500cad0a30ee1",
+          "basis": "刷新成功后才登记实际输出。"
+        },
+        {
+          "header": "@@ -367,6 +369,7 @@",
+          "sha256": "c51da1d4bda7a2d62293293ff19c159fe8e2178ba2a9f3ebf1011d1173e09bd4",
+          "basis": "流式用量进入路由观测。"
+        },
+        {
+          "header": "@@ -385,6 +388,7 @@",
+          "sha256": "5cc9f14ebaefcbd3027a0ae359935d6ddf8aa7e5bd4b7d5f66b782713d5ea9df",
+          "basis": "同步用量进入路由观测。"
+        }
+      ]
+    },
+    "relay/channel/openai/helper.go": {
+      "local_sha256": "60856f4c31b768ab2a3423eed4d9e34b96a2d136d2a278060d2dc88b2813248e",
+      "hunks": [
+        {
+          "header": "@@ -172,7 +172,9 @@",
+          "sha256": "435bd85cd25b3fa657a3128ecfef6524a2d697f060c6b1c246dd4a0baaab2a14",
+          "basis": "成功写出后记录路由输出。"
+        }
+      ]
+    },
+    "relay/channel/providerplugin/adaptor.go": {
+      "local_sha256": "e1fef8d0ee040c8ea66bff19b4b945eb9d7a50eedb85c2c59c276fa683c791ae",
+      "hunks": [
+        {
+          "header": "@@ -207,7 +207,7 @@",
+          "sha256": "f3c5ee06416c941c1d693b8ba2eb91544dcea053fbe5fc7bb0b2f2c963c8fbe3",
+          "basis": "原生请求路径。"
+        },
+        {
+          "header": "@@ -526,9 +526,7 @@",
+          "sha256": "ee0743fc46a6cbda136b2a66487161320415996f46380ffd02208cfd0576591d",
+          "basis": "无 Playground 前缀。"
+        },
+        {
+          "header": "@@ -543,7 +541,7 @@",
+          "sha256": "864955f0f5b24e0a4a559132dc50e52f67478a437db7d6e01237afab977a6f5f",
+          "basis": "单凭据按渠道重试。"
+        },
+        {
+          "header": "@@ -551,10 +549,10 @@",
+          "sha256": "2ce1901bd841228b419c3f5f5f0d03d6952519e40835e69e855788cf7d1b3fec",
+          "basis": "按渠道停用失效凭据。"
+        },
+        {
+          "header": "@@ -578,13 +576,6 @@",
+          "sha256": "8bd8b15575ab9ea4e614f0f16bcdaccac43974c8202a39e5e6217bfed3d406e1",
+          "basis": "移除多 Key 索引。"
+        },
+        {
+          "header": "@@ -596,7 +587,7 @@",
+          "sha256": "97e1d868a34445031d9e38d541b8ef03486ca43232d2167669c3967d8c0c8052",
+          "basis": "钩子使用真实路径。"
+        },
+        {
+          "header": "@@ -647,7 +638,7 @@",
+          "sha256": "d8c6aaae601c6b0d6c3624c72065554c5e303660955f873296b0bdde8eb66ade",
+          "basis": "刷新渠道唯一凭据。"
+        },
+        {
+          "header": "@@ -708,7 +699,7 @@",
+          "sha256": "9a04cd63e04f5758994ddbe53d56bdd95837b1a42ee2d4ccde036f5dadfa62d9",
+          "basis": "按实际路径构造插件输入。"
+        }
+      ]
+    },
+    "relay/channel/providerplugin/management.go": {
+      "local_sha256": "ce4847fedd0f6c834faaa9ff1856127b29a6441353e839f421a6efc7f2a51453",
+      "hunks": [
+        {
+          "header": "@@ -60,7 +60,7 @@",
+          "sha256": "76c3d79d7710095db7258047582e7881d11d79ee3fba289e1d215561b2cc0b44",
+          "basis": "刷新渠道唯一凭据。"
+        }
+      ]
+    },
+    "relay/common/relay_info.go": {
+      "local_sha256": "7b3384ad721529c50fe80211d22dc989cde107dd7425bddce2d2e3299fd38620",
+      "hunks": [
+        {
+          "header": "@@ -59,8 +59,6 @@",
+          "sha256": "6f698f3324a33eac19f4f8953a19041468a6e92d42cb6a4615fbdd10d9cdd7cb",
+          "basis": "单凭据无槽位。"
+        },
+        {
+          "header": "@@ -84,10 +82,7 @@",
+          "sha256": "94f03560a4c0541fcd88887c224c6503c8f3e107e6a458c878a372c6c2be95df",
+          "basis": "无分组，使用渠道倍率与路由观测。"
+        },
+        {
+          "header": "@@ -95,7 +90,6 @@",
+          "sha256": "04670db93dc1ee392922cba056a18ce540bd632a6b5511f73a6a68388cf1a902",
+          "basis": "Playground 退役。"
+        },
+        {
+          "header": "@@ -133,37 +127,17 @@",
+          "sha256": "faa39b6c803bb66c9004ccb6424cfbad00bc3b271afdf800516835b9a622336c",
+          "basis": "钱包一律严格预扣。"
+        },
+        {
+          "header": "@@ -185,15 +159,14 @@",
+          "sha256": "c59b0ce3e209140758ddcf55f9adb80ed4649971da3dbf66eb85d1e29b366d66",
+          "basis": "重试重置渠道相关状态。"
+        },
+        {
+          "header": "@@ -302,8 +275,6 @@",
+          "sha256": "55f106e048eb75f4215310a4761723c9d92bd297ca1db8a5438f21595c408723",
+          "basis": "初始化使用单凭据。"
+        },
+        {
+          "header": "@@ -337,7 +308,7 @@",
+          "sha256": "7c0aa8dd830af7ad35149b8e3faead02eda02d8e2d939953f7ea7d14cbce6bf6",
+          "basis": "按真实路径选择转换规则。"
+        },
+        {
+          "header": "@@ -386,7 +357,6 @@",
+          "sha256": "6af361f3d1ec21e59c2875562328bdfb2536b70f979675bd17eaf84a3b362fff",
+          "basis": "移除 Playground 调试字段。"
+        },
+        {
+          "header": "@@ -399,8 +369,8 @@",
+          "sha256": "975f84e6bfee691cad4b483479e2629da02eacf082e37f381a23251eeb54d9c5",
+          "basis": "无分组日志。"
+        },
+        {
+          "header": "@@ -427,8 +397,8 @@",
+          "sha256": "e5862536243e19d98c1e54edc1caf50475afae030208028ee775282a222e989c",
+          "basis": "无多凭据日志。"
+        },
+        {
+          "header": "@@ -469,7 +439,6 @@",
+          "sha256": "ae10db4b6d9b674f9bbe62e278c85d41f625f0853cd3b48a1538284ee95ef89f",
+          "basis": "旧 Codex 渠道退役。"
+        },
+        {
+          "header": "@@ -608,12 +577,6 @@",
+          "sha256": "8cc74070af5e8ffbcc938f66ff5ddd032bf609f2d4c697fc1adad50f7901048f",
+          "basis": "无令牌分组。"
+        },
+        {
+          "header": "@@ -638,19 +601,16 @@",
+          "sha256": "d8f741c59063ed237971bfca84668293cb5874ffb19b171b52b2599219f56116",
+          "basis": "构造请求时使用渠道元数据。"
+        },
+        {
+          "header": "@@ -672,12 +632,6 @@",
+          "sha256": "753a75c1245dc48e51d94c89400b913179b0dcf70a3997e4c23d5ade3531a0c6",
+          "basis": "无 Playground 路径。"
+        },
+        {
+          "header": "@@ -1017,6 +971,12 @@",
+          "sha256": "68a34c3acc234478a59ff13068f5557271e473119d8a4a72c9b684f2d61db189",
+          "basis": "每次上游尝试重置首个有效输出计时。"
+        }
+      ]
+    },
+    "relay/helper/common.go": {
+      "local_sha256": "9e1665de701b2f2a93ff0d78fabbdeb314f6bf9465fb5ffc85ccab8f72e509d8",
+      "hunks": [
+        {
+          "header": "@@ -14,6 +14,7 @@",
+          "sha256": "8e74f06e9a28a8bb29ac81b2567ce62be46d85693eed09bb0015e655f8f46e5a",
+          "basis": "引入路由输出观测。"
+        },
+        {
+          "header": "@@ -58,8 +59,12 @@",
+          "sha256": "1af98a3b1311f2a5d8c032ada978dd78ebbd824eb9066e5b8df7547d309c9743",
+          "basis": "传播心跳写出结果。"
+        },
+        {
+          "header": "@@ -169,27 +174,31 @@",
+          "sha256": "c0d9aaf47825423781183d4253c94c3a988280402f32cbe94f688d65ea1e1615",
+          "basis": "保留刷新错误。"
+        },
+        {
+          "header": "@@ -221,11 +230,14 @@",
+          "sha256": "dbe1571c711f0b704bd922ef60b93fbd2df24f299a0ba846bd2aa0e8b2ced332",
+          "basis": "成功刷新才记录输出。"
+        },
+        {
+          "header": "@@ -236,7 +248,9 @@",
+          "sha256": "cec22f1d034ddfaa7e3f850522ce3b1594073259377d42c3dbdc2a9d0e9595b6",
+          "basis": "按实际送达观测。"
+        },
+        {
+          "header": "@@ -252,7 +266,7 @@",
+          "sha256": "7df570671afc2f83758c065d968a1fcfb81ef70fca36e0adb2785ccea71437d1",
+          "basis": "统一数据帧写出观测。"
+        },
+        {
+          "header": "@@ -265,7 +279,15 @@",
+          "sha256": "75088f1e87f127c12b4aa31cf9d97a17609c57e5d6caaf27fea18ba79b073b7a",
+          "basis": "统一文本帧写出观测。"
+        }
+      ]
+    },
+    "router/plugin-router.go": {
+      "local_sha256": "e7236d89ba51cbc92f243154cebb1193c75d67dd71f585c8555820253c41d54a",
+      "hunks": [
+        {
+          "header": "@@ -149,7 +149,7 @@",
+          "sha256": "494397423b3fe108150cf2f75a486bd7730f991e5acf0b3e8d3610118299294e",
+          "basis": "认证后统一拒绝冲突请求字段。"
+        },
+        {
+          "header": "@@ -158,7 +158,7 @@",
+          "sha256": "d38b999e0a82918109d3fa1f6dbca8570d8758f1e515fbf7808db0c7a81bcca9",
+          "basis": "认证后统一拒绝冲突请求字段。"
+        }
+      ]
+    },
+    "service/billing_session.go": {
+      "local_sha256": "a6116a7eaf6264e57fc3e6a0df5061a5503f18326f617a3f8e450ce698757bd9",
+      "hunks": [
+        {
+          "header": "@@ -3,9 +3,7 @@",
+          "sha256": "fd746d18f8ea16c6b4c4d59ada239277b5d1c9d880ac9ecf465e5b2460e35151",
+          "basis": "移除订阅计算依赖。"
+        },
+        {
+          "header": "@@ -13,9 +11,7 @@",
+          "sha256": "959e32bbd4ed21a29c979f2d1a5ff06e793c58c7c8ad36bce05071dc52685d0a",
+          "basis": "严格预扣无信任旁路。"
+        },
+        {
+          "header": "@@ -30,14 +26,11 @@",
+          "sha256": "dac8212a35d2a5c1596de5385c01dcbbe86e87d5797652140f5180e2bd8a3b37",
+          "basis": "仅保留钱包预扣和令牌扣量。"
+        },
+        {
+          "header": "@@ -64,21 +57,15 @@",
+          "sha256": "2eb0a612ec190d70091eb745925edb627125c78ca50f09de587bbd3b62c79bf1",
+          "basis": "钱包结算与令牌同步。"
+        },
+        {
+          "header": "@@ -103,10 +90,7 @@",
+          "sha256": "4ae1b096cd7147ae4adb6c4317a1f1398293023a2d1d72244e8e4a3844b2f73e",
+          "basis": "退款无订阅和 Playground 分支。"
+        },
+        {
+          "header": "@@ -114,13 +98,8 @@",
+          "sha256": "6201160a7e9a3b837d090a03478a44ac36dbb3e62e2bf6d50fcb02d4fb495368",
+          "basis": "钱包退回实际预扣。"
+        },
+        {
+          "header": "@@ -143,10 +122,6 @@",
+          "sha256": "bb63685d083801733d4f30f5d795ab00ce50410fff2a2d884e41ac00b8c45558",
+          "basis": "按钱包预扣判断退款。"
+        },
+        {
+          "header": "@@ -155,24 +130,22 @@",
+          "sha256": "f142d80e0fdd681ad3af54f3edc0e446ad01643513cda0f7913ed7b21606798f",
+          "basis": "余额必须覆盖预扣差额。"
+        },
+        {
+          "header": "@@ -181,7 +154,7 @@",
+          "sha256": "be8d77f13dc5c3dea2ba43dfdbe14dfdd21f6c0b9485c96a32d51a0e9eea1065",
+          "basis": "补扣使用同一钱包策略。"
+        },
+        {
+          "header": "@@ -191,29 +164,20 @@",
+          "sha256": "3fee00e0f09597b16b506f4eb15d1c5f2d9e617b72befb94e35f644cf026af3a",
+          "basis": "无信任免预扣。"
+        },
+        {
+          "header": "@@ -228,14 +192,13 @@",
+          "sha256": "d113d84995ae9209a5fc3586f582cc54e6d6dfd9cdbfaf55adf66f82efd3837f",
+          "basis": "回滚实际令牌扣量。"
+        },
+        {
+          "header": "@@ -246,10 +209,6 @@",
+          "sha256": "ef6efcab2ddd36a231eeb0da5613b3e8fa0818d91bbacc3c25d8a7084d1706b4",
+          "basis": "移除订阅错误。"
+        },
+        {
+          "header": "@@ -261,43 +220,14 @@",
+          "sha256": "4dc875d02b811471b3d8b40c0bd43b85992545b11e8db21195ee010d2e139368",
+          "basis": "预扣只走钱包。"
+        },
+        {
+          "header": "@@ -308,57 +238,17 @@",
+          "sha256": "11c4be7edda349c34675bee3da59a4fd9d243fc48d920a116575fa4fa538c7ab",
+          "basis": "无订阅补扣。"
+        },
+        {
+          "header": "@@ -367,125 +257,42 @@",
+          "sha256": "9c81d066c4682feb30b0d0782433478855889e04f95c261c35177f73d5db46d1",
+          "basis": "中继上下文无订阅信息。"
+        }
+      ]
+    },
+    "service/funding_source.go": {
+      "local_sha256": "72ffbe01a411b460795e85fb752067489e7e2814f2e2de58422a795fc0caf53b",
+      "hunks": [
+        {
+          "header": "@@ -2,18 +2,17 @@",
+          "sha256": "ec5bfb9f5f9f741c746c9798a0ae93b52392b6848a827dac2968e1e8ed1bc086",
+          "basis": "资金来源仅钱包。"
+        },
+        {
+          "header": "@@ -29,7 +28,7 @@",
+          "sha256": "ba260a6d8416110be571261239e62beac09e804718f81ee6924fb5b964532e7e",
+          "basis": "余额不足直接终止。"
+        },
+        {
+          "header": "@@ -70,88 +69,5 @@",
+          "sha256": "2a54e311e44bcb62594e8f2b761881810beb50c552858c69feea8b125f0a3752",
+          "basis": "删除订阅预扣退款与结算。"
+        }
+      ]
+    },
+    "service/provider_plugin.go": {
+      "local_sha256": "1e97dc1c96158cfe75e0f142cc434b92daa4c49eb738ba051517d09e843e31a3",
+      "hunks": [
+        {
+          "header": "@@ -154,19 +154,18 @@",
+          "sha256": "ba819c092fe184c9bfdf7d6ed1c7edebca122ca0681485e95046342d87a9893b",
+          "basis": "唯一凭据不带序号。"
+        },
+        {
+          "header": "@@ -179,13 +178,13 @@",
+          "sha256": "32c59bbd52028ac1e2b4f8463e14c25b6689a5e7cc3ea4bab8c039dc11c648d1",
+          "basis": "按渠道刷新。"
+        },
+        {
+          "header": "@@ -197,7 +196,7 @@",
+          "sha256": "26ef4afa260050808c292700be997f908b78dbc736d54a6a4a36bb3ab56022fe",
+          "basis": "读取渠道唯一凭据。"
+        },
+        {
+          "header": "@@ -205,14 +204,12 @@",
+          "sha256": "543dbcd1d648ebae9a0eea5e4e542e7a36daa3396a7dea16ed6e658be9ca1613",
+          "basis": "刷新前核对唯一凭据。"
+        },
+        {
+          "header": "@@ -238,18 +235,15 @@",
+          "sha256": "7da1a647cf195ea82e0b82ea642c5dcf8fc4ce6179c2079d89797e17e8f376d3",
+          "basis": "写回前校验原值。"
+        },
+        {
+          "header": "@@ -267,7 +261,7 @@",
+          "sha256": "674e231e6126be257d7cefa275e07d84ddacc812081804ac6308ef752bdae289",
+          "basis": "失效按渠道停用。"
+        },
+        {
+          "header": "@@ -281,12 +275,11 @@",
+          "sha256": "bde55219c55e164e0876e59710f60261b955d6407ce933be7dc1faec41f168ba",
+          "basis": "登录恢复按渠道处理。"
+        },
+        {
+          "header": "@@ -374,13 +367,13 @@",
+          "sha256": "be4e70ac2e4a6282e4a0a9e8e39469351e1b525792e802a1ce09b595908731a6",
+          "basis": "单凭据有效期检查。"
+        },
+        {
+          "header": "@@ -392,11 +385,11 @@",
+          "sha256": "2af7adb97f086b16c538ad1bda10071f0de5b8944167f541c604753dd3c3dcb3",
+          "basis": "按渠道刷新与记录失败。"
+        },
+        {
+          "header": "@@ -421,39 +414,25 @@",
+          "sha256": "8aafb024aed33f26024c61af348db1b241bb6723529b40516ffafd4c24684381",
+          "basis": "无多 Key 拆分。"
+        },
+        {
+          "header": "@@ -499,16 +478,16 @@",
+          "sha256": "c1621c7ce0b4dcacf7af55cf96a8d69ed841a98be38125956e74a3804d2eb450",
+          "basis": "定时刷新唯一凭据。"
+        },
+        {
+          "header": "@@ -567,65 +546,36 @@",
+          "sha256": "c3f1c2d358244e29bedf5d6c6f9b50b232a3d360ce2bb754095052ec9aa354e7",
+          "basis": "单凭据替换和模型列表复用。"
+        },
+        {
+          "header": "@@ -671,40 +621,8 @@",
+          "sha256": "7a5bc63ffe69e7aa39042880f3d7cc13679a527f8e091dd656e56730b2fcc760",
+          "basis": "清除唯一凭据。"
+        },
+        {
+          "header": "@@ -722,8 +640,8 @@",
+          "sha256": "9c7e8c1b2e19688b5fe90f3ff8babf61a86e595f3c278cf47fffff4aa8b99a43",
+          "basis": "按渠道撤销原凭据。"
+        }
+      ]
+    },
+    "service/task_billing.go": {
+      "local_sha256": "dca429c8736eae450e2b2e2cdbb5403f7efb8ed489af328213657627181e1231",
+      "hunks": [
+        {
+          "header": "@@ -57,10 +57,7 @@",
+          "sha256": "d5a3f0c5542322a60d0de01a311e82d9dff27840e1bfe197ee086a19922bdc3b",
+          "basis": "计费日志改用渠道倍率。"
+        },
+        {
+          "header": "@@ -77,6 +74,7 @@",
+          "sha256": "79a869e0f6ecebc0b99add1bbd4a7c82929b1b93798aa2b1a390d8e3149e7359",
+          "basis": "保留管理员路由决策。"
+        },
+        {
+          "header": "@@ -89,7 +87,6 @@",
+          "sha256": "e168f3fc541747388cbd6072d60d8978c057d33c47ffb810fcd8c6912134abcd",
+          "basis": "移除组字段。"
+        },
+        {
+          "header": "@@ -111,17 +108,8 @@",
+          "sha256": "ae4391765a15ea83a2a87632ea5a1506324865433fa9e7a94017e5f5fbe27ee8",
+          "basis": "异步任务只结算钱包。"
+        },
+        {
+          "header": "@@ -159,7 +147,7 @@",
+          "sha256": "d56f068c2e1ac33b140415e21282ddf2dc380904e41d8c52fd9672e5076652b8",
+          "basis": "任务日志使用渠道倍率。"
+        },
+        {
+          "header": "@@ -271,7 +259,7 @@",
+          "sha256": "6a05fdf8b07a4efa162df3e1ff344769205e72760e4901ad7e0d7867500d10f5",
+          "basis": "退款退至钱包。"
+        },
+        {
+          "header": "@@ -295,7 +283,6 @@",
+          "sha256": "a94f59538f2fc12399f109993e9994e978eeb83f16c31018e5cef98f2654c8d6",
+          "basis": "日志无业务分组。"
+        },
+        {
+          "header": "@@ -375,14 +362,13 @@",
+          "sha256": "d280534c800e352aca6e35b79ffc73a5f36b52dd21ad2a46d7dda6e39d136648",
+          "basis": "按模型和渠道计价。"
+        },
+        {
+          "header": "@@ -398,27 +384,12 @@",
+          "sha256": "9c4bc4ca8b746fd0d76f04cd63cd7f2ed2c9e8d3d188becc9c34bf1346c256b9",
+          "basis": "从任务快照获取倍率。"
+        },
+        {
+          "header": "@@ -426,13 +397,13 @@",
+          "sha256": "fdacc1af3ed620c4670ab2644719c15a9f9b7453874c9c0b0af4f8c72af4e638",
+          "basis": "使用渠道倍率重算。"
+        },
+        {
+          "header": "@@ -450,7 +421,7 @@",
+          "sha256": "47375a70cb7d5f2f18f6f3a1fcc6990b32f4a944d09dcb049f504d1850876fef",
+          "basis": "插件计费适配渠道倍率。"
         }
       ]
     }

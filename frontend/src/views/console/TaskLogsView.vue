@@ -68,6 +68,13 @@ const toast = useToast()
 const CUSTOM_PLATFORM_VALUE = '__custom__'
 
 const rows = ref<RelayTaskLogItem[]>([])
+
+/** Failed tasks are tinted so a scan finds them without reading every chip. */
+function rowToneClass(row: RelayTaskLogItem): string | undefined {
+  return relayTaskStatusMeta(row.status).tone === 'danger'
+    ? 'log-row-danger'
+    : undefined
+}
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
@@ -394,7 +401,7 @@ function formatDuration(row: RelayTaskLogItem): string {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[var(--console-list-width)]">
+  <div data-task-log-page class="mx-auto max-w-[var(--console-list-width)]">
     <PageBreadcrumb
       :crumbs="[t('logs.breadcrumb.0'), t('relayLogs.tasksBreadcrumb')]"
     >
@@ -444,7 +451,7 @@ function formatDuration(row: RelayTaskLogItem): string {
         <DateRangePicker
           v-model:start="startDate"
           v-model:end="endDate"
-          class="w-full sm:w-56"
+          class="w-full sm:w-auto sm:min-w-[15.5rem]"
         />
       </template>
     </LogFilterToolbar>
@@ -471,6 +478,7 @@ function formatDuration(row: RelayTaskLogItem): string {
         adaptive-scroll
         :page-size="pageSize"
         min-table-width="940px"
+        :row-class="rowToneClass"
         :scroll-region-label="t('relayLogs.tasksBreadcrumb')"
         :empty-title="t('relayLogs.emptyTitle')"
         :empty-hint="t('relayLogs.emptyHint')"
@@ -630,7 +638,7 @@ function formatDuration(row: RelayTaskLogItem): string {
       <EmptyState
         v-else-if="loadError"
         role="alert"
-        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
         :title="t('logs.loadFailed')"
         :hint="loadError"
         illustration="empty-logs"
@@ -644,7 +652,7 @@ function formatDuration(row: RelayTaskLogItem): string {
         <article
           v-for="row in rows"
           :key="row.id"
-          class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4"
+          class="pencil-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-4"
         >
           <div class="flex items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
@@ -689,7 +697,7 @@ function formatDuration(row: RelayTaskLogItem): string {
           <button
             v-if="row.fail_reason"
             type="button"
-            class="mt-2 block min-h-9 w-full truncate text-left text-sm text-[var(--status-danger-text)] underline-offset-2 hover:underline"
+            class="mt-2 block min-h-11 w-full truncate text-left text-sm text-[var(--status-danger-text)] underline-offset-2 hover:underline lg:min-h-9"
             @click="failureRow = row"
           >
             {{ failReason(row) }}
@@ -709,7 +717,7 @@ function formatDuration(row: RelayTaskLogItem): string {
               (!row.fail_reason && taskPreviewMode(row) !== 'none') ||
               (hasRouter && row.admin_info?.request_id)
             "
-            class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5"
+            class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2"
           >
             <TaskArtifactsCell
               v-if="!row.fail_reason && taskPreviewMode(row) !== 'none'"
@@ -724,7 +732,7 @@ function formatDuration(row: RelayTaskLogItem): string {
                   ...(readingAll ? { scope: 'all' } : {}),
                 },
               }"
-              class="inline-flex min-h-8 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-2 hover:underline"
+              class="inline-flex min-h-11 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-2 hover:underline lg:min-h-8"
             >
               {{ t('relayLogs.openCallLog') }}
             </RouterLink>
@@ -734,7 +742,7 @@ function formatDuration(row: RelayTaskLogItem): string {
 
       <div
         v-else
-        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <EmptyState
           :title="t('relayLogs.emptyTitle')"
@@ -745,7 +753,7 @@ function formatDuration(row: RelayTaskLogItem): string {
 
       <div
         v-if="!loadError"
-        class="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface mt-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <TablePagination
           v-model:page="page"
@@ -760,6 +768,7 @@ function formatDuration(row: RelayTaskLogItem): string {
       :open="failureRow !== null"
       :title="t('relayLogs.failReason')"
       size="md"
+      footer-border
       @close="failureRow = null"
     >
       <div v-if="failureRow" class="sibling-space-y-4">
@@ -813,3 +822,19 @@ function formatDuration(row: RelayTaskLogItem): string {
     </ConsoleModal>
   </div>
 </template>
+
+<!-- DataTable rows render outside this view's scope, so the row tint is scoped
+     by the page root instead of the component. -->
+<style>
+[data-task-log-page] tr.log-row-danger {
+  background: color-mix(in srgb, var(--status-danger-soft) 55%, transparent);
+}
+
+[data-task-log-page] tr.log-row-danger:hover {
+  background: color-mix(
+    in srgb,
+    var(--status-danger-soft) 55%,
+    var(--state-hover-layer)
+  );
+}
+</style>

@@ -256,3 +256,82 @@ test('console navigation entries are real links', async ({ page }) => {
     page.locator('aside a[data-console-nav-item="keys"]')
   ).toHaveAttribute('href', '/keys')
 })
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`collapsed sidebar keeps full-size centered icons and group dividers (${theme})`, async ({
+    page,
+  }) => {
+    await configureStablePage(page, { theme, user: { role: 100 } })
+    await page.setViewportSize({ width: 1280, height: 600 })
+    await page.goto('/dashboard')
+    await waitForStablePage(page)
+
+    await setSidebar(page, true)
+    const metrics = await page.evaluate(() => {
+      const aside = document.querySelector(
+        'aside[data-handdrawn="navigation"]'
+      )!
+      const logo = aside.querySelector('[data-console-brand-link] img')!
+      const logoRect = logo.getBoundingClientRect()
+      const logoCenterX = logoRect.left + logoRect.width / 2
+
+      const scroller = aside.querySelector('.subtle-scroll') as HTMLElement
+      const navSvgs = [
+        ...aside.querySelectorAll('[data-console-nav-item] svg'),
+      ].map((svg) => {
+        const rect = svg.getBoundingClientRect()
+        return {
+          name: svg
+            .closest('[data-console-nav-item]')
+            ?.getAttribute('data-console-nav-item'),
+          width: rect.width,
+          height: rect.height,
+          centerOffset: Math.abs(rect.left + rect.width / 2 - logoCenterX),
+        }
+      })
+      const toolSvgs = [
+        ...aside.querySelectorAll(
+          '[data-console-tool] svg, .console-sidebar__collapse svg'
+        ),
+      ].map((svg) => {
+        const rect = svg.getBoundingClientRect()
+        return {
+          width: rect.width,
+          height: rect.height,
+          centerOffset: Math.abs(rect.left + rect.width / 2 - logoCenterX),
+        }
+      })
+      const groupDividers = aside.querySelectorAll(
+        '.console-sidebar__group-divider'
+      ).length
+      const bottomDivider = aside
+        .querySelector('.console-sidebar__divider--collapsed')!
+        .getBoundingClientRect()
+
+      return {
+        scrollOverflow: scroller.scrollHeight > scroller.clientHeight,
+        navSvgs,
+        toolSvgs,
+        groupDividers,
+        bottomDividerWidth: bottomDivider.width,
+        bottomDividerHeight: bottomDivider.height,
+      }
+    })
+
+    expect(metrics.scrollOverflow).toBe(true)
+    expect(metrics.navSvgs.length).toBeGreaterThan(10)
+    for (const svg of metrics.navSvgs) {
+      expect(svg.width, JSON.stringify(svg)).toBeGreaterThanOrEqual(16.5)
+      expect(svg.height, JSON.stringify(svg)).toBeGreaterThanOrEqual(16.5)
+      expect(svg.centerOffset, JSON.stringify(svg)).toBeLessThanOrEqual(1.5)
+    }
+    for (const svg of metrics.toolSvgs) {
+      expect(svg.width, JSON.stringify(svg)).toBeGreaterThanOrEqual(14.5)
+      expect(svg.height, JSON.stringify(svg)).toBeGreaterThanOrEqual(14.5)
+      expect(svg.centerOffset, JSON.stringify(svg)).toBeLessThanOrEqual(1.5)
+    }
+    expect(metrics.groupDividers).toBeGreaterThanOrEqual(2)
+    expect(metrics.bottomDividerWidth).toBeGreaterThanOrEqual(32)
+    expect(metrics.bottomDividerHeight).toBeLessThanOrEqual(2)
+  })
+}

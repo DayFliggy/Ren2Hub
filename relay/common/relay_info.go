@@ -977,6 +977,10 @@ func (info *RelayInfo) BeginUpstreamAttempt() {
 	info.FirstResponseTime = info.StartTime.Add(-time.Second)
 }
 
+func (info *RelayInfo) IsFirstResponsePending() bool {
+	return info != nil && info.isFirstResponse
+}
+
 func (info *RelayInfo) SetFirstResponseTime() {
 	if info.isFirstResponse {
 		info.FirstResponseTime = time.Now()

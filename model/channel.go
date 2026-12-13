@@ -481,9 +481,8 @@ func (channel *Channel) Update() error {
 	}
 	defer beginChannelRoutingMutation(channel.Id)()
 
-	var err error
-	err = DB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(channel).Omit("key").Updates(channel).Error; err != nil {
+	err := channel.writeWithAbilities(func(tx *gorm.DB) error {
+		if err := tx.Model(channel).Omit("key", "status", "other_info").Updates(channel).Error; err != nil {
 			return err
 		}
 		return tx.Model(channel).Updates(map[string]any{"channel_ratio": channel.ChannelRatio, "max_concurrency": channel.MaxConcurrency}).Error
@@ -496,9 +495,8 @@ func (channel *Channel) Update() error {
 	if ChannelRoutingChanged != nil {
 		routingErr = ChannelRoutingChanged(channel.Id)
 	}
-	DB.Model(channel).First(channel, "id = ?", channel.Id)
-	if err = channel.UpdateAbilities(nil); err != nil {
-		return err
+	if err := DB.First(channel, "id = ?", channel.Id).Error; err != nil {
+		return errors.Join(routingErr, err)
 	}
 	return routingErr
 }

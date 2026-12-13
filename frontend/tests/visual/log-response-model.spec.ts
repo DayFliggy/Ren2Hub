@@ -68,14 +68,27 @@ for (const [theme, mobile] of [
     )
     const mismatch = page.locator('[data-log-model-mismatch]:visible')
     await expect(mismatch).toHaveText('响应模型不一致')
+    await expect(page.locator('[data-log-detail-trigger]:visible')).toHaveCount(
+      0
+    )
     await page
-      .getByRole('button', { name: '查看日志详情', exact: true })
+      .locator(mobile ? '[data-log-mobile-card]:visible' : 'tbody tr:visible')
+      .first()
       .click()
     const dialog = page.getByRole('dialog')
     await expect(
       dialog.getByText('customer-alias', { exact: true })
     ).toBeVisible()
-    const evidence = dialog.locator('pre')
+    const evidence = dialog.locator('[data-log-raw-evidence]')
+    await expect(
+      dialog.getByText('expected-provider-model', { exact: true })
+    ).toBeVisible()
+    await expect(
+      dialog.getByText('unexpected-actual-model', { exact: true })
+    ).toBeVisible()
+    const disclosure = dialog.locator('details')
+    await expect(disclosure).not.toHaveAttribute('open')
+    await disclosure.locator('summary').click()
     await expect(evidence).toBeVisible()
     expect(JSON.parse(await evidence.innerText())).toEqual({
       upstream_model_name: 'expected-provider-model',

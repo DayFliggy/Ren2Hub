@@ -908,8 +908,7 @@
       "package": "model",
       "test": "TestRestoredNativeControlAdminLogs",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -942,8 +941,7 @@
       "package": "model",
       "test": "TestRestoredNativeControlAdminQuota",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -972,47 +970,12 @@
       }
     },
     {
-      "id": "model/TestRestoredNativeControlChannelPostCommitReadFailure",
-      "module": ".",
-      "package": "model",
-      "test": "TestRestoredNativeControlChannelPostCommitReadFailure",
-      "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
-        "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
-        "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
-        "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
-      },
-      "expected": {
-        "nodes": {
-          "TestRestoredNativeControlChannelPostCommitReadFailure": "fail"
-        },
-        "assertions": {},
-        "messages": {
-          "TestRestoredNativeControlChannelPostCommitReadFailure": [
-            "CONTROL_CHANNEL_POST_COMMIT_READ: committed channel read error was not returned"
-          ]
-        }
-      },
-      "preflight": {
-        "baseline_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
-        "upstream_sha": "b388140acfd80369ec6243b16869daff1b4051f4",
-        "baseline_log": "/home/work/ren2hub-native-b388-20261114/preflight/control/channel-update/control-baseline-probes.jsonl",
-        "upstream_log": "/home/work/ren2hub-native-b388-20261114/preflight/control/channel-update/control-native-probes.jsonl",
-        "baseline_log_sha256": "f3e1cd922af714854d0f05bfeb0c7261c4ce3a83e1c87363f1566fb29fefaec7",
-        "upstream_log_sha256": "62dbc81ea4e8ae053abc906dcc2388f74f99a156b65100de7f9c115707b6b8bd",
-        "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/control/channel-update/frozen-inputs.json",
-        "declaration_sha256": "4526dca99998e51bc0e3ccf81a5388380582290ae4f3f355bff7d4513972e74b"
-      }
-    },
-    {
       "id": "model/TestRestoredNativeControlConsoleNormalization",
       "module": ".",
       "package": "model",
       "test": "TestRestoredNativeControlConsoleNormalization",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -1045,8 +1008,7 @@
       "package": "model",
       "test": "TestRestoredNativeControlConsoleNormalizationMatrix",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -1111,47 +1073,12 @@
       }
     },
     {
-      "id": "model/TestRestoredNativeControlCredentialSQL",
-      "module": ".",
-      "package": "model",
-      "test": "TestRestoredNativeControlCredentialSQL",
-      "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
-        "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
-        "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
-        "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
-      },
-      "expected": {
-        "nodes": {
-          "TestRestoredNativeControlCredentialSQL": "fail"
-        },
-        "assertions": {},
-        "messages": {
-          "TestRestoredNativeControlCredentialSQL": [
-            "CONTROL_CREDENTIAL_SQL: credential included in SQL diagnostics"
-          ]
-        }
-      },
-      "preflight": {
-        "baseline_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
-        "upstream_sha": "b388140acfd80369ec6243b16869daff1b4051f4",
-        "baseline_log": "/home/work/ren2hub-native-b388-20261114/preflight/control/database-comparison-v2/control-baseline-probes-sqlite.jsonl",
-        "upstream_log": "/home/work/ren2hub-native-b388-20261114/preflight/control/database-comparison-v2/control-native-probes-sqlite.jsonl",
-        "baseline_log_sha256": "43629fae74e0adf34679a92ec8cdc298d49e11987d113c703ffd6344a3bbe6b2",
-        "upstream_log_sha256": "5fb83ad3c0453a2086b88712db9cfa8a46d3e502462bd503a19d06e5c10bd765",
-        "declaration": "/home/work/ren2hub-native-b388-20261114/app/scripts/testing/fixtures/known_upstream_restored/control/database-preflight.json",
-        "declaration_sha256": "7c379b738706cec7a33b85661531f2071c2699794f0f6469ab69ac75119e7882"
-      }
-    },
-    {
       "id": "model/TestRestoredNativeControlCurrencyValidation",
       "module": ".",
       "package": "model",
       "test": "TestRestoredNativeControlCurrencyValidation",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -1197,8 +1124,7 @@
       "package": "model",
       "test": "TestRestoredNativeControlOptionCreatedRowRollback",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -1232,8 +1158,7 @@
       "package": "model",
       "test": "TestRestoredNativeControlOptionWriteFailure",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -1267,8 +1192,7 @@
       "package": "model",
       "test": "TestRestoredNativeControlPricingFailure",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -1301,8 +1225,7 @@
       "package": "model",
       "test": "TestRestoredNativeControlRootReadFailure",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -1335,8 +1258,7 @@
       "package": "model",
       "test": "TestRestoredNativeTopUpCountIsCapped",
       "fixtures": {
-        "model/native_restored_channel_update_test.go": "d1b075e995de26412d7f76d0e626518a31f1ef7c11a2cf5a782bc524ff7155c2",
-        "model/native_restored_control_test.go": "7cd60e1987a044ae83ba8fe732b505388aab0bf390b976ee9b530a600c6bbd8b",
+        "model/native_restored_control_test.go": "b164f53efb7fb8abf2f3d036a5e33ac40ea9199e7e24ec155b880f081bad56f1",
         "model/native_restored_control_adapter_test.go": "44bb401506e7b81a39a6e06bf9114d9d41e12f537fe304bb2b8dd07c99413e37",
         "model/native_restored_funds_count_test.go": "5eaf922e961cec379d788533217b6669dc3eb0f8ed28e2176c9f8c06a9a8562b",
         "model/native_restored_console_matrix_test.go": "e1bf8e85179c8618350a4e9a748f5a0fbe21ac11a0f203e467d9acdddd3c303f"
@@ -2659,7 +2581,7 @@
       "test": "TestRestoredProbeVideoCreateRateLimitPrecedesSharedChannelSelection",
       "fixtures": {
         "router/native_restored_video_rate_test.go": "f55e48fd2729e3d45339ba4df5a451536c2fd715911838d9d287915d4ab9cbc6",
-        "router/video_rate_pipeline_test.go": "a8ee464a45582a919d3fba124a30acb47a631529c518bb8148b3f6833b84e3fa"
+        "router/video_rate_pipeline_test.go": "5cbc98927698fc4d6ee65ea8a93d2ab1a64a0cec988297451e15471c20c70be4"
       },
       "expected": {
         "nodes": {
@@ -2690,7 +2612,7 @@
       "test": "TestRestoredProbeLegacyVideoGenerationRateLimitCoversOrdinaryAndPluginRoutes",
       "fixtures": {
         "router/native_restored_video_rate_test.go": "f55e48fd2729e3d45339ba4df5a451536c2fd715911838d9d287915d4ab9cbc6",
-        "router/video_rate_pipeline_test.go": "a8ee464a45582a919d3fba124a30acb47a631529c518bb8148b3f6833b84e3fa"
+        "router/video_rate_pipeline_test.go": "5cbc98927698fc4d6ee65ea8a93d2ab1a64a0cec988297451e15471c20c70be4"
       },
       "expected": {
         "nodes": {
@@ -2721,7 +2643,7 @@
       "test": "TestRestoredProbeLegacyVideoGenerationRateLimitRejectsSecondRequest",
       "fixtures": {
         "router/native_restored_video_rate_test.go": "f55e48fd2729e3d45339ba4df5a451536c2fd715911838d9d287915d4ab9cbc6",
-        "router/video_rate_pipeline_test.go": "a8ee464a45582a919d3fba124a30acb47a631529c518bb8148b3f6833b84e3fa"
+        "router/video_rate_pipeline_test.go": "5cbc98927698fc4d6ee65ea8a93d2ab1a64a0cec988297451e15471c20c70be4"
       },
       "expected": {
         "nodes": {

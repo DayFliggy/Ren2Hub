@@ -261,6 +261,24 @@ describe('classifyQuotaLog', () => {
 })
 
 describe('call subkinds, task links, and platform labels', () => {
+  it('flags an interrupted charged stream only with explicit stream evidence', () => {
+    const log = {
+      type: 'consume',
+      token_name: 'prod',
+      model: 'claude',
+    } as const
+    const other = { stream_status: { status: 'error' } }
+    for (const value of [other, JSON.stringify(other)]) {
+      expect(logCallSubkind({ ...log, other: value })).toBe(
+        'stream_interrupted'
+      )
+    }
+    for (const value of ['{', null, { stream_status: { status: 'ok' } }]) {
+      expect(logCallSubkind({ ...log, other: value })).toBeNull()
+    }
+    expect(logCallSubkind({ ...log, type: 'error', other })).toBeNull()
+  })
+
   it('identifies violation fee, channel test, task billing, and platform names', () => {
     expect(
       logCallSubkind({

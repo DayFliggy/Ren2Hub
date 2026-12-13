@@ -321,4 +321,32 @@ describe('DataTable keyboard rows', () => {
     await row.trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('row-dblclick')).toHaveLength(1)
   })
+
+  it('ignores clicks originating from interactive child controls on clickable rows', async () => {
+    const wrapper = mount(DataTable, {
+      props: {
+        columns: [{ key: 'name', label: 'Name' }],
+        rows: [{ id: 1, name: 'Alpha' }],
+        rowKey: 'id',
+        rowClickable: true,
+      },
+      slots: {
+        'cell-name': '<button class="child-control">Child</button>',
+      },
+      global: { plugins: [i18n] },
+    })
+
+    await wrapper.get('.child-control').trigger('click')
+    expect(wrapper.emitted('row-click')).toBeUndefined()
+
+    await wrapper.get('tbody tr td').trigger('click')
+    expect(wrapper.emitted('row-click')).toHaveLength(1)
+
+    const getSelection = vi
+      .spyOn(window, 'getSelection')
+      .mockReturnValue({ toString: () => 'Alpha' } as Selection)
+    await wrapper.get('tbody tr td').trigger('click')
+    expect(wrapper.emitted('row-click')).toHaveLength(1)
+    getSelection.mockRestore()
+  })
 })

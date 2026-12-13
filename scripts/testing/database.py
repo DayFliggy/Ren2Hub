@@ -49,7 +49,7 @@ MATRIX_TESTS = {
         "TestModelPricingConversionDatabaseMatrix", "TestProviderChannelManagementDatabaseMatrix", "TestModelManagementDatabaseMatrix",
         "TestModelSquareOrderFollowsSavedSetting",
         "TestVendorManagementDatabaseMatrix", "TestModelDeletionDatabaseMatrix",
-        "TestSharedModelPluginPricingDatabaseMatrix", "TestDeleteRedemptionBatch",
+        "TestSharedModelPluginPricingDatabaseMatrix", "TestPluginReadDatabaseMatrix", "TestDeleteRedemptionBatch",
         "TestAuditDatabaseMatrix", "TestPreConsumePolicyDatabaseMatrix",
         "TestRequestPolicyRoutingDatabaseMatrix", "TestLogExportDatabaseMatrix", "TestLogClassificationFilterDatabaseMatrix", "TestLogExportKeysetDatabaseMatrix", "TestSelfLogStatIdentityDatabaseMatrix", "TestChannelCredentialPreservationDatabaseMatrix",
         "TestAPITokenAuditDatabaseMatrix", "TestDeletedSelectedChannelsDatabaseMatrix",
@@ -99,6 +99,10 @@ PROVIDER_TESTS = (
     ("model", "TestAnnouncementDatabaseMatrix"),
     ("model", "TestRestoredRound3ChannelStatusFailureRestoresCache"),
     ("model", "TestChannelStatusFailureDatabaseMatrix"),
+    ("model", "TestChannelEditAbilitiesDatabaseMatrix"),
+    ("model", "TestAutomaticChannelCredentialDatabaseMatrix"),
+    ("model", "TestRestoredNativeControlChannelPostCommitReadFailure"),
+    ("model", "TestRestoredNativeControlCredentialSQL"),
     ("model", "TestChannelStatusCacheFastPathDatabaseMatrix"),
     ("model", "TestManualChannelStatusOverridesStaleCacheDatabaseMatrix"),
     ("model", "TestChannelCacheReloadSerializesStatusPublication"),
@@ -213,14 +217,11 @@ RESTORED_DATABASE_TESTS = {
         "scripts/testing/fixtures/known_upstream_restored/control/database-preflight.json"
     for suffix in (
         "OptionWriteFailure", "OptionCreatedRowRollback", "CurrencyValidation",
-        "ConsoleNormalization", "CredentialSQL", "AdminLogs",
+        "ConsoleNormalization", "AdminLogs",
         "PricingFailure", "RootReadFailure", "AdminQuota",
     )
 }
 RESTORED_DATABASE_TESTS[("service", "TestTaskPollingRefundDatabaseMatrix")] = (
-    "docs/upstream/NATIVE_B388_TEST_MIGRATIONS.json"
-)
-RESTORED_DATABASE_TESTS[("model", "TestRestoredNativeControlChannelPostCommitReadFailure")] = (
     "docs/upstream/NATIVE_B388_TEST_MIGRATIONS.json"
 )
 for test in (

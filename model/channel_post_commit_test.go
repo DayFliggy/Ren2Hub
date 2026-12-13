@@ -1,5 +1,3 @@
-//go:build known_upstream_restored
-
 package model
 
 import (
@@ -14,7 +12,8 @@ import (
 // This fixture uses only fields shared by b388 and Ren2Hub. The query guard
 // activates after the write and matches First's primary-key LIMIT 1 query.
 func TestRestoredNativeControlChannelPostCommitReadFailure(t *testing.T) {
-	db := restoredControlDB(t, &Channel{}, &Ability{})
+	useScheduledChannelDatabase(t)
+	db := DB
 	channel := Channel{Id: 31, Name: "before", Key: "fixture-key", Models: "fixture-model"}
 	require.NoError(t, db.Create(&channel).Error)
 	wrote, hits := false, 0

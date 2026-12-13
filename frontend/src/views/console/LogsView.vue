@@ -10,7 +10,7 @@ import {
   watch,
 } from 'vue'
 import { onClickOutside } from '@vueuse/core'
-import { Download, SlidersHorizontal } from 'lucide-vue-next'
+import { Check, Download, SlidersHorizontal } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, routeLocationKey, routerKey } from 'vue-router'
 
@@ -19,7 +19,7 @@ import { LOG_EXPORT_STALLED } from '@/api/logExport'
 import { useAppStore } from '@/stores/app'
 import { parseLogPage } from '@/api/liveContracts'
 import { ApiError } from '@/api/types'
-import type { LogItem, LogType } from '@/types/console'
+import type { LogItem } from '@/types/console'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
@@ -36,19 +36,21 @@ import LogFilterToolbar, {
 } from '@/components/console/log-ui/LogFilterToolbar.vue'
 import type { LogSearchField } from '@/components/console/log-ui/LogUnifiedSearch.vue'
 import LogsNavTabs from '@/components/console/log-ui/LogsNavTabs.vue'
-import StatusChip from '@/components/common/StatusChip.vue'
 import TablePagination from '@/components/common/TablePagination.vue'
 import LogDetailTrigger from '@/components/console/log-ui/LogDetailTrigger.vue'
 import LogBillingDetail from '@/components/console/log-ui/LogBillingDetail.vue'
 import { getLocale } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
+import LogCallStatus from '@/components/console/log-ui/LogCallStatus.vue'
+import LogCost from '@/components/console/log-ui/LogCost.vue'
+import LogTimestamp from '@/components/console/log-ui/LogTimestamp.vue'
+import LogModelName from '@/components/console/log-ui/LogModelName.vue'
 import LogModelMismatch from '@/components/console/log-ui/LogModelMismatch.vue'
 import LogMobileCard from '@/components/console/log-ui/LogMobileCard.vue'
 import {
   CALL_LOG_TYPES_PARAM,
   logCallSubkind,
   logLinkedTask,
-  type CallLogSubkind,
 } from '@/components/console/log-ui/logClassification'
 import {
   logContentText,
@@ -66,12 +68,7 @@ import LogPerformanceCell from '@/components/console/log-ui/LogPerformanceCell.v
 import LogUsageCell from '@/components/console/log-ui/LogUsageCell.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
-import {
-  formatQuota,
-  formatTime,
-  localDayEndMs,
-  localDayStartMs,
-} from '@/utils/format'
+import { localDayEndMs, localDayStartMs } from '@/utils/format'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -136,28 +133,44 @@ function closeLogDetails(): void {
 
 // ---------- column visibility ----------
 
-type ColKey =
-  | 'created'
-  | 'identity'
-  | 'route'
-  | 'reasoning'
-  | 'performance'
-  | 'usage'
-  | 'cost'
-  | 'content'
+const COL_META = {
+  created: { labelKey: 'logs.colTime', width: '82px' },
+  status: { labelKey: 'logs.colStatus', width: '86px' },
+  account: { labelKey: 'logs.colAccount', width: '96px' },
+  token: { labelKey: 'logs.colToken', width: '106px' },
+  model: { labelKey: 'logs.colModel', width: '166px' },
+  channel: { labelKey: 'logs.colChannel', width: '114px' },
+  reasoning: { labelKey: 'logs.colReasoning', width: '82px' },
+  performance: { labelKey: 'logs.colPerformance', width: '158px' },
+  usage: { labelKey: 'logs.colUsage', width: '150px' },
+  cost: { labelKey: 'logs.colCost', width: '80px', align: 'right' },
+  content: { labelKey: 'logs.colContent', width: '144px', align: 'right' },
+} as const
 
-const ALL_COL_KEYS: ColKey[] = [
-  'created',
-  'identity',
-  'route',
-  'reasoning',
-  'performance',
-  'usage',
-  'cost',
-  'content',
-]
+type ColKey = keyof typeof COL_META
+const columnKeys = Object.keys(COL_META) as ColKey[]
+const availableCols = computed(() =>
+  columnKeys.filter((key) => key !== 'account' || readingAll.value)
+)
+const visibleCols = ref(
+  new Set<ColKey>(columnKeys.filter((key) => key !== 'content'))
+)
+const columns = computed<TableColumn[]>(() =>
+  availableCols.value
+    .filter((key) => visibleCols.value.has(key))
+    .map((key) => {
+      const { labelKey, ...layout } = COL_META[key]
+      return { key, label: t(labelKey), ...layout }
+    })
+)
 
-const visibleCols = ref<Set<ColKey>>(new Set(ALL_COL_KEYS))
+const minTableWidth = computed(() => {
+  const width = columns.value.reduce(
+    (sum, column) => sum + Number.parseFloat(column.width ?? '0'),
+    0
+  )
+  return `${Math.max(720, width)}px`
+})
 
 const colSettingsOpen = ref(false)
 const colSettingsRef = ref<HTMLElement | null>(null)
@@ -206,15 +219,13 @@ function toggleColSettings() {
 }
 
 function isLastVisibleCol(key: ColKey) {
-  return visibleCols.value.size === 1 && visibleCols.value.has(key)
+  return columns.value.length === 1 && columns.value[0]?.key === key
 }
 
 function toggleCol(key: ColKey) {
   if (isLastVisibleCol(key)) return
-  const s = new Set(visibleCols.value)
-  if (s.has(key)) s.delete(key)
-  else s.add(key)
-  visibleCols.value = s
+  if (visibleCols.value.has(key)) visibleCols.value.delete(key)
+  else visibleCols.value.add(key)
 }
 
 function onColSettingsKeydown(e: KeyboardEvent) {
@@ -369,80 +380,15 @@ function resetFilters(): void {
   endDate.value = ''
 }
 
-// ---------- columns (dynamic, driven by visibleCols) ----------
-
-const COL_META: Record<
-  ColKey,
-  { labelKey: string; width?: string; align?: 'left' | 'right' | 'center' }
-> = {
-  created: { labelKey: 'logs.colTime', width: '126px' },
-  identity: { labelKey: 'logs.colIdentity', width: '132px' },
-  route: { labelKey: 'logs.colRoute', width: '184px' },
-  reasoning: { labelKey: 'logs.colReasoning', width: '72px' },
-  performance: { labelKey: 'logs.colPerformance', width: '166px' },
-  usage: { labelKey: 'logs.colUsage', width: '200px' },
-  cost: { labelKey: 'logs.colCost', width: '76px', align: 'right' },
-  content: { labelKey: 'logs.colContent', width: '144px', align: 'right' },
-}
-
-const columns = computed<TableColumn[]>(() =>
-  ALL_COL_KEYS.filter((k) => visibleCols.value.has(k)).map((k) => {
-    const m = COL_META[k]
-    return {
-      key: k,
-      label: t(m.labelKey),
-      ...(m.width ? { width: m.width } : {}),
-      ...(m.align ? { align: m.align } : {}),
-    }
-  })
-)
-
-const minTableWidth = computed(() => {
-  const width = columns.value.reduce(
-    (sum, column) => sum + Number.parseFloat(column.width ?? '0'),
-    0
-  )
-  return `${Math.max(720, width)}px`
-})
-
-// ---------- type tones & subkinds ----------
-
-const typeTone: Record<
-  LogType,
-  'accent' | 'success' | 'warning' | 'info' | 'danger'
-> = {
-  consume: 'accent',
-  topup: 'success',
-  refund: 'warning',
-  manage: 'info',
-  error: 'danger',
-  system: 'info',
-  login: 'info',
-}
-
-const typeLabelKey: Record<LogType, string> = {
-  consume: 'logs.typeConsume',
-  topup: 'logs.typeTopup',
-  refund: 'logs.typeRefund',
-  manage: 'logs.typeManage',
-  error: 'logs.typeError',
-  system: 'logs.typeSystem',
-  login: 'logs.typeLogin',
-}
-
-const subkindLabelKey: Record<Exclude<CallLogSubkind, null>, string> = {
-  violation_fee: 'logs.callSubtypeViolationFee',
-  channel_test: 'logs.callSubtypeChannelTest',
-  task_billing: 'logs.callSubtypeTaskBilling',
-}
-
-const subkindTone: Record<
-  Exclude<CallLogSubkind, null>,
-  'danger' | 'neutral' | 'info'
-> = {
-  violation_fee: 'danger',
-  channel_test: 'neutral',
-  task_billing: 'info',
+/**
+ * Failed calls and special billing rows get a low-intensity tint so they can be
+ * found while scanning; the chips and text keep carrying the actual meaning.
+ */
+function rowToneClass(row: LogItem): string | undefined {
+  const kind = logCallSubkind(row)
+  if (row.type === 'error' || kind === 'violation_fee') return 'log-row-danger'
+  if (kind === 'task_billing') return 'log-row-info'
+  return undefined
 }
 
 // ---------- data fetching ----------
@@ -536,7 +482,16 @@ watch(
   }
 )
 watch([type, startDate, endDate], reload)
+watch(canReadAll, (allowed) => {
+  if (!allowed) scope.value = 'self'
+})
 watch(scope, (value) => {
+  // The account column can be the only selection when leaving the admin list.
+  if (!columns.value.length) visibleCols.value.add('created')
+  closeLogDetails()
+  closeExport()
+  rows.value = []
+  total.value = 0
   if (router && route) {
     void router.replace({
       query: { ...route.query, scope: value === 'all' ? 'all' : undefined },
@@ -713,7 +668,7 @@ onBeforeUnmount(() => {
         <DateRangePicker
           v-model:start="startDate"
           v-model:end="endDate"
-          class="w-full sm:w-56"
+          class="w-full sm:w-auto sm:min-w-[15.5rem]"
         />
       </template>
 
@@ -760,7 +715,7 @@ onBeforeUnmount(() => {
                 {{ t('logs.colSettings') }}
               </p>
               <button
-                v-for="key in ALL_COL_KEYS"
+                v-for="key in availableCols"
                 :key="key"
                 type="button"
                 class="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm transition-colors hover:bg-[var(--surface-hover)]"
@@ -786,19 +741,11 @@ onBeforeUnmount(() => {
                   "
                   aria-hidden="true"
                 >
-                  <svg
+                  <Check
                     v-if="visibleCols.has(key)"
-                    width="9"
-                    height="9"
-                    viewBox="0 0 12 12"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <polyline points="2,6 5,9 10,3" />
-                  </svg>
+                    :size="12"
+                    :stroke-width="3"
+                  />
                 </span>
                 <span class="truncate">{{ t(COL_META[key].labelKey) }}</span>
               </button>
@@ -806,79 +753,82 @@ onBeforeUnmount(() => {
           </Transition>
         </div>
 
-        <ConsoleButton v-if="canExport" variant="secondary" @click="openExport">
+        <ConsoleButton
+          v-if="canExport"
+          class="w-full sm:w-auto"
+          variant="secondary"
+          @click="openExport"
+        >
           <Download :size="16" aria-hidden="true" />
           {{ t('common.export') }}
         </ConsoleButton>
       </template>
     </LogFilterToolbar>
 
-    <ConsoleCard class="hidden lg:block" :padded="false">
+    <ConsoleCard v-if="loadError && !loading" :padded="false">
+      <EmptyState
+        role="alert"
+        :title="t('logs.loadFailed')"
+        :hint="loadError"
+        illustration="empty-logs"
+      >
+        <ConsoleButton class="mt-4" variant="secondary" @click="load">
+          {{ t('common.retry') }}
+        </ConsoleButton>
+      </EmptyState>
+    </ConsoleCard>
+
+    <ConsoleCard v-else class="hidden lg:block" :padded="false">
       <DataTable
         :columns="columns"
         :rows="rows"
         row-key="id"
+        row-clickable
         :loading="loading"
         :skeleton-rows="pageSize"
         adaptive-scroll
         :page-size="pageSize"
         :min-table-width="minTableWidth"
         :scroll-region-label="t('relayLogs.tabConsume')"
-        :empty-title="t(loadError ? 'logs.loadFailed' : 'logs.emptyTitle')"
-        :empty-hint="loadError || t('logs.emptyHint')"
+        :row-class="rowToneClass"
+        :empty-title="t('logs.emptyTitle')"
+        :empty-hint="t('logs.emptyHint')"
         empty-illustration="empty-logs"
+        @row-click="openLogDetails($event as LogItem)"
       >
         <template #cell-created="{ row }">
+          <LogTimestamp :created="(row as LogItem).created" stacked />
+        </template>
+        <template #cell-status="{ row }">
+          <LogCallStatus :log="row as LogItem" />
+        </template>
+        <template #cell-account="{ row }">
           <span
-            class="whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-tertiary)]"
+            class="block truncate text-xs font-medium"
+            :title="(row as LogItem).username"
           >
-            {{ formatTime((row as LogItem).created) }}
+            {{ (row as LogItem).username || '—' }}
           </span>
         </template>
-        <template #cell-identity="{ row }">
-          <div class="flex min-w-0 flex-col items-start gap-1">
-            <span
-              v-if="readingAll && (row as LogItem).username"
-              class="block max-w-full truncate text-xs font-semibold text-[var(--text-primary)]"
-              :title="(row as LogItem).username"
-            >
-              {{ (row as LogItem).username }}
-            </span>
-            <span
-              class="block max-w-full truncate font-mono text-xs text-[var(--text-secondary)]"
-              :title="logTokenName(row as LogItem, getLocale())"
-            >
-              {{ logTokenName(row as LogItem, getLocale()) }}
-            </span>
-            <div class="flex flex-wrap items-center gap-1">
-              <StatusChip :tone="typeTone[(row as LogItem).type]">
-                {{ t(typeLabelKey[(row as LogItem).type]) }}
-              </StatusChip>
-              <StatusChip
-                v-if="logCallSubkind(row as LogItem)"
-                :tone="subkindTone[logCallSubkind(row as LogItem)!]"
-              >
-                {{ t(subkindLabelKey[logCallSubkind(row as LogItem)!]) }}
-              </StatusChip>
-            </div>
-          </div>
+        <template #cell-token="{ row }">
+          <span
+            class="block truncate font-mono text-xs text-[var(--text-secondary)]"
+            :title="logTokenName(row as LogItem, getLocale())"
+          >
+            {{ logTokenName(row as LogItem, getLocale()) || '—' }}
+          </span>
         </template>
-        <template #cell-route="{ row }">
+        <template #cell-model="{ row }">
+          <LogModelName :model="(row as LogItem).model" />
+          <LogModelMismatch :log="row as LogItem" />
+        </template>
+        <template #cell-channel="{ row }">
           <div class="min-w-0">
             <p
-              data-log-model
-              class="truncate font-mono text-sm font-semibold leading-5 text-[var(--text-primary)]"
-              :title="(row as LogItem).model"
-            >
-              {{ (row as LogItem).model }}
-            </p>
-            <LogModelMismatch :log="row as LogItem" />
-            <p
-              v-if="(row as LogItem).channel"
-              class="mt-0.5 truncate text-xs text-[var(--text-tertiary)]"
+              class="truncate text-xs text-[var(--text-secondary)]"
               :title="(row as LogItem).channel"
             >
-              {{ (row as LogItem).channel }}
+              {{ (row as LogItem).channel || '—' }}
             </p>
             <RouterLink
               v-if="hasRouter && logLinkedTask(row as LogItem)"
@@ -886,7 +836,7 @@ onBeforeUnmount(() => {
                 name: logLinkedTask(row as LogItem)!.routeName,
                 query: logLinkedTask(row as LogItem)!.query,
               }"
-              class="mt-0.5 inline-block truncate font-mono text-[0.6875rem] text-[var(--accent-text)] underline-offset-2 hover:underline"
+              class="mt-0.5 block truncate font-mono text-[0.6875rem] text-[var(--accent-text)] underline-offset-2 hover:underline"
               :title="t('logs.openLinkedTask')"
             >
               {{ logLinkedTask(row as LogItem)!.taskId }}
@@ -903,19 +853,7 @@ onBeforeUnmount(() => {
           <LogUsageCell :log="row as LogItem" />
         </template>
         <template #cell-cost="{ row }">
-          <span
-            data-log-cost
-            class="whitespace-nowrap font-mono text-sm font-semibold tabular-nums"
-            :class="
-              ['topup', 'refund', 'manage', 'system'].includes(
-                (row as LogItem).type
-              )
-                ? 'text-[var(--status-success-text)]'
-                : 'text-[var(--text-primary)]'
-            "
-          >
-            {{ formatQuota((row as LogItem).quota.replace(/^-/, '')) }}
-          </span>
+          <LogCost :quota="(row as LogItem).quota" />
         </template>
         <template #cell-content="{ row }">
           <LogDetailTrigger
@@ -938,7 +876,11 @@ onBeforeUnmount(() => {
       </DataTable>
     </ConsoleCard>
 
-    <section class="lg:hidden" :aria-label="t('relayLogs.tabConsume')">
+    <section
+      v-if="!loadError || loading"
+      class="lg:hidden"
+      :aria-label="t('relayLogs.tabConsume')"
+    >
       <div v-if="loading" class="sibling-space-y-3" aria-busy="true">
         <SkeletonBlock
           v-for="index in Math.min(pageSize, 5)"
@@ -961,17 +903,17 @@ onBeforeUnmount(() => {
 
       <div
         v-else
-        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <EmptyState
-          :title="t(loadError ? 'logs.loadFailed' : 'logs.emptyTitle')"
-          :hint="loadError || t('logs.emptyHint')"
+          :title="t('logs.emptyTitle')"
+          :hint="t('logs.emptyHint')"
           illustration="empty-logs"
         />
       </div>
 
       <div
-        class="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
+        class="pencil-surface mt-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)]"
       >
         <TablePagination
           v-model:page="page"
@@ -984,11 +926,12 @@ onBeforeUnmount(() => {
     <ConsoleModal
       :open="detailLog !== null"
       :title="t('logs.detailTitle')"
-      size="md"
+      size="lg"
+      footer-border
       @close="closeLogDetails"
     >
       <template v-if="detailLog">
-        <LogBillingDetail :log="detailLog" />
+        <LogBillingDetail :log="detailLog" :show-account="readingAll" />
       </template>
       <template #footer>
         <div class="flex justify-end">
@@ -1064,6 +1007,19 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+[data-log-page] :deep(.data-table-shell td) {
+  padding-inline: 0.5rem;
+}
+[data-log-page] :deep(.data-table-shell td:first-child) {
+  padding-left: 0.875rem;
+}
+[data-log-page] :deep(.data-table-shell td:last-child) {
+  padding-right: 0.875rem;
+}
+[data-log-page] :deep(.data-table-body-viewport td) {
+  padding-block: 0.625rem;
+}
+
 .col-panel-enter-active,
 .col-panel-leave-active {
   transition:
@@ -1074,5 +1030,33 @@ onBeforeUnmount(() => {
 .col-panel-leave-to {
   opacity: 0;
   transform: translateY(6px) scale(0.97);
+}
+</style>
+
+<!-- DataTable rows render outside this view's scope, so the row tint is scoped
+     by the page root instead of the component. -->
+<style>
+[data-log-page] tr.log-row-danger {
+  background: color-mix(in srgb, var(--status-danger-soft) 55%, transparent);
+}
+
+[data-log-page] tr.log-row-danger:hover {
+  background: color-mix(
+    in srgb,
+    var(--status-danger-soft) 55%,
+    var(--state-hover-layer)
+  );
+}
+
+[data-log-page] tr.log-row-info {
+  background: color-mix(in srgb, var(--status-info-soft) 55%, transparent);
+}
+
+[data-log-page] tr.log-row-info:hover {
+  background: color-mix(
+    in srgb,
+    var(--status-info-soft) 55%,
+    var(--state-hover-layer)
+  );
 }
 </style>

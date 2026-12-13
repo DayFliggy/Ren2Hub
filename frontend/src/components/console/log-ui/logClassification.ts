@@ -8,7 +8,11 @@ export const CALL_LOG_TYPES_PARAM = '2,5'
 export const QUOTA_LOG_TYPES_PARAM = '1,4,6'
 
 export type CallLogSubkind =
-  'violation_fee' | 'channel_test' | 'task_billing' | null
+  | 'violation_fee'
+  | 'channel_test'
+  | 'task_billing'
+  | 'stream_interrupted'
+  | null
 
 export interface LinkedTaskTarget {
   routeName: 'logs-tasks' | 'logs-drawing'
@@ -114,6 +118,13 @@ export function logCallSubkind(
   }
   if (evidence.is_task === true || asNonEmptyString(evidence.task_id) !== '') {
     return 'task_billing'
+  }
+  if (
+    log.type === 'consume' &&
+    isRecord(evidence.stream_status) &&
+    evidence.stream_status.status === 'error'
+  ) {
+    return 'stream_interrupted'
   }
   return null
 }

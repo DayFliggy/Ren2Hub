@@ -37,6 +37,32 @@ beforeAll(async () => {
 afterAll(() => setLocale('zh-CN'))
 
 describe('LogUsageCell', () => {
+  it('shows the hit rate and keeps exact counts behind compact totals', async () => {
+    const wrapper = mount(LogUsageCell, {
+      props: {
+        log: {
+          ...baseLog,
+          prompt_tokens: 1_234_560,
+          completion_tokens: 123_400,
+          other: { cache_tokens: 617_280 },
+        },
+      },
+      global: { plugins: [i18n], stubs: { Teleport: true } },
+    })
+    expect(wrapper.get('[data-log-usage-input]').text()).toBe('1.23M')
+    expect(wrapper.get('[data-log-usage-output]').text()).toBe('123.4k')
+    expect(wrapper.get('[data-log-usage-input]').attributes('title')).toContain(
+      '1,234,560'
+    )
+    expect(wrapper.get('[data-log-usage-cache]').text()).toContain('50%')
+    await wrapper.get('[data-log-usage-cache-bar]').trigger('click')
+    const details = wrapper.get('[data-log-usage-popover]')
+    expect(details.text()).toContain('1,234,560')
+    expect(details.text()).toContain('123,400')
+    expect(details.text()).toContain('50.00%')
+    wrapper.unmount()
+  })
+
   it('hides cache read/write counts inline and reveals them in a hover tooltip on the cache bar', async () => {
     const wrapper = mount(LogUsageCell, {
       props: { log: baseLog },
@@ -44,12 +70,9 @@ describe('LogUsageCell', () => {
     })
 
     expect(wrapper.find('[data-log-usage-total]').exists()).toBe(false)
-    expect(wrapper.get('[data-log-usage-io]').classes()).toContain('text-sm')
     expect(wrapper.get('[data-log-usage-input]').text()).toBe('1,000')
     expect(wrapper.get('[data-log-usage-output]').text()).toBe('100')
-    expect(wrapper.get('[data-log-usage-trigger]').classes()).toContain(
-      'self-center'
-    )
+    expect(wrapper.get('[data-log-usage-cache]').text()).toContain('60%')
     expect(wrapper.find('[data-log-usage-cache-bar]').exists()).toBe(true)
     expect(
       wrapper.get('[data-log-usage-cache-fill]').attributes('style')
@@ -152,6 +175,7 @@ describe('LogUsageCell', () => {
 
     const popover = wrapper.get('[data-log-usage-popover]')
     expect(popover.text()).toContain('27.78%')
+    expect(wrapper.get('[data-log-usage-cache]').text()).toContain('28%')
     expect(popover.text()).toContain('200')
   })
 

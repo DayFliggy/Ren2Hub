@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import LogBillingDetail from '../LogBillingDetail.vue'
 import type { LogItem } from '@/types/console'
 import i18n, { loadMessageDomain, setLocale } from '@/i18n'
@@ -9,6 +9,68 @@ beforeAll(async () => {
   await setLocale('en')
 })
 describe('native consumption log detail', () => {
+  it('shows observed models, exact usage and copyable request IDs', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    try {
+      const wrapper = mount(LogBillingDetail, {
+        props: {
+          log: {
+            id: 7,
+            type: 'consume',
+            request_id: 'fixture-request',
+            upstream_request_id: 'fixture-upstream',
+            token_name: 'fixture',
+            channel: 'Sample',
+            channel_id: 7,
+            model: 'alias',
+            quota: '7000',
+            prompt_tokens: 1234560,
+            completion_tokens: 120,
+            request_mode: 'stream',
+            tps: 30,
+            first_token_latency: 0.4,
+            latency: 4,
+            created: 1710000000,
+            content: '',
+            other: {
+              channel_ratio: '1.5',
+              cache_tokens: 617280,
+              response_model: {
+                upstream_model: 'mapped-model',
+                returned_model: 'different-model',
+              },
+            },
+          },
+        },
+        global: { plugins: [i18n] },
+      })
+      const summary = wrapper
+        .findAll('dd')
+        .map((item) => item.text())
+        .join(' ')
+      for (const value of [
+        'mapped-model',
+        'different-model',
+        '1,234,560',
+        '50.00%',
+        '0.40s',
+        '1.5×',
+      ]) {
+        expect(summary).toContain(value)
+      }
+      for (const button of wrapper.findAll('dd button'))
+        await button.trigger('click')
+      expect(writeText.mock.calls).toEqual([
+        ['fixture-request'],
+        ['fixture-upstream'],
+      ])
+      wrapper.unmount()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('shows the charged quota and the original native evidence', () => {
     const wrapper = mount(LogBillingDetail, {
       props: {

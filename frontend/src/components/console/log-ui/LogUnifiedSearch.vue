@@ -119,7 +119,7 @@ onClickOutside(menuRef, () => (dropdownOpen.value = false), {
 <template>
   <div
     data-log-unified-search
-    class="log-unified-search flex h-11 min-w-0 items-center rounded-[var(--shape-control)] border border-[var(--border-default)] bg-[var(--surface-solid)] transition-[border-color,box-shadow] focus-within:border-[var(--accent)] focus-within:shadow-[var(--focus-halo)] sm:h-10"
+    class="log-unified-search flex h-[46px] min-w-0 items-center rounded-[var(--shape-control)] border border-[var(--border-default)] bg-[var(--surface-solid)] transition-[border-color,box-shadow] focus-within:border-[var(--accent)] focus-within:shadow-[var(--focus-halo)] sm:h-10"
   >
     <template v-if="hasMultipleFields">
       <button
@@ -198,14 +198,15 @@ onClickOutside(menuRef, () => (dropdownOpen.value = false), {
         :maxlength="activeField.maxlength"
         :placeholder="activeField.placeholder"
         :aria-label="activeField.placeholder || activeField.label"
-        class="h-full w-full min-w-0 border-0 bg-transparent pl-2 pr-8 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-hidden"
+        class="h-full w-full min-w-0 border-0 bg-transparent pl-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-hidden"
+        :class="activeValue ? 'pr-8' : 'pr-3'"
         @input="onInput"
       />
       <button
         v-if="activeValue"
         type="button"
         :aria-label="t('logs.clearFilterValue', { label: activeField.label })"
-        class="absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-tertiary)] transition-colors hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-primary)] focus-ring"
+        class="touch-target absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-tertiary)] transition-colors hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-primary)] focus-ring"
         @click="clearActive"
       >
         <X :size="14" aria-hidden="true" />

@@ -94,6 +94,12 @@ function formatTokenValue(value: number | null): string {
   return value === null ? '—' : formatNumber(value)
 }
 
+function compactTokens(value: number): string {
+  if (value >= 1_000_000) return `${Number((value / 1_000_000).toFixed(2))}M`
+  if (value >= 100_000) return `${Number((value / 1_000).toFixed(1))}k`
+  return formatNumber(value)
+}
+
 function hideCacheTooltip(): void {
   cacheTooltip.value = null
 }
@@ -194,39 +200,47 @@ onBeforeUnmount(() => {
   <div
     v-if="usage.available"
     data-log-usage
-    class="flex w-full min-w-0 items-center"
-    :class="mobile ? 'gap-3' : 'gap-2'"
+    class="flex w-full min-w-0 flex-col gap-0.5"
   >
-    <div
-      data-log-usage-content
-      class="flex min-w-0 flex-1 flex-col items-start overflow-hidden"
-      :class="mobile ? 'gap-1.5' : 'gap-1'"
-    >
+    <div data-log-usage-content class="min-w-0">
       <div
         data-log-usage-io
-        class="flex min-w-0 items-center gap-2.5 font-mono text-sm font-semibold leading-none"
+        class="flex min-w-0 items-center gap-2 font-mono text-xs font-semibold leading-4"
       >
         <span
           data-log-usage-input
-          class="inline-flex items-center gap-0.5 whitespace-nowrap tabular-nums text-[var(--status-success-text)]"
+          class="inline-flex min-w-0 items-center gap-0.5 whitespace-nowrap tabular-nums text-[var(--status-success-text)]"
           :aria-label="`${t('logs.inputTokens')}: ${formatNumber(usage.promptTokens)}`"
+          :title="`${t('logs.inputTokens')}: ${formatNumber(usage.promptTokens)}`"
         >
-          <ArrowDown :size="13" stroke-width="1.9" aria-hidden="true" />
-          {{ formatNumber(usage.promptTokens) }}
+          <ArrowDown
+            :size="12"
+            class="shrink-0"
+            stroke-width="1.9"
+            aria-hidden="true"
+          />
+          <span class="truncate">{{ compactTokens(usage.promptTokens) }}</span>
         </span>
         <span
           data-log-usage-output
-          class="inline-flex items-center gap-0.5 whitespace-nowrap tabular-nums text-[var(--accent-text)]"
+          class="inline-flex min-w-0 items-center gap-0.5 whitespace-nowrap tabular-nums text-[var(--accent-text)]"
           :aria-label="`${t('logs.outputTokens')}: ${formatNumber(usage.completionTokens)}`"
+          :title="`${t('logs.outputTokens')}: ${formatNumber(usage.completionTokens)}`"
         >
-          <ArrowUp :size="13" stroke-width="1.9" aria-hidden="true" />
-          {{ formatNumber(usage.completionTokens) }}
+          <ArrowUp
+            :size="12"
+            class="shrink-0"
+            stroke-width="1.9"
+            aria-hidden="true"
+          />
+          <span class="truncate">{{
+            compactTokens(usage.completionTokens)
+          }}</span>
         </span>
       </div>
-
       <div
         data-log-usage-cache
-        class="flex w-full min-w-0 items-center gap-2 text-[0.6875rem] leading-none text-[var(--text-tertiary)]"
+        class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[0.6875rem] leading-none text-[var(--text-tertiary)]"
       >
         <button
           ref="cacheBarRef"
@@ -234,16 +248,10 @@ onBeforeUnmount(() => {
           data-log-usage-cache-bar
           :aria-label="cacheBarAriaLabel"
           :aria-describedby="cacheTooltip ? cacheTooltipId : undefined"
-          class="group inline-flex min-h-4 items-center py-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-          :class="
-            cacheSummaryAvailable
-              ? mobile
-                ? 'w-full max-w-[168px]'
-                : 'w-full max-w-[120px]'
-              : mobile
-                ? 'w-20 shrink-0'
-                : 'w-14 shrink-0'
-          "
+          :aria-expanded="detailsOpen"
+          :aria-controls="popoverId"
+          class="focus-ring group relative inline-flex min-w-0 flex-1 items-center py-1 text-left pointer-coarse:min-h-11"
+          :class="mobile ? 'min-h-11 max-w-20' : 'min-h-5 max-w-16'"
           @pointerenter="showCacheTooltip"
           @pointerleave="hideCacheTooltip"
           @focus="showCacheTooltip"
@@ -251,37 +259,36 @@ onBeforeUnmount(() => {
           @click="toggleDetails"
         >
           <span
-            class="log-cache-track relative inline-flex h-2.5 w-full overflow-hidden rounded-[5px] border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] transition-colors group-hover:border-[var(--outline)]"
+            class="log-cache-track relative inline-flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--outline-variant)]"
           >
             <span
-              v-if="hasCacheRead"
+              v-if="hasCacheRead && cacheFillPercent > 0"
               data-log-usage-cache-fill
-              class="log-cache-fill h-full rounded-[4px] bg-[var(--accent)] transition-[width] duration-300"
-              :style="{
-                width: `${cacheFillPercent}%`,
-                minWidth: '10px',
-              }"
+              class="log-cache-fill h-full rounded-full bg-[var(--accent)] transition-[width] duration-300"
+              :style="{ width: `${cacheFillPercent}%` }"
             />
           </span>
         </button>
-        <span v-if="!cacheSummaryAvailable" class="whitespace-nowrap">{{
-          t('logs.cacheUnavailable')
+        <span class="whitespace-nowrap font-mono tabular-nums">{{
+          usage.cacheHitRate !== null
+            ? Math.round(usage.cacheHitRate) + '%'
+            : t('logs.cacheUnavailable')
         }}</span>
+        <button
+          ref="triggerRef"
+          type="button"
+          data-log-usage-trigger
+          :aria-controls="popoverId"
+          :aria-expanded="detailsOpen"
+          :aria-label="t('logs.viewUsageDetails')"
+          :title="t('logs.viewUsageDetails')"
+          class="focus-ring relative ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-secondary)] max-lg:size-11 pointer-coarse:size-11"
+          @click="toggleDetails"
+        >
+          <Info :size="14" stroke-width="1.9" aria-hidden="true" />
+        </button>
       </div>
     </div>
-
-    <button
-      ref="triggerRef"
-      type="button"
-      data-log-usage-trigger
-      :aria-controls="popoverId"
-      :aria-expanded="detailsOpen"
-      :aria-label="t('logs.viewUsageDetails')"
-      class="inline-flex h-6 w-6 shrink-0 self-center items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors duration-100 hover:bg-[var(--surface-hover)] hover:text-[var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
-      @click="toggleDetails"
-    >
-      <Info :size="15" stroke-width="1.9" aria-hidden="true" />
-    </button>
   </div>
 
   <span v-else data-log-usage-empty class="text-xs text-[var(--text-tertiary)]">
@@ -319,7 +326,9 @@ onBeforeUnmount(() => {
 
         <dl class="mt-2.5 sibling-space-y-2 text-xs">
           <div class="flex items-center justify-between gap-4">
-            <dt class="flex items-center gap-1.5 text-[var(--text-tertiary)]">
+            <dt
+              class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
+            >
               <ArrowDown
                 :size="14"
                 class="text-[var(--status-success-text)]"
@@ -334,7 +343,9 @@ onBeforeUnmount(() => {
             </dd>
           </div>
           <div class="flex items-center justify-between gap-4">
-            <dt class="flex items-center gap-1.5 text-[var(--text-tertiary)]">
+            <dt
+              class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
+            >
               <ArrowUp
                 :size="14"
                 class="text-[var(--accent)]"
@@ -349,7 +360,9 @@ onBeforeUnmount(() => {
             </dd>
           </div>
           <div class="flex items-center justify-between gap-4">
-            <dt class="flex items-center gap-1.5 text-[var(--text-tertiary)]">
+            <dt
+              class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
+            >
               <PenLine
                 :size="14"
                 class="text-[var(--status-warning-text)]"
@@ -386,7 +399,9 @@ onBeforeUnmount(() => {
             class="flex items-center justify-between gap-4"
             data-log-cache-write-12h
           >
-            <dt class="flex items-center gap-1.5 text-[var(--text-tertiary)]">
+            <dt
+              class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
+            >
               <PenLine
                 :size="14"
                 class="text-[var(--status-warning-text)]"
@@ -401,7 +416,9 @@ onBeforeUnmount(() => {
             </dd>
           </div>
           <div class="flex items-center justify-between gap-4">
-            <dt class="flex items-center gap-1.5 text-[var(--text-tertiary)]">
+            <dt
+              class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
+            >
               <Database
                 :size="14"
                 class="text-[var(--status-info-text)]"
@@ -419,7 +436,7 @@ onBeforeUnmount(() => {
             <div class="flex items-center justify-between gap-4">
               <dt
                 data-log-cache-hit-rate
-                class="flex items-center gap-1.5 text-[var(--text-tertiary)]"
+                class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
               >
                 <Gauge
                   :size="14"
@@ -450,7 +467,9 @@ onBeforeUnmount(() => {
             class="flex items-center justify-between gap-4"
             data-log-fast-mode
           >
-            <dt class="flex items-center gap-1.5 text-[var(--text-tertiary)]">
+            <dt
+              class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
+            >
               <Zap
                 :size="14"
                 class="text-[var(--accent-text)]"
@@ -495,7 +514,9 @@ onBeforeUnmount(() => {
       >
         <dl v-if="cacheSummaryAvailable" class="sibling-space-y-1.5">
           <div class="flex items-center justify-between gap-4">
-            <dt class="flex items-center gap-1.5 text-[var(--text-tertiary)]">
+            <dt
+              class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
+            >
               <Database
                 :size="12"
                 class="text-[var(--status-info-text)]"
@@ -510,7 +531,9 @@ onBeforeUnmount(() => {
             </dd>
           </div>
           <div class="flex items-center justify-between gap-4">
-            <dt class="flex items-center gap-1.5 text-[var(--text-tertiary)]">
+            <dt
+              class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
+            >
               <PenLine
                 :size="12"
                 class="text-[var(--status-warning-text)]"
@@ -533,7 +556,9 @@ onBeforeUnmount(() => {
           <div
             class="flex items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-1.5"
           >
-            <dt class="flex items-center gap-1.5 text-[var(--text-tertiary)]">
+            <dt
+              class="flex items-center gap-1.5 text-[var(--text-tertiary-overlay)]"
+            >
               <Gauge
                 :size="12"
                 class="text-[var(--accent-text)]"
@@ -548,7 +573,7 @@ onBeforeUnmount(() => {
             </dd>
           </div>
         </dl>
-        <p v-else class="whitespace-nowrap text-[var(--text-tertiary)]">
+        <p v-else class="whitespace-nowrap text-[var(--text-tertiary-overlay)]">
           {{ t('logs.cacheUnavailableAria') }}
         </p>
       </div>
@@ -557,12 +582,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-html.dark .log-cache-track {
+:global(html.dark .log-cache-track) {
   background: var(--surface-container-lowest);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px var(--outline-variant);
 }
-
-html.dark .log-cache-fill {
-  box-shadow: 0 0 6px rgba(228, 192, 107, 0.25);
+:global(html.dark .log-cache-fill) {
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 </style>

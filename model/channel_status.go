@@ -17,23 +17,23 @@ type ChannelStatusUpdateResult struct {
 // Legacy callers without an explicit automatic source use the durable row.
 // The key parameter remains for compatibility with the upstream interface.
 func UpdateChannelStatusDetailed(channelId int, _ string, status int, reason string) ChannelStatusUpdateResult {
-	return updateChannelStatusDetailed(channelId, status, reason, false)
+	return updateChannelStatusDetailed(channelId, status, reason, nil)
 }
 
 // UpdateChannelStatusAutomatic is called only by failure handling and recovery.
-func UpdateChannelStatusAutomatic(channelId, status int, reason string) ChannelStatusUpdateResult {
-	return updateChannelStatusDetailed(channelId, status, reason, true)
+func UpdateChannelStatusAutomatic(channelId int, usingKey string, status int, reason string) ChannelStatusUpdateResult {
+	return updateChannelStatusDetailed(channelId, status, reason, &usingKey)
 }
 
-func updateChannelStatusDetailed(channelId, status int, reason string, automatic bool) (result ChannelStatusUpdateResult) {
+func updateChannelStatusDetailed(channelId, status int, reason string, expectedKey *string) (result ChannelStatusUpdateResult) {
 	defer beginChannelRoutingMutation(channelId)()
 	// Runs after the status and abilities are written and published.
 	defer func() {
-		if result.Changed && !automatic {
+		if result.Changed && expectedKey == nil {
 			BumpSyncTopic(SyncTopicChannels)
 		}
 	}()
-	written, err := updateChannelStatusAndCache(channelId, status, reason, automatic)
+	written, err := updateChannelStatusAndCache(channelId, status, reason, expectedKey)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		common.SysLog(common.LogText("failed to update channel status: channel_id=%d, status=%d, error=%v", channelId, status, err))
 	}
@@ -53,11 +53,11 @@ func updateChannelStatusDetailed(channelId, status int, reason string, automatic
 
 // The status lock covers the durable write and cache publication, never hooks:
 // a post-commit hook may reload the cache and acquire this lock again.
-func updateChannelStatusAndCache(channelID, status int, reason string, automatic bool) (bool, error) {
+func updateChannelStatusAndCache(channelID, status int, reason string, expectedKey *string) (bool, error) {
 	if common.MemoryCacheEnabled {
 		// A cached no-op avoids queuing a failure storm behind unrelated writes.
 		// A miss or an actual transition still uses the durable row as authority.
-		if automatic {
+		if expectedKey != nil {
 			if cached, err := CacheGetChannel(channelID); err == nil &&
 				(cached.Status == status || (status == common.ChannelStatusAutoDisabled && cached.Status == common.ChannelStatusManuallyDisabled)) {
 				return false, nil
@@ -66,7 +66,7 @@ func updateChannelStatusAndCache(channelID, status int, reason string, automatic
 		channelStatusLock.Lock()
 		defer channelStatusLock.Unlock()
 	}
-	written, err := updateChannelStatusLocked(channelID, status, reason)
+	written, err := updateChannelStatusLocked(channelID, status, reason, expectedKey)
 	if written && err == nil {
 		CacheUpdateChannelStatus(channelID, status)
 	}
@@ -78,7 +78,7 @@ func updateChannelStatusAndCache(channelID, status int, reason string, automatic
 // channel key lock), the lock every writer of a channel's key or status
 // holds. This transaction commits the channel and its abilities together.
 // Another writer of other_info finds it changed and reads it again.
-func updateChannelStatusLocked(channelID, status int, reason string) (written bool, err error) {
+func updateChannelStatusLocked(channelID, status int, reason string, expectedKey *string) (written bool, err error) {
 	if common.UsingMainDatabase(common.DatabaseTypeSQLite) {
 		lock := sqliteChannelKeyLock(channelID)
 		lock.Lock()
@@ -88,6 +88,11 @@ func updateChannelStatusLocked(channelID, status int, reason string) (written bo
 		var channel Channel
 		if err := lockForUpdate(tx).Where("id = ?", channelID).First(&channel).Error; err != nil {
 			return err
+		}
+		// Compare the actual credential under the same lock as rotation. An
+		// empty credential is valid and must not act as a wildcard.
+		if expectedKey != nil && (channel.Key != *expectedKey || channel.Status == common.ChannelStatusManuallyDisabled) {
+			return nil
 		}
 		// Check the stored row too, since this node's cache may be stale.
 		if status == common.ChannelStatusAutoDisabled && channel.Status == common.ChannelStatusManuallyDisabled {

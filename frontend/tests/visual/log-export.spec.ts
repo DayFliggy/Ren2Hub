@@ -217,11 +217,14 @@ for (const [theme, mobile] of [
       mobile ? { width: 390, height: 600 } : { width: 1440, height: 500 }
     )
     const scrollBody = dialog.locator('.subtle-scroll').first()
-    expect(
-      await scrollBody.evaluate(
-        (element) => element.scrollHeight > element.clientHeight
+    // ConsoleModal applies the visual viewport resize on the next render.
+    await expect
+      .poll(() =>
+        scrollBody.evaluate(
+          (element) => element.scrollHeight > element.clientHeight
+        )
       )
-    ).toBe(true)
+      .toBe(true)
     for (let week = 0; week < 4; week++) await page.keyboard.press('ArrowDown')
     const monthEnd = calendar.locator(
       '[data-date-key="2026-07-30"][data-in-month="true"]'
