@@ -9,6 +9,7 @@ const props = defineProps<{
   password: string
   confirmation?: string
   id?: string
+  strengthOnly?: boolean
 }>()
 const { t } = useI18n()
 const generatedId = useId()
@@ -53,17 +54,17 @@ const tone = computed(() =>
         t(`passwordFeedback.${names[result.score]}`)
       }}</span>
     </div>
-    <p class="text-[var(--text-secondary)]">
+    <p v-if="!strengthOnly" class="text-[var(--text-secondary)]">
       {{ t('passwordFeedback.passwordHint') }}
     </p>
     <p
-      v-if="password && !result.meetsRequirements"
+      v-if="!strengthOnly && password && !result.meetsRequirements"
       class="text-[var(--status-danger)]"
     >
       {{ t('passwordFeedback.passwordLength') }}
     </p>
     <p
-      v-if="confirmationState !== 'empty'"
+      v-if="!strengthOnly && confirmationState !== 'empty'"
       role="status"
       :class="
         confirmationState === 'match'

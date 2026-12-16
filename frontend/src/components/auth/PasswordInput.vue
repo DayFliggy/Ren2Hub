@@ -14,10 +14,11 @@ const { t } = useI18n()
       v-bind="$attrs"
       v-model="model"
       :type="visible ? 'text' : 'password'"
-      class="pr-10"
-    /><button
+      class="[&_input]:pr-12"
+    />
+    <button
       type="button"
-      class="absolute right-2 top-2 rounded-md p-1.5 text-[var(--text-secondary)] focus-ring"
+      class="focus-ring absolute inset-y-0 right-0 flex min-h-11 w-11 items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
       :aria-label="
         t(visible ? 'passwordFeedback.hide' : 'passwordFeedback.show')
       "

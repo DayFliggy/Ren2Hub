@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import PasswordInput from '@/components/auth/PasswordInput.vue'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
+import { useCountdown } from '@vueuse/core'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+  watch,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -9,6 +17,7 @@ import { completeOAuth, oauthProviders } from '@/api/oauth'
 import { errorMessage } from '@/api/clientError'
 import AffiliateAttributionField from '@/components/auth/AffiliateAttributionField.vue'
 import LegalConsent from '@/components/auth/LegalConsent.vue'
+import PasswordInput from '@/components/auth/PasswordInput.vue'
 import PasswordStrengthMeter from '@/components/auth/PasswordStrengthMeter.vue'
 import TurnstileWidget from '@/components/auth/TurnstileWidget.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
@@ -22,13 +31,14 @@ import { useLegalConsent } from '@/composables/useLegalConsent'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
+import { isAccountPasswordLengthValid } from '@/utils/password-policy'
 import {
   clearAffiliateAttribution,
   storeAffiliateAttribution,
 } from '@/utils/affiliate'
 
-const oauthAbort = new AbortController()
-onBeforeUnmount(() => oauthAbort.abort())
+const pageAbort = new AbortController()
+onBeforeUnmount(() => pageAbort.abort())
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
@@ -57,21 +67,57 @@ const affiliateConfirmed = ref(false)
 const verificationCode = ref('')
 const verificationCodeId = useId()
 const verificationSending = ref(false)
+const { remaining: resendSeconds, start: startCountdown } = useCountdown(0)
 const loading = ref(false)
 const turnstileToken = ref('')
 const turnstileUnavailable = ref(false)
 const turnstileWidget = ref<InstanceType<typeof TurnstileWidget> | null>(null)
-const errors = reactive({
-  username: '',
-  email: '',
-  password: '',
-  confirm: '',
-  affiliate: '',
-})
+const affiliateError = ref('')
+const submitted = ref(false)
+const emailChecked = ref(false)
+const usernameMax = 20
 const busy = computed(() => loading.value || verificationSending.value)
 const providers = computed(() => oauthProviders(app.status))
+const canRegister = computed(
+  () =>
+    app.registerEnabled &&
+    (app.passwordRegisterEnabled || providers.value.length > 0)
+)
 // Native Register reads email and code only when email verification is on.
 const emailRequired = computed(() => app.status.email_verification === true)
+watch(email, () => {
+  verificationCode.value = ''
+})
+
+const errors = computed(() => {
+  const messages = {
+    username: '',
+    password: '',
+    confirm: '',
+    email: '',
+    code: '',
+  }
+  if (
+    emailRequired.value &&
+    (emailChecked.value || submitted.value) &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())
+  ) {
+    messages.email = t('auth.emailInvalid')
+  }
+  if (!submitted.value) return messages
+
+  const name = username.value.trim()
+  if (!name) messages.username = t('auth.usernameRequired')
+  else if ([...name].length > usernameMax)
+    messages.username = t('auth.usernameLimit', { max: usernameMax })
+  if (!isAccountPasswordLengthValid(password.value))
+    messages.password = t('passwordFeedback.passwordLength')
+  if (password.value !== confirm.value) messages.confirm = t('auth.mismatch')
+  if (emailRequired.value && !verificationCode.value.trim())
+    messages.code = t('auth.verificationCodeRequired')
+  return messages
+})
+
 const turnstileSatisfied = computed(
   () =>
     !app.turnstileEnabled ||
@@ -104,56 +150,53 @@ function resetTurnstile() {
 }
 
 async function sendVerification() {
-  if (busy.value || !turnstileReady()) return
+  if (busy.value || resendSeconds.value || !emailRequired.value) return
+  emailChecked.value = true
+  if (errors.value.email || !turnstileReady()) return
   verificationSending.value = true
   try {
     await authApi.sendVerification(email.value.trim(), takeTurnstileToken())
-    toast.success(t('common.success'))
+    if (pageAbort.signal.aborted) return
+    startCountdown(30)
+    toast.success(t('auth.verificationRequested'))
+    document.getElementById(verificationCodeId)?.focus()
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : String(error))
+    if (!pageAbort.signal.aborted) toast.error(errorMessage(error, t))
   } finally {
     verificationSending.value = false
     resetTurnstile()
   }
 }
 
-// Mirrors the backend's minimal rules so obvious mistakes fail before the
-// request instead of as an opaque server error.
-function validate(): boolean {
-  errors.username = ''
-  errors.email = ''
-  errors.password = ''
-  errors.confirm = ''
-  errors.affiliate = ''
-  let valid = true
-  if (!username.value.trim()) {
-    errors.username = t('auth.usernameRequired')
-    valid = false
+function registrationError(error: unknown) {
+  if (
+    error instanceof ApiError &&
+    ['AFFILIATE_DISABLED', 'AFFILIATE_CODE_INVALID'].includes(error.code ?? '')
+  ) {
+    affiliateError.value = error.message
+    return
   }
-  if (emailRequired.value && !/^\S+@\S+\.\S+$/.test(email.value.trim())) {
-    errors.email = t('auth.emailInvalid')
-    valid = false
-  }
-  if ([...password.value].length < 8 || [...password.value].length > 128) {
-    errors.password = t('security.passwordLength')
-    valid = false
-  }
-  if (password.value !== confirm.value) {
-    errors.confirm = t('auth.mismatch')
-    valid = false
-  }
-
-  return valid
+  toast.error(errorMessage(error, t))
 }
 
-async function submit() {
-  if (busy.value || !validate() || !ensureLegalAgreed()) return
-  loading.value = true
-  const selectedAffiliateCode = affiliateConfirmed.value
-    ? affiliateCode.value.trim()
-    : ''
-  if (selectedAffiliateCode) storeAffiliateAttribution(selectedAffiliateCode)
+function saveInviteChoice() {
+  const code = affiliateConfirmed.value ? affiliateCode.value.trim() : ''
+  if (code) storeAffiliateAttribution(code)
   else clearAffiliateAttribution()
+  return code || undefined
+}
+
+async function submit(event: SubmitEvent) {
+  if (busy.value || !canRegister.value || !app.passwordRegisterEnabled) return
+  submitted.value = true
+  if (Object.values(errors.value).some(Boolean)) {
+    const form = event.currentTarget as HTMLFormElement
+    await nextTick()
+    form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    return
+  }
+  if (!ensureLegalAgreed()) return
+  loading.value = true
   try {
     await app.initialize()
     if (!turnstileReady()) return
@@ -161,11 +204,11 @@ async function submit() {
       {
         username: username.value.trim(),
         password: password.value,
-        aff_code: selectedAffiliateCode || undefined,
+        aff_code: saveInviteChoice(),
         ...(emailRequired.value
           ? {
               email: email.value.trim(),
-              verification_code: verificationCode.value || undefined,
+              verification_code: verificationCode.value.trim(),
             }
           : {}),
       },
@@ -175,14 +218,7 @@ async function submit() {
     toast.success(t('auth.registerSuccess'))
     await router.replace({ name: 'sign-in', query: redirectQuery.value })
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      ['AFFILIATE_DISABLED', 'AFFILIATE_CODE_INVALID'].includes(
-        error.code ?? ''
-      )
-    )
-      errors.affiliate = error.message
-    toast.error(error instanceof ApiError ? error.message : String(error))
+    registrationError(error)
   } finally {
     loading.value = false
     resetTurnstile()
@@ -192,9 +228,7 @@ async function submit() {
 async function signUpWithOAuth(provider: string) {
   if (busy.value || !ensureLegalAgreed()) return
   loading.value = true
-  if (affiliateConfirmed.value && affiliateCode.value.trim())
-    storeAffiliateAttribution(affiliateCode.value)
-  else clearAffiliateAttribution()
+  saveInviteChoice()
   try {
     await app.initialize()
     const value = await completeOAuth(
@@ -203,7 +237,7 @@ async function signUpWithOAuth(provider: string) {
       'login',
       undefined,
       undefined,
-      oauthAbort.signal
+      pageAbort.signal
     )
     if (parseTwoFactorChallenge(value)) {
       toast.error(t('auth.oauthRequiresSignIn'))
@@ -219,14 +253,7 @@ async function signUpWithOAuth(provider: string) {
       sanitizeRedirect(route.query.redirect) || { name: 'dashboard' }
     )
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      ['AFFILIATE_DISABLED', 'AFFILIATE_CODE_INVALID'].includes(
-        error.code ?? ''
-      )
-    )
-      errors.affiliate = error.message
-    toast.error(errorMessage(error, t))
+    registrationError(error)
   } finally {
     loading.value = false
   }
@@ -236,133 +263,189 @@ onMounted(() => app.initialize())
 
 <template>
   <AuthLayout>
-    <div class="text-center">
-      <p class="text-xs italic tracking-wide text-[var(--text-tertiary)]">
-        {{ t('auth.cardMotto') }}
-      </p>
-      <h1
-        class="display-title mt-3 text-3xl font-bold text-[var(--text-primary)]"
-      >
+    <header class="text-center">
+      <h1 class="display-title text-3xl font-bold text-[var(--text-primary)]">
         {{ t('auth.signUpTitle') }}
       </h1>
-      <p class="mt-2 text-sm text-[var(--text-tertiary)]">
-        {{ t('auth.signUpSubtitle') }}
+      <p class="mt-2 text-sm text-[var(--text-secondary)]">
+        {{ t('auth.hasAccount') }}
+        <RouterLink
+          :to="{ name: 'sign-in', query: redirectQuery }"
+          replace
+          class="focus-ring -my-2 inline-flex min-h-11 items-center rounded-md px-1 font-semibold text-[var(--accent-text)] hover:underline"
+          >{{ t('auth.signIn') }}</RouterLink
+        >
       </p>
-    </div>
+    </header>
 
-    <form
-      v-if="app.passwordRegisterEnabled"
-      class="mt-8 sibling-space-y-4"
+    <p
+      v-if="!canRegister"
+      class="mt-6 text-center text-sm text-[var(--text-secondary)]"
+    >
+      {{ t('auth.noRegistrationMethods') }}
+    </p>
+    <component
+      :is="app.passwordRegisterEnabled ? 'form' : 'div'"
+      v-else
+      class="mt-6 sibling-space-y-4"
+      novalidate
       @submit.prevent="submit"
     >
-      <FormField :label="t('auth.username')">
-        <TextInput
-          v-model="username"
-          :placeholder="t('auth.username')"
-          autocomplete="username"
-        />
-        <span
-          v-if="errors.username"
-          class="mt-1.5 block text-xs text-[var(--status-danger-text)]"
-        >
-          {{ errors.username }}
-        </span>
-      </FormField>
-      <FormField v-if="emailRequired" :label="t('auth.email')">
-        <TextInput
-          v-model="email"
-          type="email"
-          :placeholder="t('auth.email')"
-          autocomplete="email"
-        />
-        <span
-          v-if="errors.email"
-          class="mt-1.5 block text-xs text-[var(--status-danger-text)]"
-        >
-          {{ errors.email }}
-        </span>
-      </FormField>
-      <div v-if="emailRequired">
-        <label
-          :for="verificationCodeId"
-          class="mb-1.5 block text-sm font-medium text-[var(--text-secondary)]"
-          >{{ t('auth.verificationCode') }}</label
-        >
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <template v-if="app.passwordRegisterEnabled">
+        <FormField :label="t('auth.username')">
           <TextInput
-            :id="verificationCodeId"
-            v-model="verificationCode"
-            class="min-w-0 flex-1"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            :placeholder="t('auth.verificationCode')"
+            v-model="username"
+            :placeholder="t('auth.usernameLimit', { max: usernameMax })"
+            autocomplete="username"
+            autocapitalize="none"
+            :spellcheck="false"
+            :aria-invalid="!!errors.username"
+            :aria-describedby="
+              errors.username ? 'signup-username-error' : undefined
+            "
           />
-          <ConsoleButton
-            type="button"
-            variant="secondary"
-            class="shrink-0"
-            :disabled="busy || !email.trim() || !turnstileSatisfied"
-            :loading="verificationSending"
-            @click="sendVerification"
-            >{{ t('auth.sendCode') }}</ConsoleButton
+          <span
+            v-if="errors.username"
+            id="signup-username-error"
+            class="field-error"
+            >{{ errors.username }}</span
+          >
+        </FormField>
+
+        <div>
+          <label for="signup-password" class="field-label">{{
+            t('auth.password')
+          }}</label>
+          <PasswordInput
+            id="signup-password"
+            v-model="password"
+            :placeholder="t('auth.signUpPasswordPlaceholder')"
+            autocomplete="new-password"
+            :aria-invalid="!!errors.password"
+            aria-describedby="signup-password-feedback"
+          />
+          <div id="signup-password-feedback">
+            <span v-if="errors.password" class="field-error">{{
+              errors.password
+            }}</span>
+            <PasswordStrengthMeter
+              v-else-if="password"
+              class="mt-1.5"
+              strength-only
+              :password="password"
+            />
+          </div>
+        </div>
+        <div>
+          <label for="signup-confirm" class="field-label">{{
+            t('auth.confirmPassword')
+          }}</label>
+          <PasswordInput
+            id="signup-confirm"
+            v-model="confirm"
+            :placeholder="t('auth.confirmPasswordPlaceholder')"
+            autocomplete="new-password"
+            :aria-invalid="!!errors.confirm"
+            :aria-describedby="
+              errors.confirm ? 'signup-confirm-error' : undefined
+            "
+          />
+          <span
+            v-if="errors.confirm"
+            id="signup-confirm-error"
+            class="field-error"
+            >{{ errors.confirm }}</span
           >
         </div>
-      </div>
-      <FormField :label="t('auth.newPassword')" :hint="t('auth.passwordHint')">
-        <PasswordInput
-          v-model="password"
-          aria-describedby="signup-password-feedback"
-          type="password"
-          :placeholder="t('auth.newPassword')"
-          autocomplete="new-password"
-        />
-        <span
-          v-if="errors.password"
-          class="mt-1.5 block text-xs text-[var(--status-danger-text)]"
-        >
-          {{ errors.password }}
-        </span>
-      </FormField>
-      <PasswordStrengthMeter
-        id="signup-password-feedback"
-        :password="password"
-        :confirmation="confirm"
-      />
-      <FormField :label="t('auth.confirmPassword')">
-        <PasswordInput
-          v-model="confirm"
-          type="password"
-          :placeholder="t('auth.confirmPassword')"
-          autocomplete="new-password"
-        />
-        <span
-          v-if="errors.confirm"
-          class="mt-1.5 block text-xs text-[var(--status-danger-text)]"
-        >
-          {{ errors.confirm }}
-        </span>
-      </FormField>
+
+        <template v-if="emailRequired">
+          <FormField :label="t('auth.email')">
+            <TextInput
+              v-model="email"
+              type="email"
+              :placeholder="t('auth.emailExample')"
+              autocomplete="email"
+              :readonly="verificationSending"
+              :aria-invalid="!!errors.email"
+              :aria-describedby="
+                errors.email ? 'signup-email-error' : undefined
+              "
+            />
+            <span
+              v-if="errors.email"
+              id="signup-email-error"
+              class="field-error"
+              >{{ errors.email }}</span
+            >
+          </FormField>
+          <div>
+            <label :for="verificationCodeId" class="field-label">{{
+              t('auth.verificationCode')
+            }}</label>
+            <div class="flex items-center gap-2">
+              <TextInput
+                :id="verificationCodeId"
+                v-model="verificationCode"
+                class="min-w-0 flex-1"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                :aria-invalid="!!errors.code"
+                :aria-describedby="
+                  errors.code ? 'signup-code-error' : undefined
+                "
+              />
+              <ConsoleButton
+                data-send-code
+                type="button"
+                variant="secondary"
+                class="shrink-0"
+                :disabled="
+                  busy ||
+                  !email.trim() ||
+                  !!resendSeconds ||
+                  !turnstileSatisfied
+                "
+                :loading="verificationSending"
+                @click="sendVerification"
+                >{{
+                  resendSeconds
+                    ? t('auth.resendCode', { seconds: resendSeconds })
+                    : t('auth.sendCode')
+                }}</ConsoleButton
+              >
+            </div>
+            <span
+              v-if="errors.code"
+              id="signup-code-error"
+              class="field-error"
+              >{{ errors.code }}</span
+            >
+          </div>
+        </template>
+      </template>
+
       <AffiliateAttributionField
         v-model="affiliateCode"
         v-model:confirmed="affiliateConfirmed"
-        :error="errors.affiliate"
+        optional
+        :error="affiliateError"
         :disabled="busy"
-        @changed="errors.affiliate = ''"
+        @changed="affiliateError = ''"
+      />
+      <TurnstileWidget
+        v-if="app.passwordRegisterEnabled && app.turnstileEnabled"
+        ref="turnstileWidget"
+        :site-key="app.turnstileSiteKey"
+        @verified="turnstileToken = $event"
+        @unavailable="turnstileUnavailable = true"
       />
       <LegalConsent
         :id="legalConsentId"
         v-model="legalAgreed"
         :disabled="busy"
       />
-      <TurnstileWidget
-        v-if="app.turnstileEnabled"
-        ref="turnstileWidget"
-        :site-key="app.turnstileSiteKey"
-        @verified="turnstileToken = $event"
-        @unavailable="turnstileUnavailable = true"
-      />
-
       <ConsoleButton
+        v-if="app.passwordRegisterEnabled"
         type="submit"
         size="lg"
         block
@@ -370,72 +453,47 @@ onMounted(() => app.initialize())
         :disabled="verificationSending || !turnstileSatisfied || legalBlocked"
         :aria-describedby="legalDescribedBy"
       >
-        {{ t('auth.continue') }}
+        {{ t('auth.signUp') }}
       </ConsoleButton>
-    </form>
-
-    <!-- OAuth-only sites have no form, but the code still applies to OAuth sign-up. -->
-    <AffiliateAttributionField
-      v-if="!app.passwordRegisterEnabled && providers.length"
-      v-model="affiliateCode"
-      v-model:confirmed="affiliateConfirmed"
-      :error="errors.affiliate"
-      :disabled="busy"
-      @changed="errors.affiliate = ''"
-    />
-
-    <p
-      v-if="!app.passwordRegisterEnabled && providers.length"
-      class="mt-8 text-center text-sm text-[var(--text-tertiary)]"
-    >
-      {{ t('auth.passwordRegistrationDisabled') }}
-    </p>
-    <p
-      v-else-if="app.passwordRegisterEnabled && providers.length"
-      class="mt-5 text-center text-sm text-[var(--text-tertiary)]"
-    >
-      {{ t('auth.otherWaysToRegister') }}
-    </p>
-    <p
-      v-else-if="!app.passwordRegisterEnabled"
-      class="mt-8 text-center text-sm text-[var(--text-tertiary)]"
-    >
-      {{ t('auth.noRegistrationMethods') }}
-    </p>
-
-    <!-- Without a password form, consent sits above the OAuth providers. -->
-    <LegalConsent
-      v-if="!app.passwordRegisterEnabled && providers.length"
-      :id="legalConsentId"
-      v-model="legalAgreed"
-      class="mt-4"
-      :disabled="busy"
-    />
-    <div v-if="providers.length" class="mt-4 sibling-space-y-2">
-      <ConsoleButton
-        v-for="provider in providers"
-        :key="provider.slug"
-        block
-        variant="secondary"
-        :disabled="busy || legalBlocked"
-        :aria-describedby="legalDescribedBy"
-        :loading="loading"
-        @click="signUpWithOAuth(provider.slug)"
-        >{{
-          t('auth.continueWithProvider', { provider: provider.name })
-        }}</ConsoleButton
-      >
-    </div>
-
-    <p class="mt-6 text-center text-sm text-[var(--text-tertiary)]">
-      {{ t('auth.hasAccount') }}
-      <RouterLink
-        :to="{ name: 'sign-in', query: redirectQuery }"
-        replace
-        class="-my-1 inline-flex min-h-6 items-center rounded-md px-1 font-semibold text-[var(--accent-text)] hover:underline focus-ring"
-      >
-        {{ t('auth.goSignIn') }}
-      </RouterLink>
-    </p>
+      <div v-if="providers.length" class="sibling-space-y-2">
+        <div
+          v-if="app.passwordRegisterEnabled"
+          class="flex items-center gap-3 pb-2 text-xs text-[var(--text-tertiary)]"
+        >
+          <span class="h-px flex-1 bg-[var(--border-subtle)]" />
+          {{ t('auth.otherWaysToRegister') }}
+          <span class="h-px flex-1 bg-[var(--border-subtle)]" />
+        </div>
+        <ConsoleButton
+          v-for="provider in providers"
+          :key="provider.slug"
+          block
+          variant="secondary"
+          :disabled="busy || legalBlocked"
+          :aria-describedby="legalDescribedBy"
+          :loading="loading"
+          @click="signUpWithOAuth(provider.slug)"
+          >{{
+            t('auth.continueWithProvider', { provider: provider.name })
+          }}</ConsoleButton
+        >
+      </div>
+    </component>
   </AuthLayout>
 </template>
+
+<style scoped>
+.field-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.field-error {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--status-danger-text);
+}
+</style>

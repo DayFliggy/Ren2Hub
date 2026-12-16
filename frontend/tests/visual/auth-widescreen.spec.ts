@@ -18,6 +18,79 @@ const sizes = [
 ]
 
 for (const theme of ['light', 'dark'] as const) {
+  test(`${theme} sign-up keeps the primary action visible and focuses optional fields`, async ({
+    page,
+  }, testInfo) => {
+    await configureStablePage(page, { theme, authenticated: false })
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+      await page.goto('/sign-up')
+      await waitForStablePage(page)
+      const card = page.locator('.auth-card')
+      await expect(card.locator('input')).toHaveCount(3)
+      const submit = card.getByRole('button', { name: '注册', exact: true })
+      await expect(submit).toBeInViewport({ ratio: 1 })
+      await expect(card.getByRole('link', { name: '登录' })).toHaveAttribute(
+        'href',
+        '/sign-in'
+      )
+      await captureEvidence(page, {
+        path: testInfo.outputPath(`signup-${width}-${theme}.png`),
+      })
+      const password = card.getByLabel('密码', { exact: true })
+      const toggle = card.getByRole('button', { name: '显示密码' }).first()
+      const inputBox = (await password.boundingBox())!
+      const toggleBox = (await toggle.boundingBox())!
+      expect(toggleBox.x + toggleBox.width).toBeLessThanOrEqual(
+        inputBox.x + inputBox.width
+      )
+      expect(
+        Math.min(toggleBox.width, toggleBox.height)
+      ).toBeGreaterThanOrEqual(44)
+      await toggle.click()
+      await expect(password).toHaveAttribute('type', 'text')
+      await card.getByRole('button', { name: '隐藏密码' }).click()
+      await expect(password).toHaveAttribute('type', 'password')
+      await card.getByRole('button', { name: '添加邀请码' }).click()
+      await expect(card.getByPlaceholder('输入邀请码')).toBeFocused()
+      await submit.click()
+      await expect(card.locator('[autocomplete="username"]')).toBeFocused()
+      await assertNoHorizontalOverflow(page)
+    }
+  })
+
+  test(`${theme} sign-up verification and prefilled invite fit a narrow phone`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await configureStablePage(page, {
+      theme,
+      authenticated: false,
+      status: { email_verification: true },
+    })
+    await page.goto('/sign-up?aff=INVITE')
+    await waitForStablePage(page)
+    const card = page.locator('.auth-card')
+    await expect(card.getByPlaceholder('输入邀请码')).toHaveValue('INVITE')
+    await expect(card.getByRole('checkbox')).not.toBeChecked()
+    await expect(card.locator('[autocomplete="email"]')).toHaveAttribute(
+      'placeholder',
+      'name@example.com'
+    )
+    const code = card.getByLabel('邮箱验证码')
+    const send = card.getByRole('button', { name: '发送验证码' })
+    const inputBox = (await code.boundingBox())!
+    const sendBox = (await send.boundingBox())!
+    expect(inputBox.width).toBeGreaterThan(100)
+    expect(inputBox.x + inputBox.width).toBeLessThan(sendBox.x)
+    expect(Math.abs(inputBox.y - sendBox.y)).toBeLessThan(5)
+    await assertNoHorizontalOverflow(page)
+    await captureEvidence(page, {
+      fullPage: true,
+      path: testInfo.outputPath(`signup-email-${theme}.png`),
+    })
+  })
+
   for (const locale of ['zh-CN', 'en']) {
     test(`${theme} ${locale} authentication grows with wide displays`, async ({
       page,

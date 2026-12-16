@@ -186,7 +186,7 @@ describe('SignUpView affiliate attribution', () => {
     expect(wrapper.find('form').exists()).toBe(false)
     // OAuth sign-up still carries the invite code, so the field stays outside the form.
     expect(wrapper.findAll('[data-affiliate-attribution]')).toHaveLength(1)
-    expect(wrapper.text()).toContain('已关闭密码注册')
+    expect(wrapper.text()).not.toContain('已关闭密码注册')
     expect(wrapper.text()).toContain('使用 GitHub 继续')
     wrapper.unmount()
   })
@@ -240,6 +240,10 @@ function mountTurnstileSignUp() {
 
 type SignUpWrapper = ReturnType<typeof mountTurnstileSignUp>
 
+function sendButton(wrapper: SignUpWrapper) {
+  return wrapper.get('button[data-send-code]')
+}
+
 async function fillForm(wrapper: SignUpWrapper) {
   await wrapper.find('input[autocomplete="username"]').setValue('demo')
   await wrapper.find('input[autocomplete="email"]').setValue('demo@example.com')
@@ -267,7 +271,7 @@ describe('SignUpView Turnstile requests', () => {
     const wrapper = mountTurnstileSignUp()
     await flushPromises()
     await fillForm(wrapper)
-    const send = wrapper.find('button[type="button"]')
+    const send = sendButton(wrapper)
     const submit = wrapper.find('button[type="submit"]')
     expect(send.attributes('disabled')).toBeDefined()
     expect(submit.attributes('disabled')).toBeDefined()
@@ -308,7 +312,7 @@ describe('SignUpView Turnstile requests', () => {
     await fillForm(wrapper)
 
     await verify(wrapper, 'mail-token')
-    await wrapper.find('button[type="button"]').trigger('click')
+    await sendButton(wrapper).trigger('click')
     await verify(wrapper, 'late-token')
     expect(
       wrapper.find('button[type="submit"]').attributes('disabled')
@@ -322,9 +326,7 @@ describe('SignUpView Turnstile requests', () => {
     await verify(wrapper, 'register-token')
     await wrapper.find('form').trigger('submit')
     await verify(wrapper, 'second-mail-token')
-    expect(
-      wrapper.find('button[type="button"]').attributes('disabled')
-    ).toBeDefined()
+    expect(sendButton(wrapper).attributes('disabled')).toBeDefined()
     expect(sendVerification).toHaveBeenCalledTimes(1)
     expect(register).toHaveBeenCalledWith(expect.anything(), 'register-token')
     registration.resolve()
@@ -345,7 +347,7 @@ describe('SignUpView Turnstile requests', () => {
     const wrapper = mountTurnstileSignUp()
     await flushPromises()
     await fillForm(wrapper)
-    const send = wrapper.find('button[type="button"]')
+    const send = sendButton(wrapper)
 
     await verify(wrapper, 'mail-token-1')
     await send.trigger('click')
@@ -379,7 +381,6 @@ function mountSignUp(emailVerification: boolean) {
       plugins: [pinia, i18n],
       stubs: {
         AuthLayout: { template: '<div><slot /></div>' },
-        PasswordStrengthMeter: true,
         RouterLink: true,
       },
     },
@@ -393,6 +394,129 @@ describe('SignUpView email verification', () => {
     route.query.aff = ''
     await loadMessageDomain('auth')
     await setLocale('zh-CN')
+  })
+
+  it('starts with three fields and reveals an optional invite on demand', async () => {
+    const wrapper = mountSignUp(false)
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe('创建账户')
+    expect(wrapper.get('button[type="submit"]').text()).toBe('注册')
+    expect(wrapper.findAll('input')).toHaveLength(3)
+    expect(wrapper.text()).not.toMatch(/最安心|一个 Key|建议至少|仅在本次登录/)
+    expect(
+      wrapper
+        .get('input[autocomplete="new-password"]')
+        .attributes('placeholder')
+    ).toBe('8–128 个字符')
+    const invite = wrapper.get('[data-affiliate-attribution]')
+    await invite.get('button').trigger('click')
+    await invite.get('input').setValue('MY-CODE')
+    expect(
+      invite.get<HTMLInputElement>('input[type="checkbox"]').element.checked
+    ).toBe(true)
+    await wrapper.get('input[autocomplete="username"]').setValue('demo')
+    for (const input of wrapper.findAll('input[autocomplete="new-password"]'))
+      await input.setValue('password-123')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(register).toHaveBeenCalledWith(
+      expect.objectContaining({ aff_code: 'MY-CODE' }),
+      undefined
+    )
+    wrapper.unmount()
+  })
+
+  it('keeps one password error per field and accepts eight Unicode characters', async () => {
+    const wrapper = mountSignUp(false)
+    await flushPromises()
+    const [password, confirmation] = wrapper.findAll(
+      'input[autocomplete="new-password"]'
+    )
+    await wrapper.get('input[autocomplete="username"]').setValue('demo')
+    await password.setValue('short')
+    await confirmation.setValue('different')
+    await wrapper.get('form').trigger('submit')
+    expect(register).not.toHaveBeenCalled()
+    expect(wrapper.text().match(/8–128/g)).toHaveLength(1)
+    expect(wrapper.text().match(/不一致/g)).toHaveLength(1)
+    expect(wrapper.text()).not.toContain('建议至少')
+    for (const input of [password, confirmation])
+      await input.setValue('🍂'.repeat(8))
+    expect(wrapper.text()).not.toMatch(/不一致|8–128/)
+    expect(wrapper.get('[role="status"]').text()).toBeTruthy()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(register).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('keeps email verification after passwords and rejects a missing code locally', async () => {
+    const wrapper = mountSignUp(true)
+    await flushPromises()
+    expect(
+      wrapper.findAll('input').map((input) => input.attributes('autocomplete'))
+    ).toEqual([
+      'username',
+      'new-password',
+      'new-password',
+      'email',
+      'one-time-code',
+    ])
+    await fillForm(wrapper)
+    await wrapper.get('input[autocomplete="one-time-code"]').setValue('  ')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(register).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('请输入邮箱验证码')
+    wrapper.unmount()
+  })
+
+  it('validates before sending and waits 30 seconds only after success', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const wrapper = mountSignUp(true)
+    try {
+      await flushPromises()
+      const email = wrapper.get('input[autocomplete="email"]')
+      const send = sendButton(wrapper)
+      await email.setValue('wrong')
+      await send.trigger('click')
+      expect(sendVerification).not.toHaveBeenCalled()
+      expect(wrapper.text()).toContain('邮箱格式不正确')
+      await email.setValue('demo@example.com')
+      await send.trigger('click')
+      await flushPromises()
+      expect(sendVerification).toHaveBeenCalledOnce()
+      expect(send.text()).toContain('30')
+      expect(send.attributes('disabled')).toBeDefined()
+      await vi.advanceTimersByTimeAsync(30000)
+      expect(send.attributes('disabled')).toBeUndefined()
+      await send.trigger('click')
+      expect(sendVerification).toHaveBeenCalledTimes(2)
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('rejects long usernames and clears a stale code when the address changes', async () => {
+    const wrapper = mountSignUp(true)
+    await flushPromises()
+    await fillForm(wrapper)
+    const name = wrapper.get('input[autocomplete="username"]')
+    await name.setValue('用'.repeat(21))
+    await wrapper.get('form').trigger('submit')
+    expect(name.attributes('aria-invalid')).toBe('true')
+    expect(register).not.toHaveBeenCalled()
+    await name.setValue('用'.repeat(20))
+    expect(name.attributes('aria-invalid')).toBe('false')
+    await wrapper
+      .get('input[autocomplete="email"]')
+      .setValue('other@example.com')
+    expect(
+      wrapper.get<HTMLInputElement>('input[autocomplete="one-time-code"]')
+        .element.value
+    ).toBe('')
+    wrapper.unmount()
   })
 
   it('labels the verification input independently from the send-code action', async () => {
@@ -503,6 +627,18 @@ describe('SignUpView legal consent', () => {
       },
     })
   }
+
+  it('does not offer password or provider sign-up when registration is closed', async () => {
+    const wrapper = mountWithStatus({
+      register_enabled: false,
+      github_oauth: true,
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('当前暂时无法注册')
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('GitHub')
+    wrapper.unmount()
+  })
 
   it('registers only after the published user agreement is accepted', async () => {
     register.mockResolvedValue(undefined)
