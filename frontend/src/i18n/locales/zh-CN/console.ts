@@ -1309,6 +1309,9 @@ export default {
     syncModelsNone: '无变化',
     syncModelsRefresh: '重新检测',
     syncModelsApply: '应用所选更新',
+    noChargeEmptyFailure: '空流失败免扣费',
+    noChargeEmptyFailureHint:
+      '仅在供应商对空流免收费时开启。支持此开关的 SSE 请求在首个数据事件前结束且最终失败时，系统退还预扣。Chat 或 Claude 经全局策略转为 Responses 时，以及使用 Bedrock InvokeModel 时，仍可能计费。',
     passThroughBody: '透传请求体',
     passThroughBodyHint:
       '开启后对所有路由生效，会绕过模型映射、参数覆盖与协议转换。高级自定义渠道中需要格式转换的路由会失败；若只需在部分原生路由透传，请使用路由级开关。',
@@ -1672,9 +1675,17 @@ export default {
     errors: {
       notFound: '渠道已不存在，请刷新列表。',
       statusUpdateFailed: '渠道状态保存失败，请稍后重试。',
-      updateReadFailed: '已保存，但读取保存结果失败，列表已重新加载。',
+      updateReadFailed: '已保存，但刷新保存后的渠道状态失败，列表已重新加载。',
       updateReadFailedRefreshFailed:
-        '已保存，但读取保存结果失败，列表也未能刷新，请稍后刷新。',
+        '已保存，但刷新保存后的渠道状态失败，列表也未能刷新，请稍后刷新。',
+      updatePartial:
+        '凭据已更新，但其他渠道设置未保存。列表已刷新，请检查表单后重试。',
+      updatePartialRefreshFailed:
+        '凭据已更新，但其他渠道设置未保存，且列表刷新失败。请刷新页面核对后再重试。',
+      updatePublicationFailed:
+        '渠道已保存，但路由状态刷新失败。请检查渠道状态，必要时重试操作。',
+      updatePublicationFailedRefreshFailed:
+        '渠道已保存，但路由状态和渠道列表均刷新失败。请重新加载页面核对状态。',
       redactedFieldInvalid:
         '已隐藏字段的提交值无效。请重新打开渠道，不修改隐藏字段，或将其整体替换。',
     },
@@ -2130,6 +2141,7 @@ export default {
     callSubtypeViolationFee: '违规扣费',
     callSubtypeChannelTest: '渠道测试',
     callSubtypeTaskBilling: '任务计费',
+    emptyFailure: '无输出',
     streamInterrupted: '流式中断',
     openLinkedTask: '查看关联任务',
     colAccount: '账号',

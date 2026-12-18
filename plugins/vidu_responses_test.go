@@ -124,13 +124,19 @@ func TestViduThroughNewAPIGateway(t *testing.T) {
 		task       map[string]any
 		wantStatus string
 		wantReason string
+		wantURL    string
 	}{
 		{
 			name: "before the first poll", wantStatus: "SUBMITTED",
 			task: map[string]any{"status": "SUBMITTED", "data": map[string]any{"task_id": "task_pub", "state": "created", "credits": 10}},
 		},
 		{
-			name: "succeeded", wantStatus: "SUCCESS",
+			name: "watermarked", wantStatus: "SUCCESS", wantURL: video + "?watermarked",
+			task: map[string]any{"status": "SUCCESS", "data": map[string]any{"id": "task_pub", "state": "success", "credits": 12,
+				"creations": []any{map[string]any{"id": "c1", "url": video, "watermarked_url": video + "?watermarked"}}}},
+		},
+		{
+			name: "succeeded", wantStatus: "SUCCESS", wantURL: video,
 			task: map[string]any{"status": "SUCCESS", "data": map[string]any{"id": "task_pub", "state": "success", "credits": 12,
 				"creations": []any{map[string]any{"id": "c1", "url": video}}}},
 		},
@@ -151,7 +157,8 @@ func TestViduThroughNewAPIGateway(t *testing.T) {
 			assert.Equal(t, map[string]any{"credits": float64(12)}, call("extractUsageOnComplete", nil, nil, nil, rendered))
 			content := call("buildContentRequest", nil, map[string]any{"artifactKey": "video", "data": rendered, "upstream": gateway,
 				"clientRequest": map[string]any{"method": "GET", "headers": map[string]any{}}})
-			assert.Equal(t, map[string]any{"url": video, "method": "GET", "credentialless": true}, content)
+			assert.Equal(t, tc.wantURL, result["url"])
+			assert.Equal(t, map[string]any{"url": tc.wantURL, "method": "GET", "credentialless": true}, content)
 		})
 	}
 }

@@ -469,36 +469,8 @@ func (channel *Channel) Insert() error {
 // UpdateChannelLocked, so an edit never writes back a key a refresh replaced
 // after the edit read it.
 func (channel *Channel) Update() error {
-	if channel.ChannelRatio == "" {
-		existing, err := GetChannelById(channel.Id, true)
-		if err != nil {
-			return err
-		}
-		channel.ChannelRatio = existing.ChannelRatio
-	}
-	if err := channel.ValidateRoutingFields(); err != nil {
-		return err
-	}
-	defer beginChannelRoutingMutation(channel.Id)()
-
-	err := channel.writeWithAbilities(func(tx *gorm.DB) error {
-		if err := tx.Model(channel).Omit("key", "status", "other_info").Updates(channel).Error; err != nil {
-			return err
-		}
-		return tx.Model(channel).Updates(map[string]any{"channel_ratio": channel.ChannelRatio, "max_concurrency": channel.MaxConcurrency}).Error
-	})
-	if err != nil {
-		return err
-	}
-	defer BumpSyncTopic(SyncTopicChannels)
-	var routingErr error
-	if ChannelRoutingChanged != nil {
-		routingErr = ChannelRoutingChanged(channel.Id)
-	}
-	if err := DB.First(channel, "id = ?", channel.Id).Error; err != nil {
-		return errors.Join(routingErr, err)
-	}
-	return routingErr
+	_, err := UpdateChannelWithRoutingFields(channel, true, true)
+	return err
 }
 
 func (channel *Channel) UpdateResponseTime(responseTime int64) {
@@ -551,19 +523,27 @@ func WithPluginCredentialRefreshLock(ctx context.Context, channelID int, refresh
 		if deadline, ok := ctx.Deadline(); ok {
 			wait = max(int(time.Until(deadline)/time.Second), 0)
 		}
-		return DB.WithContext(ctx).Connection(func(conn *gorm.DB) error {
+		db := DB.WithContext(ctx)
+		var refreshErr error
+		err := db.Connection(func(conn *gorm.DB) error {
 			var acquired sql.NullInt64
 			if err := conn.Raw("SELECT GET_LOCK(?, ?)", name, wait).Row().Scan(&acquired); err != nil {
 				return err
 			}
 			if acquired.Int64 != 1 {
-				return ErrPluginRefreshLockTimeout
+				refreshErr = ErrPluginRefreshLockTimeout
+				return nil
 			}
 			// The lock belongs to this connection until released, whatever
 			// happened to ctx meanwhile.
 			defer conn.WithContext(context.Background()).Exec("DO RELEASE_LOCK(?)", name)
-			return refresh()
+			refreshErr = refresh()
+			return nil
 		})
+		if err != nil {
+			return reportDirectDatabaseError(db, err)
+		}
+		return refreshErr
 	case common.UsingMainDatabase(common.DatabaseTypePostgreSQL):
 		// The commit releases the lock; it must not fail because ctx ended
 		// while refresh ran.

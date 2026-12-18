@@ -74,7 +74,7 @@ def build(source, output):
                   'revision':before['git_head'],'base_revision':before['git_head'],
                   'binary':payload['binary'],'tools':tools}
         validate_build_identity(manifest,image,'ren2hub',after,payload)
-        require(tools['go']=='go1.26.10' and tools['bun']=='1.4.0' and tools['node'].startswith('v24.'),
+        require(tools['go']=='go1.26.12' and tools['bun']=='1.4.0' and tools['node'].startswith('v24.'),
                 'build_tool_version_mismatch')
         execute(docker+['tag',image_id,tag])
         require(source_identity(source)==before,'source_changed_before_manifest')

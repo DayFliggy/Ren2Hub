@@ -510,12 +510,17 @@ class Routing(Experiment):
         status, raw = self.request('/v1/videos/'+task_id+'/remix',{'prompt':'continue'},expected_charge=0)
         rows = [row for row in self.sim.records(cursor) if row['method']=='POST']
         error = json.loads(raw).get('error', {})
-        require(status == 500 and error.get('type') == 'new_api_panic'
-                and 'invalid memory address or nil pointer dereference' in error.get('message','')
-                and not rows, 'native_remix_unclassified_result')
+        # PanicRecover returns a fixed public message. Match the runtime error in
+        # the isolated server log together with the exact source frame below.
+        require(status == 500 and error == {
+            'type': 'new_api_panic',
+            'message': 'Internal server error. Please submit an issue here: https://github.com/Calcium-Ion/new-api',
+        } and not rows, 'native_remix_unclassified_result')
         logs = execute(['sudo','-n','docker','--host','unix:///var/run/docker.sock','logs','--since',since,
                         acceptance_target()['container_ids']['app']])
         trace = logs.stdout + logs.stderr
+        require(b'runtime error: invalid memory address or nil pointer dereference' in trace,
+                'native_remix_panic_kind_not_confirmed')
         # Gin omits function names when source files are absent from the image.
         # Bind the frame to the exact nil-promoted-field statement in the
         # fingerprint-verified build source, not just a filename or any 500.

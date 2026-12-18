@@ -1251,6 +1251,11 @@ func GetUserSetting(id int, fromDB bool) (settingMap dto.UserSetting, err error)
 }
 
 func IncreaseUserQuota(id int, quota int, db bool) (err error) {
+	defer func() {
+		if err == nil && quota > 0 {
+			rearmWalletQuotaReminderIfRecovered(id)
+		}
+	}()
 	if quota < 0 {
 		return errors.New("quota cannot be negative")
 	}

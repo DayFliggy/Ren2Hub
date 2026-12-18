@@ -62,7 +62,33 @@ for (const [theme, width] of [
         advanced_custom: advanced,
       }),
     }
+    let evaluated: Record<string, unknown> | undefined
+    await page.route('**/api/admin/profit/evaluate', (route) => {
+      evaluated = route.request().postDataJSON()
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            enabled: true,
+            blocked: true,
+            warnings: [
+              {
+                channel_id: 101,
+                channel_name: 'Fixture channel',
+                channel_ratio: '0.123456789012345678',
+                cost_cap_cny: '1',
+                worst_cost_cny: '2',
+                worst_margin_percent: '-100',
+                enforce_mode: 'exclude',
+                failing_models: ['fixture-model'],
+              },
+            ],
+          },
+        },
+      })
+    })
     let saved: Record<string, unknown> | undefined
+    let savedForce = false
     let created: Record<string, unknown> | undefined
     let applied: Record<string, unknown> | undefined
     const rawBalance = JSON.stringify(
@@ -100,6 +126,8 @@ for (const [theme, width] of [
       }
       if (route.request().method() === 'PUT') {
         saved = route.request().postDataJSON()
+        savedForce =
+          new URL(route.request().url()).searchParams.get('force') === '1'
         return route.fulfill({ json: { success: true, data: null } })
       }
       return route.fulfill({
@@ -217,6 +245,15 @@ for (const [theme, width] of [
     expect(saved).toBeUndefined()
     await modelPicker.locator('[data-apply-fetched-models]').click()
     await dialog.getByRole('button', { name: '高级设置', exact: false }).click()
+    const refund = dialog.getByRole('switch', { name: '空流失败免扣费' })
+    await expect(
+      dialog.getByText(
+        /首个数据事件前结束且最终失败.*Responses.*Bedrock InvokeModel.*仍可能计费/
+      )
+    ).toBeVisible()
+    await expect(refund).toHaveAttribute('aria-checked', 'false')
+    await refund.click()
+    await expect(refund).toHaveAttribute('aria-checked', 'true')
     // A saved binding to an instance that follows its plugin's scope stays
     // removable and says where it runs; it is not offered again.
     const bindings = dialog.getByRole('group', {
@@ -280,12 +317,21 @@ for (const [theme, width] of [
       fullPage: true,
     })
     await dialog.getByRole('button', { name: '保存渠道' }).click()
+    await page.getByRole('button', { name: '仍要保存', exact: true }).click()
     await expect(dialog).toHaveCount(0)
+    expect(evaluated).toEqual({
+      channel_ratio_override: {
+        channel_id: channel.id,
+        channel_ratio: '0.123456789012345678',
+      },
+    })
     expect(saved).toBeDefined()
+    expect(savedForce).toBe(true)
     expect(saved!.channel_ratio).toBe('0.123456789012345678')
     expect(saved).not.toHaveProperty('upstream_ratio')
     expect(saved!.models).toBe('fixture-model,wan2.6-t2v')
     expect(JSON.parse(saved!.setting as string)).toEqual({
+      no_charge_empty_failure: true,
       proxy: '',
       responses_websocket_enabled: true,
       pass_through_body_enabled: true,

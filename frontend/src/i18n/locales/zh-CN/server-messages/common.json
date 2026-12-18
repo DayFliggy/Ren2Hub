@@ -5,6 +5,7 @@
   "Invalid request": "无效的请求",
   "Invalid request parameters: {{error}}": "无效的请求参数: {{error}}",
   "Invalid user ID": "无效的用户 ID",
+  "Network connection failed or server not responding": "网络连接失败或服务器无响应",
   "New user registration has been disabled by administrator": "管理员关闭了新用户注册",
   "Payment, redemption, and invitation reward features are disabled. The administrator must confirm compliance terms before enabling them.": "支付、兑换码和邀请返利功能已禁用。管理员需先确认合规声明后方可启用。",
   "User does not exist": "用户不存在",

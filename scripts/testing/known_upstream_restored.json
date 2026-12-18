@@ -82,7 +82,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -128,7 +128,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -173,7 +173,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -249,7 +249,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -287,7 +287,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -333,7 +333,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -375,7 +375,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -425,7 +425,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -561,7 +561,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -603,7 +603,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -725,7 +725,7 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "e0c143e439e4f8b96cc7f2abb7cb097088edff7483f2ece07908511169944df7",
+        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -2340,7 +2340,6 @@
       "package": "router",
       "test": "TestRestoredProbeAdjacentPgPrefix",
       "fixtures": {
-        "router/native_restored_remix_storage_test.go": "7aa60ceaa610e6913a9940f0e478d0f5cfbdbe95e3ddf5f4dbf1d017ce87af8a",
         "router/native_restored_web_test.go": "46651f455fa8c4ec75ce53945223db42dbbf6ce5ce047dda9bab398aad39fd16"
       },
       "expected": {
@@ -2363,37 +2362,6 @@
         "upstream_log_sha256": "9c7af8127b5877035b14fb9129694d569435b8fd679c246fbc97210fd41da8e3",
         "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/frozen-manifest.json",
         "declaration_sha256": "348f0d7d997fb55418ec1e897f2cf19a68d210322bda03916ee8123f247d8968"
-      }
-    },
-    {
-      "id": "router/TestRestoredProbeNativeRemixRouteOriginLookupFailureIsPrivate500",
-      "module": ".",
-      "package": "router",
-      "test": "TestRestoredProbeNativeRemixRouteOriginLookupFailureIsPrivate500",
-      "fixtures": {
-        "router/native_restored_remix_storage_test.go": "7aa60ceaa610e6913a9940f0e478d0f5cfbdbe95e3ddf5f4dbf1d017ce87af8a",
-        "router/native_restored_web_test.go": "46651f455fa8c4ec75ce53945223db42dbbf6ce5ce047dda9bab398aad39fd16"
-      },
-      "expected": {
-        "nodes": {
-          "TestRestoredProbeNativeRemixRouteOriginLookupFailureIsPrivate500": "fail"
-        },
-        "assertions": {
-          "TestRestoredProbeNativeRemixRouteOriginLookupFailureIsPrivate500": [
-            "\"{\\\"code\\\":\\\"get_origin_task_failed\\\",\\\"message\\\":\\\"private database failure fixture\\\",\\\"data\\\":null}\" should not contain \"private database\""
-          ]
-        },
-        "messages": {}
-      },
-      "preflight": {
-        "baseline_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
-        "upstream_sha": "b388140acfd80369ec6243b16869daff1b4051f4",
-        "baseline_log": "/home/work/ren2hub-native-b388-20261114/preflight/data/remix-storage-private/baseline.jsonl",
-        "upstream_log": "/home/work/ren2hub-native-b388-20261114/preflight/data/remix-storage-private/native.jsonl",
-        "baseline_log_sha256": "bc83935269c16e50391ef29e9e4b5b1436ce03bb480d4ac599ebf658fdf76cb8",
-        "upstream_log_sha256": "be672daa1d5d566f6abd3da983925a1128831893c8b73dcc90dc469928f50e62",
-        "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/remix-storage-private/frozen-before-current.json",
-        "declaration_sha256": "71ce23f1977e3a5b32b2d3659e7d1a121add4bbd7413cdf60f036a5c972e10b4"
       }
     },
     {
@@ -2830,7 +2798,7 @@
       "test": "TestRestoredRound3CompactSelectionSkipsUnsupported",
       "fixtures": {
         "service/native_restored_round3_control_test.go": "b18ee041920febaa89d37cddc76da206aa574d3cecad4a7de7ba5221399bb96d",
-        "service/native_restored_round3_adapter_test.go": "e900b79bdd19b7653cee66a91779a7e1217022e5a8f7508c468108988331946e"
+        "service/native_restored_round3_adapter_test.go": "0474a466fefd594b336058af7561b8b9068893d6a414c5a71c0ec4c441d3755e"
       },
       "expected": {
         "nodes": {
@@ -2866,7 +2834,7 @@
       "test": "TestRestoredRound3StrictAffinityErrorShape",
       "fixtures": {
         "service/native_restored_round3_control_test.go": "b18ee041920febaa89d37cddc76da206aa574d3cecad4a7de7ba5221399bb96d",
-        "service/native_restored_round3_adapter_test.go": "e900b79bdd19b7653cee66a91779a7e1217022e5a8f7508c468108988331946e"
+        "service/native_restored_round3_adapter_test.go": "0474a466fefd594b336058af7561b8b9068893d6a414c5a71c0ec4c441d3755e"
       },
       "expected": {
         "nodes": {

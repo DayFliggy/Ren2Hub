@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -266,6 +267,114 @@ func TestRouteRetainResultDecodeAndValidation(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, plugin.Meta.Routes, 1)
 			assert.Equal(t, testCase.want, plugin.Meta.Routes[0].RetainResult)
+		})
+	}
+}
+
+func TestRouteStructuredUpstreamErrorDecodeAndValidation(t *testing.T) {
+	routeExports := `export const native = {
+		decodeJob: function(ctx) { return {kind: "submit", model: "gpt-5.5", requestBody: ctx.body.value}; },
+		jobCreated: function(ctx, task) { return task; },
+		error: function(ctx, error) { return error; }
+	};`
+	tests := []struct {
+		name        string
+		route       string
+		exports     string
+		want        string
+		errContains string
+	}{
+		{
+			name:    "submit opts in",
+			route:   `{method: "POST", path: "/v1/jobs", type: "submit", decode: "decodeJob", render: "jobCreated", upstreamError: "structured"}`,
+			exports: routeExports,
+			want:    RouteUpstreamErrorStructured,
+		},
+		{
+			name:        "query route rejects option",
+			route:       `{method: "GET", path: "/v1/jobs/:task_id", type: "query", render: "jobCreated", upstreamError: "structured"}`,
+			exports:     routeExports,
+			errContains: "must not declare upstreamError",
+		},
+		{
+			name:        "dynamic route rejects option",
+			route:       `{method: "POST", path: "/v1/jobs", type: "dynamic", decode: "decodeJob", render: "jobCreated", upstreamError: "structured"}`,
+			exports:     routeExports,
+			errContains: "must not declare upstreamError",
+		},
+		{
+			name:        "unknown option rejected",
+			route:       `{method: "POST", path: "/v1/jobs", type: "submit", decode: "decodeJob", render: "jobCreated", upstreamError: "raw"}`,
+			exports:     routeExports,
+			errContains: `upstreamError must be "structured"`,
+		},
+		{
+			name:        "requires native error presenter",
+			route:       `{method: "POST", path: "/v1/jobs", type: "submit", decode: "decodeJob", render: "jobCreated", upstreamError: "structured"}`,
+			exports:     strings.Replace(routeExports, `error: function(ctx, error) { return error; }`, ``, 1),
+			errContains: "upstreamError requires native.error",
+		},
+	}
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			source := routingTestPluginSource("structured-error", 0, ` ["gpt-5.5"]`, `routes: [`+testCase.route+`],`, testCase.exports)
+			plugin, err := CompilePlugin(source, Options{})
+			if testCase.errContains != "" {
+				require.ErrorContains(t, err, testCase.errContains)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, plugin.Meta.Routes, 1)
+			assert.Equal(t, testCase.want, plugin.Meta.Routes[0].UpstreamError)
+		})
+	}
+}
+
+func TestRouteMissingCollectDecodeAndValidation(t *testing.T) {
+	routeExports := `export const native = {
+		decodeJob: function(ctx) { return {kind: "submit", model: "gpt-5.5", requestBody: ctx.body.value}; },
+		jobCreated: function(ctx, task) { return task; },
+		decodeQuery: function(ctx) { return {kind: "query", taskIds: ctx.body.value.ids}; },
+		jobStatus: function(ctx, tasks) { return tasks; }
+	};`
+	tests := []struct {
+		name        string
+		route       string
+		want        string
+		errContains string
+	}{
+		{
+			name:  "dynamic query opts into collecting missing ids",
+			route: `{method: "POST", path: "/v1/jobs", type: "dynamic", decode: "decodeQuery", render: "jobStatus", missing: "collect"}`,
+			want:  RouteMissingCollect,
+		},
+		{
+			name:        "submit route rejects option",
+			route:       `{method: "POST", path: "/v1/jobs", type: "submit", decode: "decodeJob", render: "jobCreated", missing: "collect"}`,
+			errContains: "must not declare missing",
+		},
+		{
+			name:        "query route rejects option",
+			route:       `{method: "GET", path: "/v1/jobs/:task_id", type: "query", render: "jobStatus", missing: "collect"}`,
+			errContains: "must not declare missing",
+		},
+		{
+			name:        "unknown option rejected",
+			route:       `{method: "POST", path: "/v1/jobs", type: "dynamic", decode: "decodeQuery", render: "jobStatus", missing: "ignore"}`,
+			errContains: `missing must be "collect"`,
+		},
+	}
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			source := routingTestPluginSource("missing-collect", 0, ` ["gpt-5.5"]`, `routes: [`+testCase.route+`],`, routeExports)
+			plugin, err := CompilePlugin(source, Options{})
+			if testCase.errContains != "" {
+				require.ErrorContains(t, err, testCase.errContains)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, plugin.Meta.Routes, 1)
+			assert.Equal(t, testCase.want, plugin.Meta.Routes[0].Missing)
 		})
 	}
 }

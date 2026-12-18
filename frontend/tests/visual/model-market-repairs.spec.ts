@@ -147,8 +147,9 @@ for (const [theme, viewport] of [
     await waitForStablePage(page)
     const trigger = page
       .locator('[data-model-card]')
-      .first()
+      .filter({ hasText: longId })
       .locator('.market-card-hit')
+    await expect(trigger).toHaveCount(1)
     await trigger.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.locator('.market-full-id')).toBeVisible()

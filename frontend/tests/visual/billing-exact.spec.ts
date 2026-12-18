@@ -64,16 +64,10 @@ for (const [theme, mobile] of [
           .filter({ hasText: '$2.469' })
       ).toBeVisible()
     } else {
-      await page
-        .locator('[data-key-quota-ring]')
-        .filter({ visible: true })
-        .click()
       await expect(
-        page
-          .locator('[data-key-quota-popover]')
-          .getByText('$2.469', { exact: true })
-      ).toBeVisible()
-      await page.keyboard.press('Escape')
+        page.locator('tbody [data-key-remaining]').filter({ visible: true })
+      ).toHaveText('$2.469')
+      await expect(page.locator('[data-key-quota-popover]')).toHaveCount(0)
     }
     await page
       .getByRole('button', { name: '编辑令牌', exact: true })

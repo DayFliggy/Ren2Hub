@@ -124,7 +124,6 @@ func sanitizeErrorValue(value any, mask func(string) string) any {
 
 func (e *NewAPIError) sanitizeOpenAIError(result OpenAIError, upstreamURLs ...string) OpenAIError {
 	mask := e.textMask(upstreamURLs...)
-	result.Message = e.SanitizeText(result.Message, upstreamURLs...)
 	result.Type = mask(result.Type)
 	result.Param = mask(result.Param)
 	result.Code = sanitizeErrorValue(result.Code, mask)

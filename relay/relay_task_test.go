@@ -3,6 +3,8 @@ package relay
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -41,7 +43,7 @@ func setupRelayChannelDB(t *testing.T) *gorm.DB {
 	sqlDB, err := database.DB()
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
-	require.NoError(t, database.AutoMigrate(&model.Channel{}, &model.Ability{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
+	require.NoError(t, database.AutoMigrate(&model.Channel{}, &model.ProfitControlConfigVersion{}, &model.Ability{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
 	model.DB = database
 	common.SetMainDatabaseType(common.DatabaseTypeSQLite)
 	common.MemoryCacheEnabled = false
@@ -789,6 +791,122 @@ export function parseTaskResult() { return {status:"SUCCESS"}; }
 			assert.JSONEq(t, `{"status":`+strconv.Itoa(tc.status)+`}`, string(result.TaskData))
 		})
 	}
+}
+
+func TestStructuredTaskUpstreamErrorProjectsOnlyAllowlistedFields(t *testing.T) {
+	for _, testCase := range []struct {
+		name      string
+		status    int
+		headers   http.Header
+		body      string
+		wantCode  any
+		wantRetry string
+	}{
+		{
+			name:      "nested public name and delta seconds",
+			status:    http.StatusUnprocessableEntity,
+			headers:   http.Header{"Retry-After": {" 17 "}},
+			body:      `{"error":{"code":"invalid_value","message":"provider secret"}}`,
+			wantCode:  "invalid_value",
+			wantRetry: "17",
+		},
+		{
+			name:     "integer code",
+			status:   http.StatusBadRequest,
+			body:     `{"code":123456,"message":"provider secret"}`,
+			wantCode: int32(123456),
+		},
+		{
+			name:   "arbitrary string code is omitted",
+			status: http.StatusBadRequest,
+			body:   `{"code":"secret-vendor-code"}`,
+		},
+		{
+			name:   "body is not parsed for server errors",
+			status: http.StatusBadGateway,
+			body:   `{"code":42}`,
+		},
+		{
+			name:   "redirect status is normalized to gateway failure",
+			status: http.StatusFound,
+		},
+		{
+			name:      "HTTP date retry value is canonicalized",
+			status:    http.StatusBadGateway,
+			headers:   http.Header{"Retry-After": {"Wed, 21 Oct 2015 07:28:00 GMT"}},
+			wantRetry: "Wed, 21 Oct 2015 07:28:00 GMT",
+		},
+		{
+			name:    "ambiguous retry header is omitted",
+			status:  http.StatusBadGateway,
+			headers: http.Header{"Retry-After": {"1", "2"}},
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			resp := &http.Response{StatusCode: testCase.status, Header: testCase.headers, Body: io.NopCloser(strings.NewReader(testCase.body))}
+			got := structuredTaskUpstreamError(resp)
+			require.NotNil(t, got)
+			wantStatus := testCase.status
+			if wantStatus < http.StatusBadRequest || wantStatus > 599 {
+				wantStatus = http.StatusBadGateway
+			}
+			assert.Equal(t, wantStatus, got.Status)
+			assert.Equal(t, testCase.wantCode, got.Code)
+			assert.Equal(t, testCase.wantRetry, got.RetryAfter)
+			serialized, err := json.Marshal(got)
+			require.NoError(t, err)
+			assert.NotContains(t, string(serialized), "provider secret")
+			assert.NotContains(t, string(serialized), "secret-vendor-code")
+		})
+	}
+	resp := &http.Response{
+		StatusCode: http.StatusBadRequest,
+		Header:     make(http.Header),
+		Body:       io.NopCloser(strings.NewReader(`{"code":123,"padding":"` + strings.Repeat("x", pluginruntime.MaxRejectedBodyBytes) + `"}`)),
+	}
+	got := structuredTaskUpstreamError(resp)
+	require.NotNil(t, got)
+	assert.Nil(t, got.Code, "oversized bodies must not contribute a code")
+}
+
+func TestRelayTaskSubmitStructuredUpstreamErrorIsOptIn(t *testing.T) {
+	service.InitHttpClient()
+	saveBillingConfig(t)
+	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{
+		"billing_setting.billing_mode": `{"declared-model":"tiered_expr"}`,
+		"billing_setting.billing_expr": `{"declared-model":"tier(\"flat\", 3)"}`,
+	}))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Retry-After", "9")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		_, _ = w.Write([]byte(`{"error":{"code":"invalid_value","message":"credential=secret"}}`))
+	}))
+	defer server.Close()
+
+	plugin, err := pluginruntime.CompilePlugin(mappingOrderSubmitPlugin, pluginruntime.Options{})
+	require.NoError(t, err)
+	c, info := newTaskSubmitContext(t, "declared-model", "")
+	common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, server.URL)
+	info.OriginModelName = "declared-model"
+	info.Billing = &imageReservation{limit: 1 << 30}
+	c.Set(pluginruntime.ContextKeyPinnedPlugin, pluginruntime.PinnedPlugin{Plugin: plugin})
+	c.Set(pluginruntime.ContextKeyPinnedRoute, pluginruntime.PinnedRoute{
+		Plugin: plugin,
+		Route:  pluginruntime.Route{Type: pluginruntime.RouteTypeSubmit, UpstreamError: pluginruntime.RouteUpstreamErrorStructured},
+	})
+
+	result, taskErr := RelayTaskSubmit(c, info)
+	require.Nil(t, result)
+	require.NotNil(t, taskErr)
+	assert.Equal(t, http.StatusUnprocessableEntity, taskErr.StatusCode)
+	assert.Equal(t, "fail_to_fetch_task", taskErr.Code)
+	require.NotNil(t, taskErr.Upstream)
+	assert.Equal(t, "invalid_value", taskErr.Upstream.Code)
+	assert.Equal(t, "9", taskErr.Upstream.RetryAfter)
+	assert.Equal(t, http.StatusUnprocessableEntity, taskErr.Upstream.Status)
+	assert.NotContains(t, taskErr.Message, "secret")
+	assert.NotContains(t, taskErr.Error.Error(), "secret")
 }
 
 // A retry prices the plugin it lands on from scratch and holds that price

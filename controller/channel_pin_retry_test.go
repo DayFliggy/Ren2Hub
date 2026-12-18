@@ -132,6 +132,7 @@ func TestRequestPolicyRoutingDatabaseMatrix(t *testing.T) {
 				}
 			}
 			db := modelManagementDB(t, dialect.kind, dsn)
+			require.NoError(t, db.AutoMigrate(&model.ProfitControlConfigVersion{}))
 
 			channels := []model.Channel{
 				{Id: 1, Name: "A", Type: 1, Key: "test-only", Status: common.ChannelStatusAutoDisabled, Models: "policy-test", Priority: common.GetPointer(int64(10))},

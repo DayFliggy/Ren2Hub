@@ -23,6 +23,23 @@ def events(test, actions):
 
 
 class DatabaseRunnerTests(unittest.TestCase):
+    def test_channel_edit_matrix_runs_once_per_external_dialect(self):
+        name = "TestChannelEditPreservesUnsubmittedRoutingFieldsDatabaseMatrix"
+        with tempfile.TemporaryDirectory() as directory:
+            runner = database.Runner(Path(directory), Path(directory), {}, None, {name})
+            observed = []
+
+            def suite(package, test, dialects=database.DIALECTS, **kwargs):
+                if test == name:
+                    observed.append((dialects, kwargs))
+                    runner.report["suites"].append({"success": True})
+
+            with patch.object(runner, "suite", side_effect=suite):
+                runner.execute()
+
+        self.assertEqual([dialects for dialects, _ in observed], [("sqlite",), ("mysql",), ("postgres",)])
+        self.assertTrue(all(kwargs.get("task") for _, kwargs in observed))
+
     def test_lock_matrix_runs_every_engine_even_after_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             runner = database.Runner(Path(directory), Path(directory), {})

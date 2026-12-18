@@ -133,7 +133,7 @@ func (e *NewAPIError) Error() string {
 		// fallback message when underlying error is missing
 		return e.SanitizeText(string(e.errorCode))
 	}
-	return e.SanitizeText(e.Err.Error())
+	return e.publicMessage(e.Err.Error(), nil)
 }
 
 func (e *NewAPIError) ErrorWithStatusCode() string {
@@ -159,7 +159,46 @@ func (e *NewAPIError) MaskSensitiveError(upstreamURLs ...string) string {
 	if e.Err == nil {
 		return e.SanitizeText(string(e.errorCode), upstreamURLs...)
 	}
-	return e.SanitizeText(e.Err.Error(), upstreamURLs...)
+	return e.publicMessage(e.Err.Error(), upstreamURLs)
+}
+
+func (e *NewAPIError) publicMessage(message string, upstreamURLs []string) string {
+	if kitutil.IsNetworkError(e.Err) || kitutil.PublicErrorText(message) != message {
+		return kitutil.NetworkErrorMessage
+	}
+	// Providers can put the address and port in separate metadata fields.
+	// WithOpenAIError also includes that metadata in the formatted message.
+	if len(e.Metadata) != 0 {
+		var detail any
+		if kitutil.Unmarshal(e.Metadata, &detail) != nil || containsNetworkErrorDetail(detail) {
+			return kitutil.NetworkErrorMessage
+		}
+	}
+	return e.SanitizeText(message, upstreamURLs...)
+}
+
+func containsNetworkErrorDetail(detail any) bool {
+	switch value := detail.(type) {
+	case string:
+		return kitutil.PublicErrorText(value) != value
+	case []any:
+		for _, item := range value {
+			if containsNetworkErrorDetail(item) {
+				return true
+			}
+		}
+	case map[string]any:
+		for key, item := range value {
+			switch strings.ToLower(key) {
+			case "ip", "hostname", "host", "address", "port":
+				return true
+			}
+			if containsNetworkErrorDetail(item) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (e *NewAPIError) MaskSensitiveErrorWithStatusCode(upstreamURLs ...string) string {
@@ -183,7 +222,22 @@ func (e *NewAPIError) SetMessage(message string) {
 // ToOpenAIError masks the upstream addresses in the message; pass those of the
 // channel that produced the error, or none when no channel did.
 func (e *NewAPIError) ToOpenAIError(upstreamURLs ...string) OpenAIError {
-	return e.sanitizeOpenAIError(e.RawOpenAIError(), upstreamURLs...)
+	result := e.RawOpenAIError()
+	result.Message = e.publicMessage(result.Message, upstreamURLs)
+	if result.Message == kitutil.NetworkErrorMessage {
+		result.Metadata = nil
+		result.Param = ""
+	}
+	if kitutil.PublicErrorText(result.Param) != result.Param {
+		result.Param = ""
+	}
+	if kitutil.PublicErrorText(result.Type) != result.Type {
+		result.Type = string(ErrorTypeUpstreamError)
+	}
+	if code := fmt.Sprint(result.Code); kitutil.PublicErrorText(code) != code || containsNetworkErrorDetail(result.Code) {
+		result.Code = ErrorCodeBadResponseStatusCode
+	}
+	return e.sanitizeOpenAIError(result, upstreamURLs...)
 }
 
 // ToClaudeError masks the upstream addresses like ToOpenAIError.
@@ -195,6 +249,9 @@ func (e *NewAPIError) ToClaudeError(upstreamURLs ...string) ClaudeError {
 			result = ClaudeError{
 				Message: e.Error(),
 				Type:    fmt.Sprintf("%v", openAIError.Code),
+			}
+			if containsNetworkErrorDetail(openAIError.Code) {
+				result.Type = string(ErrorTypeUpstreamError)
 			}
 		}
 	case ErrorTypeClaudeError:
@@ -211,7 +268,10 @@ func (e *NewAPIError) ToClaudeError(upstreamURLs ...string) ClaudeError {
 		result.Message = string(e.errorType)
 	}
 	mask := e.textMask(upstreamURLs...)
-	result.Message = e.SanitizeText(result.Message, upstreamURLs...)
+	result.Message = e.publicMessage(result.Message, upstreamURLs)
+	if kitutil.PublicErrorText(result.Type) != result.Type {
+		result.Type = string(ErrorTypeUpstreamError)
+	}
 	result.Type = mask(result.Type)
 	return result
 }

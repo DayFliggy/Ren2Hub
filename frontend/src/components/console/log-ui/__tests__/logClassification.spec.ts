@@ -89,16 +89,16 @@ describe('parseLogPage non-call request_mode normalization', () => {
   })
 })
 
-describe('classifyQuotaLog', () => {
-  function parseOne(overrides: Record<string, unknown>): LogItem {
-    return parseLogPage({
-      page: 1,
-      page_size: 1,
-      total: 1,
-      items: [rawLogRow(overrides)],
-    }).items[0]!
-  }
+function parseOne(overrides: Record<string, unknown>): LogItem {
+  return parseLogPage({
+    page: 1,
+    page_size: 1,
+    total: 1,
+    items: [rawLogRow(overrides)],
+  }).items[0]!
+}
 
+describe('classifyQuotaLog', () => {
   it('extracts online top-up and redemption amounts from content_parts without showing $0', () => {
     const online = classifyQuotaLog(
       parseOne({
@@ -261,6 +261,19 @@ describe('classifyQuotaLog', () => {
 })
 
 describe('call subkinds, task links, and platform labels', () => {
+  it('distinguishes an empty response from an interrupted stream regardless of charge', () => {
+    for (const type of [2, 5]) {
+      const other = JSON.stringify({
+        empty_failure: true,
+        stream_status: { status: 'error' },
+      })
+      expect(logCallSubkind(parseOne({ type, other }))).toBe('empty_failure')
+      expect(
+        logCallSubkind(parseOne({ type, other: '{"empty_failure":"false"}' }))
+      ).toBeNull()
+    }
+  })
+
   it('flags an interrupted charged stream only with explicit stream evidence', () => {
     const log = {
       type: 'consume',

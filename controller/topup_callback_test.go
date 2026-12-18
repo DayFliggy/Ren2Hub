@@ -53,15 +53,15 @@ func TestStripeWebhookCreditsFrozenQuotaAcrossSettlementCurrencies(t *testing.T)
 	deliver := useStripeWebhookForTest(t)
 	user := model.User{Username: "stripe-match", AffCode: "STRIPE-MATCH"}
 	require.NoError(t, db.Create(&user).Error)
-	large := model.TopUp{UserId: user.Id, TradeNo: "stripe-large-order", PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, ExpectedQuota: 700, Amount: 10000, Money: 10000, Currency: "USD", PayAmount: "10000"}
+	large := model.TopUp{UserId: user.Id, TradeNo: stripeTradeNo("cs_stripe-large-order"), PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, ExpectedQuota: 700, Amount: 10000, Money: 10000, Currency: "USD", PayAmount: "10000"}
 	require.NoError(t, large.Insert())
-	adaptive := model.TopUp{UserId: user.Id, TradeNo: "stripe-adaptive-order", PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, ExpectedQuota: 300, Amount: 5, Money: 5, Currency: "USD", PayAmount: "5"}
+	adaptive := model.TopUp{UserId: user.Id, TradeNo: stripeTradeNo("cs_stripe-adaptive-order"), PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, ExpectedQuota: 300, Amount: 5, Money: 5, Currency: "USD", PayAmount: "5"}
 	require.NoError(t, adaptive.Insert())
 
 	// 收据按冻结的源币小计核对；大额和 Adaptive Pricing 的结算币种
 	// 不能改变订单已冻结的到账额度及记录币种。
-	assert.Equal(t, http.StatusOK, deliver(stripeCheckoutEvent(`"mode":"payment","client_reference_id":"stripe-large-order","customer":null,"amount_subtotal":1000000,"currency":"usd"`)))
-	assert.Equal(t, http.StatusOK, deliver(stripeCheckoutEvent(`"mode":"payment","client_reference_id":"stripe-adaptive-order","amount_subtotal":460,"currency":"eur","currency_conversion":{"amount_subtotal":500,"amount_total":500,"fx_rate":"0.92","source_currency":"usd"}`)))
+	assert.Equal(t, http.StatusOK, deliver(stripeCheckoutEvent(`"mode":"payment","id":"cs_stripe-large-order","customer":null,"amount_subtotal":1000000,"currency":"usd"`)))
+	assert.Equal(t, http.StatusOK, deliver(stripeCheckoutEvent(`"mode":"payment","id":"cs_stripe-adaptive-order","amount_subtotal":460,"currency":"eur","currency_conversion":{"amount_subtotal":500,"amount_total":500,"fx_rate":"0.92","source_currency":"usd"}`)))
 	assert.Zero(t, countCallbackRejections(t, db))
 	require.NoError(t, db.First(&user, user.Id).Error)
 	assert.Equal(t, 1000, user.Quota)

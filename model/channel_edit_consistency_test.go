@@ -10,6 +10,28 @@ import (
 	"gorm.io/gorm"
 )
 
+func TestChannelEditPreservesUnsubmittedRoutingFieldsDatabaseMatrix(t *testing.T) {
+	useScheduledChannelDatabase(t)
+	channel := Channel{Type: 1, Key: "fixture", Name: "before", Models: "model-a", ChannelRatio: "1", MaxConcurrency: 3, Status: common.ChannelStatusEnabled}
+	require.NoError(t, channel.Insert())
+
+	// Model an upstream sync landing after the editor read its old channel.
+	require.NoError(t, DB.Model(&Channel{}).Where("id = ?", channel.Id).Updates(map[string]any{
+		"channel_ratio": "1.75", "max_concurrency": 9,
+	}).Error)
+	stale := channel
+	stale.Name = "renamed"
+	updated, err := UpdateChannelWithRoutingFields(&stale, false, false)
+	require.NoError(t, err)
+	require.True(t, updated)
+
+	var saved Channel
+	require.NoError(t, DB.First(&saved, channel.Id).Error)
+	require.Equal(t, "renamed", saved.Name)
+	require.Equal(t, "1.75", saved.ChannelRatio)
+	require.Equal(t, 9, saved.MaxConcurrency)
+}
+
 func TestAutomaticChannelCredentialDatabaseMatrix(t *testing.T) {
 	useScheduledChannelDatabase(t)
 	previous := common.MemoryCacheEnabled

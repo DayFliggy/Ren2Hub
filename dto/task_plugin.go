@@ -1,10 +1,20 @@
 package dto
 
 type TaskPluginError struct {
-	Code       string `json:"code"`
-	Message    string `json:"message"`
-	HTTPStatus int    `json:"httpStatus"`
-	Retryable  bool   `json:"retryable"`
+	RequestID  string             `json:"requestId"`
+	Upstream   *TaskUpstreamError `json:"upstream,omitempty"`
+	Code       string             `json:"code"`
+	Message    string             `json:"message"`
+	HTTPStatus int                `json:"httpStatus"`
+	Retryable  bool               `json:"retryable"`
+}
+
+// TaskUpstreamError contains only the safe fields projected from a final
+// non-2xx task submission response. It never contains the response body.
+type TaskUpstreamError struct {
+	Status     int    `json:"status"`
+	Code       any    `json:"code,omitempty"`
+	RetryAfter string `json:"retryAfter,omitempty"`
 }
 
 // TaskView is the only persisted-task shape exposed to JavaScript plugins.

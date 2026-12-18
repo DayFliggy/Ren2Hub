@@ -1,0 +1,544 @@
+{
+  "upstream": "QuantumNous/new-api",
+  "role": "唯一上游",
+  "upstream_base_sha": "65e80c796ab47c42e0e37a27fddf6bf21c6f6b11",
+  "upstream_target_sha": "0143253591179419b6a1a374ee8e350018dd6c66",
+  "implementation_base_sha": "2cd5100103eafd61fa3edcf7c823fa0abfce19b2",
+  "candidate_sha": null,
+  "verification": "rc.53 窗口已按 Ren2Hub 合同本地化吸收。主模块定向 Go 测试通过，覆盖任务插件 missing:collect、结构化错误与 early auth 安全边界、插件运行时限额、Chat→Responses 扁平 custom tool、Doubao/Bailian 修复；六项路由负载测试通过。独立 relaykit 在 GOWORK=off 下定向测试通过。运行时探针验证 parked fetch 可让出执行槽，配置显式值、缺省值和非法值均遵守边界。应用构建通过，11 项嵌入资源检查通过，主程序与独立模块构建成功。核心来源清单检查 1,819 项、无过期哈希；窗口 35 项上游与本地文件哈希全部匹配。最终 registry 检查通过。最终 affected --plan 通过，基线为 2cd5100103eafd61fa3edcf7c823fa0abfce19b2，共 265 个变更文件；Go/vet、数据库、race 与视觉层达到全量档位，且选择中还包含宽泛前端/Python 工作，因此这些层均未运行。已执行的定向测试与构建覆盖本窗口吸收行为。候选、发布、提交与部署均未执行。",
+  "counts": {
+    "absorbed": 18,
+    "deferred": 0,
+    "partially_absorbed": 17,
+    "adapted_to_vue": 0,
+    "skipped": 0
+  },
+  "files": [
+    {
+      "path": ".env.example",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "2d0fd11abf36204e2e71c64dcb9076b99c86e1de50a14782bff958327ce1dc34",
+      "local_sha256": "e1497bf2a4798c3dbd9876e25cc6f2e59e77f97bd6d9783c6dee5ad79b4d5c68",
+      "category": "task-runtime",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "新增插件 JavaScript 并发、parked 等待上限和空闲运行时池配置示例；默认值仍遵守无等待并发合同。",
+      "compatibility_risk": "已按 Ren2Hub 无等待并发和请求级生命周期合同适配，不引入隐式排队。"
+    },
+    {
+      "path": "common/init.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "3e431ed2f0a65554874e283c2f4fff651e17c39795c3367eaf0dc18f5a6a6124",
+      "local_sha256": "b5beca659c6e1a4beb808336bcf38f1a50f73397c17c5ab9e606baf00edb9521",
+      "category": "task-runtime",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "读取 PLUGIN_CONCURRENCY、PLUGIN_MAX_PARKED 与 PLUGIN_IDLE_POOL_SIZE；缺省和非法值沿用主机默认边界。",
+      "compatibility_risk": "已按 Ren2Hub 无等待并发和请求级生命周期合同适配，不引入隐式排队。"
+    },
+    {
+      "path": "constant/env.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "3f715568aafd0e80844ad148802faa83392fca04eaabcbbcf81a69e4c8033b48",
+      "local_sha256": "3f715568aafd0e80844ad148802faa83392fca04eaabcbbcf81a69e4c8033b48",
+      "category": "task-runtime",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "增加插件 parked 上限和空闲运行时池的配置常量，作为运行时唯一配置入口。",
+      "compatibility_risk": "已按 Ren2Hub 无等待并发和请求级生命周期合同适配，不引入隐式排队。"
+    },
+    {
+      "path": "controller/relay_task_plugin_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "9a5b83d073251707e3573e644f7870d3130d36630afd5c7a3c5f586dea118b2c",
+      "local_sha256": "4e18b75899cbb8493b20834e5a2d1424904ac5891e327b48b5e284c18220e5ef",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "新增 controller 侧结构化上游错误 opt-in 回归；missing:collect、earlyNativeError 仍按 Ren2Hub 的单渠道与默认净化边界执行。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "dto/task.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "3cae063ef80eaef8d325e796bb4d0db3f4b36fde87b1f5f8e956bf00c319ad76",
+      "local_sha256": "57a7186e630b73d50ae304663585bf1b1e435a655b5134693fe864a81984d662",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "新增任务错误的白名单上游错误承载字段；仅在显式结构化 submit route 中投影。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "dto/task_plugin.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "5e9e0dc4106e6e9071e96a635234947d86a42df6717e785b21ef03d9b9f52223",
+      "local_sha256": "c9ab90dee9890451ffccf3efb827162ee61fb84f7e8d055548786fce22ada374",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "公开结构化任务上游错误的安全字段；默认响应仍不携带供应商内部详情。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "middleware/auth.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "acf36bfef1ab3af0116ef31e8a1b8ca9b42ff58f33b49863894d6da074cf36de",
+      "local_sha256": "13812cb4e279bdc9d8423c2809d6ad060d52972e5a8d839acb8fbaa45819eedc",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "吸收动态任务批量缺失收集和早期认证错误入口；限定当前用户可见任务、唯一渠道归属和 401/403 安全回退。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "middleware/task_plugin.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "506cf052ce89a7a57e69d9f7b10538406370cd8164c34ad6f0b05eb2b065a850",
+      "local_sha256": "8a4f3070964082bf55ca2fec7dc30cebb17b63f7c76557a5af3f753f76187b9a",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "实现 missing:collect、结构化 submit 错误和 earlyNativeError；保留单渠道隔离、默认错误净化、旧任务 404 和无等待路由合同。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "middleware/task_plugin_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "6bc9096885369b6ae13ab3fe40ffdfb6a1a4fa0a7cba06c3a60b6a0feddc0f05",
+      "local_sha256": "259c7521ee9bd4ba45d463a10ed08ca53d6e380cd4d32f68f5a631ce65e98e59",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "覆盖缺失收集、结构化上游错误、earlyNativeError 及默认错误净化边界。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "middleware/utils.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "7d554ee7829b53bd92a709be4d8c0ee8c7e5069ad466c98a74c7b1ae6f059517",
+      "local_sha256": "16b01ef1eedbff5a7b71dfe1ca8f56ddd773b1330170f8e2961e0de348666fe6",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "提供任务路由归属和早期认证错误的共用边界检查，避免共享路由或非任务路由越权触发插件钩子。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "pkg/jsplugin/aliases.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "aa5df1783a126fbce3cae8e950199976695e6f2af64d1890cddbb08ba5d7b31e",
+      "local_sha256": "53f5a8ea9461fc9892bcd321ac31a992c955e59785d5368bfbbf2f7cab6ea3ea",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "导出新增任务路由 ABI 类型与错误字段；行为仍受宿主的显式 opt-in 和安全投影约束。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "pkg/jsplugin/host.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "592cb32d277bcb5d94d512aa12792213e29947de4f46cc2ba2569df0f3abf75e",
+      "local_sha256": "2d859b98aa06e362b27f2d276720a7da7d863dc0fb062978b493df219a1ed93f",
+      "category": "task-runtime",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "将运行时并发、parked 上限和 idle pool 配置传递到插件引擎，保持请求并发立即拒绝。",
+      "compatibility_risk": "已按 Ren2Hub 无等待并发和请求级生命周期合同适配，不引入隐式排队。"
+    },
+    {
+      "path": "pkg/jsplugin/host_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "75850a1d3118fdd76ac42f8527732ce916dea1c73b6914419356979a06d85aac",
+      "local_sha256": "75850a1d3118fdd76ac42f8527732ce916dea1c73b6914419356979a06d85aac",
+      "category": "task-runtime",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "覆盖插件宿主将运行时限制应用到编译后引擎的回归测试。",
+      "compatibility_risk": "已按 Ren2Hub 无等待并发和请求级生命周期合同适配，不引入隐式排队。"
+    },
+    {
+      "path": "pluginkit/engine.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "ecb61dea22b4ecc4314bcf37a4b404fc5397e19e36e9f3c0c80561a68c93d7c3",
+      "local_sha256": "ecb61dea22b4ecc4314bcf37a4b404fc5397e19e36e9f3c0c80561a68c93d7c3",
+      "category": "task-runtime",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "吸收可配置并发、parked 等待上限和 idle runtime 池，并将等待中的 fetch 与 JavaScript 执行槽解耦。",
+      "compatibility_risk": "已按 Ren2Hub 无等待并发和请求级生命周期合同适配，不引入隐式排队。"
+    },
+    {
+      "path": "pluginkit/engine_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "cbf7985bd60aff4a8a5f36ed3a50946314639e40c391165b79df99ee481f48b0",
+      "local_sha256": "cbf7985bd60aff4a8a5f36ed3a50946314639e40c391165b79df99ee481f48b0",
+      "category": "task-runtime",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "覆盖 parked 上限、空闲池边界、取消交接和无等待并发的运行时回归。",
+      "compatibility_risk": "已按 Ren2Hub 无等待并发和请求级生命周期合同适配，不引入隐式排队。"
+    },
+    {
+      "path": "pluginkit/fetch.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "8a32df2eeeef01ebc1881dde118f5df231767ad1065170269fd8fc5983ecdd22",
+      "local_sha256": "8a32df2eeeef01ebc1881dde118f5df231767ad1065170269fd8fc5983ecdd22",
+      "category": "task-runtime",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "让 fetch/mediaText 等待在 parked 配额内让出执行槽，取消和完成路径准确归还配额。",
+      "compatibility_risk": "已按 Ren2Hub 无等待并发和请求级生命周期合同适配，不引入隐式排队。"
+    },
+    {
+      "path": "pluginkit/host.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "3494658200a56d1dd608c9b18d558f0c9917ee6a1658ea1950625ee211d93f51",
+      "local_sha256": "200e6e43edf8af23bdc6748687ead0f88f3825142e862b8b4d0dc3a70e84576b",
+      "category": "task-runtime",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "将宿主配置应用于引擎创建和运行时生命周期，保留请求级取消与资源回收边界。",
+      "compatibility_risk": "已按 Ren2Hub 无等待并发和请求级生命周期合同适配，不引入隐式排队。"
+    },
+    {
+      "path": "pluginkit/meta.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "383845897d3ab1ea4f38e58d1cb3368faae14e4ac7ab65162c896463e57bf4e3",
+      "local_sha256": "dde78a6b48a1c9c16ef0afc45da366947d0606c411e4d1a4331db682c540c24a",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "解析并校验 missing:collect、structured upstreamError 和 earlyNativeError 元数据；仅允许对应任务路由及 native.error。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "pluginkit/routing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "410850fecb6ecc729c98c6a29281550936f997d2f923bee5958f1ffb71ca12db",
+      "local_sha256": "410850fecb6ecc729c98c6a29281550936f997d2f923bee5958f1ffb71ca12db",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "扩展任务路由 ABI 字段并拒绝跨类型声明，保持动态收集和结构化错误的显式启用。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "pluginkit/routing_contract_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "8b3ddc477156b9579d737da42f92c69309349601653a8367b4c2fb382bb38c13",
+      "local_sha256": "fab60c2137c0594842235e37537f51040fbe4ed108c7c4f6a3744eea2eb3141d",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "覆盖新增任务路由元数据的合法组合和非法组合，固定本地安全边界。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "pluginkit/v1.d.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "db802fc924ba863210a2f12ff98c1560a4b37d6cc1cb89b9abe9fcfde6d298f6",
+      "local_sha256": "08b558767ece9e6d681f58cf6153ba84e83a7b6f666dbb8229eb429da91021aa",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "声明 missingTaskIds、structured upstream error 和 earlyNativeError 的本地兼容 ABI。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "pluginkit/v1.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2",
+        "0143253591179419b6a1a374ee8e350018dd6c66"
+      ],
+      "upstream_sha256": "5481063799845d18d0add4a7ec3a0d5a16114e75efb23e6c18b0f1393ec27629",
+      "local_sha256": "ba30619e8a4961f242053fee2fe0f310166b2f5c39f5d67c44b8ac5775dacd36",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "记录新增任务路由能力及 Ren2Hub 的单渠道、错误净化、超时和响应大小限制。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "pluginkit/v1.schema.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "fdd8fd06dbfbe9f9ba7d02893fdf6b82fb45b36f4d5708b4c6892208fad88db7",
+      "local_sha256": "e7bcc90b4108b8fea39efa05d724fab3317db6e0679e31a7320b9a7ab63d6924",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "将新增任务路由字段写入 schema，并限制其适用路由类型。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "plugins/alibaba_responses_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1ed5070315b912e9902e66b4725cefac08ec6dbc"
+      ],
+      "upstream_sha256": "4914566866435718527d2be3143baa212d335a393329d430d2bbde9c7d4f4341",
+      "local_sha256": "4e1d8fd67e7e89649c228a2d66f86eb43711be949306fadb64ab90a68005ce1f",
+      "category": "task-plugin",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "吸收 NewAPI rc.53 的任务插件修复：Doubao 单图首帧与空引用校验，Bailian 已知映射优先、未知映射回退声明模型能力与计费。",
+      "compatibility_risk": "仅改变供应商请求形状与能力识别，不改变 Ren2Hub 任务计费、倍率和单渠道合同。"
+    },
+    {
+      "path": "plugins/doubao_responses_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1ed5070315b912e9902e66b4725cefac08ec6dbc"
+      ],
+      "upstream_sha256": "d242fd1e8b289780c00405c9a70e0eb8cc118cc9baddaaa949a68ac85ef0fb1c",
+      "local_sha256": "852057561a9ef4145c67d52dd4937c82952aed9d4232a5a42d455bbd02c16717",
+      "category": "task-plugin",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "吸收 NewAPI rc.53 的任务插件修复：Doubao 单图首帧与空引用校验，Bailian 已知映射优先、未知映射回退声明模型能力与计费。",
+      "compatibility_risk": "仅改变供应商请求形状与能力识别，不改变 Ren2Hub 任务计费、倍率和单渠道合同。"
+    },
+    {
+      "path": "plugins/tasks/alibaba/plugin.js",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1ed5070315b912e9902e66b4725cefac08ec6dbc"
+      ],
+      "upstream_sha256": "1e39d02db8363cb7e2306d30016e58235d7e8dd4ba7322161dc256e01b082bc0",
+      "local_sha256": "1e39d02db8363cb7e2306d30016e58235d7e8dd4ba7322161dc256e01b082bc0",
+      "category": "task-plugin",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "吸收 NewAPI rc.53 的任务插件修复：Doubao 单图首帧与空引用校验，Bailian 已知映射优先、未知映射回退声明模型能力与计费。",
+      "compatibility_risk": "仅改变供应商请求形状与能力识别，不改变 Ren2Hub 任务计费、倍率和单渠道合同。"
+    },
+    {
+      "path": "plugins/tasks/doubao/plugin.js",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1ed5070315b912e9902e66b4725cefac08ec6dbc"
+      ],
+      "upstream_sha256": "8db924578e2b6d9b36e22880d64b59fa74ab6652da65f24a763b6695698edbaf",
+      "local_sha256": "8db924578e2b6d9b36e22880d64b59fa74ab6652da65f24a763b6695698edbaf",
+      "category": "task-plugin",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "吸收 NewAPI rc.53 的任务插件修复：Doubao 单图首帧与空引用校验，Bailian 已知映射优先、未知映射回退声明模型能力与计费。",
+      "compatibility_risk": "仅改变供应商请求形状与能力识别，不改变 Ren2Hub 任务计费、倍率和单渠道合同。"
+    },
+    {
+      "path": "relay/chat_completions_via_responses_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dcd91be658dfee3f6c933155c9cd56b668698b58"
+      ],
+      "upstream_sha256": "312367b97520a61396a8eadc14acad27b461be938b52ae3923334a9674a00765",
+      "local_sha256": "0ad7ea867716e53b286582211d980b328d974ad1a3def8efb11d411d58e335ee",
+      "category": "protocol",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "覆盖 Chat→Responses 桥接保留扁平 custom tool 与 tool_choice 的协议回归。",
+      "compatibility_risk": "仅适用于 Chat→Responses 转换；非 Responses 目标仍拒绝不兼容的扁平 custom tool。"
+    },
+    {
+      "path": "relay/relay_task.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "a6180996bdd1faf52101b7ca8ce09744d897482c34aee1f25643a43e231d7023",
+      "local_sha256": "7f076b19b87948f2b71dabacff1ceb7c10fda22ab0d1dc417f1657b75d64c9a8",
+      "category": "task-plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "在任务提交失败时按 route opt-in 投影状态、Retry-After 和公开错误码，默认仍净化并退款。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "relay/relay_task_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "e0c3f9866647d336dcfdfc5497091b11f899be2b2201efb9c1ed048dfb5b886f",
+      "local_sha256": "c9db991dcf8dec56a7eb9176c784c4410aa778691be6794c8c336048d8ca4f83",
+      "category": "task-plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "覆盖结构化错误白名单、成功状态判定和默认错误行为。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/toolconv/decode.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dcd91be658dfee3f6c933155c9cd56b668698b58"
+      ],
+      "upstream_sha256": "ed5acbcd05bbfb2fc542c2f8f6252e6fb82cb5471b21b3c56d96b1c6d3bad47b",
+      "local_sha256": "ed5acbcd05bbfb2fc542c2f8f6252e6fb82cb5471b21b3c56d96b1c6d3bad47b",
+      "category": "protocol",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "relaykit 协议转换接点吸收 Chat→Responses 扁平 custom 工具与 tool_choice；目标格式显式传入，非 Responses 目标维持拒绝。",
+      "compatibility_risk": "flat custom 只影响目标 Responses，嵌套 custom 和空名称校验必须保持。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/toolconv/policy_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dcd91be658dfee3f6c933155c9cd56b668698b58"
+      ],
+      "upstream_sha256": "cef63828b3436931169da48bc022b4e8bb57f52e56321231244e59a929d2a79d",
+      "local_sha256": "e68f4df6ceb778419a3e2e1316465fec4dad231fd710bf7f4f2c8924cd4727d0",
+      "category": "protocol",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "relaykit 协议转换接点吸收 Chat→Responses 扁平 custom 工具与 tool_choice；目标格式显式传入，非 Responses 目标维持拒绝。",
+      "compatibility_risk": "flat custom 只影响目标 Responses，嵌套 custom 和空名称校验必须保持。"
+    },
+    {
+      "path": "relaykit/relayconvert/request_registry.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dcd91be658dfee3f6c933155c9cd56b668698b58"
+      ],
+      "upstream_sha256": "8adaecfe7b19ceaa85affd2add760a2889551c84a1a4bf88f60382fe1093a5c4",
+      "local_sha256": "8adaecfe7b19ceaa85affd2add760a2889551c84a1a4bf88f60382fe1093a5c4",
+      "category": "protocol",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "relaykit 协议转换接点吸收 Chat→Responses 扁平 custom 工具与 tool_choice；目标格式显式传入，非 Responses 目标维持拒绝。",
+      "compatibility_risk": "flat custom 只影响目标 Responses，嵌套 custom 和空名称校验必须保持。"
+    },
+    {
+      "path": "relaykit/relayconvert/request_registry_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dcd91be658dfee3f6c933155c9cd56b668698b58"
+      ],
+      "upstream_sha256": "bd3bba6a17eb3c99be230f0a827d3d6d089db0be5f565eea527311b051258339",
+      "local_sha256": "671ed292d2be35eb1f83fbe04587d6ad248080c609723fd8e69404565e84d8c7",
+      "category": "protocol",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "relaykit 协议转换接点吸收 Chat→Responses 扁平 custom 工具与 tool_choice；目标格式显式传入，非 Responses 目标维持拒绝。",
+      "compatibility_risk": "flat custom 只影响目标 Responses，嵌套 custom 和空名称校验必须保持。"
+    },
+    {
+      "path": "router/plugin_router_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2"
+      ],
+      "upstream_sha256": "90de6c1bd214d64b4cf89de4759aebd06f8345b43cfa9d558c71539f615a88e3",
+      "local_sha256": "3b6c01bf101c50c493912844d44a7d7bea422bab8df070b52ca8f227b7878262",
+      "category": "task-runtime",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "覆盖生产插件路由中的 earlyNativeError 认证入口；共享路由和宿主协议继续返回宿主错误格式。",
+      "compatibility_risk": "上游能力已接入但保留本地安全边界：单渠道归属、默认错误净化、旧任务 404、显式 structured opt-in、early auth 默认关闭且仅唯一任务路由。"
+    }
+  ]
+}

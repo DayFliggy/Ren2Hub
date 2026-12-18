@@ -91,7 +91,7 @@ func setupUpstreamRatioTest(t *testing.T) *gorm.DB {
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
-	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.ChannelUpstreamRatio{}, &model.UpstreamAccount{}, &model.UpstreamChannelBinding{}))
+	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.ChannelUpstreamRatio{}, &model.ChannelProfitConfig{}, &model.UpstreamAccount{}, &model.UpstreamChannelBinding{}))
 	model.DB = db
 	fetch := system_setting.GetFetchSetting()
 	original := *fetch
@@ -293,12 +293,18 @@ func TestUpstreamRatioRejectsRedirectAndLargeBody(t *testing.T) {
 func TestUpstreamRatioCycleRemovesOrphans(t *testing.T) {
 	db := setupUpstreamRatioTest(t)
 	server := (&fakeUpstream{billing: sub2apiBody("1", "1", "1", `,"peak_rate_enabled":false`)}).serve(t)
-	createUpstreamRatioChannel(t, db, 1, constant.ChannelTypeSub2API, server.URL)
+	live := createUpstreamRatioChannel(t, db, 1, constant.ChannelTypeSub2API, server.URL)
+	require.NoError(t, db.Create(&model.ChannelProfitConfig{ChannelId: live.Id, ChannelCreatedTime: live.CreatedTime}).Error)
+	require.NoError(t, db.Create(&model.ChannelProfitConfig{ChannelId: 99, ChannelCreatedTime: 1}).Error)
 	require.NoError(t, db.Create(&model.ChannelUpstreamRatio{ChannelId: 99, Mode: model.UpstreamRatioModeAuto, Version: 1}).Error)
 
 	summary, err := RunChannelUpstreamRatioCycle(context.Background())
 	require.NoError(t, err)
-	assert.EqualValues(t, 1, summary.Orphans)
+	assert.EqualValues(t, 2, summary.Orphans)
+	var configs []model.ChannelProfitConfig
+	require.NoError(t, db.Find(&configs).Error)
+	require.Len(t, configs, 1)
+	assert.True(t, configs[0].BelongsTo(live))
 	assert.Equal(t, 1, summary.Statuses[model.UpstreamRatioStatusOK])
 	due, err := model.HasDueUpstreamRatioChannels(time.Now().Unix())
 	require.NoError(t, err)

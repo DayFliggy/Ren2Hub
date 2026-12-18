@@ -272,7 +272,7 @@ type profitControlInputs struct {
 
 // WithProfitMutationLock serializes cross-module read-evaluate-commit writes that affect
 // profit margins (global profit config, channel profit config, top-up bonus, upstream account
-// default recharge price, and upstream binding ratio sync) on this single-node gateway.
+// default recharge price, upstream binding ratio sync, and manual channel ratio edits) on this single-node gateway.
 var profitMutationGateMu sync.Mutex
 
 func WithProfitMutationLock(fn func() error) error {
@@ -1215,6 +1215,7 @@ type profitRoutingSnapshot struct {
 	minuteBucket      int64
 	usdExchangeRate   float64
 	epayPrice         float64
+	settingsVersion   int64
 	topUpBonusVersion int64
 	channels          map[int]profitRouteChannelEntry
 }
@@ -1225,6 +1226,9 @@ var (
 	profitRoutingPtr   atomic.Pointer[profitRoutingSnapshot]
 	profitRebuildLock  sync.Mutex
 	profitLoadFailedAt atomic.Int64
+
+	errProfitControlUnavailable = errors.New("profit_control_unavailable")
+	profitDisabled              = &profitRoutingSnapshot{}
 
 	profitWarnMu      sync.Mutex
 	profitWarnLastLog = map[string]time.Time{}
@@ -1245,57 +1249,57 @@ func ResetProfitControlCacheForTest() {
 	profitLoadFailedAt.Store(0)
 }
 
-func currentProfitRoutingSnapshot(now time.Time) *profitRoutingSnapshot {
-	return getOrRebuildProfitRoutingSnapshot(now, nil)
+func profitSnapshotOnError(now time.Time, err error) *profitRoutingSnapshot {
+	if profitLoadFailedAt.CompareAndSwap(0, now.UnixNano()) {
+		common.SysError("profit control: snapshot load failed: " + err.Error())
+	}
+	return profitRoutingPtr.Load()
 }
 
-// getOrRebuildProfitRoutingSnapshot returns a fresh routing snapshot. When driftFromSnap is non-nil,
-// callers observed a live channel drift against that specific snapshot; under profitRebuildLock, if
-// another goroutine already published a newer snapshot, it is reused without repeating DB loads.
+// A nil snapshot means no reliable decision is available. Only a confirmed
+// disabled setting can bypass the filter. Never reuse that state after enable.
 func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRoutingSnapshot) *profitRoutingSnapshot {
-	// Fast path: when disabled in cached config, clear stale routing pointer and return nil.
-	if settings, err := model.CurrentProfitControlSettings(); err != nil || !settings.Config.Enabled {
-		if err == nil {
-			profitRoutingPtr.Store(nil)
+	if lastFail := profitLoadFailedAt.Load(); lastFail > 0 {
+		if now.UnixNano()-lastFail < int64(profitLoadFailureBackoff) {
+			return profitRoutingPtr.Load()
 		}
-		return nil
+		profitLoadFailedAt.CompareAndSwap(lastFail, 0)
 	}
-	seq := profitInputsSeq.Load()
+	settings, err := model.CurrentProfitControlSettings()
+	if err != nil {
+		return profitSnapshotOnError(now, err)
+	}
+	if !settings.Config.Enabled {
+		profitRoutingPtr.Store(nil)
+		return profitDisabled
+	}
+	bonus, err := model.CurrentTopUpBonusSettings()
+	if err != nil {
+		return profitSnapshotOnError(now, err)
+	}
 	bucket := now.Unix() / 60
 	usdRate := operation_setting.USDExchangeRate
 	epayPrice := operation_setting.Price
-	bonusVersion := int64(-1)
-	if b, err := model.CurrentTopUpBonusSettings(); err == nil && b != nil {
-		bonusVersion = b.Version
+	fresh := func(snap *profitRoutingSnapshot, seq uint64) bool {
+		return snap != nil && snap != driftFromSnap && snap.inputsSeq == seq &&
+			snap.minuteBucket == bucket && snap.usdExchangeRate == usdRate && snap.epayPrice == epayPrice &&
+			snap.settingsVersion == settings.Version && snap.topUpBonusVersion == bonus.Version
 	}
-
-	if driftFromSnap == nil {
-		if snap := profitRoutingPtr.Load(); snap != nil &&
-			snap.inputsSeq == seq &&
-			snap.minuteBucket == bucket &&
-			snap.usdExchangeRate == usdRate &&
-			snap.epayPrice == epayPrice &&
-			snap.topUpBonusVersion == bonusVersion {
-			return snap
-		}
+	if snap := profitRoutingPtr.Load(); fresh(snap, profitInputsSeq.Load()) {
+		return snap
 	}
 
 	profitRebuildLock.Lock()
 	defer profitRebuildLock.Unlock()
 
-	seq = profitInputsSeq.Load()
-	if snap := profitRoutingPtr.Load(); snap != nil &&
-		snap != driftFromSnap &&
-		snap.inputsSeq == seq &&
-		snap.minuteBucket == bucket &&
-		snap.usdExchangeRate == usdRate &&
-		snap.epayPrice == epayPrice &&
-		snap.topUpBonusVersion == bonusVersion {
+	seq := profitInputsSeq.Load()
+	if snap := profitRoutingPtr.Load(); fresh(snap, seq) {
 		return snap
 	}
 
 	inPtr := profitInputsPtr.Load()
-	needsLoad := driftFromSnap != nil || inPtr == nil || inPtr.seq != seq || now.Sub(inPtr.loadedAt) >= profitInputsCacheTTL
+	needsLoad := driftFromSnap != nil || inPtr == nil || inPtr.seq != seq || now.Sub(inPtr.loadedAt) >= profitInputsCacheTTL ||
+		inPtr.settings.Version != settings.Version || inPtr.topUpBonus.Version != bonus.Version
 	if needsLoad {
 		if lastFail := profitLoadFailedAt.Load(); lastFail > 0 && now.UnixNano()-lastFail < int64(profitLoadFailureBackoff) {
 			return profitRoutingPtr.Load()
@@ -1305,9 +1309,7 @@ func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRouti
 		for attempt := 0; attempt < 2; attempt++ {
 			loaded, err = loadProfitControlInputs(false)
 			if err != nil {
-				profitLoadFailedAt.Store(now.UnixNano())
-				common.SysError("profit control: load inputs failed: " + err.Error())
-				return profitRoutingPtr.Load()
+				return profitSnapshotOnError(now, err)
 			}
 			// Guard against concurrent invalidation during DB load: never publish a stale snapshot under a newer seq.
 			if profitInputsSeq.Load() == loaded.seq {
@@ -1322,7 +1324,7 @@ func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRouti
 	}
 	if !inPtr.settings.Config.Enabled {
 		profitRoutingPtr.Store(nil)
-		return nil
+		return profitDisabled
 	}
 
 	matrix := BuildProfitMatrix(*inPtr, now)
@@ -1356,7 +1358,8 @@ func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRouti
 		minuteBucket:      bucket,
 		usdExchangeRate:   usdRate,
 		epayPrice:         epayPrice,
-		topUpBonusVersion: bonusVersion,
+		settingsVersion:   inPtr.settings.Version,
+		topUpBonusVersion: inPtr.topUpBonus.Version,
 		channels:          entries,
 	}
 	if profitInputsSeq.Load() == inPtr.seq {
@@ -1411,112 +1414,78 @@ func logProfitControlWarn(channelID int, modelName string, cost decimal.Decimal)
 	common.SysLog(fmt.Sprintf("profit control: channel #%d for model %s is below margin floor (cost %s CNY/$1)", channelID, modelName, formatProfitDecimal(cost, 6)))
 }
 
-// FilterRouteCandidatesByProfit enforces profit control on the request-scoped full candidate list
-// (before excluding already-tried retry channels so retries cannot bypass exclude mode).
-// When every candidate fails in exclude mode, allow_cheapest retains all channels tied for the
-// lowest known cost (preserving load balancing and failover), while block excludes all.
-func FilterRouteCandidatesByProfit(rows []*model.Channel, modelName string) ([]*model.Channel, int) {
+func (s *profitRoutingSnapshot) matches(ch *model.Channel) bool {
+	entry, ok := s.channels[ch.Id]
+	ratio := strings.TrimSpace(ch.ChannelRatio)
+	if ratio == "" {
+		ratio = "1"
+	}
+	return ok && entry.createdTime == ch.CreatedTime && entry.channelRatio == ratio
+}
+
+// FilterRouteCandidatesByProfit checks the full request scope before retry
+// exclusions. A failed read is distinct from a successful empty selection.
+func FilterRouteCandidatesByProfit(rows []*model.Channel, modelName string) ([]*model.Channel, int, error) {
 	if len(rows) == 0 {
-		return rows, 0
+		return rows, 0, nil
 	}
 	now := time.Now()
-	snap := currentProfitRoutingSnapshot(now)
-	if snap == nil || !snap.enabled {
-		return rows, 0
-	}
-
-	// Singleflight drift check: if any live candidate is missing or its ratio/generation changed,
-	// rebuild once under lock without bumping seq repeatedly across concurrent goroutines.
-	for _, ch := range rows {
-		entry, ok := snap.channels[ch.Id]
-		chRatio := strings.TrimSpace(ch.ChannelRatio)
-		if chRatio == "" {
-			chRatio = "1"
-		}
-		if !ok || entry.createdTime != ch.CreatedTime || entry.channelRatio != chRatio {
-			snap = getOrRebuildProfitRoutingSnapshot(now, snap)
-			break
-		}
-	}
-	if snap == nil || !snap.enabled {
-		return rows, 0
-	}
-	// If site exchange rate itself is misconfigured (<= 0), fail open rather than blocking all traffic.
-	if !snap.exchangeRateValid {
-		return rows, 0
-	}
-
-	type failedCandidate struct {
-		ch            *model.Channel
-		cost          decimal.Decimal
-		known         bool
-		allFailPolicy string
-	}
-	kept := make([]*model.Channel, 0, len(rows))
-	var excluded []failedCandidate
-
-	for _, ch := range rows {
-		entry, exists := snap.channels[ch.Id]
-		if !exists || entry.exempt {
-			kept = append(kept, ch)
-			continue
-		}
-		mv := entry.modelVerdict(modelName)
-		effectiveFail := mv.status == ProfitStatusFail ||
-			(mv.status == ProfitStatusUnknown && snap.unknownCostPolicy == model.ProfitUnknownCostTreatAsFail)
-		if !effectiveFail {
-			kept = append(kept, ch)
-			continue
-		}
-		switch entry.enforceMode {
-		case model.ProfitEnforceExclude:
-			excluded = append(excluded, failedCandidate{
-				ch:            ch,
-				cost:          mv.cost,
-				known:         mv.known,
-				allFailPolicy: entry.allFailPolicy,
-			})
-		case model.ProfitEnforceWarn:
-			logProfitControlWarn(ch.Id, modelName, mv.cost)
-			kept = append(kept, ch)
-		default:
-			kept = append(kept, ch)
-		}
-	}
-
-	if len(excluded) == 0 {
-		return kept, 0
-	}
-	if len(kept) > 0 {
-		return kept, len(excluded)
-	}
-
-	// All candidates failed under exclude mode: apply all_fail_policy dynamically within this request scope.
-	var allowPool []failedCandidate
-	hasKnown := false
-	var minCost decimal.Decimal
-	for _, fc := range excluded {
-		if fc.allFailPolicy != model.ProfitAllFailAllowCheapest {
-			continue
-		}
-		allowPool = append(allowPool, fc)
-		if fc.known && !fc.cost.IsNegative() {
-			if !hasKnown || fc.cost.LessThan(minCost) {
-				minCost = fc.cost
-				hasKnown = true
+	snap := getOrRebuildProfitRoutingSnapshot(now, nil)
+	if snap != nil && snap.enabled {
+		// Rebuild at most once if any live candidate changed since the last read.
+		for _, ch := range rows {
+			if !snap.matches(ch) {
+				snap = getOrRebuildProfitRoutingSnapshot(now, snap)
+				break
 			}
 		}
 	}
-	if len(allowPool) == 0 {
-		return []*model.Channel{}, len(rows)
+	if snap == nil {
+		return nil, 0, errProfitControlUnavailable
 	}
-	rescued := make([]*model.Channel, 0, len(allowPool))
-	for _, fc := range allowPool {
-		if !hasKnown {
-			rescued = append(rescued, fc.ch)
-		} else if fc.known && fc.cost.Equal(minCost) {
-			rescued = append(rescued, fc.ch)
+	if !snap.enabled || !snap.exchangeRateValid {
+		return rows, 0, nil
+	}
+
+	kept := make([]*model.Channel, 0, len(rows))
+	var cheapest []*model.Channel
+	var minCost decimal.Decimal
+	missing := false
+	for _, ch := range rows {
+		// On a failed refresh an old verdict cannot authorize a new channel,
+		// a reused ID or a different selling ratio.
+		if !snap.matches(ch) {
+			missing = true
+			continue
 		}
+		entry := snap.channels[ch.Id]
+		mv := entry.modelVerdict(modelName)
+		failed := mv.status == ProfitStatusFail ||
+			(mv.status == ProfitStatusUnknown && snap.unknownCostPolicy == model.ProfitUnknownCostTreatAsFail)
+		if !entry.exempt && failed {
+			switch entry.enforceMode {
+			case model.ProfitEnforceExclude:
+				if entry.allFailPolicy == model.ProfitAllFailAllowCheapest && mv.known && !mv.cost.IsNegative() {
+					if len(cheapest) == 0 || mv.cost.LessThan(minCost) {
+						minCost = mv.cost
+						cheapest = cheapest[:0]
+					}
+					if mv.cost.Equal(minCost) {
+						cheapest = append(cheapest, ch)
+					}
+				}
+				continue
+			case model.ProfitEnforceWarn:
+				logProfitControlWarn(ch.Id, modelName, mv.cost)
+			}
+		}
+		kept = append(kept, ch)
 	}
-	return rescued, len(rows) - len(rescued)
+	if len(kept) == 0 {
+		if missing {
+			return nil, 0, errProfitControlUnavailable
+		}
+		kept = cheapest
+	}
+	return kept, len(rows) - len(kept), nil
 }

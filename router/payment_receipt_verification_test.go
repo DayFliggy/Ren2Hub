@@ -33,6 +33,14 @@ import (
 	"gorm.io/gorm/logger"
 )
 
+func receiptOrderID(provider string) string {
+	if provider == model.PaymentProviderStripe {
+		// First 16 SHA-256 bytes of the Checkout Session ID in stripe.json.
+		return "stripe_995a53f1fb5c688270a464e55e1faad0"
+	}
+	return "receipt-order"
+}
+
 func paymentReceiptRouter(t *testing.T, provider string, private *rsa.PrivateKey) (*gin.Engine, *gorm.DB) {
 	t.Helper()
 	require.NoError(t, i18n.Init())
@@ -91,7 +99,7 @@ func paymentReceiptRouter(t *testing.T, provider string, private *rsa.PrivateKey
 	})
 	user := model.User{Username: "receipt-user", AffCode: "receipt-user"}
 	require.NoError(t, db.Create(&user).Error)
-	order := model.TopUp{UserId: user.Id, TradeNo: "receipt-order", PaymentProvider: provider, PaymentMethod: provider, Status: common.TopUpStatusPending, ExpectedQuota: 100, Amount: 10, Money: 10, Currency: "USD", PayAmount: "10"}
+	order := model.TopUp{UserId: user.Id, TradeNo: receiptOrderID(provider), PaymentProvider: provider, PaymentMethod: provider, Status: common.TopUpStatusPending, ExpectedQuota: 100, Amount: 10, Money: 10, Currency: "USD", PayAmount: "10"}
 	require.NoError(t, order.Insert())
 	engine := gin.New()
 	SetApiRouter(engine)
@@ -163,6 +171,13 @@ func TestPaymentReceiptRoutesVerifyOfficialContracts(t *testing.T) {
 		switch provider {
 		case model.PaymentProviderStripe:
 			obj := func(e map[string]any) map[string]any { return receiptMap(e, "data", "object") }
+			cases = append(cases, receiptCase{"missing_session", func(e map[string]any) {
+				delete(obj(e), "id")
+				obj(e)["client_reference_id"] = receiptOrderID(provider)
+			}, false}, receiptCase{"different_session", func(e map[string]any) {
+				obj(e)["id"] = "cs_other"
+				obj(e)["client_reference_id"] = receiptOrderID(provider)
+			}, false})
 			cases = append(cases, receiptCase{"amount_mismatch", func(e map[string]any) { obj(e)["amount_subtotal"] = 999 }, false}, receiptCase{"currency_mismatch", func(e map[string]any) { obj(e)["currency"] = "eur" }, false}, receiptCase{"missing_subtotal", func(e map[string]any) { delete(obj(e), "amount_subtotal") }, false}, receiptCase{"unpaid", func(e map[string]any) { obj(e)["payment_status"] = "unpaid" }, false}, receiptCase{"async_unpaid", func(e map[string]any) {
 				e["type"] = "checkout.session.async_payment_succeeded"
 				obj(e)["payment_status"] = "unpaid"
@@ -228,7 +243,7 @@ func TestPaymentReceiptRoutesVerifyOfficialContracts(t *testing.T) {
 				require.Equal(t, http.StatusOK, response.Code, response.Body.String())
 				var user model.User
 				require.NoError(t, db.First(&user).Error)
-				saved := model.GetTopUpByTradeNo("receipt-order")
+				saved := model.GetTopUpByTradeNo(receiptOrderID(provider))
 				require.NotNil(t, saved)
 				if tc.accepted {
 					require.Equal(t, 100, user.Quota)
@@ -252,7 +267,7 @@ func TestPaymentReceiptRoutesVerifyOfficialContracts(t *testing.T) {
 						}
 						require.NoError(t, db.First(&user).Error)
 						require.Equal(t, 100, user.Quota)
-						saved = model.GetTopUpByTradeNo("receipt-order")
+						saved = model.GetTopUpByTradeNo(receiptOrderID(provider))
 						require.Equal(t, common.TopUpStatusSuccess, saved.Status)
 						require.Equal(t, 100, saved.CreditedQuota)
 						require.NoError(t, db.Model(&model.AuditLog{}).Where("action = ?", "payment.callback_rejected").Count(&audits).Error)
@@ -302,7 +317,7 @@ func TestPaymentReceiptRoutesPreserveRetryAndSignatureContracts(t *testing.T) {
 			var user model.User
 			require.NoError(t, db.First(&user).Error)
 			require.Zero(t, user.Quota)
-			require.Equal(t, common.TopUpStatusPending, model.GetTopUpByTradeNo("receipt-order").Status)
+			require.Equal(t, common.TopUpStatusPending, model.GetTopUpByTradeNo(receiptOrderID(provider)).Status)
 			require.NoError(t, db.Model(&model.AuditLog{}).Count(&audits).Error)
 			require.Zero(t, audits, "temporary storage failures are not permanent receipt mismatches")
 			require.NoError(t, db.Callback().Update().Remove("receipt_wallet_failure"))

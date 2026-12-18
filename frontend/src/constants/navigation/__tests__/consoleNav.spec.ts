@@ -35,6 +35,7 @@ describe('console navigation', () => {
       'upstream-management',
       'models-admin',
       'ticket-management',
+      'announcement-management',
       'user-management',
       'redemption-management',
       'order-management',
@@ -73,6 +74,13 @@ describe('console navigation', () => {
       })
     )
     expect(adminGroup?.items[4]).toEqual(
+      expect.objectContaining({
+        name: 'announcement-management',
+        route: 'announcements',
+        permission: { resource: 'announcement', action: 'read' },
+      })
+    )
+    expect(adminGroup?.items[5]).toEqual(
       expect.objectContaining({
         name: 'user-management',
         route: 'users',

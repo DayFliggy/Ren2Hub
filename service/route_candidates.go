@@ -292,19 +292,18 @@ func selectQualifiedChannel(c *gin.Context, modelName string) (*model.Channel, e
 	started := time.Now()
 	rows, err := routeCandidates(c.Request.Context(), scope, modelName, GetChannelConstraints(c).Filters)
 	var selected *model.Channel
+	scan.Candidates = len(rows)
+	if err == nil && !pinned {
+		rows, scan.ProfitExcluded, err = FilterRouteCandidatesByProfit(rows, modelName)
+	}
 	if err == nil {
-		scan.Candidates = len(rows)
-		eligible := rows
-		if !pinned {
-			eligible, scan.ProfitExcluded = FilterRouteCandidatesByProfit(rows, modelName)
-		}
 		used := make(map[int]bool)
 		for _, value := range c.GetStringSlice("use_channel") {
 			id, _ := strconv.Atoi(value)
 			used[id] = true
 		}
-		available := make([]*model.Channel, 0, len(eligible))
-		for _, channel := range eligible {
+		available := make([]*model.Channel, 0, len(rows))
+		for _, channel := range rows {
 			if !used[channel.Id] && (!pinned || channel.Id == pin.ChannelId) {
 				available = append(available, channel)
 			}
@@ -349,8 +348,10 @@ func AcquirePinnedRouteChannel(c *gin.Context, channelID int, modelName string) 
 type boundRouteGate int
 
 const (
-	// Pins, manual lists and origin tasks: capacity only.
+	// Explicit pins and origin tasks: capacity only.
 	boundCapacityOnly boundRouteGate = iota
+	// Ordered lists recheck profit but ignore breaker and cooldown.
+	boundOrdered
 	// Plugin reacquisition: breaker and 429 cooldown.
 	boundHealthy
 	// Prefer affinity: as boundHealthy, but a binding in severe quality
@@ -382,7 +383,10 @@ func acquireBoundRouteChannel(c *gin.Context, channelID int, modelName string, g
 		return nil, err
 	}
 	if gate != boundCapacityOnly {
-		rows, _ = FilterRouteCandidatesByProfit(rows, modelName)
+		rows, _, err = FilterRouteCandidatesByProfit(rows, modelName)
+		if err != nil {
+			return nil, err
+		}
 	}
 	for _, channel := range rows {
 		if channel.Id != channelID {
@@ -437,8 +441,10 @@ func ReacquireSelectedRouteChannel(c *gin.Context, channelID int, modelName stri
 	if err := LoadTokenRouteConstraints(c); err != nil {
 		return nil, tokenRouteScopeFailure(c, err)
 	}
-	if pinned || hasOrderedTokenRoute(c) {
+	if pinned {
 		gate = boundCapacityOnly
+	} else if hasOrderedTokenRoute(c) {
+		gate = boundOrdered
 	}
 	channel, err := acquireBoundRouteChannel(c, channelID, modelName, gate)
 	if channel != nil && channel.Id != channelID {

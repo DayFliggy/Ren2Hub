@@ -7,6 +7,17 @@ import type { AdminChannel } from '@/types/console'
 import enConsole from '@/i18n/locales/en/console'
 import zhConsole from '@/i18n/locales/zh-CN/console'
 
+const evaluate = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({
+    enabled: true,
+    blocked: false,
+    warnings: [],
+  })
+)
+vi.mock('@/api/profitControl', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/profitControl')>()),
+  profitControlApi: { evaluate },
+}))
 const permission = vi.hoisted(() => ({ sensitive: true }))
 vi.mock('@/api/adminManagement', () => ({
   metadataApi: { groups: vi.fn().mockResolvedValue([]) },
@@ -31,6 +42,7 @@ let wrapper: VueWrapper | undefined
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  evaluate.mockClear()
   permission.sensitive = true
 })
 
@@ -160,6 +172,7 @@ describe('native provider configuration round trip', () => {
       expect(submit.attributes('disabled'), value).toBeDefined()
       await submit.trigger('click')
       expect(save).not.toHaveBeenCalled()
+      expect(evaluate).not.toHaveBeenCalled()
     }
     for (const value of [
       '1000',
@@ -169,6 +182,9 @@ describe('native provider configuration round trip', () => {
       await ratio.setValue(value)
       expect(submit.attributes('disabled'), value).toBeUndefined()
       await saveForm()
+      expect(evaluate).toHaveBeenLastCalledWith({
+        channel_ratio_override: { channel_id: 101, channel_ratio: value },
+      })
       expect(save.mock.lastCall![0].channel_ratio).toBe(value)
     }
   })

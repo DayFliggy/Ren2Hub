@@ -21,7 +21,7 @@ import (
 func MidjourneyErrorWrapper(code int, desc string) *taskdto.MidjourneyResponse {
 	return &taskdto.MidjourneyResponse{
 		Code:        code,
-		Description: desc,
+		Description: common.PublicErrorText(desc),
 	}
 }
 

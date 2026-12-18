@@ -1364,6 +1364,79 @@ export function parseTaskResult() { return {status: "SUCCESS"}; }
 	assert.NotContains(t, recorder.Body.String(), "secret")
 }
 
+func TestPrepareTaskPluginDynamicQueryCollectsOwnedTasks(t *testing.T) {
+	setupTaskPluginRouteDB(t)
+	plugin := compileTaskRoutePlugin(t, `
+export const meta = {
+  apiVersion: 1, key: "route-query-collect", name: "Query Collect", version: "1.0.0",
+  author: {name: "Test"}, models: ["query-model"], fetchMode: "per_task",
+  routes: [{method: "POST", path: "/vendor/query", type: "dynamic", decode: "decodeQuery", render: "renderQuery", missing: "collect"}],
+};
+export const native = {
+  decodeQuery: function(ctx) { return {kind: "query", taskIds: ctx.body.value.ids}; },
+  renderQuery: function(ctx, tasks) {
+    return {ids: tasks.map(function(task) { return task.task_id; }), missed: ctx.missedTaskIds};
+  },
+};
+export function buildSubmitRequest() { return {url: "https://example.com"}; }
+export function parseSubmitResponse() { return {taskId: "one"}; }
+export function buildQueryRequest() { return {url: "https://example.com"}; }
+export function parseTaskResult() { return {status: "SUCCESS"}; }
+`)
+	for _, task := range []*model.Task{
+		{TaskID: "task-a", UserId: 7, Platform: "route-query-collect", Status: model.TaskStatusSuccess},
+		{TaskID: "task-b", UserId: 7, Platform: "route-query-collect", Status: model.TaskStatusInProgress},
+		{TaskID: "task-foreign", UserId: 8, Platform: "route-query-collect", Status: model.TaskStatusSuccess},
+		{TaskID: "task-discarded", UserId: 7, Platform: "route-query-collect", Status: model.TaskStatusSuccess, PrivateData: model.TaskPrivateData{ResultDiscarded: true}},
+	} {
+		insertTaskPluginRouteTask(t, task)
+	}
+	router := gin.New()
+	router.POST("/vendor/query", pinTaskPluginRoute(plugin, 0), func(c *gin.Context) {
+		c.Set("id", 7)
+		c.Next()
+	}, PrepareTaskPluginRoute(), func(c *gin.Context) { c.Status(http.StatusTeapot) })
+	request := httptest.NewRequest(http.MethodPost, "/vendor/query", strings.NewReader(`{"ids":["task-b","task-missing","task-a","task-foreign","task-discarded","task-missing","task-b"]}`))
+	request.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+
+	assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.JSONEq(t, `{"ids":["task-b","task-a","task-b"],"missed":["task-missing","task-foreign","task-discarded"]}`, recorder.Body.String())
+}
+
+func TestPrepareTaskPluginDynamicCollectUsesOneUnambiguousOwner(t *testing.T) {
+	setupTaskPluginRouteDB(t)
+	routes := `[{method: "POST", path: "/probe/v1/fetch", type: "dynamic", decode: "fetchJobs", render: "jobStatus", missing: "collect"}]`
+	alphaSource := sharedRouteTestPluginSource("collect-alpha", `["probe-model"]`, routes, "")
+	betaSource := sharedRouteTestPluginSource("collect-beta", `["probe-model"]`, routes, "")
+	alphaSource = strings.Replace(alphaSource, `fetchMode: "per_task", routes:`, `fetchMode: "per_task", channelTypes: [651], routes:`, 1)
+	betaSource = strings.Replace(betaSource, `fetchMode: "per_task", routes:`, `fetchMode: "per_task", channelTypes: [651], routes:`, 1)
+	alpha := compileTaskRoutePlugin(t, alphaSource)
+	beta := compileTaskRoutePlugin(t, betaSource)
+	insertTaskPluginRouteTask(t, &model.Task{TaskID: "legacy-task", UserId: 7, Platform: "651", Status: model.TaskStatusSuccess})
+	router := sharedTaskPluginRouteRouter(t, beta, alpha)
+
+	recorder := performSharedRouteRequest(router, http.MethodPost, "/probe/v1/fetch", `{"ids":["legacy-task","missing-task"]}`)
+	assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.JSONEq(t, `{"by":"collect-alpha","tasks":["legacy-task"],"params":{},"query":{},"artifacts":{}}`, recorder.Body.String())
+}
+
+func TestPrepareTaskPluginDynamicCollectDoesNotSubmitWhenTasksMissing(t *testing.T) {
+	setupTaskPluginRouteDB(t)
+	alpha := compileTaskRoutePlugin(t, sharedRouteTestPluginSource("collect-query", `["probe-model"]`, `[
+		{method: "POST", path: "/probe/v1/fetch", type: "dynamic", decode: "fetchJobs", render: "jobStatus", missing: "collect"}
+	]`, ""))
+	beta := compileTaskRoutePlugin(t, sharedRouteTestPluginSource("collect-submit", `["probe-model"]`, `[
+		{method: "POST", path: "/probe/v1/fetch", type: "dynamic", decode: "createJob", render: "jobStatus"}
+	]`, `createJob(ctx) { return {kind: "submit", model: "probe-model", requestBody: {accepted: true}}; },`))
+	router := sharedTaskPluginRouteRouter(t, alpha, beta)
+
+	recorder := performSharedRouteRequest(router, http.MethodPost, "/probe/v1/fetch", `{"ids":["missing-task"]}`)
+	assert.Equal(t, http.StatusNotFound, recorder.Code, recorder.Body.String())
+	assert.NotContains(t, recorder.Body.String(), `"accepted":true`)
+}
+
 func TestPrepareTaskPluginDynamicDecoderRejectsRendererField(t *testing.T) {
 	plugin := compileTaskRoutePlugin(t, `
 export const meta = {apiVersion:1,key:"dynamic-renderer",name:"Dynamic",version:"1.0.0",author:{name:"Test"},models:["model"],fetchMode:"per_task",routes:[{method:"POST",path:"/vendor/query",type:"dynamic",decode:"decode",render:"show"}]};
@@ -1497,6 +1570,7 @@ export const native = {error: function(ctx, error) {
 		Data:       map[string]any{"authorization": "Bearer secret"},
 		StatusCode: http.StatusBadGateway,
 		Error:      assert.AnError,
+		Upstream:   &dto.TaskUpstreamError{Status: http.StatusBadGateway, Code: "secret-vendor-code", RetryAfter: "3"},
 	})
 
 	assert.True(t, handled)
@@ -1509,6 +1583,50 @@ export const native = {error: function(ctx, error) {
 	  "retryable": true,
 	  "keys": ["code", "httpStatus", "message", "requestId", "retryable"]
 	}`, recorder.Body.String())
+	assert.NotContains(t, recorder.Body.String(), "upstream.invalid")
+	assert.NotContains(t, recorder.Body.String(), "secret")
+	assert.NotContains(t, recorder.Body.String(), "password")
+}
+
+func TestRespondTaskPluginErrorPassesOnlyOptedInStructuredUpstreamFields(t *testing.T) {
+	plugin := compileTaskRoutePlugin(t, `
+export const meta = {
+  apiVersion: 1, key: "route-structured-error", name: "Error", version: "1.0.0",
+  author: {name: "Test"}, models: ["error-model"], fetchMode: "per_task",
+  routes: [{method: "POST", path: "/vendor/jobs", type: "submit", decode: "createJob", render: "jobCreated", upstreamError: "structured"}],
+};
+export function buildSubmitRequest() { return {url: "https://example.com"}; }
+export function parseSubmitResponse() { return {taskId: "one"}; }
+export function buildQueryRequest() { return {url: "https://example.com"}; }
+export function parseTaskResult() { return {status: "SUCCESS"}; }
+export const native = {
+  createJob: function() { return {kind: "submit", model: "error-model"}; },
+  jobCreated: function() { return {}; },
+  error: function(ctx, error) {
+    return {requestId: error.requestId, status: error.httpStatus, code: error.code, upstream: error.upstream};
+  }
+};
+`)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/vendor/jobs", nil)
+	c.Set(common.RequestIdKey, "req-structured")
+	c.Set(jsplugin.ContextKeyPinnedRoute, jsplugin.PinnedRoute{
+		Plugin: plugin,
+		Route:  plugin.Meta.Routes[0],
+	})
+	c.Set(jsplugin.ContextKeyRouteRequest, jsplugin.RouteRequestContext{
+		Path: "/vendor/jobs", Method: http.MethodPost, Params: map[string]string{}, Query: map[string][]string{},
+	})
+
+	handled := RespondTaskPluginError(c, &dto.TaskError{
+		Code: "fail_to_fetch_task", Message: "https://user:password@upstream.invalid?token=secret", StatusCode: http.StatusUnprocessableEntity,
+		Upstream: &dto.TaskUpstreamError{Status: http.StatusUnprocessableEntity, Code: "invalid_value", RetryAfter: "12"},
+	})
+
+	assert.True(t, handled)
+	assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code)
+	assert.JSONEq(t, `{"requestId":"req-structured","status":422,"code":"invalid_request","upstream":{"status":422,"code":"invalid_value","retryAfter":"12"}}`, recorder.Body.String())
 	assert.NotContains(t, recorder.Body.String(), "upstream.invalid")
 	assert.NotContains(t, recorder.Body.String(), "secret")
 	assert.NotContains(t, recorder.Body.String(), "password")

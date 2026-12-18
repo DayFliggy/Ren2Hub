@@ -80,7 +80,7 @@ func exerciseSwapFaceBodyAndReport(t *testing.T, mode string) {
 		gin.SetMode(previousMode)
 		require.NoError(t, sqlDB.Close())
 	})
-	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Token{}, &model.Channel{}, &model.Ability{}, &model.Midjourney{}, &model.Task{}, &model.Log{}, &model.Model{}, &model.Vendor{}, &model.Option{}))
+	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Token{}, &model.Channel{}, &model.ProfitControlConfigVersion{}, &model.Ability{}, &model.Midjourney{}, &model.Task{}, &model.Log{}, &model.Model{}, &model.Vendor{}, &model.Option{}))
 	// These empty tables serve the local automatic Token-route lookup; native
 	// NewAPI never consults them. The production route and request are identical.
 	require.NoError(t, database.Exec("CREATE TABLE token_route_profiles (token_id integer PRIMARY KEY, mode varchar(16), max_channel_ratio varchar(64), version bigint)").Error)

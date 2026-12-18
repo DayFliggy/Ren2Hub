@@ -35,10 +35,14 @@ def changed_files(source: Path, base: str) -> list[str]:
 
 def default_base(source: Path) -> str:
     """未指定时与内部 main 的分叉点比较；没有 origin/main 时只看工作区改动。"""
-    try:
-        return git(source, 'merge-base', 'HEAD', 'origin/main')[0].strip()
-    except (subprocess.CalledProcessError, IndexError):
-        return 'HEAD'
+    result = subprocess.run(
+        ['git', '-C', str(source), 'merge-base', 'HEAD', 'origin/main'],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    base = result.stdout.strip()
+    return base if result.returncode == 0 and base else 'HEAD'
 GO_FIELDS = ('ImportPath', 'Dir', 'Deps', 'Imports', 'TestImports', 'XTestImports', 'GoFiles', 'CgoFiles',
              'TestGoFiles', 'XTestGoFiles', 'OtherFiles', 'SFiles', 'EmbedFiles', 'TestEmbedFiles', 'XTestEmbedFiles')
 

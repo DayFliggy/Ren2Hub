@@ -53,7 +53,7 @@ func setupClaudeRelayChannel(t *testing.T, modelName string) {
 			_ = sqlDB.Close()
 		}
 	})
-	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.Ability{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
+	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.ProfitControlConfigVersion{}, &model.Ability{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
 	baseURL := "http://127.0.0.1:1"
 	routed := &model.Channel{Name: "claude-keepalive", Key: "sk-test", Type: constant.ChannelTypeAnthropic, Status: common.ChannelStatusEnabled, Models: modelName, BaseURL: &baseURL}
 	require.NoError(t, routed.Insert())

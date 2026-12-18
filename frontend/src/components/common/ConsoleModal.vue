@@ -238,7 +238,10 @@ onBeforeUnmount(() => {
           </header>
           <div
             class="subtle-scroll min-h-0 overflow-y-auto px-6 py-5"
-            :class="{ 'flex-1': presentation === 'drawer' }"
+            :class="{
+              'flex-1': presentation === 'drawer',
+              'console-drawer-scroll': presentation === 'drawer',
+            }"
           >
             <slot />
           </div>
@@ -268,6 +271,9 @@ onBeforeUnmount(() => {
 }
 .console-drawer-panel {
   padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+.console-drawer-scroll {
+  overflow-anchor: none;
 }
 .modal-enter-active .console-drawer-panel,
 .modal-leave-active .console-drawer-panel {

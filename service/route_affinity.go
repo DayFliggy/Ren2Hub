@@ -48,8 +48,8 @@ func selectAffinityChannel(c *gin.Context, modelName string) (channel *model.Cha
 	}
 	full := errors.Is(err, ErrConcurrencyFull)
 	if strict {
-		// An unreadable limit says nothing about the bound channel; keep the binding.
-		if errors.Is(err, errConcurrencyLimitUnavailable) {
+		// An unreadable admission policy says nothing about the bound channel; keep the binding.
+		if errors.Is(err, errConcurrencyLimitUnavailable) || errors.Is(err, errProfitControlUnavailable) {
 			return nil, routeLoadFailure(c, err), true
 		}
 		if !full && !ShouldKeepChannelAffinityOnChannelDisabled() {

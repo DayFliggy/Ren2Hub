@@ -13,6 +13,7 @@ const labels = {
   violation_fee: { key: 'logs.callSubtypeViolationFee', tone: 'danger' },
   channel_test: { key: 'logs.callSubtypeChannelTest', tone: 'neutral' },
   task_billing: { key: 'logs.callSubtypeTaskBilling', tone: 'info' },
+  empty_failure: { key: 'logs.emptyFailure', tone: 'warning' },
   stream_interrupted: { key: 'logs.streamInterrupted', tone: 'warning' },
 } as const
 </script>

@@ -110,6 +110,19 @@ func (b *nativeRouteBilling) ReserveBeforeSubmit(int) error {
 	return nil
 }
 
+func openNativeRouteTestDB(t *testing.T) *gorm.DB {
+	t.Helper()
+	database, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	sqlDB, err := database.DB()
+	require.NoError(t, err)
+	// SQLite :memory: databases are private to each connection.
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
+	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Channel{}, &model.Task{}, &model.Log{}))
+	return database
+}
+
 func TestKlingNativeRouteSubmitPollSettleAndQuery(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	service.InitHttpClient()
@@ -120,11 +133,8 @@ func TestKlingNativeRouteSubmitPollSettleAndQuery(t *testing.T) {
 	previousBatchUpdate := common.BatchUpdateEnabled
 	previousLogConsume := common.LogConsumeEnabled
 	previousRedisEnabled := common.RedisEnabled
-	database, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
-	require.NoError(t, err)
-	sqlDB, err := database.DB()
-	require.NoError(t, err)
-	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Channel{}, &model.Ability{}, &model.Task{}, &model.Log{}, &model.TopUpBonusUsageHourly{}, &model.TopUpBonusConfigVersion{}))
+	database := openNativeRouteTestDB(t)
+	require.NoError(t, database.AutoMigrate(&model.ProfitControlConfigVersion{}, &model.Ability{}, &model.TopUpBonusUsageHourly{}, &model.TopUpBonusConfigVersion{}))
 	model.DB = database
 	model.LOG_DB = database
 	common.MemoryCacheEnabled = false
@@ -142,7 +152,6 @@ func TestKlingNativeRouteSubmitPollSettleAndQuery(t *testing.T) {
 		common.LogConsumeEnabled = previousLogConsume
 		common.RedisEnabled = previousRedisEnabled
 		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(previousModelRatios))
-		require.NoError(t, sqlDB.Close())
 	})
 	require.NoError(t, database.Create(&model.User{
 		Id:       7,
@@ -502,9 +511,7 @@ func TestTaskSubmissionRunsRequestPlugins(t *testing.T) {
 
 	previousDB, previousLogDB := model.DB, model.LOG_DB
 	previousMemoryCache, previousBatchUpdate, previousLogConsume, previousRedis, previousErrorLog := common.MemoryCacheEnabled, common.BatchUpdateEnabled, common.LogConsumeEnabled, common.RedisEnabled, constant.ErrorLogEnabled
-	database, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
-	require.NoError(t, err)
-	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Channel{}, &model.Task{}, &model.Log{}))
+	database := openNativeRouteTestDB(t)
 	model.DB, model.LOG_DB = database, database
 	common.MemoryCacheEnabled, common.BatchUpdateEnabled, common.LogConsumeEnabled, common.RedisEnabled, constant.ErrorLogEnabled = false, false, true, false, true
 	previousPrices := ratio_setting.ModelPrice2JSONString()
@@ -654,9 +661,7 @@ func TestNativeRouteDecodesTheIngressBody(t *testing.T) {
 
 	previousDB, previousLogDB := model.DB, model.LOG_DB
 	previousMemoryCache, previousBatchUpdate, previousLogConsume, previousRedis := common.MemoryCacheEnabled, common.BatchUpdateEnabled, common.LogConsumeEnabled, common.RedisEnabled
-	database, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
-	require.NoError(t, err)
-	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Channel{}, &model.Task{}, &model.Log{}))
+	database := openNativeRouteTestDB(t)
 	model.DB, model.LOG_DB = database, database
 	common.MemoryCacheEnabled, common.BatchUpdateEnabled, common.LogConsumeEnabled, common.RedisEnabled = false, false, false, false
 	previousModelRatios := ratio_setting.ModelRatio2JSONString()

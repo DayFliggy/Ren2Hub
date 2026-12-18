@@ -207,3 +207,13 @@ func assistantMessageWithTool(content string, id string, name string, args strin
 	})
 	return msg
 }
+
+func TestCustomToolsPreserveFreeformHistoryAndChoice(t *testing.T) {
+	var req dto.GeneralOpenAIRequest
+	require.NoError(t, kitutil.Unmarshal([]byte(`{"model":"test","tools":[{"type":"custom","custom":{"name":"editor","format":{"type":"text"}}}],"tool_choice":{"type":"custom","custom":{"name":"editor"}},"messages":[{"role":"assistant","tool_calls":[{"id":"edit1","type":"custom","custom":{"name":"editor","input":"a\nb"}}]},{"role":"tool","tool_call_id":"edit1","content":"saved"}]}`), &req))
+	got, err := ChatCompletionsRequestToResponsesRequest(t.Context(), &req)
+	require.NoError(t, err)
+	assert.JSONEq(t, `[{"type":"custom","name":"editor","format":{"type":"text"}}]`, string(got.Tools))
+	assert.JSONEq(t, `{"type":"custom","name":"editor"}`, string(got.ToolChoice))
+	assert.JSONEq(t, `[{"role":"assistant","content":""},{"type":"custom_tool_call","name":"editor","call_id":"edit1","input":"a\nb"},{"type":"custom_tool_call_output","call_id":"edit1","output":"saved"}]`, string(got.Input))
+}

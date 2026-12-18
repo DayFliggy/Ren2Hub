@@ -35,7 +35,7 @@ func hasDiagnosticCode(diagnostics []types.ConversionDiagnostic, code string) bo
 func TestDefaultPolicyAllowsGeminiCodeExecutionToOpenAI(t *testing.T) {
 	t.Parallel()
 
-	_, set, err := ExtractRequest(types.RelayFormatGemini, geminiCodeExecutionRequest(t))
+	_, set, err := ExtractRequest(types.RelayFormatGemini, types.RelayFormatOpenAI, geminiCodeExecutionRequest(t))
 	require.NoError(t, err)
 	target := &dto.GeneralOpenAIRequest{
 		Model:    "gpt-4o",
@@ -81,7 +81,7 @@ func TestResponsePhaseNeverRejectsEvenUnderStrictPolicy(t *testing.T) {
 func TestSafePolicyRejectsRequestPhaseHostedToolLoss(t *testing.T) {
 	t.Parallel()
 
-	_, set, err := ExtractRequest(types.RelayFormatGemini, geminiCodeExecutionRequest(t))
+	_, set, err := ExtractRequest(types.RelayFormatGemini, types.RelayFormatOpenAI, geminiCodeExecutionRequest(t))
 	require.NoError(t, err)
 	target := &dto.GeneralOpenAIRequest{
 		Model:    "gpt-4o",
@@ -218,7 +218,7 @@ func TestResponsesCustomToolReachesEachTargetAsStringInputFunction(t *testing.T)
 		},
 	}
 
-	_, set, err := ExtractRequest(types.RelayFormatOpenAIResponses, codexResponsesToolsRequest(t, map[string]any{"type": "custom", "name": "exec"}))
+	_, set, err := ExtractRequest(types.RelayFormatOpenAIResponses, types.RelayFormatClaude, codexResponsesToolsRequest(t, map[string]any{"type": "custom", "name": "exec"}))
 	require.NoError(t, err)
 	assert.Equal(t, map[string]struct{}{"exec": {}}, ResponsesCustomToolNames(set))
 
@@ -251,7 +251,7 @@ func TestResponsesCustomToolNameConflictIsDropped(t *testing.T) {
 		map[string]any{"type": "custom", "name": "apply_patch"},
 		map[string]any{"type": "custom", "name": "apply_patch", "description": "duplicate"},
 	)
-	_, set, err := ExtractRequest(types.RelayFormatOpenAIResponses, request)
+	_, set, err := ExtractRequest(types.RelayFormatOpenAIResponses, types.RelayFormatClaude, request)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]struct{}{"apply_patch": {}}, ResponsesCustomToolNames(set))
 
@@ -283,7 +283,7 @@ func TestResponsesCustomToolNameConflictIsDropped(t *testing.T) {
 func TestResponsesFunctionWithTopLevelOneOfIsFlattenedForClaude(t *testing.T) {
 	t.Parallel()
 
-	_, set, err := ExtractRequest(types.RelayFormatOpenAIResponses, codexResponsesToolsRequest(t, nil, map[string]any{
+	_, set, err := ExtractRequest(types.RelayFormatOpenAIResponses, types.RelayFormatClaude, codexResponsesToolsRequest(t, nil, map[string]any{
 		"type": "function",
 		"name": "automation_update",
 		"parameters": map[string]any{

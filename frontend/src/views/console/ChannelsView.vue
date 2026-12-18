@@ -90,7 +90,7 @@ import { useAuthStore } from '@/stores/auth'
 import type {
   AdminChannel,
   AdminChannelCreateInput,
-  AdminChannelCreateOptions,
+  AdminChannelSaveOptions,
   AdminChannelUpdateInput,
 } from '@/types/console'
 import { formatDecimal } from '@/utils/decimal'
@@ -892,13 +892,17 @@ function closeForm() {
 
 function saveForm(
   input: AdminChannelCreateInput | AdminChannelUpdateInput,
-  options?: AdminChannelCreateOptions
+  options?: AdminChannelSaveOptions
 ): Promise<boolean> {
   if (editing.value ? !canWrite.value : !canSensitiveWrite.value) {
     return Promise.resolve(false)
   }
   return editing.value
-    ? updateChannelDetails(editing.value, input as AdminChannelUpdateInput)
+    ? updateChannelDetails(
+        editing.value,
+        input as AdminChannelUpdateInput,
+        options
+      )
     : createChannel(input as AdminChannelCreateInput, options)
 }
 

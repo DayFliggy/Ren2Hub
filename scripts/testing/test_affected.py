@@ -1,9 +1,37 @@
 """保护 affected 档位的选择规则：漏选会让回归在迭代中漏网，多选会浪费时间。"""
 from pathlib import Path
+import contextlib
+import io
+import subprocess
 import tempfile
 import unittest
 
 import affected
+
+
+class DefaultBaseTests(unittest.TestCase):
+    def test_missing_origin_main_falls_back_without_printing_git_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            subprocess.run(
+                ['git', 'init', '--quiet', '--initial-branch=main', str(source)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+            subprocess.run(
+                ['git', '-C', str(source), '-c', 'user.name=Test', '-c',
+                 'user.email=test@example.invalid', 'commit', '--quiet', '--allow-empty', '-m', 'base'],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                result = affected.default_base(source)
+
+            self.assertEqual(result, 'HEAD')
+            self.assertEqual(stderr.getvalue(), '')
 
 
 def package(path, directory, module='.', deps=(), go=(), tests=(), test_imports=()):

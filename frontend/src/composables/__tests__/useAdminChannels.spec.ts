@@ -11,6 +11,7 @@ import type {
   AdminChannel,
   AdminChannelCreateInput,
   AdminChannelCreateOptions,
+  AdminChannelUpdateInput,
 } from '@/types/console'
 const permissions = reactive({
   read: true,
@@ -269,6 +270,63 @@ describe('native channel management', () => {
       // A failed reload keeps its own error; the server text is never shown.
       if (reloads) expect(toast.error).not.toHaveBeenCalled()
       else expect(toast.error).toHaveBeenCalledOnce()
+    }
+  )
+
+  it('sends force only after an explicit profit confirmation', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue(page)
+    const put = vi.spyOn(api, 'put').mockResolvedValue({ success: true })
+    const state = await setup()
+    const update: AdminChannelUpdateInput = {
+      name: 'updated channel',
+      models: channel.models,
+      model_mapping: '',
+      priority: 0,
+      weight: 1,
+      max_concurrency: 0,
+    }
+    expect(await state.updateChannelDetails(channel, update)).toBe(true)
+    expect(
+      await state.updateChannelDetails(channel, update, {
+        forceProfitControl: true,
+      })
+    ).toBe(true)
+    expect(put.mock.calls.map(([path]) => path)).toEqual([
+      '/api/channel/',
+      '/api/channel/?force=1',
+    ])
+  })
+
+  it.each([
+    ['update_partial_failure', false, 'channels.errors.updatePartial'],
+    [
+      'update_publication_failure',
+      true,
+      'channels.errors.updatePublicationFailed',
+    ],
+  ] as const)(
+    'reports saved channel state for %s and refreshes the list',
+    async (fixture, saved, message) => {
+      const get = vi.spyOn(api, 'get').mockResolvedValue(page)
+      await replyWith(fixture)
+      const state = await setup()
+      get.mockClear()
+      const result = await state.updateChannelDetails(channel, {
+        name: 'updated',
+        models: channel.models,
+        model_mapping: '',
+        priority: 0,
+        weight: 1,
+        max_concurrency: 0,
+      })
+      expect(result).toBe(saved)
+      expect(toast.warning).toHaveBeenCalledExactlyOnceWith(message)
+      expect(toast.success).not.toHaveBeenCalled()
+      expect(get).toHaveBeenCalledWith(
+        '/api/channel/',
+        expect.anything(),
+        expect.anything()
+      )
     }
   )
 

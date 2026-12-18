@@ -117,7 +117,7 @@ func TestTokenRoutingAPIIsolationConflictAndPublicProjection(t *testing.T) {
 
 func TestTokenRoutingPUTRestoresPlatformSelection(t *testing.T) {
 	db := setupTokenControllerTestDB(t)
-	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Channel{}, &model.Ability{}))
+	require.NoError(t, db.AutoMigrate(&model.ProfitControlConfigVersion{}, &model.User{}, &model.Channel{}, &model.Ability{}))
 	require.NoError(t, db.Create(&model.User{Id: 17, Username: "scope-reset"}).Error)
 	token := model.Token{Id: 27, UserId: 17, Key: "scope-reset"}
 	require.NoError(t, token.Insert())

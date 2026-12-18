@@ -19,7 +19,7 @@ import run
 
 APP_ID, SIM_ID = 'sha256:'+'a'*64, 'sha256:'+'b'*64
 HEAD = 'c'*40
-BUILD_TOOLS = {'go':'go1.26.10', 'bun':'1.4.0', 'node':'v24.10.0'}
+BUILD_TOOLS = {'go':'go1.26.12', 'bun':'1.4.0', 'node':'v24.10.0'}
 
 
 def identity(artifact='ren2hub', source=None):
@@ -33,7 +33,7 @@ def identity(artifact='ren2hub', source=None):
                 'source_before':deepcopy(source), 'source_after':deepcopy(source),
                 'binary':{'path':path, 'sha256':hashlib.sha256(binary).hexdigest()},
                 'tools':{'docker_client':'28.0.4', 'docker_server':'28.0.4', 'python':'3.13.5',
-                         **(BUILD_TOOLS if app else {'go':'go1.26.10'})}}
+                         **(BUILD_TOOLS if app else {'go':'go1.26.12'})}}
     labels = {'org.opencontainers.image.revision':revision,
               ('io.ren2hub' if app else 'io.channel-simulator')+'.source-sha256':source['working_tree_sha256']}
     files = {path:binary}

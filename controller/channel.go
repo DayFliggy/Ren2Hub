@@ -71,6 +71,7 @@ func parseStatusFilter(statusParam string) int {
 // clearChannelInfo keeps upstream's name. A channel holds one key
 // (Ren2Hub single-key-channel), so it only fills the balance projection.
 func clearChannelInfo(channel *model.Channel) {
+	channel.OtherInfo = common.PublicErrorFieldsJSON(channel.OtherInfo)
 	channel.BalanceDetail = channel.GetBalanceDetail()
 }
 
@@ -1201,6 +1202,9 @@ func UpdateChannel(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	_, updateRatio := requestData["channel_ratio"]
+	_, updateConcurrency := requestData["max_concurrency"]
+	ratioChanged := updateRatio && channel.ChannelRatio != originChannel.ChannelRatio
 	originProxy := originChannel.GetSetting().Proxy
 	proxyChanged := false
 	_, settingProvided := requestData["setting"]
@@ -1286,59 +1290,106 @@ func UpdateChannel(c *gin.Context) {
 	// credential refresh also takes to write its result, and is checked against
 	// the key stored at that moment.
 	var keyBefore, keyAfter string
-	if keyChanged {
-		stored, err := model.UpdateChannelLocked(channel.Id, func(stored *model.Channel) error {
-			if err := service.CheckSubmittedPluginCredentials(keptType, keptPluginKey, requestedKey, stored.Key); err != nil {
-				return err
+	keyPersisted := false
+	saveChannel := func() (bool, error) {
+		if keyChanged {
+			stored, err := model.UpdateChannelLocked(channel.Id, func(stored *model.Channel) error {
+				if err := service.CheckSubmittedPluginCredentials(keptType, keptPluginKey, requestedKey, stored.Key); err != nil {
+					return err
+				}
+				keyBefore, stored.Key = stored.Key, requestedKey
+				return nil
+			})
+			if err != nil {
+				return false, err
 			}
-			keyBefore, stored.Key = stored.Key, requestedKey
-			return nil
-		})
-		if err != nil {
-			common.ApiError(c, err)
+			keyAfter = stored.Key
+			keyPersisted = keyBefore != keyAfter
+		}
+		omitUnsubmittedChannelCredentials(&channel, requestData)
+		return model.UpdateChannelWithRoutingFields(&channel.Channel, updateRatio, updateConcurrency)
+	}
+	var saveResult channelRatioSaveResult
+	if ratioChanged {
+		saveResult = saveChannelRatioWithProfitGate(channel.Id, channel.ChannelRatio, c.Query("force") == "1", saveChannel)
+		if saveResult.blocked {
+			respondMarginBelowFloor(c, saveResult.warnings)
 			return
 		}
-		keyAfter = stored.Key
+		if saveResult.profitErr != nil {
+			respondProfitGateUnavailable(c, "evaluating channel ratio update", saveResult.profitErr)
+			return
+		}
+	} else {
+		saveResult.updated, saveResult.updateErr = saveChannel()
 	}
-	omitUnsubmittedChannelCredentials(&channel, requestData)
-	err = channel.Update()
-	if err != nil {
-		common.ApiError(c, err)
+	if saveResult.updateErr != nil && !saveResult.updated && !keyPersisted {
+		common.ApiError(c, saveResult.updateErr)
+		return
+	}
+	if !saveResult.updated && !keyPersisted {
+		common.ApiError(c, errors.New("channel update did not commit"))
 		return
 	}
 	model.InitChannelCache()
-	if proxyChanged {
+	if saveResult.updated && proxyChanged {
 		service.InvalidateProxyClient(originProxy)
 	}
-	if keyChanged {
+	if keyPersisted {
 		service.RevokeRemovedChannelCredentials(originChannel, keyBefore, keyAfter)
 	}
 	// 记录变更的字段名（语言无关的字段标识），密钥仅记录"已更换"绝不记录内容。
 	changedFields := make([]string, 0)
-	if channel.Models != originChannel.Models {
+	if saveResult.updated && channel.Models != originChannel.Models {
 		changedFields = append(changedFields, "models")
 	}
-	if channel.Type != originChannel.Type {
+	if saveResult.updated && channel.Type != originChannel.Type {
 		changedFields = append(changedFields, "type")
 	}
-	if !equalStringPtr(channel.BaseURL, originChannel.BaseURL) {
+	if saveResult.updated && !equalStringPtr(channel.BaseURL, originChannel.BaseURL) {
 		changedFields = append(changedFields, "base_url")
 	}
-	if keyChanged {
+	if keyPersisted {
 		changedFields = append(changedFields, "key")
+	}
+	name := channel.Name
+	if !saveResult.updated {
+		name = originChannel.Name
 	}
 	updateAudit := map[string]any{
 		"id":             channel.Id,
-		"name":           channel.Name,
+		"name":           name,
 		"changed_fields": changedFields,
+	}
+	if saveResult.forced {
+		updateAudit["force"] = true
 	}
 	if baseURLFromPluginDefault {
 		updateAudit["base_url_source"] = "plugin_default"
 	}
 	recordManageAudit(c, "channel.update", updateAudit)
+	if saveResult.updateErr != nil {
+		if !saveResult.updated && keyPersisted {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false, "code": "CHANNEL_UPDATE_PARTIAL", "updated": false,
+				"credential_updated": true,
+				"message":            "The credential was updated, but the other channel changes were not saved",
+			})
+			return
+		}
+		if saveResult.updated && !errors.Is(saveResult.updateErr, model.ErrChannelUpdateReadback) {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false, "code": "CHANNEL_UPDATE_PUBLICATION_FAILED", "updated": true,
+				"message": "Channel was updated, but refreshing its routing state failed",
+			})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "code": "CHANNEL_UPDATE_READ_FAILED", "updated": true, "message": "Channel was updated, but refreshing its saved state failed"})
+		return
+	}
 	savedChannel, err := model.GetChannelById(channel.Id, false)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "code": "CHANNEL_UPDATE_READ_FAILED", "updated": true, "message": "Channel was updated, but reading the saved channel failed"})
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "code": "CHANNEL_UPDATE_READ_FAILED", "updated": true, "message": "Channel was updated, but refreshing its saved state failed"})
 		return
 	}
 	attachChannelInFlight([]*model.Channel{savedChannel})
@@ -1816,7 +1867,7 @@ func OllamaPullModel(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
-			"message": fmt.Sprintf("Failed to pull model: %s", err.Error()),
+			"message": fmt.Sprintf("Failed to pull model: %s", common.PublicError(err)),
 		})
 		return
 	}
@@ -1884,7 +1935,8 @@ func OllamaPullModelStream(c *gin.Context) {
 
 	// 创建进度回调函数
 	progressCallback := func(progress ollama.OllamaPullResponse) {
-		data, _ := json.Marshal(progress)
+		progress.Status = common.PublicErrorText(progress.Status)
+		data, _ := common.Marshal(progress)
 		fmt.Fprintf(c.Writer, "data: %s\n\n", string(data))
 		c.Writer.Flush()
 	}
@@ -1893,8 +1945,8 @@ func OllamaPullModelStream(c *gin.Context) {
 	err = ollama.PullOllamaModelStream(baseURL, key, req.ModelName, progressCallback)
 
 	if err != nil {
-		errorData, _ := json.Marshal(gin.H{
-			"error": err.Error(),
+		errorData, _ := common.Marshal(gin.H{
+			"error": common.PublicError(err).Error(),
 		})
 		fmt.Fprintf(c.Writer, "data: %s\n\n", string(errorData))
 	} else {
@@ -1961,7 +2013,7 @@ func OllamaDeleteModel(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
-			"message": fmt.Sprintf("Failed to delete model: %s", err.Error()),
+			"message": fmt.Sprintf("Failed to delete model: %s", common.PublicError(err)),
 		})
 		return
 	}

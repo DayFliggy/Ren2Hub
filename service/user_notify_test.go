@@ -22,8 +22,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// A low-balance reminder goes out once, on the charge that takes a wallet or
-// subscription balance below the threshold. A balance already below it earns
+// A low-balance reminder goes out once per drop. A balance already below it earns
 // nothing more until a top-up lifts it back above the line. The site switch
 // and the user's switch both turn reminders off; a user who never chose gets
 // them.
@@ -85,12 +84,27 @@ func TestQuotaReminderFiresOncePerDrop(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			common.QuotaRemindEnabled = tc.siteEnabled
 			got := make([]bool, 0, len(tc.want))
+			truncate(t)
+			const id = 31023
+			seedUser(t, id, int(tc.start))
+			require.NoError(t, model.ClearWalletQuotaReminder(id))
+			t.Cleanup(func() { require.NoError(t, model.ClearWalletQuotaReminder(id)) })
+			threshold, enabled := quotaReminderThreshold(tc.setting)
 			balance := tc.start
 			for _, change := range tc.changes {
-				if change < 0 {
-					got = append(got, quotaReminderDue(tc.setting, balance, balance+change))
-				}
 				balance += change
+				if change > 0 {
+					require.NoError(t, model.IncreaseUserQuota(id, int(change), true))
+					continue
+				}
+				require.NoError(t, model.DecreaseUserQuota(id, int(-change), true))
+				var due bool
+				if enabled {
+					var settled int
+					settled, due = walletQuotaReminderDue(id, threshold)
+					require.EqualValues(t, balance, settled)
+				}
+				got = append(got, due)
 			}
 			assert.Equal(t, tc.want, got)
 		})
@@ -120,7 +134,7 @@ func TestChannelNoticesFollowEachAdministratorsSwitch(t *testing.T) {
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
 	t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
-	require.NoError(t, database.AutoMigrate(&model.Channel{}, &model.Ability{}, &model.User{}))
+	require.NoError(t, database.AutoMigrate(&model.Channel{}, &model.Ability{}, &model.User{}, &model.SystemTask{}))
 	model.DB = database
 	common.MemoryCacheEnabled, common.RedisEnabled = false, false
 	constant.NotifyLimitCount = 100
@@ -168,8 +182,8 @@ func TestChannelNoticesFollowEachAdministratorsSwitch(t *testing.T) {
 	channel := &model.Channel{Name: "notice-review", Key: "fixture-key", Type: 1, Status: common.ChannelStatusEnabled, Models: "test-model"}
 	require.NoError(t, channel.Insert())
 
-	DisableChannel(types.ChannelError{ChannelId: channel.Id, ChannelName: channel.Name, AutoBan: true}, "upstream failed")
-	EnableChannel(channel.Id, "", channel.Name)
+	DisableChannel(types.ChannelError{ChannelId: channel.Id, ChannelName: channel.Name, UsingKey: channel.Key, AutoBan: true}, "upstream failed")
+	EnableChannel(channel.Id, channel.Key, channel.Name)
 	NotifyChannelWatchers(dto.NotifyTypeChannelTest, func(lang string) (string, string) {
 		return i18n.Translate(lang, i18n.MsgChannelTestCompletedSubject), i18n.Translate(lang, i18n.MsgChannelTestCompletedContent)
 	})

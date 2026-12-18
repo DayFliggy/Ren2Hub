@@ -6,7 +6,7 @@ Ren2Hub 的质量门槛在本地运行，CI 调用同一入口。Go 和 Vue 的�
 
 ## 前提
 
-需要 Go 1.26.10、Bun 1.4.0、Node 24、Python 3 和 Docker，前端先执行 `cd frontend && bun install --frozen-lockfile`，Chromium 及其系统库事先就绪。runner 不安装依赖、不拉取镜像、不连接真实供应商、不申请凭据；缺工具是失败，不是跳过。RenAI 服务器上的工具路径由工作区的 `skills/task-testing/scripts/ren2hub-env.sh` 设置。
+需要 Go 1.26.12、Bun 1.4.0、Node 24、Python 3 和 Docker，前端先执行 `cd frontend && bun install --frozen-lockfile`，Chromium 及其系统库事先就绪。runner 不安装依赖、不拉取镜像、不连接真实供应商、不申请凭据；缺工具是失败，不是跳过。RenAI 服务器上的工具路径由工作区的 `skills/task-testing/scripts/ren2hub-env.sh` 设置。
 
 ## 各层
 
@@ -67,6 +67,8 @@ python3 -B scripts/testing/run.py <quick|all> [候选参数]
 真实 OAuth、真实付费模型、真实支付和需要真实 VLLM 的可选用例不在本地验证范围。Nginx 配置没有自动化测试；Windows 的连接工具只能在 Windows 上验证。
 
 ## 镜像与候选
+
+普通 race 和原生 race 诊断使用 `native_restored.py` 中固定的 Go 1.26.12 镜像。价格竞争诊断的冻结清单保留原始对照镜像，执行报告单独校验当前镜像。
 
 源码候选使用带 `identity.json` 的应用和模拟器镜像。`scripts/testing/build_routing_image.py` 从当前工作树构建应用测试镜像，工作区的 `scripts/server/build-ren2hub-test.sh` 可从已同步的完整提交构建。候选核对镜像 ID、源码指纹、镜像内程序哈希和工具版本。正式应用安装 GitHub Release 的 linux/amd64 归档并校验 `checksums.txt`。
 

@@ -187,7 +187,7 @@ class PricingRaceEvidenceTests(unittest.TestCase):
         manifest = self.root / rules.MANIFEST
         manifest.parent.mkdir(parents=True)
         data = {'schema_version': 1, 'stage': rules.STAGE, 'upstream': rules.UPSTREAM,
-                'baseline': rules.BASELINE, 'image': rules.IMAGE, 'package': './model',
+                'baseline': rules.BASELINE, 'image': rules.BASELINE_IMAGE, 'package': './model',
                 'test': rules.TEST, 'access_lines': rules.ACCESS_LINES, 'creation_paths': rules.CREATION_PATHS, 'creation_sites': rules.CREATION_SITES, 'fixtures': {rules.FIXTURE: rules.digest(fixture)},
                 'local_fixture_functions': {'model/task_cas_test.go:TestMain': hashlib.sha256(rules.function_body(self.root / 'model/task_cas_test.go', 'TestMain').encode()).hexdigest()},
                 'native_functions': {n: hashlib.sha256(rules.function_body(refresh if n == 'RefreshPricing' else pricing, n).encode()).hexdigest()
@@ -206,6 +206,15 @@ class PricingRaceEvidenceTests(unittest.TestCase):
                 'log_sha256': rules.digest(self.log), 'returncode': 1, 'timed_out': False, 'error': None,
                 'observed': rules.execution(self.log, 1, self.root), 'success': False, 'contracts_success': True,
                 'exit_code': 2, 'counts': {rules.STAGE: 1}}, source
+
+    def test_baseline_and_execution_images_cannot_be_substituted(self):
+        report, source = self.manifest_report()
+        with self.assertRaises(rules.InvalidEvidence):
+            rules.verify_report({**report, 'image': rules.BASELINE_IMAGE}, self.root, self.root, source)
+        path = self.root / rules.MANIFEST
+        path.write_text(json.dumps({**json.loads(path.read_text()), 'image': rules.IMAGE}))
+        with self.assertRaises(rules.InvalidEvidence):
+            rules.load_manifest(self.root)
 
     def test_reverification_rejects_forged_source_command_summary_and_log(self):
         report, source = self.manifest_report()

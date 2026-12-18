@@ -363,7 +363,7 @@ func runChannelMutationSyncTopic(t *testing.T, db *gorm.DB, operation, outcome s
 	err := mutateChannelLockFixture(operation, "selected", nil)
 	if outcome == "publication_failure" {
 		require.ErrorIs(t, err, injected, "retain the existing post-commit publication error")
-		require.Equal(t, []int{1}, *published, "publication still stops at its first error")
+		require.Equal(t, []int{1, 2}, *published, "publication failure must not skip other committed channels")
 	} else {
 		require.NoError(t, err)
 	}

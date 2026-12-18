@@ -83,7 +83,7 @@ import type { UpstreamBinding } from '@/api/upstreams'
 import type {
   AdminChannel,
   AdminChannelCreateInput,
-  AdminChannelCreateOptions,
+  AdminChannelSaveOptions,
   AdminChannelFetchModelsParams,
   AdminChannelUpdateInput,
 } from '@/types/console'
@@ -93,7 +93,7 @@ const props = defineProps<{
   editing: AdminChannel | null
   save: (
     input: AdminChannelCreateInput | AdminChannelUpdateInput,
-    options?: AdminChannelCreateOptions
+    options?: AdminChannelSaveOptions
   ) => Promise<boolean>
   fetchModels: (params: AdminChannelFetchModelsParams) => Promise<string[]>
   /** Upstream binding of the edited channel; null without upstream.read. */
@@ -142,6 +142,7 @@ const vertexProjectId = ref('')
 const vertexRegion = ref('')
 const responsesWebSocket = ref(false)
 const passThroughBody = ref(false)
+const noChargeEmptyFailure = ref(false)
 const tlsInsecureSkipVerify = ref(false)
 const paramOverride = ref('')
 const headerOverride = ref('')
@@ -720,6 +721,7 @@ watch(
           originalOtherSettings.value[field.key] === true
       responsesWebSocket.value = setting.responses_websocket_enabled === true
       passThroughBody.value = setting.pass_through_body_enabled === true
+      noChargeEmptyFailure.value = setting.no_charge_empty_failure === true
       tlsInsecureSkipVerify.value = setting.tls_insecure_skip_verify === true
       advancedConfig.value = JSON.stringify(
         originalOtherSettings.value.advanced_custom ??
@@ -788,6 +790,14 @@ async function submit() {
       passThroughBody.value !== (settings.pass_through_body_enabled === true)
     )
       settings.pass_through_body_enabled = passThroughBody.value
+    if (
+      canSensitiveWrite.value &&
+      !settingHidden.value &&
+      noChargeEmptyFailure.value !== (settings.no_charge_empty_failure === true)
+    ) {
+      if (noChargeEmptyFailure.value) settings.no_charge_empty_failure = true
+      else delete settings.no_charge_empty_failure
+    }
     if (
       canSensitiveWrite.value &&
       tlsInsecureSkipVerify.value !==
@@ -936,7 +946,8 @@ async function confirmMarginSave() {
   if (!pending) return
   saving.value = true
   try {
-    if (await props.save(pending.update)) emit('close')
+    if (await props.save(pending.update, { forceProfitControl: true }))
+      emit('close')
   } finally {
     saving.value = false
   }
@@ -1744,6 +1755,15 @@ async function confirmMarginSave() {
             ><ConsoleToggle
               v-model="passThroughBody"
               :label="t('channels.passThroughBody')"
+              :disabled="saving || !canSensitiveWrite"
+          /></FormField>
+          <FormField
+            v-if="!settingHidden"
+            :label="t('channels.noChargeEmptyFailure')"
+            :hint="t('channels.noChargeEmptyFailureHint')"
+            ><ConsoleToggle
+              v-model="noChargeEmptyFailure"
+              :label="t('channels.noChargeEmptyFailure')"
               :disabled="saving || !canSensitiveWrite"
           /></FormField>
           <FormField

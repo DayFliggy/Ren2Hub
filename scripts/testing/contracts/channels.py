@@ -9,7 +9,6 @@ import http.server
 import json
 import threading
 import time
-import urllib.parse
 
 from .common import require
 from .client import Client
@@ -57,13 +56,6 @@ def run_channel_contracts(experiment):
         require(relay(key)[0] == 429, 'concurrency_full_did_not_reject')
         require(time.monotonic() - started < 2, 'concurrency_full_waited_in_queue')
 
-    def preview_reason(reason):
-        query = urllib.parse.urlencode({'model': experiment.model, 'path': '/v1/chat/completions'})
-        preview = user.api('GET', token_path + '/preview?' + query)
-        require(len(preview['entries']) == 1 and preview['entries'][0]['channel_id'] == channel_id
-                and not preview['entries'][0]['eligible']
-                and preview['entries'][0]['reason'] == reason, 'routing_preview_candidate_mismatch')
-
     def occupancy():
         state = root.api('GET', '/api/performance/routing')
         users = {row['id']: row for row in state['users']}
@@ -90,7 +82,11 @@ def run_channel_contracts(experiment):
         require(relay()[0] == 200, 'channel_ratio_relay_failed')
         experiment.settled(before, 1500)
         profile('1')
-        preview_reason('channel_ratio_exceeded')
+        candidates = user.api('GET', token_path + '/channels')
+        require(len(candidates) == 1 and candidates[0]['id'] == channel_id
+                and candidates[0]['eligible'] is False
+                and candidates[0]['filter_reason'] == 'channel_ratio_exceeded',
+                'routing_cap_candidate_mismatch')
         before, sends = experiment.balances(), experiment.sends
         require(relay()[0] == 503, 'channel_ratio_cap_not_enforced')
         require(experiment.sends == sends, 'channel_ratio_cap_sent_upstream')
@@ -153,7 +149,10 @@ def run_channel_contracts(experiment):
                 require(experiment.sends == sends + 1, 'user_full_sent_upstream')
                 # A hot limit update keeps the active count; channel remains full.
                 user_limit(0)
-                preview_reason('channel_concurrency_full')
+                # Live occupancy is admin-only. Confirm the channel, not the user, is full.
+                person_state, channel_states = occupancy()
+                require(person_state['limit'] == 0 and channel_states[channel_id]['limit'] == 1
+                        and channel_states[channel_id]['in_flight'] == 1, 'held_channel_not_full')
                 reject_full()
                 require(experiment.sends == sends + 1, 'channel_full_sent_upstream')
                 person_state, channel_states = occupancy()

@@ -204,6 +204,7 @@ func syncNodeTopics(ctx context.Context) bool {
 }
 
 func capSyncMessage(message string) string {
+	message = common.PublicErrorText(message)
 	if utf8.RuneCountInString(message) <= nodeSyncMessageLimit {
 		return message
 	}

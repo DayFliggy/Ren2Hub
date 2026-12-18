@@ -1,5 +1,10 @@
 import { createPinia } from 'pinia'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import {
+  flushPromises,
+  mount,
+  RouterLinkStub,
+  type VueWrapper,
+} from '@vue/test-utils'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/api/console'
@@ -32,7 +37,11 @@ function mountView(component: typeof TaskLogsView) {
     attachTo: document.body,
     global: {
       plugins: [createPinia(), i18n],
-      stubs: { LogsNavTabs: true, TaskArtifactsCell: true },
+      stubs: {
+        LogsNavTabs: true,
+        TaskArtifactsCell: true,
+        RouterLink: RouterLinkStub,
+      },
     },
   })
 }
@@ -88,7 +97,7 @@ describe('relay task fail reasons', () => {
 
     await wrapper
       .findAll('button')
-      .find((b) => b.text() === 'a lighthouse')!
+      .find((b) => b.text().includes('a lighthouse'))!
       .trigger('click')
     await flushPromises()
 

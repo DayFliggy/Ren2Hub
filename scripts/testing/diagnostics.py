@@ -264,10 +264,10 @@ def run(root: Path, output: Path, env: dict[str, str] | None = None, *, go: str 
     version_result = command([go, 'version'], root, output / 'go-version.log', safe_env, 60)
     version = version_result.log.read_text().strip()
     tool_ready = (version_result.returncode == 0 and not version_result.error and not version_result.timed_out
-                  and re.fullmatch(r'go version go1\.26\.10 \S+', version) is not None)
+                  and re.fullmatch(r'go version go1\.26\.12 \S+', version) is not None)
     artifacts[version_result.log.name] = sha256(version_result.log)
     preflight.append({'name':'go_toolchain','status':'pass' if tool_ready else 'fail',
-                      'reason':'go1.26.10' if tool_ready else 'go1.26.10_required',
+                      'reason':'go1.26.12' if tool_ready else 'go1.26.12_required',
                       'log':version_result.log.name, 'sha256':artifacts[version_result.log.name]})
     readiness = {}
     for tag, package in dict.fromkeys((p.tag, p.package) for p in PROBES):

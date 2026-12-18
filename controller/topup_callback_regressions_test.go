@@ -37,18 +37,18 @@ func TestRestoredNativeStripeWebhookAcknowledgesPermanentRejections(t *testing.T
 	deliver := restoredStripeWebhook(t)
 	user := model.User{Username: "stripe-reject", AffCode: "STRIPE-REJECT"}
 	require.NoError(t, db.Create(&user).Error)
-	order := model.TopUp{UserId: user.Id, TradeNo: "stripe-reject-order", PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, Amount: 1, Money: 1}
+	order := model.TopUp{UserId: user.Id, TradeNo: stripeTradeNo("cs_stripe-reject-order"), PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, Amount: 1, Money: 1}
 	restoredOrder(t, &order)
-	foreign := model.TopUp{UserId: user.Id, TradeNo: "stripe-foreign-order", PaymentProvider: model.PaymentProviderEpay, PaymentMethod: "alipay", Status: common.TopUpStatusPending, Amount: 1, Money: 1}
+	foreign := model.TopUp{UserId: user.Id, TradeNo: stripeTradeNo("cs_stripe-foreign-order"), PaymentProvider: model.PaymentProviderEpay, PaymentMethod: "alipay", Status: common.TopUpStatusPending, Amount: 1, Money: 1}
 	restoredOrder(t, &foreign)
 
 	// 这些回调重试也不会成功：确认收到（200）、写审计、不入账。
 	for name, payload := range map[string]string{
-		"unknown order":    restoredStripeEvent(`"mode":"payment","client_reference_id":"missing-order","amount_subtotal":100,"currency":"usd"`),
-		"amount mismatch":  restoredStripeEvent(`"mode":"payment","client_reference_id":"stripe-reject-order","amount_subtotal":99,"currency":"usd"`),
-		"currency":         restoredStripeEvent(`"mode":"payment","client_reference_id":"stripe-reject-order","amount_subtotal":100,"currency":"eur"`),
-		"foreign provider": restoredStripeEvent(`"mode":"payment","client_reference_id":"stripe-foreign-order","amount_subtotal":100,"currency":"usd"`),
-		"subscription":     restoredStripeEvent(`"mode":"subscription","client_reference_id":"stripe-reject-order","amount_subtotal":100,"currency":"usd"`),
+		"unknown order":    restoredStripeEvent(`"mode":"payment","id":"cs_missing","amount_subtotal":100,"currency":"usd"`),
+		"amount mismatch":  restoredStripeEvent(`"mode":"payment","id":"cs_stripe-reject-order","amount_subtotal":99,"currency":"usd"`),
+		"currency":         restoredStripeEvent(`"mode":"payment","id":"cs_stripe-reject-order","amount_subtotal":100,"currency":"eur"`),
+		"foreign provider": restoredStripeEvent(`"mode":"payment","id":"cs_stripe-foreign-order","amount_subtotal":100,"currency":"usd"`),
+		"subscription":     restoredStripeEvent(`"mode":"subscription","id":"cs_stripe-reject-order","amount_subtotal":100,"currency":"usd"`),
 	} {
 		assert.Equal(t, http.StatusOK, deliver(payload), name)
 	}
@@ -66,9 +66,9 @@ func TestRestoredNativeStripeReceiptCasesKeepWalletUnchanged(t *testing.T) {
 			deliver := restoredStripeWebhook(t)
 			u := model.User{Username: "receipt-" + scenario.name, AffCode: "receipt-" + scenario.name}
 			require.NoError(t, db.Create(&u).Error)
-			order := model.TopUp{UserId: u.Id, TradeNo: "receipt-" + scenario.name, PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, Amount: 1, Money: 1}
+			order := model.TopUp{UserId: u.Id, TradeNo: stripeTradeNo("cs_receipt-" + scenario.name), PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, Amount: 1, Money: 1}
 			restoredOrder(t, &order)
-			assert.Equal(t, http.StatusOK, deliver(restoredStripeEvent(`"mode":"payment","client_reference_id":"`+order.TradeNo+`",`+scenario.fields)))
+			assert.Equal(t, http.StatusOK, deliver(restoredStripeEvent(`"mode":"payment","id":"cs_receipt-`+scenario.name+`",`+scenario.fields)))
 			require.NoError(t, db.First(&u, u.Id).Error)
 			assert.Zero(t, u.Quota, "signature alone cannot authorize an amount or currency different from the created order")
 			assert.Equal(t, common.TopUpStatusPending, model.GetTopUpByTradeNo(order.TradeNo).Status)

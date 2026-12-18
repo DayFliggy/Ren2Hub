@@ -66,62 +66,104 @@ afterEach(() => {
 })
 
 describe('advanced channel passthrough settings', () => {
-  it('warns about global scope and roundtrips the global and route switches', async () => {
-    const save = vi.fn().mockResolvedValue(true)
-    const wrapper = mount(ChannelFormModal, {
-      attachTo: document.body,
-      props: { open: true, editing: channel, save, fetchModels: vi.fn() },
-      global: {
-        plugins: [
-          createI18n({
-            legacy: false,
-            locale: 'en',
-            messages: { en: enConsole },
-            missingWarn: false,
-            fallbackWarn: false,
-          }),
+  it.each([
+    { enabled: false, toggle: true, passthrough: true },
+    { enabled: true, toggle: true, passthrough: true },
+    { enabled: false, toggle: false, passthrough: true },
+    { enabled: false, toggle: false, passthrough: false },
+    { enabled: true, toggle: false, passthrough: false },
+  ])(
+    'saves waiver enabled=$enabled toggle=$toggle with passthrough=$passthrough',
+    async ({ enabled, toggle, passthrough }) => {
+      const save = vi.fn().mockResolvedValue(true)
+      const wrapper = mount(ChannelFormModal, {
+        attachTo: document.body,
+        props: {
+          open: true,
+          editing: {
+            ...channel,
+            setting: JSON.stringify({
+              pass_through_body_enabled: false,
+              no_charge_empty_failure: enabled,
+              extension: 7,
+            }),
+          },
+          save,
+          fetchModels: vi.fn(),
+        },
+        global: {
+          plugins: [
+            createI18n({
+              legacy: false,
+              locale: 'en',
+              messages: { en: enConsole },
+              missingWarn: false,
+              fallbackWarn: false,
+            }),
+          ],
+        },
+      })
+      await flushPromises()
+
+      const section = [...document.body.querySelectorAll('button')].find(
+        (item) => item.textContent?.includes('Advanced settings')
+      )!
+      section.click()
+      await flushPromises()
+
+      expect(document.body.textContent).toContain('Applies to every route')
+      expect(document.body.textContent).toContain('before the first data event')
+      expect(document.body.textContent).toContain(
+        'converted to Responses by the global policy'
+      )
+      expect(document.body.textContent).toContain('Bedrock InvokeModel')
+      expect(document.body.textContent).toContain(
+        'routes that require format conversion will fail'
+      )
+      const globalSwitch = document.body.querySelector<HTMLButtonElement>(
+        '[role="switch"][aria-label="Pass through request body"]'
+      )!
+      const refund = document.body.querySelector<HTMLButtonElement>(
+        '[role="switch"][aria-label="Waive charges for empty streams"]'
+      )!
+      expect(refund.getAttribute('aria-checked')).toBe(String(enabled))
+      if (toggle) refund.click()
+      if (passthrough) globalSwitch.click()
+      await flushPromises()
+
+      const routeModels = document.body.querySelectorAll<HTMLInputElement>(
+        '[role="dialog"] article input.route-input'
+      )
+      routeModels[2]!.value = 'gpt-4o'
+      routeModels[2]!.dispatchEvent(new Event('change'))
+      await flushPromises()
+
+      const saveButton = [...document.body.querySelectorAll('button')].find(
+        (item) => item.textContent?.includes('Save channel')
+      )!
+      saveButton.click()
+      await flushPromises()
+
+      expect(save).toHaveBeenCalledOnce()
+      const payload = save.mock.calls[0]![0]
+      if (toggle || passthrough) {
+        const setting = JSON.parse(payload.setting)
+        expect(setting.pass_through_body_enabled).toBe(passthrough)
+        expect(setting.no_charge_empty_failure).toBe(
+          toggle ? (enabled ? undefined : true) : enabled
+        )
+        expect(setting.extension).toBe(7)
+      } else {
+        expect(payload).not.toHaveProperty('setting')
+      }
+      const settings = JSON.parse(payload.settings)
+      expect(settings.advanced_custom).toMatchObject({
+        extension: 'preserved',
+        advanced_routes: [
+          { pass_through_body_enabled: true, converter: 'none' },
         ],
-      },
-    })
-    await flushPromises()
-
-    const section = [...document.body.querySelectorAll('button')].find((item) =>
-      item.textContent?.includes('Advanced settings')
-    )!
-    section.click()
-    await flushPromises()
-
-    expect(document.body.textContent).toContain('Applies to every route')
-    expect(document.body.textContent).toContain(
-      'routes that require format conversion will fail'
-    )
-    const globalSwitch = document.body.querySelector<HTMLButtonElement>(
-      '[role="switch"][aria-label="Pass through request body"]'
-    )!
-    globalSwitch.click()
-    await flushPromises()
-
-    const routeModels = document.body.querySelectorAll<HTMLInputElement>(
-      '[role="dialog"] article input.route-input'
-    )
-    routeModels[2]!.value = 'gpt-4o'
-    routeModels[2]!.dispatchEvent(new Event('change'))
-    await flushPromises()
-
-    const saveButton = [...document.body.querySelectorAll('button')].find(
-      (item) => item.textContent?.includes('Save channel')
-    )!
-    saveButton.click()
-    await flushPromises()
-
-    expect(save).toHaveBeenCalledOnce()
-    const payload = save.mock.calls[0]![0]
-    expect(JSON.parse(payload.setting).pass_through_body_enabled).toBe(true)
-    const settings = JSON.parse(payload.settings)
-    expect(settings.advanced_custom).toMatchObject({
-      extension: 'preserved',
-      advanced_routes: [{ pass_through_body_enabled: true, converter: 'none' }],
-    })
-    wrapper.unmount()
-  })
+      })
+      wrapper.unmount()
+    }
+  )
 })

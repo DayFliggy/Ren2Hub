@@ -104,6 +104,10 @@ describe('server message rendering', () => {
 describe('server message catalogs', () => {
   it.each([
     'invitation rewards are disabled until payment compliance is confirmed',
+    'Email verification for registration is disabled',
+    'Network connection failed or server not responding',
+    'Invalid Discovery URL. Only http and https are supported',
+    'Failed to fetch the Discovery configuration: {{error}}',
     'invalid redemption sort field',
     'invalid redemption sort order',
     'expected a single JSON object',

@@ -1,6 +1,7 @@
 package router
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -176,6 +177,9 @@ func TestChannelUpdateResponseReportsReadFailureAfterPersisting(t *testing.T) {
 		}
 	}))
 	require.NoError(t, db.Callback().Query().Before("gorm:query").Register("channel_audit_read_failure", func(tx *gorm.DB) {
+		if _, inTransaction := tx.Statement.ConnPool.(*sql.Tx); inTransaction {
+			return
+		}
 		if written && tx.Statement.Schema != nil && tx.Statement.Schema.Name == "Channel" {
 			tx.AddError(errors.New("synthetic-private-read-error"))
 		}

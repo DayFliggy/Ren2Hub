@@ -12,6 +12,7 @@ const param = JSON.stringify({ metadata: { api_key: 'real-secret' } })
 const setting = JSON.stringify({
   proxy: 'http://user:pass@proxy.example:8080',
   pass_through_body_enabled: false,
+  no_charge_empty_failure: true,
 })
 const settings = JSON.stringify({
   advanced_custom: {
@@ -126,7 +127,9 @@ for (const [theme, width] of [
       const paramInput = dialog.getByLabel('参数覆盖 JSON', { exact: true })
       await headerInput.scrollIntoViewIfNeeded()
 
+      const waiver = dialog.getByRole('switch', { name: '空流失败免扣费' })
       if (role === 100) {
+        await expect(waiver).toHaveAttribute('aria-checked', 'true')
         await expect(headerInput).toHaveValue(header)
         await expect(paramInput).toHaveValue(param)
         await expect(dialog.getByText('已隐藏，未修改则保留原值')).toHaveCount(
@@ -136,6 +139,7 @@ for (const [theme, width] of [
           dialog.getByRole('switch', { name: '透传请求体' })
         ).toBeVisible()
       } else {
+        await expect(waiver).toHaveCount(0)
         await expect(headerInput).toHaveValue('')
         await expect(paramInput).toHaveValue('')
         await expect(

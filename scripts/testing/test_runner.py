@@ -129,7 +129,7 @@ class RunnerContractTests(unittest.TestCase):
                     stack.enter_context(patch.object(sys, 'argv', argv))
                     stack.enter_context(patch('run.identity', return_value={'source_sha256': 'stable'}))
                     stack.enter_context(patch('run.environment', return_value={}))
-                    stack.enter_context(patch('run.execute', side_effect=['go version go1.26.10 linux/amd64', '1.4.0', 'v24.0.0']))
+                    stack.enter_context(patch('run.execute', side_effect=['go version go1.26.12 linux/amd64', '1.4.0', 'v24.0.0']))
                     stack.enter_context(patch('run.os.umask', return_value=0o022))
                     stack.enter_context(patch('run.signal.signal'))
                     stack.enter_context(patch('candidate.Candidate', side_effect=create_candidate,
@@ -607,7 +607,7 @@ class HostTrafficCandidateTests(unittest.TestCase):
 
     def test_run_passes_traffic_interface_to_candidate(self):
         def execute(command, cwd, output, name, env, timeout=300):
-            return {'go': 'go version go1.26.10 linux/amd64', 'bun': '1.4.0', 'node': 'v24.0.0'}[command[0]]
+            return {'go': 'go version go1.26.12 linux/amd64', 'bun': '1.4.0', 'node': 'v24.0.0'}[command[0]]
         for extra, expected, expected_scope in ((['--scope', 'full', '--traffic-host-interface', 'eth0'], 'eth0', None),
                                                 (['--scope', 'full'], None, None),
                                                 (['--scope', 'auto,billing'], None, ['auto', 'billing'])):

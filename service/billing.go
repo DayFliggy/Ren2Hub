@@ -90,7 +90,7 @@ func SettleBilling(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, actualQuo
 
 		// 发送钱包额度通知
 		if actualQuota != 0 {
-			checkAndSendQuotaNotify(relayInfo, actualQuota-preConsumed, preConsumed)
+			checkAndSendQuotaNotify(relayInfo)
 		}
 		return nil
 	}

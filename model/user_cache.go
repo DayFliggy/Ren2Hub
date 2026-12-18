@@ -182,8 +182,9 @@ func syncCreditUserQuotaCache(userId int, quota int, operation string) {
 		return
 	}
 	unlock := lockQuotaReservation(BatchUpdateTypeUserQuota, userId)
-	defer unlock()
 	updateQuotaCacheLocked(BatchUpdateTypeUserQuota, userId, "", 0, true)
+	unlock()
+	rearmWalletQuotaReminderIfRecovered(userId)
 }
 
 // Helper functions to get individual fields if needed

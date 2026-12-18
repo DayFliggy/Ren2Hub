@@ -169,7 +169,9 @@ func TestExecuteTaskSubmissionRefundsWhenInsertFails(t *testing.T) {
 	database := setupTaskSubmissionDatabase(t, false, &events)
 	_ = database
 	billing := &taskSubmissionTestBilling{events: &events}
-	c := taskSubmissionTestContext()
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/vendor/jobs", nil)
 	info := taskSubmissionRelayInfo(billing)
 
 	outcome, taskErr := executeTaskSubmissionWith(c, info, func(*gin.Context, *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
@@ -467,7 +469,7 @@ func TestExecuteTaskSubmissionDisconnectAfterDurableInsertDoesNotRefund(t *testi
 func setupTaskSubmissionDatabase(t *testing.T, migrate bool, events *[]string) *gorm.DB {
 	t.Helper()
 	previousDB := model.DB
-	models := []any{&model.User{}, &model.Channel{}, &model.Ability{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}}
+	models := []any{&model.User{}, &model.Channel{}, &model.ProfitControlConfigVersion{}, &model.Ability{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}}
 	if migrate {
 		models = append(models, &model.Task{})
 	}
@@ -701,6 +703,36 @@ func TestRespondTaskSubmissionErrorWithoutCause(t *testing.T) {
 	assert.Equal(t, service.PolicyDecision{Action: "stop", Reason: "request_failed", Source: "system"}, events[0].Decision)
 	assert.Equal(t, http.StatusServiceUnavailable, events[0].Status)
 	assert.Equal(t, service.PolicyDecision{Action: "stop", Reason: "local_rejection", Source: "system"}, decideTaskRetry(c, &dto.TaskError{StatusCode: http.StatusForbidden, LocalError: true, Message: "billing"}, 2), "local errors stop once the status rules do not force a retry")
+}
+
+func TestRespondTaskSubmissionErrorPassesOptedInStructuredUpstreamFields(t *testing.T) {
+	plugin, err := pluginruntime.CompilePlugin(`
+export const meta = {apiVersion:1,key:"structured-error",name:"Structured Error",version:"1.0.0",author:{name:"Test"},models:["model"],fetchMode:"per_task",routes:[{method:"POST",path:"/vendor/jobs",type:"submit",decode:"decode",render:"created",upstreamError:"structured"}]};
+export const native = {
+  decode:function(){return {kind:"submit",model:"model"};},
+  created:function(){return {};},
+  error:function(ctx,error){return {requestId:error.requestId,status:error.httpStatus,code:error.code,upstream:error.upstream};}
+};
+export function buildSubmitRequest(){return {}} export function parseSubmitResponse(){return {taskId:"upstream"}} export function buildQueryRequest(){return {}} export function parseTaskResult(){return {status:"SUCCESS"}}
+`, pluginruntime.Options{})
+	require.NoError(t, err)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/vendor/jobs", nil)
+	c.Set(common.RequestIdKey, "controller-request")
+	c.Set(pluginruntime.ContextKeyPinnedRoute, pluginruntime.PinnedRoute{Plugin: plugin, Route: plugin.Meta.Routes[0]})
+	c.Set(pluginruntime.ContextKeyRouteRequest, pluginruntime.RouteRequestContext{
+		Path: "/vendor/jobs", Method: http.MethodPost, Params: map[string]string{}, Query: map[string][]string{},
+	})
+
+	respondTaskSubmissionError(c, &dto.TaskError{
+		Code: "fail_to_fetch_task", Message: "Task request failed", StatusCode: http.StatusUnprocessableEntity,
+		Error:    errors.New("task submission returned a non-success status"),
+		Upstream: &dto.TaskUpstreamError{Status: http.StatusUnprocessableEntity, Code: "invalid_value", RetryAfter: "8"},
+	})
+
+	assert.Equal(t, http.StatusUnprocessableEntity, c.Writer.Status())
+	assert.JSONEq(t, `{"requestId":"controller-request","status":422,"code":"invalid_request","upstream":{"status":422,"code":"invalid_value","retryAfter":"8"}}`, recorder.Body.String())
 }
 
 func TestExecuteTaskSubmissionRefundsWhenFinalReserveFails(t *testing.T) {

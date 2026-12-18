@@ -659,8 +659,8 @@ def main() -> int:
         for command, key in tool_commands:
             tools[key] = execute(command, SOURCE, output, 'version-' + key, env).strip()
         report['tools'] = tools
-        if tools and (not re.search(r'\bgo1\.26\.10\b', tools['go']) or ('bun' in tools and tools['bun'] != '1.4.0')):
-            raise RuntimeError('要求 Go 1.26.10 与 Bun 1.4.0；不会自动下载或切换工具链')
+        if tools and (not re.search(r'\bgo1\.26\.12\b', tools['go']) or ('bun' in tools and tools['bun'] != '1.4.0')):
+            raise RuntimeError('要求 Go 1.26.12 与 Bun 1.4.0；不会自动下载或切换工具链')
         profiles = COMPOSITES.get(args.profile, (args.profile,))
         for profile in profiles:
             stage = output / profile

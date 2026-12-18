@@ -98,6 +98,10 @@ export interface AdminChannelCreateOptions {
   batchKeys?: boolean
 }
 
+export interface AdminChannelSaveOptions extends AdminChannelCreateOptions {
+  forceProfitControl?: boolean
+}
+
 /** Native channel creation result; input indices refer to the original key input. */
 export interface AdminChannelCreateResult {
   ids: number[]

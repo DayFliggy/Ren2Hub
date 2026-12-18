@@ -1,10 +1,12 @@
 package router
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -128,4 +130,61 @@ func TestProfitControlRoutesAuthAndPermissions(t *testing.T) {
 			assert.Equal(t, tc.status, rec.Code, rec.Body.String())
 		})
 	}
+}
+
+func TestProfitControlUnavailableReturns503FromRelay(t *testing.T) {
+	var calls atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"inputTokens":17,"totalTokens":17,"totalBillableCharacters":5,"promptTokensDetails":[]}`))
+	}))
+	defer upstream.Close()
+	engine, user, token, channel := nativeCountFixture(t, constant.ChannelTypeGemini, upstream.URL)
+	service.ResetProfitControlCacheForTest()
+	model.ResetProfitControlSettingsCache()
+	t.Cleanup(service.ResetProfitControlCacheForTest)
+	t.Cleanup(model.ResetProfitControlSettingsCache)
+	require.NoError(t, model.DB.Migrator().DropTable(&model.ProfitControlConfigVersion{}))
+	server := httptest.NewServer(engine)
+	defer server.Close()
+	send := func(path, body string, status int) []byte {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodPost, server.URL+path, strings.NewReader(body))
+		require.NoError(t, err)
+		req.Header.Set("Authorization", "Bearer "+token.Key)
+		req.Header.Set("Content-Type", "application/json")
+		res, err := server.Client().Do(req)
+		require.NoError(t, err)
+		defer res.Body.Close()
+		data, err := io.ReadAll(res.Body)
+		require.NoError(t, err)
+		require.Equal(t, status, res.StatusCode)
+		return data
+	}
+	const countPath = "/v1beta/models/gemini-2.0-flash:countTokens"
+	const body = `{"contents":[{"parts":[{"text":"hello"}]}]}`
+	for range 2 {
+		raw := send("/v1/chat/completions", `{"model":"gemini-2.0-flash","messages":[{"role":"user","content":"hello"}]}`, http.StatusServiceUnavailable)
+		var failure struct{ Error struct{ Code string } }
+		require.NoError(t, common.Unmarshal(raw, &failure))
+		require.Equal(t, "channel_temporarily_unavailable", failure.Error.Code)
+		require.NotContains(t, strings.ToLower(string(raw)), "profit")
+		require.NotContains(t, strings.ToLower(string(raw)), "sql")
+	}
+	send(countPath, body, http.StatusServiceUnavailable)
+	require.Zero(t, calls.Load())
+	require.Zero(t, service.ChannelInFlight(channel.Id))
+	var after model.User
+	require.NoError(t, model.DB.First(&after, user.Id).Error)
+	require.Equal(t, user.Quota, after.Quota)
+	require.Zero(t, after.RequestCount)
+	var afterToken model.Token
+	require.NoError(t, model.DB.First(&afterToken, token.Id).Error)
+	require.Equal(t, token.RemainQuota, afterToken.RemainQuota)
+
+	require.NoError(t, model.DB.AutoMigrate(&model.ProfitControlConfigVersion{}))
+	service.InvalidateProfitControlCache()
+	require.Contains(t, string(send(countPath, body, http.StatusOK)), "totalTokens")
+	require.EqualValues(t, 1, calls.Load())
 }

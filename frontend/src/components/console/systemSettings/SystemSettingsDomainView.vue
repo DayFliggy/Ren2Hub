@@ -263,8 +263,12 @@ watch(
   () => {
     normalizeRoute()
     syncDraft()
-    void updateScrollFade()
   },
+  { immediate: true }
+)
+watch(
+  () => [props.domain, route.params.section],
+  () => void updateScrollFade(),
   { immediate: true, flush: 'post' }
 )
 watch(rawOptions, () => {

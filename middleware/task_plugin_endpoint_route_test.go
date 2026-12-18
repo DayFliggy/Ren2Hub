@@ -54,7 +54,7 @@ func endpointRouteDatabase(t *testing.T, dialect string) *gorm.DB {
 	require.NoError(t, model.InitDB())
 	database := model.DB
 	database.Config.NamingStrategy = schema.NamingStrategy{TablePrefix: "endpoint_route_" + common.GetUUID()[:16] + "_"}
-	tables := []any{&model.Ability{}, &model.Channel{}, &model.Task{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}}
+	tables := []any{&model.ProfitControlConfigVersion{}, &model.Ability{}, &model.Channel{}, &model.Task{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}}
 	require.NoError(t, database.AutoMigrate(tables...))
 	t.Cleanup(func() {
 		common.MemoryCacheEnabled = true

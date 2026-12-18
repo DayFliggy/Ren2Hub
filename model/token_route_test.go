@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -34,6 +35,23 @@ func tokenRouteTestDB(t *testing.T) *gorm.DB {
 		}
 	})
 	return db
+}
+
+func TestTokenRouteCreateStorageErrors(t *testing.T) {
+	db := tokenRouteTestDB(t)
+	token := Token{UserId: 17, Key: "route-storage"}
+	require.NoError(t, token.Insert())
+	cause := errors.New("duplicate column name")
+	require.NoError(t, db.Callback().Create().Before("gorm:create").Register("test:route_storage", func(tx *gorm.DB) {
+		tx.AddError(cause)
+	}))
+	input := TokenRouting{TokenRouteProfile: TokenRouteProfile{Mode: TokenRouteAuto}}
+	_, err := SaveTokenRouting(context.Background(), token.UserId, token.Id, input, nil)
+	require.ErrorIs(t, err, cause)
+
+	cause = fmt.Errorf("create: %w", gorm.ErrDuplicatedKey)
+	_, err = SaveTokenRouting(context.Background(), token.UserId, token.Id, input, nil)
+	require.ErrorIs(t, err, ErrTokenRouteConflict)
 }
 
 func TestTokenRouteVersionOwnershipAndEmptyManual(t *testing.T) {

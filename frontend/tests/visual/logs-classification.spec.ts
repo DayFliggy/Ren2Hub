@@ -69,7 +69,7 @@ const CALL_ROWS = [
     is_stream: true,
     content: 'upstream timeout',
     created_at: 1785124700,
-    other: '{}',
+    other: JSON.stringify({ empty_failure: true }),
   },
 ]
 
@@ -311,6 +311,9 @@ for (const scenario of [
     const navLinks = page.locator('nav[aria-label="日志类别"] a')
     await expect(
       page.getByText('流式中断', { exact: true }).filter({ visible: true })
+    ).toBeVisible()
+    await expect(
+      page.getByText('无输出', { exact: true }).filter({ visible: true })
     ).toBeVisible()
     await expect(navLinks).toHaveText([
       '调用日志',

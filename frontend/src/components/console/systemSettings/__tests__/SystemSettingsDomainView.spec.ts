@@ -143,6 +143,52 @@ async function render(
 }
 
 describe('EPay settings page', () => {
+  it('initializes field drafts before rendering after a settings section change', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/billing/:section?',
+          name: 'system-settings-billing',
+          component: SystemSettingsDomainView,
+          props: { domain: 'billing' },
+        },
+        {
+          path: '/request-processing',
+          name: 'request-processing',
+          component: { render: () => null },
+        },
+        {
+          path: '/ops',
+          name: 'ops-monitor',
+          component: { render: () => null },
+        },
+      ],
+    })
+    await router.push('/billing/payment')
+    const wrapper = mount(SystemSettingsDomainView, {
+      props: { domain: 'billing' },
+      global: { plugins: [i18n, router] },
+    })
+    await flushPromises()
+
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await router.push('/billing/epay')
+    await flushPromises()
+
+    expect(
+      warning.mock.calls
+        .flat()
+        .filter((message) => String(message).includes('modelValue'))
+    ).toEqual([])
+    expect(
+      wrapper.get<HTMLInputElement>('[id="setting-PayAddress"]').element.value
+    ).toBe('https://pay.example')
+
+    warning.mockRestore()
+    wrapper.unmount()
+  })
+
   it.each([
     {
       locale: 'en',

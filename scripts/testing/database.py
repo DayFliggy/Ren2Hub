@@ -95,6 +95,7 @@ PAIRED_TESTS = (
     ("controller", "TestIndependentAuditLogStores"),
 )
 PROVIDER_TESTS = (
+    ("model", "TestChannelEditPreservesUnsubmittedRoutingFieldsDatabaseMatrix"),
     ("model", "TestUpstreamManagementDatabaseMatrix"),
     ("model", "TestAnnouncementDatabaseMatrix"),
     ("model", "TestRestoredRound3ChannelStatusFailureRestoresCache"),

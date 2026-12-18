@@ -16,114 +16,114 @@ MPL-2.0 sections 3.1–3.4 require distributors of its executable form to make t
 
 ## Dependency inventory
 
-| Area | Scope | Ecosystem | Dependency | Version | License | Supplied text |
-| --- | --- | --- | --- | --- | --- | --- |
-| backend | production | Go | `github.com/abema/go-mp4` | `v1.4.1` | MIT | [1](#license-1) |
-| backend | production | Go | `github.com/andybalholm/brotli` | `v1.2.0` | MIT | [2](#license-2) |
-| backend | production | Go | `github.com/anknown/ahocorasick` | `v0.0.0-20190904063843-d75dbd5169c0` | MIT | [3](#license-3) |
-| backend | production | Go | `github.com/aws/aws-sdk-go-v2` | `v1.41.5` | Apache-2.0 | [4](#license-4) |
-| backend | production | Go | `github.com/aws/aws-sdk-go-v2/credentials` | `v1.19.10` | Apache-2.0 | [4](#license-4) |
-| backend | production | Go | `github.com/aws/aws-sdk-go-v2/service/bedrockruntime` | `v1.50.4` | Apache-2.0 | [4](#license-4) |
-| backend | production | Go | `github.com/aws/smithy-go` | `v1.24.2` | Apache-2.0 | [5](#license-5) |
-| backend | production | Go | `github.com/Azure/go-ntlmssp` | `v0.1.1` | MIT | [6](#license-6) |
-| backend | production | Go | `github.com/bytedance/gopkg` | `v0.1.3` | Apache-2.0 | [4](#license-4) |
-| backend | production | Go | `github.com/Calcium-Ion/go-epay` | `v0.0.6` | MIT | [7](#license-7) |
-| backend | production | Go | `github.com/MoeForge/moejs` | `v0.1.0` | Apache-2.0 | [4](#license-4) |
-| backend | production | Go | `github.com/casbin/casbin/v2` | `v2.135.0` | Apache-2.0 | [8](#license-8) |
-| backend | production | Go | `github.com/ClickHouse/clickhouse-go/v2` | `v2.46.0` | Apache-2.0 | [9](#license-9) |
-| backend | production | Go | `github.com/coreos/go-oidc/v3` | `v3.21.0` | Apache-2.0 | [8](#license-8) |
-| backend | production | Go | `github.com/expr-lang/expr` | `v1.17.8` | MIT | [10](#license-10) |
-| backend | production | Go | `github.com/gin-contrib/cors` | `v1.7.2` | MIT | [11](#license-11) |
-| backend | production | Go | `github.com/gin-contrib/gzip` | `v0.0.6` | MIT | [12](#license-12) |
-| backend | production | Go | `github.com/gin-contrib/static` | `v0.0.1` | MIT | [13](#license-13) |
-| backend | production | Go | `github.com/gin-gonic/gin` | `v1.9.1` | MIT | [14](#license-14) |
-| backend | production | Go | `github.com/glebarez/go-sqlite` | `v1.21.2` | BSD-3-Clause | [15](#license-15) |
-| backend | production | Go | `github.com/glebarez/sqlite` | `v1.11.0` | MIT | [16](#license-16) |
-| backend | production | Go | `github.com/go-audio/aiff` | `v1.1.0` | Apache-2.0 | [17](#license-17) |
-| backend | production | Go | `github.com/go-audio/wav` | `v1.1.0` | Apache-2.0 | [17](#license-17) |
-| backend | production | Go | `github.com/go-playground/validator/v10` | `v10.20.0` | MIT | [18](#license-18) |
-| backend | production | Go | `github.com/go-redis/redis/v8` | `v8.11.5` | BSD-2-Clause | [19](#license-19) |
-| backend | production | Go | `github.com/go-sql-driver/mysql` | `v1.7.0` | MPL-2.0 | [20](#license-20) |
-| backend | production | Go | `github.com/go-webauthn/webauthn` | `v0.14.0` | BSD-3-Clause | [21](#license-21) |
-| backend | production | Go | `github.com/golang-jwt/jwt/v5` | `v5.3.0` | MIT | [22](#license-22) |
-| backend | production | Go | `github.com/google/uuid` | `v1.6.0` | BSD-3-Clause | [23](#license-23) |
-| backend | production | Go | `github.com/gorilla/websocket` | `v1.5.3` | BSD-2-Clause | [24](#license-24) |
-| backend | production | Go | `github.com/grafana/pyroscope-go` | `v1.2.7` | Apache-2.0 | [25](#license-25) |
-| backend | production | Go | `github.com/jackc/pgx/v5` | `v5.9.2` | MIT | [26](#license-26) |
-| backend | production | Go | `github.com/jfreymuth/oggvorbis` | `v1.0.5` | MIT | [27](#license-27) |
-| backend | production | Go | `github.com/jinzhu/copier` | `v0.4.0` | MIT | [28](#license-28) |
-| backend | production | Go | `github.com/joho/godotenv` | `v1.5.1` | MIT | [29](#license-29) |
-| backend | production | Go | `github.com/klauspost/compress` | `v1.18.7` | BSD-3-Clause; bundled files: Apache-2.0, MIT | [30](#license-30) |
-| backend | production | Go | `github.com/mewkiz/flac` | `v1.0.13` | Unlicense | [31](#license-31) |
-| backend | production | Go | `github.com/nicksnyder/go-i18n/v2` | `v2.6.1` | MIT | [32](#license-32) |
-| backend | production | Go | `github.com/pkg/errors` | `v0.9.1` | BSD-2-Clause | [33](#license-33) |
-| backend | production | Go | `github.com/pquerna/otp` | `v1.5.0` | Apache-2.0 | [4](#license-4) |
-| backend | production | Go | `github.com/prometheus/common` | `v0.62.0` | Apache-2.0 | [4](#license-4) |
-| backend | production | Go | `github.com/samber/hot` | `v0.11.0` | MIT | [34](#license-34) |
-| backend | production | Go | `github.com/samber/lo` | `v1.53.0` | MIT | [35](#license-35) |
-| backend | production | Go | `github.com/shirou/gopsutil` | `v3.21.11+incompatible` | BSD-3-Clause | [36](#license-36) |
-| backend | production | Go | `github.com/shopspring/decimal` | `v1.4.0` | MIT | [37](#license-37) |
-| backend | production | Go | `github.com/stripe/stripe-go/v81` | `v81.4.0` | MIT | [38](#license-38) |
-| backend | production | Go | `github.com/tcolgate/mp3` | `v0.0.0-20170426193717-e79c5a46d300` | MIT | [39](#license-39) |
-| backend | production | Go | `github.com/thanhpk/randstr` | `v1.0.6` | MIT | [40](#license-40) |
-| backend | production | Go | `github.com/tidwall/gjson` | `v1.19.0` | MIT | [41](#license-41) |
-| backend | production | Go | `github.com/tidwall/sjson` | `v1.2.5` | MIT | [41](#license-41) |
-| backend | production | Go | `github.com/tiktoken-go/tokenizer` | `v0.8.1` | MIT | [42](#license-42) |
-| backend | production | Go | `github.com/waffo-com/waffo-go` | `v1.3.2` | MIT | [43](#license-43) |
-| backend | production | Go | `github.com/waffo-com/waffo-pancake-sdk-go` | `v0.3.1` | MIT | [44](#license-44) |
-| backend | production | Go | `github.com/yapingcat/gomedia` | `v0.0.0-20240906162731-17feea57090c` | MIT | [45](#license-45) |
-| backend | production | Go | `golang.org/x/crypto` | `v0.52.0` | BSD-3-Clause | [46](#license-46) |
-| backend | production | Go | `golang.org/x/image` | `v0.41.0` | BSD-3-Clause | [46](#license-46) |
-| backend | production | Go | `golang.org/x/net` | `v0.55.0` | BSD-3-Clause | [46](#license-46) |
-| backend | production | Go | `golang.org/x/oauth2` | `v0.36.0` | BSD-3-Clause | [46](#license-46) |
-| backend | production | Go | `golang.org/x/sync` | `v0.20.0` | BSD-3-Clause | [46](#license-46) |
-| backend | production | Go | `golang.org/x/sys` | `v0.45.0` | BSD-3-Clause | [46](#license-46) |
-| backend | production | Go | `golang.org/x/text` | `v0.37.0` | BSD-3-Clause | [46](#license-46) |
-| backend | production | Go | `gopkg.in/yaml.v3` | `v3.0.1` | Apache-2.0 AND MIT | [47](#license-47) |
-| backend | production | Go | `gorm.io/driver/clickhouse` | `v0.6.0` | MIT | [48](#license-48), [16](#license-16) |
-| backend | production | Go | `gorm.io/driver/mysql` | `v1.5.7` | MIT | [16](#license-16) |
-| backend | production | Go | `gorm.io/driver/postgres` | `v1.5.9` | MIT | [16](#license-16) |
-| backend | production | Go | `gorm.io/gorm` | `v1.25.12` | MIT | [16](#license-16) |
-| backend | test | Go | `github.com/alicebob/miniredis/v2` | `v2.38.0` | MIT | [49](#license-49) |
-| backend | test | Go | `github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream` | `v1.7.8` | Apache-2.0 | [4](#license-4) |
-| backend | test | Go | `github.com/fxamacker/cbor/v2` | `v2.9.0` | MIT | [50](#license-50) |
-| backend | test | Go | `github.com/json-iterator/go` | `v1.1.12` | MIT | [51](#license-51) |
-| backend | test | Go | `github.com/openai/openai-go` | `v1.12.0` | Apache-2.0 | [52](#license-52) |
-| backend | test | Go | `github.com/stretchr/testify` | `v1.12.1` | MIT | [53](#license-53) |
-| frontend | production | npm | `@vueuse/core` | `14.3.0` | MIT | [54](#license-54) |
-| frontend | production | npm | `acorn` | `8.17.0` | MIT | [55](#license-55) |
-| frontend | production | npm | `axios` | `1.20.0` | MIT | [56](#license-56) |
-| frontend | production | npm | `echarts` | `6.1.0` | Apache-2.0; d3 portions: BSD-3-Clause | [57](#license-57), [58](#license-58) |
-| frontend | production | npm | `lucide-vue-next` | `1.0.0` | ISC; Feather portions: MIT | [59](#license-59) |
-| frontend | production | npm | `marked` | `18.1.2` | MIT; Markdown portions: BSD-3-Clause | [60](#license-60) |
-| frontend | production | npm | `pinia` | `4.0.2` | MIT | [61](#license-61) |
-| frontend | production | npm | `qrcode.vue` | `3.11.0` | MIT | [62](#license-62) |
-| frontend | production | npm | `vue` | `3.5.43` | MIT | [63](#license-63) |
-| frontend | production | npm | `vue-i18n` | `11.4.8` | MIT | [64](#license-64) |
-| frontend | production | npm | `vue-router` | `5.2.0` | MIT | [61](#license-61) |
-| frontend | production | npm | `yaml` | `2.9.0` | ISC | [65](#license-65) |
-| frontend | development | npm | `@eslint/js` | `10.0.1` | MIT | [66](#license-66) |
-| frontend | development | npm | `@playwright/test` | `1.62.0` | Apache-2.0 | [67](#license-67) |
-| frontend | development | npm | `@tailwindcss/vite` | `4.3.3` | MIT | [68](#license-68) |
-| frontend | development | npm | `@types/node` | `26.1.1` | MIT | [69](#license-69) |
-| frontend | development | npm | `@vitejs/plugin-vue` | `6.0.8` | MIT | [70](#license-70) |
-| frontend | development | npm | `@vue/test-utils` | `2.4.11` | MIT | [71](#license-71) |
-| frontend | development | npm | `eslint` | `10.8.0` | MIT | [66](#license-66) |
-| frontend | development | npm | `eslint-config-prettier` | `10.1.8` | MIT | [72](#license-72) |
-| frontend | development | npm | `eslint-plugin-vue` | `10.10.0` | MIT | [73](#license-73) |
-| frontend | development | npm | `globals` | `17.8.0` | MIT | [74](#license-74) |
-| frontend | development | npm | `jsdom` | `27.4.0` | MIT | [75](#license-75) |
-| frontend | development | npm | `prettier` | `3.9.6` | MIT | [76](#license-76) |
-| frontend | development | npm | `tailwindcss` | `4.3.3` | MIT | [68](#license-68) |
-| frontend | development | npm | `typescript` | `5.9.3` | Apache-2.0 | [77](#license-77) |
-| frontend | development | npm | `typescript-eslint` | `8.65.0` | MIT | [78](#license-78) |
-| frontend | development | npm | `vite` | `8.1.5` | MIT | [79](#license-79) |
-| frontend | development | npm | `vitest` | `4.1.11` | MIT | [80](#license-80) |
-| frontend | development | npm | `vue-tsc` | `3.3.8` | MIT | [81](#license-81) |
-| backend | production | Go | `github.com/MoeForge/moego` | `v0.1.0-alpha.5` | MIT | [7](#license-7) |
-| backend | production | Go | `github.com/ledongthuc/pdf` | `v0.0.0-20261020125853-5e46805f718e` | BSD-3-Clause | [82](#license-82) |
-| frontend | development | npm | `harfbuzzjs` | `1.6.4` | MIT | [83](#license-83) |
-| frontend | development | npm | `subset-font` | `2.9.0` | BSD-3-Clause | [84](#license-84) |
+| Area     | Scope       | Ecosystem | Dependency                                              | Version                              | License                                      | Supplied text                        |
+| -------- | ----------- | --------- | ------------------------------------------------------- | ------------------------------------ | -------------------------------------------- | ------------------------------------ |
+| backend  | production  | Go        | `github.com/abema/go-mp4`                               | `v1.4.1`                             | MIT                                          | [1](#license-1)                      |
+| backend  | production  | Go        | `github.com/andybalholm/brotli`                         | `v1.2.7`                             | MIT                                          | [2](#license-2)                      |
+| backend  | production  | Go        | `github.com/anknown/ahocorasick`                        | `v0.0.0-20190904063843-d75dbd5169c0` | MIT                                          | [3](#license-3)                      |
+| backend  | production  | Go        | `github.com/aws/aws-sdk-go-v2`                          | `v1.41.5`                            | Apache-2.0                                   | [4](#license-4)                      |
+| backend  | production  | Go        | `github.com/aws/aws-sdk-go-v2/credentials`              | `v1.19.10`                           | Apache-2.0                                   | [4](#license-4)                      |
+| backend  | production  | Go        | `github.com/aws/aws-sdk-go-v2/service/bedrockruntime`   | `v1.50.4`                            | Apache-2.0                                   | [4](#license-4)                      |
+| backend  | production  | Go        | `github.com/aws/smithy-go`                              | `v1.24.2`                            | Apache-2.0                                   | [5](#license-5)                      |
+| backend  | production  | Go        | `github.com/Azure/go-ntlmssp`                           | `v0.1.1`                             | MIT                                          | [6](#license-6)                      |
+| backend  | production  | Go        | `github.com/bytedance/gopkg`                            | `v0.1.3`                             | Apache-2.0                                   | [4](#license-4)                      |
+| backend  | production  | Go        | `github.com/Calcium-Ion/go-epay`                        | `v0.0.6`                             | MIT                                          | [7](#license-7)                      |
+| backend  | production  | Go        | `github.com/MoeForge/moejs`                             | `v0.1.0`                             | Apache-2.0                                   | [4](#license-4)                      |
+| backend  | production  | Go        | `github.com/casbin/casbin/v2`                           | `v2.135.0`                           | Apache-2.0                                   | [8](#license-8)                      |
+| backend  | production  | Go        | `github.com/ClickHouse/clickhouse-go/v2`                | `v2.46.0`                            | Apache-2.0                                   | [9](#license-9)                      |
+| backend  | production  | Go        | `github.com/coreos/go-oidc/v3`                          | `v3.21.0`                            | Apache-2.0                                   | [8](#license-8)                      |
+| backend  | production  | Go        | `github.com/expr-lang/expr`                             | `v1.17.8`                            | MIT                                          | [10](#license-10)                    |
+| backend  | production  | Go        | `github.com/gin-contrib/cors`                           | `v1.7.2`                             | MIT                                          | [11](#license-11)                    |
+| backend  | production  | Go        | `github.com/gin-contrib/gzip`                           | `v0.0.6`                             | MIT                                          | [12](#license-12)                    |
+| backend  | production  | Go        | `github.com/gin-contrib/static`                         | `v0.0.1`                             | MIT                                          | [13](#license-13)                    |
+| backend  | production  | Go        | `github.com/gin-gonic/gin`                              | `v1.9.1`                             | MIT                                          | [14](#license-14)                    |
+| backend  | production  | Go        | `github.com/glebarez/go-sqlite`                         | `v1.21.2`                            | BSD-3-Clause                                 | [15](#license-15)                    |
+| backend  | production  | Go        | `github.com/glebarez/sqlite`                            | `v1.11.0`                            | MIT                                          | [16](#license-16)                    |
+| backend  | production  | Go        | `github.com/go-audio/aiff`                              | `v1.1.0`                             | Apache-2.0                                   | [17](#license-17)                    |
+| backend  | production  | Go        | `github.com/go-audio/wav`                               | `v1.1.0`                             | Apache-2.0                                   | [17](#license-17)                    |
+| backend  | production  | Go        | `github.com/go-playground/validator/v10`                | `v10.20.0`                           | MIT                                          | [18](#license-18)                    |
+| backend  | production  | Go        | `github.com/go-redis/redis/v8`                          | `v8.11.5`                            | BSD-2-Clause                                 | [19](#license-19)                    |
+| backend  | production  | Go        | `github.com/go-sql-driver/mysql`                        | `v1.7.0`                             | MPL-2.0                                      | [20](#license-20)                    |
+| backend  | production  | Go        | `github.com/go-webauthn/webauthn`                       | `v0.14.0`                            | BSD-3-Clause                                 | [21](#license-21)                    |
+| backend  | production  | Go        | `github.com/golang-jwt/jwt/v5`                          | `v5.3.0`                             | MIT                                          | [22](#license-22)                    |
+| backend  | production  | Go        | `github.com/google/uuid`                                | `v1.6.0`                             | BSD-3-Clause                                 | [23](#license-23)                    |
+| backend  | production  | Go        | `github.com/gorilla/websocket`                          | `v1.5.3`                             | BSD-2-Clause                                 | [24](#license-24)                    |
+| backend  | production  | Go        | `github.com/grafana/pyroscope-go`                       | `v1.2.7`                             | Apache-2.0                                   | [25](#license-25)                    |
+| backend  | production  | Go        | `github.com/jackc/pgx/v5`                               | `v5.9.2`                             | MIT                                          | [26](#license-26)                    |
+| backend  | production  | Go        | `github.com/jfreymuth/oggvorbis`                        | `v1.0.5`                             | MIT                                          | [27](#license-27)                    |
+| backend  | production  | Go        | `github.com/jinzhu/copier`                              | `v0.4.0`                             | MIT                                          | [28](#license-28)                    |
+| backend  | production  | Go        | `github.com/joho/godotenv`                              | `v1.5.1`                             | MIT                                          | [29](#license-29)                    |
+| backend  | production  | Go        | `github.com/klauspost/compress`                         | `v1.20.2`                            | BSD-3-Clause; bundled files: Apache-2.0, MIT | [30](#license-30)                    |
+| backend  | production  | Go        | `github.com/mewkiz/flac`                                | `v1.0.13`                            | Unlicense                                    | [31](#license-31)                    |
+| backend  | production  | Go        | `github.com/nicksnyder/go-i18n/v2`                      | `v2.6.1`                             | MIT                                          | [32](#license-32)                    |
+| backend  | production  | Go        | `github.com/pkg/errors`                                 | `v0.9.1`                             | BSD-2-Clause                                 | [33](#license-33)                    |
+| backend  | production  | Go        | `github.com/pquerna/otp`                                | `v1.5.0`                             | Apache-2.0                                   | [4](#license-4)                      |
+| backend  | production  | Go        | `github.com/prometheus/common`                          | `v0.62.0`                            | Apache-2.0                                   | [4](#license-4)                      |
+| backend  | production  | Go        | `github.com/samber/hot`                                 | `v0.11.0`                            | MIT                                          | [34](#license-34)                    |
+| backend  | production  | Go        | `github.com/samber/lo`                                  | `v1.53.0`                            | MIT                                          | [35](#license-35)                    |
+| backend  | production  | Go        | `github.com/shirou/gopsutil`                            | `v3.21.11+incompatible`              | BSD-3-Clause                                 | [36](#license-36)                    |
+| backend  | production  | Go        | `github.com/shopspring/decimal`                         | `v1.4.0`                             | MIT                                          | [37](#license-37)                    |
+| backend  | production  | Go        | `github.com/stripe/stripe-go/v81`                       | `v81.4.0`                            | MIT                                          | [38](#license-38)                    |
+| backend  | production  | Go        | `github.com/tcolgate/mp3`                               | `v0.0.0-20170426193717-e79c5a46d300` | MIT                                          | [39](#license-39)                    |
+| backend  | production  | Go        | `github.com/thanhpk/randstr`                            | `v1.0.6`                             | MIT                                          | [40](#license-40)                    |
+| backend  | production  | Go        | `github.com/tidwall/gjson`                              | `v1.19.0`                            | MIT                                          | [41](#license-41)                    |
+| backend  | production  | Go        | `github.com/tidwall/sjson`                              | `v1.2.5`                             | MIT                                          | [41](#license-41)                    |
+| backend  | production  | Go        | `github.com/tiktoken-go/tokenizer`                      | `v0.8.1`                             | MIT                                          | [42](#license-42)                    |
+| backend  | production  | Go        | `github.com/waffo-com/waffo-go`                         | `v1.3.2`                             | MIT                                          | [43](#license-43)                    |
+| backend  | production  | Go        | `github.com/waffo-com/waffo-pancake-sdk-go`             | `v0.3.1`                             | MIT                                          | [44](#license-44)                    |
+| backend  | production  | Go        | `github.com/yapingcat/gomedia`                          | `v0.0.0-20240906162731-17feea57090c` | MIT                                          | [45](#license-45)                    |
+| backend  | production  | Go        | `golang.org/x/crypto`                                   | `v0.61.0`                            | BSD-3-Clause                                 | [46](#license-46)                    |
+| backend  | production  | Go        | `golang.org/x/image`                                    | `v0.49.0`                            | BSD-3-Clause                                 | [46](#license-46)                    |
+| backend  | production  | Go        | `golang.org/x/net`                                      | `v0.65.0`                            | BSD-3-Clause                                 | [46](#license-46)                    |
+| backend  | production  | Go        | `golang.org/x/oauth2`                                   | `v0.36.0`                            | BSD-3-Clause                                 | [46](#license-46)                    |
+| backend  | production  | Go        | `golang.org/x/sync`                                     | `v0.25.0`                            | BSD-3-Clause                                 | [46](#license-46)                    |
+| backend  | production  | Go        | `golang.org/x/sys`                                      | `v0.51.0`                            | BSD-3-Clause                                 | [46](#license-46)                    |
+| backend  | production  | Go        | `golang.org/x/text`                                     | `v0.45.0`                            | BSD-3-Clause                                 | [46](#license-46)                    |
+| backend  | production  | Go        | `gopkg.in/yaml.v3`                                      | `v3.0.1`                             | Apache-2.0 AND MIT                           | [47](#license-47)                    |
+| backend  | production  | Go        | `gorm.io/driver/clickhouse`                             | `v0.6.0`                             | MIT                                          | [48](#license-48), [16](#license-16) |
+| backend  | production  | Go        | `gorm.io/driver/mysql`                                  | `v1.5.7`                             | MIT                                          | [16](#license-16)                    |
+| backend  | production  | Go        | `gorm.io/driver/postgres`                               | `v1.5.9`                             | MIT                                          | [16](#license-16)                    |
+| backend  | production  | Go        | `gorm.io/gorm`                                          | `v1.25.12`                           | MIT                                          | [16](#license-16)                    |
+| backend  | test        | Go        | `github.com/alicebob/miniredis/v2`                      | `v2.38.0`                            | MIT                                          | [49](#license-49)                    |
+| backend  | test        | Go        | `github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream` | `v1.7.8`                             | Apache-2.0                                   | [4](#license-4)                      |
+| backend  | test        | Go        | `github.com/fxamacker/cbor/v2`                          | `v2.9.0`                             | MIT                                          | [50](#license-50)                    |
+| backend  | test        | Go        | `github.com/json-iterator/go`                           | `v1.1.12`                            | MIT                                          | [51](#license-51)                    |
+| backend  | test        | Go        | `github.com/openai/openai-go`                           | `v1.12.0`                            | Apache-2.0                                   | [52](#license-52)                    |
+| backend  | test        | Go        | `github.com/stretchr/testify`                           | `v1.12.1`                            | MIT                                          | [53](#license-53)                    |
+| frontend | production  | npm       | `@vueuse/core`                                          | `14.3.0`                             | MIT                                          | [54](#license-54)                    |
+| frontend | production  | npm       | `acorn`                                                 | `8.17.0`                             | MIT                                          | [55](#license-55)                    |
+| frontend | production  | npm       | `axios`                                                 | `1.20.0`                             | MIT                                          | [56](#license-56)                    |
+| frontend | production  | npm       | `echarts`                                               | `6.1.0`                              | Apache-2.0; d3 portions: BSD-3-Clause        | [57](#license-57), [58](#license-58) |
+| frontend | production  | npm       | `lucide-vue-next`                                       | `1.0.0`                              | ISC; Feather portions: MIT                   | [59](#license-59)                    |
+| frontend | production  | npm       | `marked`                                                | `18.1.2`                             | MIT; Markdown portions: BSD-3-Clause         | [60](#license-60)                    |
+| frontend | production  | npm       | `pinia`                                                 | `4.0.2`                              | MIT                                          | [61](#license-61)                    |
+| frontend | production  | npm       | `qrcode.vue`                                            | `3.11.0`                             | MIT                                          | [62](#license-62)                    |
+| frontend | production  | npm       | `vue`                                                   | `3.5.43`                             | MIT                                          | [63](#license-63)                    |
+| frontend | production  | npm       | `vue-i18n`                                              | `11.4.8`                             | MIT                                          | [64](#license-64)                    |
+| frontend | production  | npm       | `vue-router`                                            | `5.2.0`                              | MIT                                          | [61](#license-61)                    |
+| frontend | production  | npm       | `yaml`                                                  | `2.9.0`                              | ISC                                          | [65](#license-65)                    |
+| frontend | development | npm       | `@eslint/js`                                            | `10.0.1`                             | MIT                                          | [66](#license-66)                    |
+| frontend | development | npm       | `@playwright/test`                                      | `1.62.0`                             | Apache-2.0                                   | [67](#license-67)                    |
+| frontend | development | npm       | `@tailwindcss/vite`                                     | `4.3.3`                              | MIT                                          | [68](#license-68)                    |
+| frontend | development | npm       | `@types/node`                                           | `26.1.1`                             | MIT                                          | [69](#license-69)                    |
+| frontend | development | npm       | `@vitejs/plugin-vue`                                    | `6.0.8`                              | MIT                                          | [70](#license-70)                    |
+| frontend | development | npm       | `@vue/test-utils`                                       | `2.4.11`                             | MIT                                          | [71](#license-71)                    |
+| frontend | development | npm       | `eslint`                                                | `10.8.0`                             | MIT                                          | [66](#license-66)                    |
+| frontend | development | npm       | `eslint-config-prettier`                                | `10.1.8`                             | MIT                                          | [72](#license-72)                    |
+| frontend | development | npm       | `eslint-plugin-vue`                                     | `10.10.0`                            | MIT                                          | [73](#license-73)                    |
+| frontend | development | npm       | `globals`                                               | `17.8.0`                             | MIT                                          | [74](#license-74)                    |
+| frontend | development | npm       | `jsdom`                                                 | `27.4.0`                             | MIT                                          | [75](#license-75)                    |
+| frontend | development | npm       | `prettier`                                              | `3.9.6`                              | MIT                                          | [76](#license-76)                    |
+| frontend | development | npm       | `tailwindcss`                                           | `4.3.3`                              | MIT                                          | [68](#license-68)                    |
+| frontend | development | npm       | `typescript`                                            | `5.9.3`                              | Apache-2.0                                   | [77](#license-77)                    |
+| frontend | development | npm       | `typescript-eslint`                                     | `8.65.0`                             | MIT                                          | [78](#license-78)                    |
+| frontend | development | npm       | `vite`                                                  | `8.1.5`                              | MIT                                          | [79](#license-79)                    |
+| frontend | development | npm       | `vitest`                                                | `4.1.11`                             | MIT                                          | [80](#license-80)                    |
+| frontend | development | npm       | `vue-tsc`                                               | `3.3.8`                              | MIT                                          | [81](#license-81)                    |
+| backend  | production  | Go        | `github.com/MoeForge/moego`                             | `v0.1.0-alpha.5`                     | MIT                                          | [7](#license-7)                      |
+| backend  | production  | Go        | `github.com/ledongthuc/pdf`                             | `v0.0.0-20261020125853-5e46805f718e` | BSD-3-Clause                                 | [82](#license-82)                    |
+| frontend | development | npm       | `harfbuzzjs`                                            | `1.6.4`                              | MIT                                          | [83](#license-83)                    |
+| frontend | development | npm       | `subset-font`                                           | `2.9.0`                              | BSD-3-Clause                                 | [84](#license-84)                    |
 
 ## Supplied license texts
 
@@ -157,7 +157,7 @@ SOFTWARE.
 
 ### License 2
 
-- `github.com/andybalholm/brotli v1.2.0 — LICENSE`
+- `github.com/andybalholm/brotli v1.2.7 — LICENSE`
 
 ```text
 Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
@@ -2392,7 +2392,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### License 30
 
-- `github.com/klauspost/compress v1.18.7 — LICENSE`
+- `github.com/klauspost/compress v1.20.2 — LICENSE`
 
 ```text
 Copyright (c) 2012 The Go Authors. All rights reserved.
@@ -3189,13 +3189,13 @@ SOFTWARE.
 
 ### License 46
 
-- `golang.org/x/crypto v0.52.0 — LICENSE`
-- `golang.org/x/image v0.41.0 — LICENSE`
-- `golang.org/x/net v0.55.0 — LICENSE`
+- `golang.org/x/crypto v0.61.0 — LICENSE`
+- `golang.org/x/image v0.49.0 — LICENSE`
+- `golang.org/x/net v0.65.0 — LICENSE`
 - `golang.org/x/oauth2 v0.36.0 — LICENSE`
-- `golang.org/x/sync v0.20.0 — LICENSE`
-- `golang.org/x/sys v0.45.0 — LICENSE`
-- `golang.org/x/text v0.37.0 — LICENSE`
+- `golang.org/x/sync v0.25.0 — LICENSE`
+- `golang.org/x/sys v0.51.0 — LICENSE`
+- `golang.org/x/text v0.45.0 — LICENSE`
 
 ```text
 Copyright 2009 The Go Authors.

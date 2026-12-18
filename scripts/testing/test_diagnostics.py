@@ -181,7 +181,7 @@ class ExecutionTests(unittest.TestCase):
         spec.loader.exec_module(rules)
 
         def execute(argv, cwd, path, env, timeout):
-            path.write_text('go version go1.26.10 linux/amd64\n' if argv[1] == 'version' else '')
+            path.write_text('go version go1.26.12 linux/amd64\n' if argv[1] == 'version' else '')
             return d.CommandResult(1 if argv[1] == 'test' else 0, path)
 
         def classify(probe, result, source):
@@ -245,7 +245,7 @@ class ExecutionTests(unittest.TestCase):
         def execute(argv, cwd, path, env, timeout):
             commands.append(argv)
             if argv[1] == 'version':
-                path.write_text('go version go1.26.10 linux/amd64\n')
+                path.write_text('go version go1.26.12 linux/amd64\n')
                 return d.CommandResult(0, path)
             if argv[1] == 'vet':
                 path.write_text('compile error fixture\n' if vet_fail else '')

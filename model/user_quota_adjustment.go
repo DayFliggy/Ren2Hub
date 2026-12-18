@@ -67,6 +67,12 @@ func adjustUserQuota(userID, operatorID, operatorRole int, mode string, value in
 	// read and cache write. Do not flush before the transaction: Before/After
 	// and override retain their database-only meaning; pending debits settle
 	// after commit when the authoritative cache snapshot is published.
+	var rearm bool
+	defer func() {
+		if rearm {
+			rearmWalletQuotaReminderIfRecovered(userID)
+		}
+	}()
 	unlock := lockQuotaReservation(BatchUpdateTypeUserQuota, userID)
 	defer unlock()
 
@@ -161,6 +167,7 @@ func adjustUserQuota(userID, operatorID, operatorRole int, mode string, value in
 	}
 
 	if !adjustment.Replayed {
+		rearm = adjustment.After > adjustment.Before
 		updateQuotaCacheLocked(BatchUpdateTypeUserQuota, userID, "", 0, true)
 	}
 	return &adjustment, nil

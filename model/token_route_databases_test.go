@@ -28,22 +28,26 @@ func TestTokenRoutingDatabases(t *testing.T) {
 			var driver gorm.Dialector
 			switch dialect {
 			case "sqlite":
-				driver = sqlite.Open(":memory:")
+				driver = sqliteDialector{sqlite.Dialector{DSN: ":memory:"}}
 			case "mysql":
 				dsn := os.Getenv("ROUTING_TEST_MYSQL_DSN")
 				if dsn == "" {
 					t.Skip("ROUTING_TEST_MYSQL_DSN is not configured")
 				}
-				driver = mysql.Open(dsn)
+				driver = mysqlMigrationDialector{mysql.Dialector{Config: &mysql.Config{DSN: dsn}}}
 			case "postgres":
 				dsn := os.Getenv("ROUTING_TEST_POSTGRES_DSN")
 				if dsn == "" {
 					t.Skip("ROUTING_TEST_POSTGRES_DSN is not configured")
 				}
-				driver = postgres.Open(dsn)
+				driver = postgresMigrationDialector{postgres.Dialector{Config: &postgres.Config{DSN: dsn}}}
 			}
 			prefix := fmt.Sprintf("route_%d_", time.Now().UnixNano())
-			db, err := gorm.Open(driver, &gorm.Config{NamingStrategy: schema.NamingStrategy{TablePrefix: prefix}, Logger: logger.Default.LogMode(logger.Silent)})
+			db, err := gorm.Open(driver, &gorm.Config{
+				TranslateError: true,
+				NamingStrategy: schema.NamingStrategy{TablePrefix: prefix},
+				Logger:         logger.Default.LogMode(logger.Silent),
+			})
 			require.NoError(t, err)
 			sqlDB, err := db.DB()
 			require.NoError(t, err)
@@ -69,6 +73,7 @@ func TestTokenRoutingDatabases(t *testing.T) {
 				require.NoError(t, db.Migrator().DropTable(hardDeleteTables...))
 				require.NoError(t, sqlDB.Close())
 			})
+			t.Run("create conflict", testTokenRouteCreateConflict)
 			token := Token{UserId: 17, Key: "routing-db-fixture"}
 			require.NoError(t, token.Insert())
 			require.NoError(t, DB.Create(&TokenRouteProfile{TokenID: token.Id, Mode: TokenRouteOrdered, SelectedOnly: true, Version: 1}).Error)
@@ -140,6 +145,29 @@ func TestTokenRoutingDatabases(t *testing.T) {
 			t.Run("routing summaries", testTokenRoutingSummaries)
 		})
 	}
+}
+
+func testTokenRouteCreateConflict(t *testing.T) {
+	ctx := context.Background()
+	token := Token{UserId: 17, Key: "routing-create-conflict"}
+	require.NoError(t, token.Insert())
+	t.Cleanup(func() { require.NoError(t, token.Delete()) })
+	// 人工保留版本 0，确定性触发首次写入的主键冲突，单独验证生产方言包装后的错误。
+	original := TokenRouteProfile{TokenID: token.Id, Mode: TokenRouteOrdered, SelectedOnly: true}
+	require.NoError(t, DB.Create(&original).Error)
+	input := TokenRouting{TokenRouteProfile: TokenRouteProfile{Mode: TokenRouteAuto}}
+	_, err := SaveTokenRouting(ctx, token.UserId, token.Id, input, nil)
+	require.ErrorIs(t, err, ErrTokenRouteConflict)
+	view, err := ReadTokenRouting(ctx, token.Id)
+	require.NoError(t, err)
+	require.Equal(t, original, view.TokenRouteProfile)
+
+	require.NoError(t, DB.Delete(&original).Error)
+	view, err = SaveTokenRouting(ctx, token.UserId, token.Id, input, nil)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), view.Version)
+	_, err = SaveTokenRouting(ctx, token.UserId, token.Id, input, nil)
+	require.ErrorIs(t, err, ErrTokenRouteConflict)
 }
 
 func testTokenRoutingSummaries(t *testing.T) {

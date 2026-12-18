@@ -12,7 +12,7 @@ import (
 )
 
 func round3ExtraSchema(t *testing.T, db *gorm.DB) {
-	require.NoError(t, db.AutoMigrate(&model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
+	require.NoError(t, db.AutoMigrate(&model.ProfitControlConfigVersion{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
 	previous := gatewayConcurrency
 	gatewayConcurrency = NewConcurrencyManager()
 	t.Cleanup(func() { gatewayConcurrency = previous })

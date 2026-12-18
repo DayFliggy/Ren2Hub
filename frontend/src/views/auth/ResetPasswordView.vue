@@ -46,7 +46,6 @@ async function submit() {
     turnstileToken.value = ''
     await authApi.resetPassword(email.value.trim(), token)
     sent.value = true
-    toast.success(t('auth.resetSent'))
   } catch (error) {
     toast.error(error instanceof ApiError ? error.message : String(error))
   } finally {
@@ -97,8 +96,11 @@ async function submit() {
           (app.turnstileEnabled && (!turnstileToken || turnstileUnavailable))
         "
       >
-        {{ sent ? `✓ ${t('auth.resetSent')}` : t('auth.sendReset') }}
+        {{ sent ? t('auth.resetSubmitted') : t('auth.sendReset') }}
       </ConsoleButton>
+      <p v-if="sent" role="status" class="text-sm text-[var(--text-secondary)]">
+        {{ t('auth.resetSent') }}
+      </p>
     </form>
   </AuthLayout>
 </template>

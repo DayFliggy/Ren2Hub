@@ -48,7 +48,7 @@ func setupRouteDatabase(t *testing.T, nativeOptions bool) *gorm.DB {
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
-	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.Ability{}, &model.SystemTask{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
+	require.NoError(t, db.AutoMigrate(&model.ProfitControlConfigVersion{}, &model.Channel{}, &model.Ability{}, &model.SystemTask{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
 	require.NoError(t, db.Create(&model.Token{Id: 7, UserId: 17, Key: "route-fixture"}).Error)
 	model.DB = db
 	common.MemoryCacheEnabled = false

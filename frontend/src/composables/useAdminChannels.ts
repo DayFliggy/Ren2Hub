@@ -29,6 +29,7 @@ import type {
   AdminChannelFetchModelsParams,
   AdminChannelSortBy,
   AdminChannelSortOrder,
+  AdminChannelSaveOptions,
   AdminChannelUpdateInput,
 } from '@/types/console'
 
@@ -529,7 +530,7 @@ export function useAdminChannels() {
   async function runCrudAction(
     action: ChannelCrudAction,
     id: number | null,
-    request: (signal: AbortSignal) => Promise<void>
+    request: (signal: AbortSignal) => Promise<void | boolean>
   ): Promise<boolean> {
     if (
       !canMutate.value ||
@@ -541,8 +542,7 @@ export function useAdminChannels() {
     crudController = controller
     crudAction.value = { action, id }
     try {
-      await request(controller.signal)
-      return true
+      return (await request(controller.signal)) !== false
     } catch (error) {
       if (controller.signal.aborted) return false
       toast.error(channelErrorMessage(error))
@@ -575,7 +575,8 @@ export function useAdminChannels() {
 
   function updateChannelDetails(
     channel: AdminChannel,
-    input: AdminChannelUpdateInput
+    input: AdminChannelUpdateInput,
+    options?: Pick<AdminChannelSaveOptions, 'forceProfitControl'>
   ): Promise<boolean> {
     // input.type is absent when the editor lacks ChannelSensitiveWrite.
     if (
@@ -586,23 +587,41 @@ export function useAdminChannels() {
     return runCrudAction('edit', channel.id, async (signal) => {
       try {
         await api.put<unknown>(
-          '/api/channel/',
+          options?.forceProfitControl
+            ? '/api/channel/?force=1'
+            : '/api/channel/',
           { id: channel.id, ...input },
           { signal }
         )
       } catch (error) {
+        if (!(error instanceof ApiError)) throw error
+        if (error.code === 'CHANNEL_UPDATE_PARTIAL') {
+          const refreshed = await load({ background: true })
+          toast.warning(
+            t(
+              refreshed
+                ? 'channels.errors.updatePartial'
+                : 'channels.errors.updatePartialRefreshFailed'
+            )
+          )
+          return false
+        }
         if (
-          !(error instanceof ApiError) ||
-          error.code !== 'CHANNEL_UPDATE_READ_FAILED'
+          error.code !== 'CHANNEL_UPDATE_READ_FAILED' &&
+          error.code !== 'CHANNEL_UPDATE_PUBLICATION_FAILED'
         )
           throw error
         // Saved: reload the list instead of the server's read-back.
         const refreshed = await load({ background: true })
         toast.warning(
           t(
-            refreshed
-              ? CHANNEL_ERROR_KEYS.CHANNEL_UPDATE_READ_FAILED!
-              : 'channels.errors.updateReadFailedRefreshFailed'
+            error.code === 'CHANNEL_UPDATE_PUBLICATION_FAILED'
+              ? refreshed
+                ? 'channels.errors.updatePublicationFailed'
+                : 'channels.errors.updatePublicationFailedRefreshFailed'
+              : refreshed
+                ? CHANNEL_ERROR_KEYS.CHANNEL_UPDATE_READ_FAILED!
+                : 'channels.errors.updateReadFailedRefreshFailed'
           )
         )
         return

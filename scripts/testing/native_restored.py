@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import time
 
+# golang:1.26.12-trixie linux/amd64, golang@sha256:18ca4da30c300da23df0aa5a8e4c2bd2d1bffdebdd157069347b9460a121273a
+RACE_IMAGE = 'sha256:8b1e44c59c8afa03fc5b6de62457f9819d248e2d935be42da1728488660179ba'
 STAGE = 'known_upstream_restored'
 MANIFEST = 'scripts/testing/known_upstream_restored.json'
 UPSTREAM = 'b388140acfd80369ec6243b16869daff1b4051f4'

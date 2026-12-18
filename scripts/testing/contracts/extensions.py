@@ -451,10 +451,14 @@ def run_routing_candidates(experiment):
         view = experiment.user.api("GET", path)
         body = {"mode": "ordered", "selected_only": True, "version": view["version"], "entries": [{"channel_id": channel_id, "enabled": True}]}
         view = experiment.user.api("PUT", path, body)
-        query = urllib.parse.urlencode({"model": concrete, "path": "/v1/chat/completions"})
-        preview = experiment.user.api("GET", path + "/preview?" + query)
-        require(len(preview["entries"]) == 1 and preview["entries"][0]["eligible"] is True,
-                "routing_normalized_preview_unavailable")
+        saved = experiment.user.api("GET", path)
+        require(saved == view and saved["effective_mode"] == "ordered"
+                and saved["enabled_route_channel_count"] == 1
+                and saved["entries"][0]["channel_id"] == channel_id, "routing_normalized_not_saved")
+        candidates = experiment.user.api("GET", path + "/channels")
+        require(len(candidates) == 1 and candidates[0]["id"] == channel_id
+                and candidates[0]["eligible"] is True and candidates[0]["models"] == [concrete],
+                "routing_normalized_candidate_unavailable")
         body.update(version=view["version"], entries=[{"channel_id": sibling_id, "enabled": True}])
         status, raw = experiment.user.request("PUT", path, body)
         require(status == 403 and json.loads(raw).get("code") == "ROUTING_CHANNEL_FORBIDDEN",
@@ -462,7 +466,7 @@ def run_routing_candidates(experiment):
         run_routing_pat(experiment, token_id, foreign_id, channel_id)
         require_charge(before, native_balances(experiment.user_id, token_id), 0)
         require(experiment.sends == sends, "routing_editor_contacted_upstream")
-        experiment.record("routing_concrete_model_candidate_put_preview_no_charge_or_send")
+        experiment.record("routing_concrete_model_candidate_put_readback_no_charge_or_send")
 
 
 def run_routing_pinned_websocket(experiment):

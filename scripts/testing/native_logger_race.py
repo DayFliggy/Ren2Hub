@@ -11,12 +11,11 @@ import re
 import subprocess
 import time
 
-from native_restored import InvalidEvidence, digest, regular_path, require, verified_race_source_root
+from native_restored import RACE_IMAGE as IMAGE, InvalidEvidence, digest, regular_path, require, verified_race_source_root
 
 STAGE = 'known_upstream_logger_race'
 MANIFEST = 'scripts/testing/known_upstream_logger_race.json'
-FROZEN_MANIFEST = '7f25bc71ae01870557272fd3996167ebdf2fa4d076d2a567ed4625ad3cbb78bd'
-IMAGE = 'sha256:0d494ea9b5863337de0dfb4f938062bf0261a919016eb162d2be26381dbadafe'
+FROZEN_MANIFEST = '83889af05771a7ff75d6b146cfeee3901bbb9ab2ed718093cdbbb8307431574a'
 DOCKER = ['sudo', '-n', 'docker', '--host', 'unix:///var/run/docker.sock']
 PREFIX = 'github.com/QuantumNous/new-api/'
 LOGGER = PREFIX + 'logger.logHelper'

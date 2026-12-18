@@ -8,7 +8,6 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
@@ -30,13 +29,13 @@ func TestClaudeToGeminiStreamObservesFirstOutput(t *testing.T) {
 	service.BeginRouteObservation(c)
 	service.MarkRouteAttemptSent(c, info)
 
-	claudeInfo := &ClaudeResponseInfo{Usage: &dto.Usage{}}
+	stream := NewStream(c, info)
 	for _, event := range []string{
 		`{"type":"message_start","message":{"id":"msg_1","model":"claude-test","usage":{"input_tokens":2,"output_tokens":1}}}`,
 		`{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`,
 		`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"answer"}}`,
 	} {
-		require.Nil(t, HandleStreamResponseData(c, info, claudeInfo, event))
+		require.Nil(t, stream.HandleData(c, info, event))
 	}
 	require.Contains(t, recorder.Body.String(), `"text":"answer"`)
 

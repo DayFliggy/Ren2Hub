@@ -92,7 +92,7 @@
     "service/task_polling_test.go:TestUpdateVideoTasksMixedChannelSleepSettings": "0db44ca9f5248fea2e94acc7389b84d9fdbd512810077d0a5716c1b79337b51d"
   },
   "local_fixture_files": {
-    "relay/helper/stream_scanner_test.go": "b74a1b4c0408f3afc1403c7b88ce1ab82cb2ed6b57ae25df979141db271ef045",
+    "relay/helper/stream_scanner_test.go": "270b085045d4e3463ef98d5c600e6dedf038c04cb10a4b8ffe78bef78149a69d",
     "service/task_polling_test.go": "812bbbaffdbb429065133bbf73ee40ea0ddd7ecb7749c9bf7cfb2f5bfadcb4b8"
   },
   "external_files": {
@@ -1943,14 +1943,14 @@
     ]
   },
   "current_functions": {
-    "relay/helper/stream_scanner.go:StreamScannerHandler": "b8342772e5db48cfaaf40b2c97e4f6f45f4c605c6e1c9ad9bd604c680342da3c",
+    "relay/helper/stream_scanner.go:StreamScannerHandler": "d72cf8dd903844a3b85f0e6e660fe5f1fcfe0e4e74f46461308847a73bb136a0",
     "service/task_polling.go:UpdateVideoTasks": "1f4bdb51ba1f117afda5971c5a470f9f6d85293014f7e2b4cafd99a00a32624a",
     "service/task_polling.go:updateVideoTasks": "5b942e68b1e068f79c5e1fef6399be9d7595b07ad8e27c5a7d69ffdc80a75227"
   },
   "current_function_note": "Current accepted contract adapters differ from upstream. Hashes bind the exact tested implementation; only the four native-equivalent logging call sites below are allowed race paths.",
   "fixture_file_update": {
-    "previous_manifest_sha256": "aa94d4439e30325d7fb404cb40f182b7e065c0da16fe6ab7ae29f6f4f6092669",
-    "reason": "NewAPI #8531 adds an optional first-output predicate and its own test. The 19 selected tests, logger call sites and accepted race paths are unchanged."
+    "previous_manifest_sha256": "7f25bc71ae01870557272fd3996167ebdf2fa4d076d2a567ed4625ad3cbb78bd",
+    "reason": "NewAPI d05ada256 adds no-event tracking to the scanner and two tests. The frozen tests, logger calls and permitted stack paths are unchanged."
   },
   "creation_path_correction": {
     "previous_manifest_sha256": "f9f66d49e5060b30d5606011224e8b497bb73483312443973788cb0d019f7b10",

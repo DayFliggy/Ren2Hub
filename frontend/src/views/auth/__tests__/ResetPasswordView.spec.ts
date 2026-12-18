@@ -77,6 +77,8 @@ describe('ResetPasswordView Turnstile', () => {
       'demo@example.com',
       'reset-token'
     )
+    expect(submit.text()).toBe('请求已提交')
+    expect(wrapper.get('[role="status"]').text()).toContain('若该邮箱已注册')
     expect(turnstileReset).toHaveBeenCalledTimes(1)
     expect(wrapper.findComponent(TurnstileStub).exists()).toBe(false)
     expect(submit.attributes('disabled')).toBeDefined()

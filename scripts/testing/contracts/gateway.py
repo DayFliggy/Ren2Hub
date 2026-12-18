@@ -98,10 +98,10 @@ class Experiment:
         self.key = self.user.api('POST', f'/api/token/{self.token_id}/key')['key']
         return self.token_id
 
-    def routing(self, ids, enabled=True):
+    def routing(self, ids, enabled=True, cap=None):
         route = self.user.api('GET', f'/api/token/{self.token_id}/routing')
         return self.user.api('PUT', f'/api/token/{self.token_id}/routing', {'mode': 'ordered', 'selected_only': True,
-            'version': route['version'], 'entries': [{'channel_id': cid, 'enabled': enabled} for cid in ids]})
+            'version': route['version'], 'max_channel_ratio': cap, 'entries': [{'channel_id': cid, 'enabled': enabled} for cid in ids]})
 
     def price(self):
         save_model_pricing(self.root, self.model, {'ModelPrice': 0.002})
@@ -302,7 +302,10 @@ class Experiment:
                 require(seen[-1]=='response.completed' and 'response.output_text.delta' in seen,'ws_terminal_missing')
                 self.settled(before,1000);require(self.sends==sends+1,'ws_accepted_request_replayed')
             self.record('ws_two_creates_single_charge_each')
-            self.routing([self.channel_id], enabled=False);before=self.balances();sends=self.sends
+            # Disabling every entry restores platform routing. Use a cap below the
+            # current channel's ratio to invalidate it for the next create.
+            self.routing([self.channel_id], cap='0.5')
+            before=self.balances();sends=self.sends
             socket.send({'type':'response.create','model':self.model,'input':'must reject'})
             try: frame=socket.receive()
             except EOFError: frame=None
@@ -345,15 +348,22 @@ class Experiment:
         for path in ['/api/subscription/plans','/api/deployments','/api/system-info','/api/next/admin/users','/api/billing/self/events','/pg/chat/completions']:
             status,_=self.root.request('GET',path);require(status==404,'retired_route_'+path)
         self.record('retired_routes_unavailable')
-        before=self.balances();self.routing([self.channel_id], enabled=False);sends=self.sends
-        require(self.relay()[0]>=400,'empty_private_route_accepted')
-        require(self.sends==sends,'private_route_fell_back_to_auto');self.settled(before,0)
+        platform = self.routing([self.channel_id], enabled=False)
+        require(platform['route_scope'] == 'platform' and platform['effective_mode'] == 'auto'
+                and platform['enabled_route_channel_count'] == 0, 'disabled_route_not_platform')
+        before, sends = self.balances(), self.sends
+        require(self.relay()[0] == 200 and self.sends == sends + 1, 'platform_route_delivery_failed')
+        self.settled(before, 1000)
+        self.routing([self.channel_id], cap='0.5')
+        before, sends = self.balances(), self.sends
+        require(self.relay()[0] == 503 and self.sends == sends, 'capped_route_sent')
+        self.settled(before, 0)
         route=self.routing([self.channel_id])
         status,_=self.user.request('PUT',f'/api/token/{self.token_id}/routing',{'mode':'auto','selected_only':False,'version':route['version']-1,'entries':[]})
         require(status==409,'stale_route_revision_accepted')
         require(self.other.request('GET',f'/api/token/{self.token_id}/routing')[0] in (403,404),'foreign_route_exposed')
         require(self.relay()[0]==200,'private_route_no_longer_eligible');self.settled(before,1000)
-        self.record('private_routing_ownership_empty_list_version_and_delivery')
+        self.record('private_routing_ownership_platform_cap_version_and_delivery')
         context={'scopes':['profile:read'],'expires_at':0}
         proof=operation_proof(self.user,'access_token.generate',self.user_password,context)
         created=self.user.api('POST','/api/user/access_tokens',{'name':'core-'+self.suffix,**context},proof=proof)

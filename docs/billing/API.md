@@ -22,6 +22,10 @@
 | `POST /api/option/model_pricing/{preview,convert}`                 | 草稿辅助操作，不创建请求预留                                                                                                                                                 |
 | `GET /api/log/self`、`GET /api/log/`                               | 用户与管理员用量日志                                                                                                                                                         |
 
+渠道的 `setting.no_charge_empty_failure` 默认关闭，按原规则结算。仅在供应商对空流免收费时开启。接入空流判定的 SSE 路径在上游未发送数据事件就结束时按失败处理，最终失败退还预扣。客户端先离开、心跳失败或已收到数据事件均不满足该条件。若已向客户端发出结束块，不再切换渠道。Chat 或 Claude 经全局策略转为 Responses 时仍可能计费，Bedrock InvokeModel 的 SDK 流也不能保证免扣，详见[流式计费与余额提醒](../upstream/WAITING_UPSTREAM.md#流式计费与余额提醒)。日志的 `other.empty_failure=true` 表示检测到空流，是否扣费以记录类型和金额为准。
+
+启用余额提醒后，结算使用当前钱包余额判断，未开启 Redis 时计入尚未落库的批次变更。低于个人阈值或站点默认值时尝试取得发送标记，余额恢复到阈值后清除标记。Redis 标记有效期为 30 天，无 Redis 时标记仅在本进程有效。投递返回错误时尝试清除标记，通知限流除外。缺少收件地址时跳过投递并保留标记。
+
 订单查询的 `keyword` 使用原生 `sanitizeLikePattern`：不带 `%` 时按订单号精确匹配；最多两个 `%`，不允许 `%%`。列表与统计共用同一套筛选；列表只在 `keyword` 非空时沿用原生的 `COUNT` 查询上限参数 10000，空关键词不设置该参数，不能视为所有查询的结果数量或扫描成本上限。管理员统计仍读取全部匹配记录。30 天截止点只作用于本人查询 `/api/user/topup/self`；管理员列表、`stats` 和 `ranking`（包括带 `user_id` 的查询）与上游 `GetAllTopUps` 一致，未传 `start_time` 时不设下限。`stats` 和 `ranking` 接受与列表相同的 `start_time`、`end_time`、`user_id`、`keyword`、`method`、`currency`。`method` 按有效支付方式筛选：`payment_provider` 非空时取它，否则取 `payment_method`；不属于 `epay`、`gmpay`、`stripe`、`creem`、`waffo`、`waffo_pancake`、`balance` 的归为 `other`，`methods[]` 按同一规则分组。没有 provider 的遗留订单不按 `payment_method` 推断渠道。`method` 只接受上述值和 `other`，其余返回错误。
 
 `stats` 的 `daily`、`GET /api/user/affiliate` 的 `monthly_series` 和 `GET /api/data/self/summary` 的日界按 `tz_offset` 划分。参数沿用浏览器 `Date.getTimezoneOffset()` 约定：分钟数，UTC 以西为正，取值 -840 到 840；未传时按 UTC。非整数或超出范围返回 400 和 `message_key: "Invalid timezone offset"`，返利接口在解冻前拒绝。偏移在整个窗口内固定，窗口跨越夏令时切换时，切换后的日期或月份边界按切换前的偏移计算。
@@ -38,6 +42,8 @@
 Creem 商品配置是入账核验依据：本地商品 JSON 的 `price`、`currency` 必须与 Creem 后台对应 `product_id` 的价格、币种逐分一致。配置不一致时，即使用户已按 Creem 后台价格付款，回执仍按永久不符处理：返回 200、不入账并记录 `payment.callback_rejected` 审计；需核对配置与付款后按人工补单流程处理。保存配置或建单不会在线查询商品价格。
 
 上述四个渠道对已验签的永久核验不符返回 2xx，不入账并记录 `payment.callback_rejected` 安全审计及告警日志；审计仅保留渠道、订单号与拒绝原因，不保存支付报文、签名或凭据。Waffo 缺商户字段时的查单返回 `A0009` 按永久不符处理；`E0001`、C 类错误、SDK 网络/响应验签/解析错误及未识别错误均不入账，返回 503 与签名 `failed` 响应以便重试。Creem、Waffo、Pancake 结算事务的临时失败返回 500，重试可完成仍待处理的订单。
+
+Stripe 新订单号为 `stripe_` 加服务端创建的 Checkout Session ID 的 SHA-256 前 16 字节的十六进制编码。回调验签后只按会话 ID 定位订单，忽略 `client_reference_id`，不记录签名和报文。历史 `ref_` 待支付订单无法由新规则自动匹配。升级前应核对在途订单并等待结算，遗留订单须核对支付凭证和入账状态后再处理，不重算历史额度。
 
 回调仍有原生例外：Stripe 入账失败后返回 200；Waffo 非 `PAY_SUCCESS` 通知仍沿用原生状态处理；Pancake 订单解析/查询失败仍返回 200，SDK 的五分钟验签时间窗也保留。不能因 HTTP 200 推断已经入账。未经验证的签名不会进入可信拒绝审计。Epay 验签或入账失败返回 `fail`；GMPay 请求格式错误返回 400 `fail`，验签或结算失败返回 200 `fail`，只有成功返回 200 `success`，两者没有本批四渠道的永久错误 ACK 分类。GMPay 的有限重试及旧订单处理见 [GMPAY.md](GMPAY.md)。
 

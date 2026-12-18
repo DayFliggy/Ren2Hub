@@ -11,6 +11,7 @@ export type CallLogSubkind =
   | 'violation_fee'
   | 'channel_test'
   | 'task_billing'
+  | 'empty_failure'
   | 'stream_interrupted'
   | null
 
@@ -112,6 +113,7 @@ export function logCallSubkind(
   log: Pick<LogItem, 'type' | 'token_id' | 'token_name' | 'model' | 'other'>
 ): CallLogSubkind {
   const evidence = logEvidence(log as LogItem)
+  if (evidence.empty_failure === true) return 'empty_failure'
   if (evidence.violation_fee === true) return 'violation_fee'
   if (log.token_id === 0 && log.token_name === 'Model test') {
     return 'channel_test'

@@ -1355,6 +1355,9 @@ export default {
     syncModelsNone: 'No changes',
     syncModelsRefresh: 'Detect again',
     syncModelsApply: 'Apply selected updates',
+    noChargeEmptyFailure: 'Waive charges for empty streams',
+    noChargeEmptyFailureHint:
+      'Enable only if the provider waives charges for empty streams. On supported SSE routes, the reservation is refunded if the stream ends before the first data event and the request ultimately fails. Charges may still apply to Chat or Claude requests converted to Responses by the global policy and to Bedrock InvokeModel requests.',
     passThroughBody: 'Pass through request body',
     passThroughBodyHint:
       'Applies to every route and bypasses model mapping, parameter overrides and protocol conversion. Advanced Custom routes that require format conversion will fail; use the route-level switch to limit passthrough to selected native routes.',
@@ -1738,9 +1741,17 @@ export default {
       statusUpdateFailed:
         'The channel status could not be saved. Try again later.',
       updateReadFailed:
-        'Saved, but reading the saved channel failed. The list has been reloaded.',
+        'Saved, but refreshing the saved channel state failed. The list has been reloaded.',
       updateReadFailedRefreshFailed:
-        'Saved, but reading the saved channel failed and the list could not be refreshed. Refresh later.',
+        'Saved, but refreshing the saved channel state failed and the list could not be refreshed. Refresh later.',
+      updatePartial:
+        'The credential changed, but the other channel settings were not saved. The list was refreshed. Review the form and retry.',
+      updatePartialRefreshFailed:
+        'The credential changed, but the other channel settings were not saved, and the list could not be refreshed. Refresh the page before retrying.',
+      updatePublicationFailed:
+        'The channel was saved, but its routing state could not be refreshed. Check the channel and retry the operation if needed.',
+      updatePublicationFailedRefreshFailed:
+        'The channel was saved, but its routing state and the channel list could not be refreshed. Reload the page to verify its state.',
       redactedFieldInvalid:
         'A hidden field was sent with an invalid value. Reopen the channel, then leave hidden fields untouched or replace them entirely.',
     },
@@ -2215,6 +2226,7 @@ export default {
     callSubtypeViolationFee: 'Violation fee',
     callSubtypeChannelTest: 'Channel test',
     callSubtypeTaskBilling: 'Task billing',
+    emptyFailure: 'No output',
     streamInterrupted: 'Stream interrupted',
     openLinkedTask: 'View linked task',
     colAccount: 'Account',

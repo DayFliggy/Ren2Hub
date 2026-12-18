@@ -58,7 +58,8 @@ export default {
     hidePassword: 'Hide password',
     passwordHint: '8–128 characters; 15 or more recommended',
     strength: ['Weak', 'Medium', 'Strong'],
-    resetSent: 'Reset link sent. Check your inbox.',
+    resetSubmitted: 'Request submitted',
+    resetSent: 'If registered, check your inbox for a reset link.',
     verificationRequested:
       'If this address is eligible, check your inbox for a verification code.',
     registerSuccess: 'Account created. Please sign in.',

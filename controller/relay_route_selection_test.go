@@ -55,6 +55,53 @@ func waitRelayFinished(t *testing.T, fixture *responsesWSBillingTest) {
 	}
 }
 
+func postClaudeStreamForAccounting(t *testing.T, f *responsesWSBillingTest) *httptest.ResponseRecorder {
+	t.Helper()
+	engine := gin.New()
+	engine.POST("/v1/messages", middleware.TokenAuth(), middleware.Distribute(), func(c *gin.Context) {
+		Relay(c, types.RelayFormatClaude)
+	})
+	request := httptest.NewRequest(http.MethodPost, "/v1/messages", strings.NewReader(`{"model":"ws-billing","stream":true,"max_tokens":20,"messages":[{"role":"user","content":"test"}]}`))
+	request.Header.Set("Authorization", "Bearer sk-"+f.token.Key)
+	request.Header.Set("Content-Type", "application/json")
+	out := httptest.NewRecorder()
+	engine.ServeHTTP(out, request)
+	f.closeAndWait(t)
+	return out
+}
+
+func TestClaudeEmptyStreamAccounting(t *testing.T) {
+	for _, waive := range []bool{false, true} {
+		t.Run(fmt.Sprintf("waive=%t", waive), func(t *testing.T) {
+			f := newResponsesWSBillingTest(t, `tier("request", fixed(0.002))`, func(*websocket.Conn, *http.Request) {})
+			require.NoError(t, model.DB.Model(f.channel).Updates(map[string]any{
+				"type": constant.ChannelTypeAnthropic, "model_mapping": "",
+				"setting": fmt.Sprintf(`{"no_charge_empty_failure":%t}`, waive),
+			}).Error)
+			var attempts atomic.Int32
+			f.httpUpstream = func(w http.ResponseWriter, _ *http.Request) {
+				attempts.Add(1)
+				w.Header().Set("Content-Type", "text/event-stream")
+				w.WriteHeader(http.StatusOK)
+			}
+			out := postClaudeStreamForAccounting(t, f)
+			require.EqualValues(t, 1, attempts.Load(), out.Body.String())
+			kind := model.LogTypeConsume
+			if waive {
+				kind = model.LogTypeError
+				assertResponsesWSAccounting(t, f, nil)
+			} else {
+				assertResponsesWSAccounting(t, f, []int{1000})
+			}
+			var log model.Log
+			require.NoError(t, model.LOG_DB.Where("type = ?", kind).First(&log).Error)
+			var other map[string]any
+			require.NoError(t, common.UnmarshalJsonStr(log.Other, &other))
+			require.Equal(t, true, other["empty_failure"])
+		})
+	}
+}
+
 func TestClaudeInterruptedStreamAccounting(t *testing.T) {
 	for _, delivered := range []bool{false, true} {
 		t.Run(fmt.Sprintf("output=%t", delivered), func(t *testing.T) {
@@ -76,16 +123,7 @@ func TestClaudeInterruptedStreamAccounting(t *testing.T) {
 				}
 				_, _ = io.WriteString(w, `data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`+"\n\n")
 			}
-			engine := gin.New()
-			engine.POST("/v1/messages", middleware.TokenAuth(), middleware.Distribute(), func(c *gin.Context) {
-				Relay(c, types.RelayFormatClaude)
-			})
-			request := httptest.NewRequest(http.MethodPost, "/v1/messages", strings.NewReader(`{"model":"ws-billing","stream":true,"max_tokens":20,"messages":[{"role":"user","content":"test"}]}`))
-			request.Header.Set("Authorization", "Bearer sk-"+f.token.Key)
-			request.Header.Set("Content-Type", "application/json")
-			out := httptest.NewRecorder()
-			engine.ServeHTTP(out, request)
-			f.closeAndWait(t)
+			out := postClaudeStreamForAccounting(t, f)
 			require.EqualValues(t, 1, attempts.Load(), out.Body.String())
 			require.Equal(t, 1, strings.Count(out.Body.String(), "event: error"), out.Body.String())
 			if delivered {

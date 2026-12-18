@@ -21,25 +21,26 @@
 
 ## 选路接入与脱敏
 
-选路使用进程内双层无锁快照（带代次序列号的输入快照 + 按分钟/汇率/加赠版本索引的判决快照），在配置、加赠、上游倍率、上游绑定和渠道变更时即时推进代次重算；加载中并发失效不以旧数据覆写新代次，漂移重载在锁内单飞合并，DB 读取失败时保留上一次有效判决快照并退避 10 秒，不因 DB 故障放行原本被排除的渠道。
+选路使用进程内双层无锁快照（带代次序列号的输入快照 + 按分钟/汇率/加赠版本索引的判决快照），在配置、加赠、上游倍率、上游绑定和渠道变更时即时推进代次重算；加载中并发失效不以旧数据覆写新代次，漂移重载在锁内单飞合并，DB 读取失败时保留上一次有效判决快照并退避 10 秒，仅复用代次和售价倍率仍相符的渠道判决。首次读取失败或重载后没有可用判决时，普通请求返回通用 503 `channel_temporarily_unavailable`，保留亲和绑定且不扣费。明确关闭时无需加载成本表。顺序路由在插件重新获取渠道时也复核利润。
 
 - `service/route_candidates.go` 的 `selectQualifiedChannel`（非显式 Pin 时）在**扣除重试已用渠道 `use_channel` 之前**的完整作用域候选集合上执行 `FilterRouteCandidatesByProfit`，防止达标渠道失败重试时误将剩余超限渠道当作全败救回；`acquireBoundRouteChannel`（`boundCapacityOnly` 以外的会话亲和与插件重取）复用同一过滤函数。
 - `display` 仅展示；`warn` 保留候选并按 5 分钟窗口限频写系统日志；`exclude` 在当前请求作用域（已过滤 Token 倍率上限与私有列表后）内剔除超限渠道。
-- 当完整作用域内全部候选均超限时：`block` 全部剔除；`allow_cheapest` 保留成本等于最低值的**全部并列渠道**（含 0 成本），维持负载均衡与故障切换。
+- 当完整作用域内全部候选均超限时：`block` 全部剔除；`allow_cheapest` 仅保留已知成本等于最低值的**全部并列渠道**（含 0 成本）。按 `treat_as_fail` 排除的未知成本不参与比较，全部未知时无渠道可用。已知最低成本并列时维持负载均衡与故障切换。
 - 显式 Pin 与原任务续作（`PinSourceOriginTask`）豁免利润排除；`prefer` 亲和渠道被排除时退回正常选路并清理绑定；`strict` 亲和返回 503 `strict_session_binding_unavailable`。
 - 管理员日志 `admin_info.request_policy` 的 `scan` 摘要记录 `profit_excluded`；普通用户错误响应与 `/api/user/model-catalog` 不暴露利润原因、上游成本与毛利数值。管理接口按调用者权限裁剪字段：无 `upstream:read` 时隐藏上游账号与同步系数，非 Root 时隐藏站点财务费率、净收入、成本上限、毛利率及保本系数（含矩阵、详情、试算与门禁警告）且禁止试算全局覆写。
 
 ## 改价门禁
 
-启用利润管控后，以下 5 个 HTTP 写入口在进程内串行互斥锁（`WithProfitMutationLock`）下统一执行「读取依赖 → 门禁试算 → 提交写入 → 失效缓存」，防止这五类管理写入口并发互相击穿底线；任一依赖加载或试算失败一律返回 `503 profit_control_unavailable` 拒绝写入：
+启用利润管控后，以下 6 个 HTTP 写入口在进程内串行互斥锁（`WithProfitMutationLock`）下统一执行「读取依赖 → 门禁试算 → 提交写入 → 失效缓存」，防止这些管理写入口并发互相击穿底线；任一依赖加载或试算失败一律返回 `503 profit_control_unavailable` 拒绝写入：
 
+- 手动渠道倍率（`PUT /api/channel/`）——仅在请求显式改变 `channel_ratio` 时复核目标倍率，利润依赖读取或试算失败则拒绝写入；触发阻断时接受 `?force=1` 并记入审计；
 - 全局利润配置（`PATCH /api/option/profit-control`）——含启用管控、切换 `exclude`、切换 `treat_as_fail`；对改前已处于排除态且失败模型集合未扩大的历史亏本渠道仅给警告不阻断；
 - 单渠道成本配置（`PUT /api/admin/channels/:id/profit`）——逐模型比较精确十进制成本缺口；
 - 充值加赠（`PATCH /api/option/topup_bonus`）；
 - 上游账号默认采购价（`PATCH /api/admin/upstreams/:id`）；
 - 上游绑定同步系数（`PATCH /api/admin/upstreams/:id/bindings/:channel_id`）——对缺失或过期的 Sub2API 绑定先只读刷新 `channel_upstream_ratios`（不提前改写 `channel_ratio`），再按最新倍率执行门禁；若预探测失败导致无法投影目标售价且未带 `?force=1`，一律返回 `503 profit_control_unavailable` 并拒绝提交同步配置，杜绝后续定时任务延迟写入未经门禁校验的亏本售价。
 
-触发阻断且未带 `?force=1` 时返回 `409 Conflict`、`code="MARGIN_BELOW_FLOOR"` 与受影响渠道清单，前端弹出确认框后携带 `?force=1` 保存并记入审计日志。原生渠道表单修改 `channel_ratio` 时，前端先调用 `POST /api/admin/profit/evaluate` 试算，失败则提示错误并阻止提交，触发阻断则弹窗确认（直调原生 `PUT /api/channel/` 与后台自动同步不经过该门禁，作为原生最小侵入边界保留）。改善毛利方向的修改仅返回警告不阻断。
+触发阻断且未带 `?force=1` 时返回 `409 Conflict`、`code="MARGIN_BELOW_FLOOR"` 与受影响渠道清单，前端弹出确认框后携带 `?force=1` 保存并记入审计日志。渠道表单修改 `channel_ratio` 时，前端先调用 `POST /api/admin/profit/evaluate` 试算，失败则提示错误并阻止提交，触发阻断则弹窗确认并以 `PUT /api/channel/?force=1` 保存；服务端对原生 `PUT /api/channel/` 独立复核，不能依赖前端门禁。后台定时上游倍率同步不属于该 HTTP 写入口，仍按上游绑定同步流程处理。改善毛利方向的修改仅返回警告不阻断。
 
 ## 数据与接口
 

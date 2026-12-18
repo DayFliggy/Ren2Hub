@@ -125,6 +125,13 @@ func saveManualUpstreamRatio(t *testing.T, ch *model.Channel, ratio string) {
 	InvalidateProfitControlCache()
 }
 
+func mustFilterByProfit(t *testing.T, rows []*model.Channel, name string) ([]*model.Channel, int) {
+	t.Helper()
+	kept, excluded, err := FilterRouteCandidatesByProfit(rows, name)
+	assert.NoError(t, err)
+	return kept, excluded
+}
+
 func TestProfitControlFormulaAndExchangeRate(t *testing.T) {
 	setupProfitControlServiceEnv(t)
 
@@ -515,7 +522,7 @@ func TestProfitControlFailSafeSnapshotOnDBError(t *testing.T) {
 	rows := []*model.Channel{chOK, chFail}
 
 	// Warm the routing snapshot so chFail is excluded.
-	kept, excluded := FilterRouteCandidatesByProfit(rows, "gpt-5")
+	kept, excluded := mustFilterByProfit(t, rows, "gpt-5")
 	require.Len(t, kept, 1)
 	assert.Equal(t, chOK.Id, kept[0].Id)
 	assert.Equal(t, 1, excluded)
@@ -524,7 +531,7 @@ func TestProfitControlFailSafeSnapshotOnDBError(t *testing.T) {
 	InvalidateProfitControlCache()
 	require.NoError(t, model.DB.Migrator().DropTable(&model.ChannelUpstreamRatio{}))
 
-	keptDuringOutage, excludedDuringOutage := FilterRouteCandidatesByProfit(rows, "gpt-5")
+	keptDuringOutage, excludedDuringOutage := mustFilterByProfit(t, rows, "gpt-5")
 	assert.Len(t, keptDuringOutage, 1, "DB failure after invalidation must retain prior exclude snapshot rather than failing open")
 	assert.Equal(t, chOK.Id, keptDuringOutage[0].Id)
 	assert.Equal(t, 1, excludedDuringOutage)
@@ -600,6 +607,57 @@ func TestProfitControlFailSafeSnapshotOnDBError(t *testing.T) {
 	require.Error(t, detailErr, "GetChannelProfitDetail must not swallow DB error when reading bound upstream account")
 }
 
+func TestProfitControlUnavailableWithoutSnapshotFailsClosed(t *testing.T) {
+	setupProfitControlServiceEnv(t)
+	ch := createProfitChannel(t, 406, "cold-load", "route-model", "1", 1000)
+	// A confirmed disabled setting must not need any of the cost tables.
+	require.NoError(t, model.DB.Migrator().DropTable(&model.ChannelUpstreamRatio{}))
+	ctx := routeTestContext(t)
+	selected, failure := SelectChannelForRequest(ctx, "route-model", nil)
+	require.Nil(t, failure)
+	require.Equal(t, ch.Id, selected.Id)
+	ReleaseRouteChannel(ctx)
+
+	cfg := model.DefaultProfitControlConfig()
+	cfg.Enabled = true
+	cfg.EnforceMode = model.ProfitEnforceExclude
+	saveProfitGlobalConfig(t, cfg)
+	check := func(t *testing.T, selected *model.Channel, failure *ChannelSelectError) {
+		t.Helper()
+		require.Nil(t, selected)
+		require.NotNil(t, failure)
+		require.Equal(t, http.StatusServiceUnavailable, failure.StatusCode)
+		require.EqualValues(t, "channel_temporarily_unavailable", failure.Code)
+		require.NotContains(t, failure.Message, "profit")
+	}
+	for range 2 {
+		selected, failure = SelectChannelForRequest(routeTestContext(t), "route-model", nil)
+		check(t, selected, failure)
+	}
+	selected, failure = ReacquireSelectedRouteChannel(routeTestContext(t), ch.Id, "route-model")
+	check(t, selected, failure)
+	for _, mode := range []string{"prefer", "strict"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, key := enableRouteAffinity(t, mode, ch.Id)
+			selected, failure := SelectChannelForRequest(ctx, "route-model", nil)
+			check(t, selected, failure)
+			bound, ok := affinityBinding(t, key)
+			require.True(t, ok)
+			require.Equal(t, ch.Id, bound)
+		})
+	}
+	saveRouteTest(t, ch.Id)
+	selected, failure = SelectChannelForRequest(routeTestContext(t), "route-model", nil)
+	check(t, selected, failure)
+	selected, failure = ReacquireSelectedRouteChannel(routeTestContext(t), ch.Id, "route-model")
+	check(t, selected, failure)
+	require.NoError(t, model.DB.AutoMigrate(&model.ChannelUpstreamRatio{}))
+	saveManualUpstreamRatio(t, ch, "0.1")
+	selected, failure = SelectChannelForRequest(routeTestContext(t), "route-model", nil)
+	require.Nil(t, failure)
+	require.Equal(t, ch.Id, selected.Id)
+}
+
 func TestRouteProfitControlExclusionAndTieCheapest(t *testing.T) {
 	setupProfitControlServiceEnv(t)
 	operation_setting.Price = 1.0
@@ -632,7 +690,7 @@ func TestRouteProfitControlExclusionAndTieCheapest(t *testing.T) {
 	rows := []*model.Channel{ch1, ch2, ch3, ch4}
 
 	// gpt-5: ch1 passes; ch2, ch3, ch4 excluded.
-	kept, excluded := FilterRouteCandidatesByProfit(rows, "gpt-5")
+	kept, excluded := mustFilterByProfit(t, rows, "gpt-5")
 	assert.Equal(t, 3, excluded)
 	require.Len(t, kept, 1)
 	assert.Equal(t, ch1.Id, kept[0].Id)
@@ -649,7 +707,7 @@ func TestRouteProfitControlExclusionAndTieCheapest(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, retryErr.StatusCode)
 
 	// claude-opus: all 4 fail; allow_cheapest retains BOTH tied cheapest channels (ch2 & ch3, cost 0.8).
-	keptOpus, excludedOpus := FilterRouteCandidatesByProfit(rows, "claude-opus")
+	keptOpus, excludedOpus := mustFilterByProfit(t, rows, "claude-opus")
 	assert.Equal(t, 2, excludedOpus)
 	require.Len(t, keptOpus, 2)
 	assert.ElementsMatch(t, []int{ch2.Id, ch3.Id}, []int{keptOpus[0].Id, keptOpus[1].Id})
@@ -657,7 +715,7 @@ func TestRouteProfitControlExclusionAndTieCheapest(t *testing.T) {
 	// Switch all_fail_policy to block -> claude-opus excludes all 4 candidates.
 	cfg.AllFailPolicy = model.ProfitAllFailBlock
 	saveProfitGlobalConfig(t, cfg)
-	keptBlocked, excludedBlocked := FilterRouteCandidatesByProfit(rows, "claude-opus")
+	keptBlocked, excludedBlocked := mustFilterByProfit(t, rows, "claude-opus")
 	assert.Empty(t, keptBlocked)
 	assert.Equal(t, 4, excludedBlocked)
 
@@ -666,7 +724,7 @@ func TestRouteProfitControlExclusionAndTieCheapest(t *testing.T) {
 	saveProfitGlobalConfig(t, cfg)
 	operation_setting.Price = 0
 	operation_setting.USDExchangeRate = 0
-	keptInvalidRate, excludedInvalidRate := FilterRouteCandidatesByProfit(rows, "claude-opus")
+	keptInvalidRate, excludedInvalidRate := mustFilterByProfit(t, rows, "claude-opus")
 	assert.Len(t, keptInvalidRate, 4)
 	assert.Equal(t, 0, excludedInvalidRate)
 	operation_setting.Price = 1.0
@@ -789,7 +847,7 @@ func TestProfitControlSnapshotConcurrentReadAndInvalidation(t *testing.T) {
 	InvalidateProfitControlCache()
 	// Even if a stale loader tried to store oldSnap after invalidation, seq mismatch forces fresh reload.
 	profitInputsPtr.Store(&oldSnap)
-	keptAfterStaleStore, _ := FilterRouteCandidatesByProfit(rows, "gpt-5")
+	keptAfterStaleStore, _ := mustFilterByProfit(t, rows, "gpt-5")
 	assert.Len(t, keptAfterStaleStore, 2, "stale input snapshot with older seq must never be reused under newer seq")
 
 	// Reset ch2 exempt back to false and stress concurrent reads + invalidations.
@@ -806,7 +864,7 @@ func TestProfitControlSnapshotConcurrentReadAndInvalidation(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for range 40 {
-				kept, _ := FilterRouteCandidatesByProfit(rows, "gpt-5")
+				kept, _ := mustFilterByProfit(t, rows, "gpt-5")
 				assert.Len(t, kept, 1)
 			}
 		}()
@@ -819,4 +877,66 @@ func TestProfitControlSnapshotConcurrentReadAndInvalidation(t *testing.T) {
 		}
 	}()
 	wg.Wait()
+}
+
+func TestRouteProfitControlUnknownCostsBlockAllowCheapest(t *testing.T) {
+	setupProfitControlServiceEnv(t)
+	operation_setting.Price = 1
+	cfg := model.DefaultProfitControlConfig()
+	cfg.Enabled = true
+	cfg.EnforceMode = model.ProfitEnforceExclude
+	cfg.UnknownCostPolicy = model.ProfitUnknownCostTreatAsFail
+	cfg.AllFailPolicy = model.ProfitAllFailAllowCheapest
+	saveProfitGlobalConfig(t, cfg)
+	a := createProfitChannel(t, 407, "unknown-a", "gpt-5", "1", 1000)
+	b := createProfitChannel(t, 408, "unknown-b", "gpt-5", "1", 1000)
+	rows := []*model.Channel{a, b}
+	kept, excluded := mustFilterByProfit(t, rows, "gpt-5")
+	require.Empty(t, kept)
+	require.Equal(t, 2, excluded)
+	selected, failure := SelectChannelForRequest(routeTestContext(t), "gpt-5", nil)
+	require.Nil(t, selected)
+	require.NotNil(t, failure)
+	require.Equal(t, http.StatusServiceUnavailable, failure.StatusCode)
+	require.True(t, failure.NoAvailableChannel)
+
+	saveManualUpstreamRatio(t, b, "0.9")
+	kept, excluded = mustFilterByProfit(t, rows, "gpt-5")
+	require.Equal(t, []*model.Channel{b}, kept)
+	require.Equal(t, 1, excluded)
+	cfg.UnknownCostPolicy = model.ProfitUnknownCostPassWarn
+	saveProfitGlobalConfig(t, cfg)
+	kept, excluded = mustFilterByProfit(t, rows, "gpt-5")
+	require.Equal(t, []*model.Channel{a}, kept)
+	require.Equal(t, 1, excluded)
+}
+
+func TestProfitControlOutageRejectsChangedChannels(t *testing.T) {
+	setupProfitControlServiceEnv(t)
+	operation_setting.Price = 1
+	cfg := model.DefaultProfitControlConfig()
+	cfg.Enabled = true
+	cfg.EnforceMode = model.ProfitEnforceExclude
+	cfg.AllFailPolicy = model.ProfitAllFailBlock
+	saveProfitGlobalConfig(t, cfg)
+	ch := createProfitChannel(t, 409, "stable", "gpt-5", "1", 1000)
+	saveManualUpstreamRatio(t, ch, "0.1")
+	rows := []*model.Channel{ch}
+	kept, _ := mustFilterByProfit(t, rows, "gpt-5")
+	require.Equal(t, rows, kept)
+
+	model.ResetProfitControlSettingsCache()
+	require.NoError(t, model.DB.Migrator().DropTable(&model.ProfitControlConfigVersion{}))
+	for _, changed := range []*model.Channel{
+		{Id: ch.Id + 1, CreatedTime: ch.CreatedTime, ChannelRatio: "1"},
+		{Id: ch.Id, CreatedTime: ch.CreatedTime + 1, ChannelRatio: "1"},
+		{Id: ch.Id, CreatedTime: ch.CreatedTime, ChannelRatio: "0.1"},
+	} {
+		kept, excluded := mustFilterByProfit(t, []*model.Channel{ch, changed}, "gpt-5")
+		require.Equal(t, rows, kept)
+		require.Equal(t, 1, excluded)
+		unavailable, _, err := FilterRouteCandidatesByProfit([]*model.Channel{changed}, "gpt-5")
+		require.ErrorIs(t, err, errProfitControlUnavailable)
+		require.Empty(t, unavailable)
+	}
 }

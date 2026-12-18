@@ -11,13 +11,13 @@ import re
 import subprocess
 import time
 
-from native_restored import InvalidEvidence, digest, regular_path, require, verified_race_source_root
+from native_restored import RACE_IMAGE as IMAGE, InvalidEvidence, digest, regular_path, require, verified_race_source_root
 
 STAGE = 'known_upstream_race'
 MANIFEST = 'scripts/testing/known_upstream_race.json'
 UPSTREAM = 'b388140acfd80369ec6243b16869daff1b4051f4'
 BASELINE = '2382fbdd55a6d76d73d8e5b314c7765c98cd8da6'
-IMAGE = 'sha256:0d494ea9b5863337de0dfb4f938062bf0261a919016eb162d2be26381dbadafe'
+BASELINE_IMAGE = 'sha256:0d494ea9b5863337de0dfb4f938062bf0261a919016eb162d2be26381dbadafe'
 PACKAGE = 'github.com/QuantumNous/new-api/model'
 TEST = 'TestRestoredNativeControlPricingConcurrentRefresh'
 FIXTURE = 'model/native_pricing_race_test.go'
@@ -49,7 +49,7 @@ def load_manifest(root):
     data = json.loads(path.read_text())
     require(data.get('schema_version') == 1 and data.get('stage') == STAGE
             and data.get('upstream') == UPSTREAM and data.get('baseline') == BASELINE
-            and data.get('image') == IMAGE and data.get('package') == './model'
+            and data.get('image') == BASELINE_IMAGE and data.get('package') == './model'
             and data.get('test') == TEST and data.get('access_lines') == ACCESS_LINES
             and data.get('creation_paths') == CREATION_PATHS and data.get('creation_sites') == CREATION_SITES,
             'invalid_frozen_race_manifest')

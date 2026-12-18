@@ -214,6 +214,65 @@ func TestConvertRequestToTargetRecordsConversionChain(t *testing.T) {
 	assert.Equal(t, []types.RelayFormat{types.RelayFormatOpenAI, types.RelayFormatOpenAIResponses}, info.ConversionChain)
 }
 
+func TestConvertRequestChatToResponsesAcceptsFlatCustomTools(t *testing.T) {
+	const flatTool = `{"type":"custom","name":"ApplyPatch","description":"Apply a patch","format":{"type":"grammar","syntax":"lark","definition":"start: \"x\""}}`
+	const flatChoice = `{"type":"custom","name":"ApplyPatch"}`
+	const nestedTool = `{"type":"custom","name":"FlatPatch","custom":{"name":"ApplyPatch","description":"Apply a patch","format":{"type":"grammar","grammar":{"syntax":"lark","definition":"start: \"x\""}}}}`
+
+	for _, tc := range []struct {
+		name   string
+		tool   string
+		choice string
+	}{
+		{name: "flat", tool: flatTool, choice: flatChoice},
+		{name: "nested custom takes precedence", tool: nestedTool, choice: flatChoice},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var request dto.GeneralOpenAIRequest
+			require.NoError(t, kitutil.UnmarshalJsonStr(`{"model":"gpt-test","messages":[{"role":"user","content":"edit"}],"tools":[`+tc.tool+`],"tool_choice":`+tc.choice+`}`, &request))
+
+			result, err := ConvertRequest(t.Context(), nil, types.RelayFormatOpenAIResponses, &request)
+			require.NoError(t, err)
+			responses, ok := result.Value.(*dto.OpenAIResponsesRequest)
+			require.True(t, ok)
+			if tc.name == "flat" {
+				assert.JSONEq(t, "["+flatTool+"]", string(responses.Tools))
+			} else {
+				assert.JSONEq(t, "["+flatTool+"]", string(responses.Tools))
+			}
+			assert.JSONEq(t, flatChoice, string(responses.ToolChoice))
+		})
+	}
+}
+
+func TestConvertRequestChatToNonResponsesRejectsFlatCustomTools(t *testing.T) {
+	var request dto.GeneralOpenAIRequest
+	require.NoError(t, kitutil.UnmarshalJsonStr(`{"model":"gpt-test","tools":[{"type":"custom","name":"ApplyPatch"}]}`, &request))
+
+	_, err := ConvertRequest(t.Context(), nil, types.RelayFormatClaude, &request)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `tools[0] has unsupported type "custom"`)
+}
+
+func TestConvertRequestChatToResponsesRejectsInvalidFlatCustomTools(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		fields string
+		want   string
+	}{
+		{name: "missing name", fields: `"tools":[{"type":"custom","format":{"type":"text"}}]`, want: "tools[0]"},
+		{name: "non-string name", fields: `"tools":[{"type":"custom","name":123}]`, want: "tools[0]"},
+		{name: "blank choice", fields: `"tools":[{"type":"custom","name":"edit"}],"tool_choice":{"type":"custom","name":" "}`, want: "tool_choice"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var request dto.GeneralOpenAIRequest
+			require.NoError(t, kitutil.UnmarshalJsonStr(`{"model":"gpt-test",`+tc.fields+`}`, &request))
+			_, err := ConvertRequest(t.Context(), nil, types.RelayFormatOpenAIResponses, &request)
+			require.ErrorContains(t, err, tc.want)
+		})
+	}
+}
+
 func TestConvertRequestClaudeToResponsesUsesDirectPath(t *testing.T) {
 	info := &convmeta.Values{
 		ConversionChain: []types.RelayFormat{types.RelayFormatClaude},

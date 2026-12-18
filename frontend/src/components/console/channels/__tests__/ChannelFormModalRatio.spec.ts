@@ -6,6 +6,17 @@ import type { UpstreamBinding } from '@/api/upstreams'
 import ChannelFormModal from '@/components/console/channels/ChannelFormModal.vue'
 import type { AdminChannel } from '@/types/console'
 
+const evaluate = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({
+    enabled: true,
+    blocked: false,
+    warnings: [],
+  })
+)
+vi.mock('@/api/profitControl', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/profitControl')>()),
+  profitControlApi: { evaluate },
+}))
 const permissions = vi.hoisted(() => ({ sensitive: false }))
 vi.mock('@/api/adminManagement', () => ({
   metadataApi: { groups: vi.fn().mockResolvedValue([]) },
@@ -106,6 +117,7 @@ function saveButton() {
   ].find((button) => button.textContent?.includes('channels.saveChannel'))!
 }
 afterEach(() => {
+  evaluate.mockClear()
   permissions.sensitive = false
   document.body.innerHTML = ''
 })
@@ -146,6 +158,12 @@ describe('channel multiplier permission', () => {
       await flushPromises()
       saveButton().click()
       await flushPromises()
+      expect(evaluate).toHaveBeenCalledExactlyOnceWith({
+        channel_ratio_override: {
+          channel_id: 7,
+          channel_ratio: '0.123456789012345678',
+        },
+      })
       expect(save).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           channel_ratio: '0.123456789012345678',
@@ -168,6 +186,7 @@ describe('channel multiplier permission', () => {
       saveButton().click()
       await flushPromises()
       expect(save).toHaveBeenCalledOnce()
+      expect(evaluate).not.toHaveBeenCalled()
       expect(save.mock.calls[0]![0]).not.toHaveProperty('channel_ratio')
     } finally {
       wrapper.unmount()
@@ -181,6 +200,72 @@ describe('channel multiplier permission', () => {
       expect(ratioInput().disabled).toBe(false)
       expect(document.body.textContent).not.toContain(
         'channels.channelRatioReadOnly'
+      )
+    } finally {
+      wrapper.unmount()
+    }
+  })
+})
+
+describe('profit check before a manual price change', () => {
+  async function changeRatio() {
+    permissions.sensitive = true
+    const form = mountForm()
+    await flushPromises()
+    const ratio = ratioInput()
+    ratio.value = '0.5'
+    ratio.dispatchEvent(new Event('input'))
+    await flushPromises()
+    saveButton().click()
+    await flushPromises()
+    return form
+  }
+
+  it('keeps the draft without saving when evaluation fails', async () => {
+    evaluate.mockRejectedValueOnce(new Error('evaluation unavailable'))
+    const { wrapper, save } = await changeRatio()
+    try {
+      expect(evaluate).toHaveBeenCalledOnce()
+      expect(save).not.toHaveBeenCalled()
+      expect(ratioInput().value).toBe('0.5')
+      expect(document.body.textContent).toContain('evaluation unavailable')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('saves the evaluated draft only after explicit confirmation', async () => {
+    evaluate.mockResolvedValueOnce({
+      enabled: true,
+      blocked: true,
+      warnings: [
+        {
+          channel_id: 7,
+          channel_name: channel.name,
+          channel_ratio: '0.5',
+          cost_cap_cny: '0.35',
+          worst_cost_cny: '0.6',
+          worst_margin_percent: '-20',
+          enforce_mode: 'exclude',
+          failing_models: ['gpt-5'],
+        },
+      ],
+    })
+    const { wrapper, save } = await changeRatio()
+    try {
+      expect(evaluate).toHaveBeenCalledExactlyOnceWith({
+        channel_ratio_override: { channel_id: 7, channel_ratio: '0.5' },
+      })
+      expect(save).not.toHaveBeenCalled()
+      const confirm = [...document.body.querySelectorAll('button')].find(
+        (button) => button.textContent?.trim() === 'Save anyway'
+      )
+      expect(confirm).toBeDefined()
+      confirm!.click()
+      await flushPromises()
+      expect(save).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ channel_ratio: '0.5' }),
+        { forceProfitControl: true }
       )
     } finally {
       wrapper.unmount()
@@ -214,6 +299,7 @@ describe('channel multiplier managed by an upstream binding', () => {
       saveButton().click()
       await flushPromises()
       expect(save).toHaveBeenCalledOnce()
+      expect(evaluate).not.toHaveBeenCalled()
       expect(save.mock.calls[0]![0]).not.toHaveProperty('channel_ratio')
     } finally {
       wrapper.unmount()

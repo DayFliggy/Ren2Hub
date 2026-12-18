@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
+	sqlitedriver "github.com/glebarez/go-sqlite"
+	"github.com/glebarez/sqlite"
+	"github.com/go-sql-driver/mysql"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/samber/lo"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -137,6 +140,23 @@ func ValidateTokenRouting(input TokenRouting) error {
 	return nil
 }
 
+// 生产方言只暴露通用错误文案，沿错误链识别唯一键冲突，其他错误保留原包装。
+func isTokenRouteDuplicateKey(err error) bool {
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return true
+	}
+	if e, ok := errors.AsType[*mysql.MySQLError](err); ok {
+		return e.Number == 1062
+	}
+	if e, ok := errors.AsType[*pgconn.PgError](err); ok {
+		return e.Code == "23505"
+	}
+	if e, ok := errors.AsType[*sqlitedriver.Error](err); ok {
+		return errors.Is(sqlite.Dialector{}.Translate(e), gorm.ErrDuplicatedKey)
+	}
+	return false
+}
+
 // Ownership and the revision update share a transaction. Candidate permissions
 // are also checked on every relay attempt, independently of this saved preference.
 // Lock order is the token row, then the referenced channel rows in ascending ID
@@ -180,7 +200,7 @@ func SaveTokenRouting(ctx context.Context, userID, tokenID int, input TokenRouti
 		profile := TokenRouteProfile{TokenID: tokenID, Mode: input.Mode, SelectedOnly: input.SelectedOnly, MaxChannelRatio: input.MaxChannelRatio, Version: current.Version + 1}
 		if current.Version == 0 {
 			if err := tx.Create(&profile).Error; err != nil {
-				if errors.Is(err, gorm.ErrDuplicatedKey) || strings.Contains(strings.ToLower(err.Error()), "unique constraint") || strings.Contains(strings.ToLower(err.Error()), "duplicate") {
+				if isTokenRouteDuplicateKey(err) {
 					return ErrTokenRouteConflict
 				}
 				return err

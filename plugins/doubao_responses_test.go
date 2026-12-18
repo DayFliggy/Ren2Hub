@@ -56,6 +56,32 @@ func TestDoubaoResponsesProtocol(t *testing.T) {
 	})
 }
 
+func TestDoubaoSingleReferenceBecomesFirstFrame(t *testing.T) {
+	_, plugin := newDoubaoPlugin(t)
+	value, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
+		"upstreamModel": "doubao-seedance-2-0-260128",
+		"requestBody": map[string]any{
+			"model":           "doubao-seedance-2-0-260128",
+			"prompt":          "animate this",
+			"input_reference": " https://cdn.example/frame.png ",
+		},
+	})
+	require.NoError(t, err)
+	request := alibabaObject(t, value)
+	body := request["body"].(map[string]any)
+	content := body["content"].([]any)
+	require.Len(t, content, 2)
+	assert.Equal(t, "first_frame", content[0].(map[string]any)["role"])
+	assert.Equal(t, "https://cdn.example/frame.png", content[0].(map[string]any)["image_url"].(map[string]any)["url"])
+	assert.Equal(t, "text", content[1].(map[string]any)["type"])
+
+	_, err = plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
+		"upstreamModel": "doubao-seedance-2-0-260128",
+		"requestBody":   map[string]any{"model": "doubao-seedance-2-0-260128", "image": "   "},
+	})
+	require.ErrorContains(t, err, "non-empty string")
+}
+
 func newDoubaoPlugin(t *testing.T) (*jsplugin.Registry, *jsplugin.LoadedPlugin) {
 	t.Helper()
 	source, err := builtinplugins.Source("doubao")
@@ -1235,4 +1261,22 @@ func TestDoubaoNativeOfficialBodies(t *testing.T) {
 			map[string]any{"body": map[string]any{"error": map[string]any{"code": "AuthenticationError", "message": "the API key is invalid"}}})
 		require.ErrorContains(t, err, "AuthenticationError: the API key is invalid")
 	})
+}
+
+func TestDoubaoVideoDraftDependencies(t *testing.T) {
+	_, plugin := newDoubaoPlugin(t)
+	const metadata = `{"content":[{"type":"draft_task","draft_task":{"id":"task_example"}},{"type":"text","text":"example"}]}`
+	var parsed map[string]any
+	require.NoError(t, common.UnmarshalJsonStr(metadata, &parsed))
+	for _, body := range []map[string]any{
+		{"kind": "json", "value": map[string]any{"metadata": parsed}},
+		{"kind": "multipart", "fields": map[string]any{"metadata": []string{metadata}}},
+	} {
+		t.Run(body["kind"].(string), func(t *testing.T) {
+			value, err := plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_video", "decodeRequest"},
+				map[string]any{"model": "doubao-seedance-2-0-260128", "body": body})
+			require.NoError(t, err)
+			require.Equal(t, []any{"task_example"}, decodePluginValue(t, value)["originTaskIds"])
+		})
+	}
 }

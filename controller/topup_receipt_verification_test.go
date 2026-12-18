@@ -33,13 +33,16 @@ func TestPaymentCallbacksRejectMismatchedReceipts(t *testing.T) {
 			user := model.User{Username: "receipt-user", AffCode: "receipt-user"}
 			require.NoError(t, db.Create(&user).Error)
 			order := model.TopUp{UserId: user.Id, TradeNo: "receipt-order", PaymentProvider: provider, PaymentMethod: provider, Status: common.TopUpStatusPending, ExpectedQuota: 100, Amount: 1, Money: 1, Currency: "USD", PayAmount: "1"}
+			if provider == model.PaymentProviderStripe {
+				order.TradeNo = stripeTradeNo("cs_receipt")
+			}
 			require.NoError(t, order.Insert())
 			var deliver func(string, string)
 			switch provider {
 			case model.PaymentProviderStripe:
 				send := useStripeWebhookForTest(t)
 				deliver = func(amount, currency string) {
-					send(stripeCheckoutEvent(fmt.Sprintf(`"mode":"payment","client_reference_id":"receipt-order","amount_subtotal":%s,"currency":"%s"`, amount, currency)))
+					send(stripeCheckoutEvent(fmt.Sprintf(`"mode":"payment","id":"cs_receipt","amount_subtotal":%s,"currency":"%s"`, amount, currency)))
 				}
 			case model.PaymentProviderCreem:
 				confirmPaymentComplianceForTest(t)
@@ -120,9 +123,9 @@ func TestStripeReceiptUsesFrozenSubtotalBeforeTaxAndPromotion(t *testing.T) {
 			send := useStripeWebhookForTest(t)
 			user := model.User{Username: "stripe-subtotal", AffCode: "stripe-subtotal"}
 			require.NoError(t, db.Create(&user).Error)
-			order := model.TopUp{UserId: user.Id, TradeNo: "subtotal-order", PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, ExpectedQuota: 100, Amount: 1, Money: 1, Currency: "USD", PayAmount: "1"}
+			order := model.TopUp{UserId: user.Id, TradeNo: stripeTradeNo("cs_subtotal-order"), PaymentProvider: model.PaymentProviderStripe, PaymentMethod: model.PaymentMethodStripe, Status: common.TopUpStatusPending, ExpectedQuota: 100, Amount: 1, Money: 1, Currency: "USD", PayAmount: "1"}
 			require.NoError(t, order.Insert())
-			require.Equal(t, http.StatusOK, send(stripeCheckoutEvent(`"mode":"payment","client_reference_id":"subtotal-order",`+tc.fields)))
+			require.Equal(t, http.StatusOK, send(stripeCheckoutEvent(`"mode":"payment","id":"cs_subtotal-order",`+tc.fields)))
 			require.NoError(t, db.First(&user, user.Id).Error)
 			require.Equal(t, 100, user.Quota)
 		})
