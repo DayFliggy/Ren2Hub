@@ -13,9 +13,11 @@ import (
 	"github.com/QuantumNous/new-api/model"
 )
 
+var errPersistentSecretRequired = errors.New("persistent_secret_required")
+
 func upstreamAEAD() (cipher.AEAD, error) {
 	if os.Getenv("CRYPTO_SECRET") == "" && os.Getenv("SESSION_SECRET") == "" {
-		return nil, errors.New("persistent_secret_required")
+		return nil, errPersistentSecretRequired
 	}
 	key, err := hkdf.Key(sha256.New, []byte(common.CryptoSecret), nil, "ren2hub/upstream-account/v1", 32)
 	if err != nil {
@@ -61,6 +63,12 @@ func credentialForAccount(a *model.UpstreamAccount) (UpstreamCredential, error) 
 	c, err := openUpstreamCredential(a)
 	if err == nil {
 		return c, nil
+	}
+	// A missing server secret is a configuration failure. Do not turn every
+	// managed account into a terminal undecryptable state while the service is
+	// starting with incomplete configuration.
+	if errors.Is(err, errPersistentSecretRequired) {
+		return c, err
 	}
 	if writeErr := model.UpdateUpstreamAccountCAS(a.ID, a.Version, map[string]any{"status": "credential_undecryptable"}); writeErr != nil {
 		return c, writeErr

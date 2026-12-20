@@ -14,7 +14,12 @@ import FilterSelect from '@/components/common/FilterSelect.vue'
 import FormField from '@/components/common/FormField.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import { useToast } from '@/composables/useToast'
-import { upstreamErrorText } from '../lib/upstreamText'
+import { formatTime } from '@/utils/format'
+import {
+  keyExpiryText,
+  keyQuotaText,
+  upstreamErrorText,
+} from '../lib/upstreamText'
 import {
   buildKeyInput,
   defaultKeyForm,
@@ -25,7 +30,6 @@ import UpstreamKeyFields from './UpstreamKeyFields.vue'
 
 const props = defineProps<{
   account: UpstreamAccount
-  /** null creates a new remote key. */
   remoteKey: UpstreamRemoteKey | null
 }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
@@ -45,6 +49,21 @@ const title = computed(() =>
     : t('upstreams.keyForm.createTitle')
 )
 const groups = computed(() => groupOptions(props.account, editing.value, t))
+
+const currentSummary = computed(() => {
+  const key = props.remoteKey
+  if (!key) return ''
+  const group =
+    key.upstream_group ||
+    props.account.upstream_groups.find((g) => g.id === key.upstream_group_id)
+      ?.name ||
+    t('upstreams.keys.defaultGroup')
+  return t('upstreams.keyForm.currentSummary', {
+    group,
+    quota: keyQuotaText(key, t),
+    expiry: keyExpiryText(key, t, formatTime),
+  })
+})
 
 async function submit() {
   const built = buildKeyInput(
@@ -84,10 +103,17 @@ async function submit() {
     open
     :title="title"
     size="md"
+    footer-border
     :close-disabled="busy"
     @close="emit('close')"
   >
     <form class="space-y-4" novalidate @submit.prevent="submit">
+      <p
+        v-if="currentSummary"
+        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2 text-xs text-[var(--text-secondary)]"
+      >
+        {{ currentSummary }}
+      </p>
       <FormField :label="t('upstreams.keyForm.name')">
         <TextInput v-model="form.name" name="upstream-key-name" />
       </FormField>
@@ -113,16 +139,18 @@ async function submit() {
       </p>
     </form>
     <template #footer>
-      <ConsoleButton
-        variant="secondary"
-        :disabled="busy"
-        @click="emit('close')"
-      >
-        {{ t('common.cancel') }}
-      </ConsoleButton>
-      <ConsoleButton :loading="busy" data-upstream-key-submit @click="submit">
-        {{ t('common.save') }}
-      </ConsoleButton>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <ConsoleButton
+          variant="secondary"
+          :disabled="busy"
+          @click="emit('close')"
+        >
+          {{ t('common.cancel') }}
+        </ConsoleButton>
+        <ConsoleButton :loading="busy" data-upstream-key-submit @click="submit">
+          {{ t('common.save') }}
+        </ConsoleButton>
+      </div>
     </template>
   </ConsoleModal>
 </template>

@@ -38,6 +38,8 @@ export interface TokenRoute {
 export interface TokenRouteChannel {
   id: number
   name: string
+  display_name_en?: string
+  animal_key?: string
   type: number
   status: number
   models: string[]
@@ -142,6 +144,12 @@ function parseRouteChannels(
     return {
       id: requiredStrictInteger(item.id, source),
       name: requiredString(item.name, source),
+      ...(item.display_name_en == null
+        ? {}
+        : { display_name_en: requiredString(item.display_name_en, source) }),
+      ...(item.animal_key == null
+        ? {}
+        : { animal_key: requiredString(item.animal_key, source) }),
       type: requiredStrictInteger(item.type, source),
       status: requiredStrictInteger(item.status, source),
       models: parseStringArray(item.models, source),

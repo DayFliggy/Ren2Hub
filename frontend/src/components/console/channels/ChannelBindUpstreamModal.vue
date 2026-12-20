@@ -168,19 +168,17 @@ async function submit() {
       {{ t('upstreams.channelLink.noAccounts') }}
     </p>
     <form v-else class="space-y-4" novalidate @submit.prevent="submit">
-      <FormField :label="t('upstreams.channelLink.selectAccount')">
+      <FormField :label="t('upstreams.channelLink.selectAccount')" group>
         <FilterSelect
           v-model="form.accountId"
           :options="accountOptions"
           :label="t('upstreams.channelLink.selectAccount')"
           :placeholder="t('upstreams.channelLink.selectAccountPlaceholder')"
           :disabled="busy"
+          class="w-full"
         />
       </FormField>
-      <FormField
-        :label="t('upstreams.channelLink.selectKey')"
-        :hint="t('upstreams.bindForm.hint')"
-      >
+      <FormField :label="t('upstreams.channelLink.selectKey')" group>
         <p
           v-if="loadingKeys"
           role="status"
@@ -201,31 +199,43 @@ async function submit() {
           :label="t('upstreams.channelLink.selectKey')"
           :placeholder="t('upstreams.channelLink.selectKeyPlaceholder')"
           :disabled="busy || !keys.length"
+          class="w-full"
         />
       </FormField>
-      <ConsoleToggle
-        v-model="form.ratioSync"
-        :label="t('upstreams.channelForm.ratioSync')"
-        name="channel-bind-upstream-ratio-sync"
-        :disabled="busy"
-      />
-      <FormField
-        v-if="form.ratioSync"
-        :label="t('upstreams.channelForm.factor')"
+      <div
+        class="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
       >
-        <TextInput
-          v-model="form.factor"
-          name="channel-bind-upstream-factor"
-          inputmode="decimal"
-          :readonly="busy"
-        />
-        <p
-          v-if="form.factor.trim() && !isValidChannelRatio(form.factor.trim())"
-          class="mt-1 text-xs text-[var(--status-danger-text)]"
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-sm font-medium text-[var(--text-primary)]">
+            {{ t('upstreams.channelForm.ratioSync') }}
+          </span>
+          <ConsoleToggle
+            v-model="form.ratioSync"
+            :label="t('upstreams.channelForm.ratioSync')"
+            name="channel-bind-upstream-ratio-sync"
+            :disabled="busy"
+          />
+        </div>
+        <FormField
+          v-if="form.ratioSync"
+          :label="t('upstreams.channelForm.factor')"
         >
-          {{ t('upstreams.channelForm.factorInvalid') }}
-        </p>
-      </FormField>
+          <TextInput
+            v-model="form.factor"
+            name="channel-bind-upstream-factor"
+            inputmode="decimal"
+            :readonly="busy"
+          />
+          <p
+            v-if="
+              form.factor.trim() && !isValidChannelRatio(form.factor.trim())
+            "
+            class="mt-1 text-xs text-[var(--status-danger-text)]"
+          >
+            {{ t('upstreams.channelForm.factorInvalid') }}
+          </p>
+        </FormField>
+      </div>
       <p
         v-if="error"
         role="alert"

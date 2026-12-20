@@ -97,6 +97,7 @@ PAIRED_TESTS = (
 PROVIDER_TESTS = (
     ("model", "TestChannelEditPreservesUnsubmittedRoutingFieldsDatabaseMatrix"),
     ("model", "TestUpstreamManagementDatabaseMatrix"),
+    ("model", "TestChannelIdentityDatabaseMatrix"),
     ("model", "TestAnnouncementDatabaseMatrix"),
     ("model", "TestRestoredRound3ChannelStatusFailureRestoresCache"),
     ("model", "TestChannelStatusFailureDatabaseMatrix"),

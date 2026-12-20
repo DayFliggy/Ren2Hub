@@ -42,6 +42,37 @@ func TestUserRouteViewsHideRuntimeOccupancy(t *testing.T) {
 	}
 }
 
+func TestRouteChannelMasksInternalNameWithAnimalIdentity(t *testing.T) {
+	db := setupCatalogRouteTest(t)
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Model{}, &model.Vendor{}, &model.Option{}, &model.ChannelIdentity{}))
+	require.NoError(t, db.Create(&model.User{Id: 17, Username: "mask-owner"}).Error)
+	createRouteChannel(t, db, 11, "route-model")
+	require.NoError(t, db.Model(&model.Channel{}).Where("id = ?", 11).Update("name", "Secret-Upstream-Site-VIP").Error)
+
+	// Default deterministic animal mapping hides internal name.
+	channels, err := TokenRouteChannels(context.Background(), 17, 7)
+	require.NoError(t, err)
+	require.Len(t, channels, 1)
+	def := model.DefaultChannelIdentity(11)
+	require.Equal(t, def.DisplayName, channels[0].Name)
+	require.Equal(t, def.DisplayNameEn, channels[0].DisplayNameEn)
+	require.Equal(t, def.AnimalKey, channels[0].AnimalKey)
+	require.NotContains(t, channels[0].Name, "Secret-Upstream")
+
+	// Admin customization updates public projection immediately.
+	_, err = UpdateChannelIdentity(context.Background(), 11, "orca", "深海虎鲸", "Deep Orca")
+	require.NoError(t, err)
+	catalog, err := BuildModelCatalog(context.Background(), 17, 7)
+	require.NoError(t, err)
+	require.Len(t, catalog.Channels, 1)
+	require.Equal(t, "深海虎鲸", catalog.Channels[0].Name)
+	require.Equal(t, "Deep Orca", catalog.Channels[0].DisplayNameEn)
+	require.Equal(t, "orca", catalog.Channels[0].AnimalKey)
+	encoded, err := common.Marshal(catalog)
+	require.NoError(t, err)
+	require.NotContains(t, string(encoded), "Secret-Upstream")
+}
+
 // 路由审计 B2：选路与模型目录只保留服务所查模型、渠道启用、能力启用且未超 Key 倍率上限的渠道；
 // 被管理员停用的渠道不出现在模型目录和选路候选中。
 func TestRouteCandidatesServeOnlyEligibleChannels(t *testing.T) {

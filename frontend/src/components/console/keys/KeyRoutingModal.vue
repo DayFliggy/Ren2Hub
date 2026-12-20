@@ -23,10 +23,12 @@ import {
 } from '@/api/tokenRouting'
 import { ApiError } from '@/api/types'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
+import { localizedAnimalName } from '@/constants/animalIdentities'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
 import { tokenRoutingAccess } from '@/constants/navigation/consoleNav'
@@ -50,7 +52,12 @@ const emit = defineEmits<{
   'edit-policy': [token: TokenSummary]
 }>()
 
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
+const channelLabel = (channel: TokenRouteChannel) =>
+  localizedAnimalName(
+    { name: channel.name, displayNameEn: channel.display_name_en },
+    locale.value
+  )
 const toast = useToast()
 
 const routingFeatureOn = computed(() => {
@@ -766,10 +773,21 @@ onBeforeUnmount(() => {
                 </template>
                 <div class="min-w-0 flex-1">
                   <p
-                    class="break-words text-sm font-medium text-[var(--text-primary)]"
+                    class="flex items-center gap-1.5 break-words text-sm font-medium text-[var(--text-primary)]"
                   >
                     <template v-if="channelFor(entry)">
-                      #{{ entry.channel_id }} {{ channelFor(entry)!.name }}
+                      <ChannelAnimalLogo
+                        :animal-key="channelFor(entry)!.animal_key"
+                        :channel-id="entry.channel_id"
+                        :size="20"
+                      />
+                      <span class="min-w-0 truncate"
+                        >{{ channelLabel(channelFor(entry)!) }}
+                        <span
+                          class="font-mono text-xs font-normal text-[var(--text-tertiary)]"
+                          >#{{ entry.channel_id }}</span
+                        ></span
+                      >
                     </template>
                     <span
                       v-else
@@ -1008,14 +1026,25 @@ onBeforeUnmount(() => {
                 </span>
                 <span class="min-w-0 flex-1">
                   <span
-                    class="block break-words text-sm font-medium"
+                    class="flex items-center gap-1.5 break-words text-sm font-medium"
                     :class="
                       selectedIds.has(channel.id)
                         ? 'text-[var(--accent-text)]'
                         : 'text-[var(--text-primary)]'
                     "
                   >
-                    #{{ channel.id }} {{ channel.name }}
+                    <ChannelAnimalLogo
+                      :animal-key="channel.animal_key"
+                      :channel-id="channel.id"
+                      :size="20"
+                    />
+                    <span class="min-w-0 truncate"
+                      >{{ channelLabel(channel) }}
+                      <span
+                        class="font-mono text-xs font-normal text-[var(--text-tertiary)]"
+                        >#{{ channel.id }}</span
+                      ></span
+                    >
                   </span>
                   <span
                     class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.6875rem] tabular-nums text-[var(--text-tertiary)]"

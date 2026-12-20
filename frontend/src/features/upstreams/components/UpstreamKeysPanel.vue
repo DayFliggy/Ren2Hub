@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { Plus } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import type { ChannelIdentityItem } from '@/api/channelIdentities'
 import {
   upstreamsApi,
   type UpstreamAccount,
@@ -11,11 +13,17 @@ import {
 import ActionMenu, {
   type ActionMenuItem,
 } from '@/components/common/ActionMenu.vue'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
+import SearchInput from '@/components/common/SearchInput.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
 import { useToast } from '@/composables/useToast'
+import {
+  defaultChannelAnimal,
+  localizedAnimalName,
+} from '@/constants/animalIdentities'
 import { useAuthStore } from '@/stores/auth'
 import { formatTime } from '@/utils/format'
 import {
@@ -29,30 +37,36 @@ import UpstreamBindChannelModal from './UpstreamBindChannelModal.vue'
 import UpstreamCreateChannelModal from './UpstreamCreateChannelModal.vue'
 import UpstreamKeyFormModal from './UpstreamKeyFormModal.vue'
 
-const props = defineProps<{
-  account: UpstreamAccount
-  keys: UpstreamRemoteKey[]
-  bindings: UpstreamBinding[]
-  loading: boolean
-  error: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    account: UpstreamAccount
+    keys: UpstreamRemoteKey[]
+    bindings: UpstreamBinding[]
+    identities?: Record<number, ChannelIdentityItem>
+    loading: boolean
+    error: string
+  }>(),
+  { identities: () => ({}) }
+)
 const emit = defineEmits<{
   reload: []
   retry: []
   showBinding: [channelId: number]
 }>()
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const auth = useAuthStore()
 const toast = useToast()
 
 type Dialog =
   | { kind: 'form'; key: UpstreamRemoteKey | null }
   | { kind: 'channel' | 'bind' | 'delete'; key: UpstreamRemoteKey }
-// One column template for the header and every row in the wide layout.
+
+// Fixed non-auto column tracks so header and rows stay pixel-aligned at @3xl.
 const ROW_COLUMNS =
-  '@3xl:grid-cols-[minmax(9rem,1.6fr)_minmax(5rem,1fr)_6rem_minmax(7rem,1fr)_7.5rem_6rem_2.75rem]'
+  '@3xl:grid-cols-[minmax(9rem,1.5fr)_minmax(5rem,0.9fr)_5.5rem_minmax(8.5rem,1.25fr)_7rem_minmax(7rem,1fr)_2.75rem]'
 const dialog = ref<Dialog | null>(null)
 const busyKey = ref<number | null>(null)
+const filterText = ref('')
 
 const canWrite = computed(() => auth.hasPermission('upstream', 'write'))
 const canSensitiveWrite = computed(() =>
@@ -69,6 +83,17 @@ const boundChannel = computed(() => {
   return map
 })
 
+const visibleKeys = computed(() => {
+  const q = filterText.value.trim().toLowerCase()
+  if (!q) return props.keys
+  return props.keys.filter(
+    (item) =>
+      item.name.toLowerCase().includes(q) ||
+      item.remote_key_prefix.toLowerCase().includes(q) ||
+      groupText(item).toLowerCase().includes(q)
+  )
+})
+
 function groupText(key: UpstreamRemoteKey) {
   if (key.upstream_group) return key.upstream_group
   if (key.upstream_group_id) {
@@ -78,6 +103,27 @@ function groupText(key: UpstreamRemoteKey) {
     return group?.name ?? `#${key.upstream_group_id}`
   }
   return t('upstreams.keys.defaultGroup')
+}
+
+function channelAnimal(channelId: number) {
+  const item = props.identities?.[channelId]
+  if (item) {
+    return {
+      animalKey: item.animal_key,
+      label: localizedAnimalName(
+        { name: item.display_name, displayNameEn: item.display_name_en },
+        locale.value
+      ),
+    }
+  }
+  const fallback = defaultChannelAnimal(channelId)
+  return {
+    animalKey: fallback.animalKey,
+    label: localizedAnimalName(
+      { name: fallback.displayName, displayNameEn: fallback.displayNameEn },
+      locale.value
+    ),
+  }
 }
 
 function items(key: UpstreamRemoteKey): ActionMenuItem[] {
@@ -172,35 +218,42 @@ function done() {
 <template>
   <section class="@container space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <p
-        v-if="!loading && !error"
-        class="text-xs tabular-nums text-[var(--text-tertiary)]"
-      >
-        {{ t('upstreams.keys.count', { count: keys.length }) }}
-      </p>
+      <SearchInput
+        v-if="keys.length > 4"
+        v-model="filterText"
+        :placeholder="t('upstreams.keys.search')"
+        :aria-label="t('upstreams.keys.search')"
+        name="upstream-keys-filter"
+        size="compact"
+        class="w-full sm:w-64"
+      />
       <ConsoleButton
         size="sm"
+        variant="secondary"
         class="ml-auto"
         :disabled="!canSensitiveWrite || inactive"
         data-upstream-key-create
         @click="dialog = { kind: 'form', key: null }"
       >
+        <Plus :size="14" aria-hidden="true" />
         {{ t('upstreams.keys.create') }}
       </ConsoleButton>
     </div>
+
     <div
       v-if="error"
       role="alert"
-      class="flex flex-wrap items-start gap-3 rounded-lg bg-[var(--status-danger-soft)] px-3 py-2 text-sm text-[var(--status-danger-text)]"
+      class="flex flex-wrap items-start gap-3 rounded-xl bg-[var(--status-danger-soft)] px-4 py-3 text-sm text-[var(--status-danger-text)]"
     >
       <div class="min-w-0 flex-1">
         <p class="font-semibold">{{ t('upstreams.keys.loadFailed') }}</p>
-        <p class="break-words">{{ error }}</p>
+        <p class="break-words text-xs">{{ error }}</p>
       </div>
       <ConsoleButton size="sm" variant="secondary" @click="emit('retry')">
         {{ t('upstreams.retry') }}
       </ConsoleButton>
     </div>
+
     <div
       v-else-if="loading && !keys.length"
       role="status"
@@ -211,20 +264,22 @@ function done() {
       <SkeletonBlock
         v-for="index in 3"
         :key="index"
-        rounded="md"
+        rounded="xl"
         class="h-14"
       />
     </div>
-    <p v-else-if="!keys.length" class="text-sm text-[var(--text-tertiary)]">
+
+    <p
+      v-else-if="!keys.length"
+      class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-4 py-6 text-center text-sm text-[var(--text-tertiary)]"
+    >
       {{ t('upstreams.keys.empty') }}
     </p>
-    <div
-      v-else
-      class="overflow-hidden rounded-xl border border-[var(--border-subtle)]"
-    >
+
+    <div v-else class="border-y border-[var(--border-subtle)]">
       <div
         aria-hidden="true"
-        class="hidden items-center gap-x-2 bg-[var(--surface-container-high)] px-3 py-2 text-xs text-[var(--text-tertiary)] @3xl:grid"
+        class="hidden items-center gap-x-2.5 border-b border-[var(--border-subtle)] px-2.5 py-2 text-xs font-semibold text-[var(--text-tertiary)] @3xl:grid"
         :class="ROW_COLUMNS"
       >
         <span>{{ t('upstreams.keys.name') }}</span>
@@ -237,9 +292,9 @@ function done() {
       </div>
       <ul class="divide-y divide-[var(--border-subtle)]" data-upstream-keys>
         <li
-          v-for="key in keys"
+          v-for="key in visibleKeys"
           :key="key.id"
-          class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-2 px-3 py-2.5 @3xl:items-center"
+          class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-2.5 px-2.5 py-3 transition-colors hover:bg-[var(--state-hover-layer)] @3xl:items-center"
           :class="ROW_COLUMNS"
           data-upstream-key-row
         >
@@ -267,7 +322,7 @@ function done() {
             />
           </div>
           <dl
-            class="col-span-3 mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs text-[var(--text-secondary)] @3xl:contents"
+            class="col-span-3 mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)] @3xl:contents"
           >
             <div class="contents @3xl:order-2 @3xl:block @3xl:min-w-0">
               <dt class="text-[var(--text-tertiary)] @3xl:sr-only">
@@ -281,7 +336,10 @@ function done() {
               <dt class="text-[var(--text-tertiary)] @3xl:sr-only">
                 {{ t('upstreams.keys.quota') }}
               </dt>
-              <dd class="min-w-0 truncate tabular-nums">
+              <dd
+                class="min-w-0 truncate tabular-nums"
+                :title="keyQuotaText(key, t)"
+              >
                 {{ keyQuotaText(key, t) }}
               </dd>
             </div>
@@ -289,7 +347,10 @@ function done() {
               <dt class="text-[var(--text-tertiary)] @3xl:sr-only">
                 {{ t('upstreams.keys.expiry') }}
               </dt>
-              <dd class="min-w-0 truncate tabular-nums">
+              <dd
+                class="min-w-0 truncate tabular-nums"
+                :title="keyExpiryText(key, t, formatTime)"
+              >
                 {{ keyExpiryText(key, t, formatTime) }}
               </dd>
             </div>
@@ -301,23 +362,36 @@ function done() {
                 <button
                   v-if="boundChannel.has(key.id)"
                   type="button"
-                  class="font-medium text-[var(--accent-text)] hover:underline focus-ring"
+                  class="inline-flex max-w-full items-center gap-1.5 font-medium text-[var(--accent-text)] hover:underline focus-ring"
                   data-upstream-key-channel
                   @click="openBinding(key)"
                 >
-                  {{
-                    t('upstreams.keys.boundTo', {
-                      id: boundChannel.get(key.id),
-                    })
-                  }}
+                  <ChannelAnimalLogo
+                    :animal-key="
+                      channelAnimal(boundChannel.get(key.id)!).animalKey
+                    "
+                    :channel-id="boundChannel.get(key.id)!"
+                    :size="18"
+                  />
+                  <span class="min-w-0 truncate">
+                    {{ channelAnimal(boundChannel.get(key.id)!).label }}
+                  </span>
+                  <span
+                    class="shrink-0 font-mono text-[0.6875rem] text-[var(--text-tertiary)]"
+                  >
+                    #{{ boundChannel.get(key.id) }}
+                  </span>
                 </button>
-                <template v-else>{{ t('upstreams.keys.unbound') }}</template>
+                <span v-else class="text-[var(--text-tertiary)]">{{
+                  t('upstreams.keys.unbound')
+                }}</span>
               </dd>
             </div>
           </dl>
         </li>
       </ul>
     </div>
+
     <UpstreamKeyFormModal
       v-if="dialog?.kind === 'form'"
       :account="account"
@@ -337,6 +411,7 @@ function done() {
       v-if="dialog?.kind === 'bind'"
       :account="account"
       :remote-key="dialog.key"
+      :bindings="bindings"
       @close="dialog = null"
       @bound="done"
     />

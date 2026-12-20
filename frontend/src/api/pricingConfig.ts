@@ -85,6 +85,25 @@ export interface ModelPricingIssue {
   reason: 'unconfigured' | 'incompatible' | 'stale'
 }
 
+export type ToolPriceDefaults = Record<string, number>
+
+export function parseToolPriceDefaults(value: unknown): ToolPriceDefaults {
+  const endpoint = '/api/option/tool_pricing/defaults'
+  if (!isRecord(value)) invalidResponse(endpoint)
+  const prices: ToolPriceDefaults = {}
+  for (const [key, price] of Object.entries(value)) {
+    if (
+      !key.trim() ||
+      typeof price !== 'number' ||
+      !Number.isFinite(price) ||
+      price < 0
+    )
+      invalidResponse(endpoint)
+    prices[key] = price
+  }
+  return prices
+}
+
 export function parsePricingIssues(value: unknown): ModelPricingIssue[] {
   const endpoint = '/api/option/model_pricing/issues'
   if (value === null) return []
@@ -444,6 +463,11 @@ export function parseUpstreamPrices(value: unknown): FetchedUpstreamPrices {
   return { models, errors }
 }
 export const pricingConfigApi = {
+  async toolPricingDefaults(signal?: AbortSignal): Promise<ToolPriceDefaults> {
+    return parseToolPriceDefaults(
+      await api.get('/api/option/tool_pricing/defaults', undefined, { signal })
+    )
+  },
   async issues(signal?: AbortSignal) {
     return parsePricingIssues(
       await api.get('/api/option/model_pricing/issues', undefined, { signal })

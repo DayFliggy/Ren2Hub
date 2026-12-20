@@ -14,6 +14,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -160,6 +161,8 @@ func (a *upstreamAdapter) newAPISnapshot(ctx context.Context) (UpstreamSnapshot,
 		return s, err
 	}
 	s.UpstreamQuotaDisplay = status.UpstreamQuotaDisplay
+	s.SiteName = strings.TrimSpace(status.SystemName)
+	s.SiteLogo = sanitizeUpstreamSiteLogo(a.baseURL, status.Logo)
 	var me struct {
 		Username, Group string
 		Quota           common.RawMessage

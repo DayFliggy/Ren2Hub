@@ -10,13 +10,21 @@ import {
 import { useI18n } from 'vue-i18n'
 
 import type { CatalogChannel } from '@/api/modelCatalog'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
+import { localizedAnimalName } from '@/constants/animalIdentities'
 import { labDisplayName } from '@/constants/adminChannels'
 
 const props = withDefaults(
   defineProps<{ entry: CatalogChannel; compact?: boolean }>(),
   { compact: false }
 )
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
+const channelLabel = computed(() =>
+  localizedAnimalName(
+    { name: props.entry.name, displayNameEn: props.entry.display_name_en },
+    locale.value
+  )
+)
 const exclusionReason = computed(() => {
   const key = `keys.routingPanel.reasons.${props.entry.filter_reason}`
   return props.entry.filter_reason && te(key)
@@ -54,18 +62,25 @@ const capacityLabel = computed(() =>
     </span>
     <div class="min-w-0 flex-1" :class="{ 'sibling-space-y-2': !compact }">
       <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <div class="min-w-0">
-          <p
-            class="truncate text-sm font-medium text-[var(--text-primary)]"
-            :title="entry.name"
-          >
-            {{ entry.name }}
-          </p>
-          <p
-            class="truncate text-[0.625rem] leading-tight text-[var(--text-tertiary)]"
-          >
-            {{ labDisplayName(entry.lab) }}
-          </p>
+        <div class="flex min-w-0 items-center gap-2">
+          <ChannelAnimalLogo
+            :animal-key="entry.animal_key"
+            :channel-id="entry.id"
+            :size="compact ? 22 : 26"
+          />
+          <div class="min-w-0">
+            <p
+              class="truncate text-sm font-medium text-[var(--text-primary)]"
+              :title="channelLabel"
+            >
+              {{ channelLabel }}
+            </p>
+            <p
+              class="truncate text-[0.625rem] leading-tight text-[var(--text-tertiary)]"
+            >
+              {{ labDisplayName(entry.lab) }}
+            </p>
+          </div>
         </div>
         <span class="flex shrink-0 items-center gap-2">
           <span

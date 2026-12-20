@@ -442,6 +442,10 @@ export async function nativeCoreFixture(
       })
 
     if (path === '/api/option/model_pricing/issues') return ok([])
+    if (path === '/api/option/tool_pricing/defaults')
+      return route.fulfill({
+        json: nativeFixture('tool-pricing-defaults.get.json'),
+      })
     if (path === '/api/request_plugin/instances' && method === 'GET')
       return ok({ instances: [] })
     if (path === '/api/option/model_pricing')
@@ -474,6 +478,21 @@ export async function nativeCoreFixture(
         return ok(upstreams.newapi_keys.data)
       if (path === '/api/admin/upstreams/4/bindings')
         return ok(upstreams.bindings.data)
+    }
+    if (path === '/api/admin/channel-identities' && method === 'GET') {
+      const identities = nativeFixture<{
+        data: {
+          species: unknown[]
+          items: Array<{ channel_id: number }>
+        }
+      }>('channel-identities.get.json')
+      const rawIds = url.searchParams.get('channel_ids')
+      if (!rawIds) return ok(identities.data)
+      const ids = new Set(rawIds.split(',').map(Number))
+      return ok({
+        species: identities.data.species,
+        items: identities.data.items.filter((item) => ids.has(item.channel_id)),
+      })
     }
     if (path === '/api/announcements' && method === 'GET') {
       const fixture = nativeFixture<{

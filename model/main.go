@@ -388,6 +388,7 @@ func migrateDB() error {
 		&TicketMessage{},
 		&TicketAttachment{},
 		&ChannelUpstreamRatio{},
+		&ChannelIdentity{},
 		&UpstreamAccount{},
 		&UpstreamChannelBinding{},
 		&TopUpBonusUsageHourly{},

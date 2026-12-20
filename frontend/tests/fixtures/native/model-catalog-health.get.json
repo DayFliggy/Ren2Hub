@@ -2,7 +2,9 @@
   "data": {
     "channels": [
       {
+        "animal_key": "south_china_tiger",
         "channel_ratio": "1",
+        "display_name_en": "South China Tiger",
         "eligible": true,
         "health": {
           "affected_models": 1,
@@ -21,7 +23,7 @@
           "claude-sonnet-4-5",
           "gpt-4o"
         ],
-        "name": "Primary Pool",
+        "name": "华南虎",
         "status": 1,
         "supported_endpoints": {
           "claude-sonnet-4-5": [
@@ -34,7 +36,9 @@
         "type": 1
       },
       {
+        "animal_key": "crested_ibis",
         "channel_ratio": "1.5",
+        "display_name_en": "Crested Ibis",
         "eligible": true,
         "health": {
           "affected_models": 1,
@@ -52,7 +56,7 @@
         "models": [
           "claude-sonnet-4-5"
         ],
-        "name": "Backup Pool",
+        "name": "朱鹮",
         "status": 1,
         "supported_endpoints": {
           "claude-sonnet-4-5": [

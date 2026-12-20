@@ -85,6 +85,32 @@ describe('model pricing requests', () => {
     )
   })
 
+  it('reads and validates built-in tool prices', async () => {
+    const controller = new AbortController()
+    vi.mocked(api.get).mockResolvedValueOnce({
+      web_search: 10,
+      'web_search_preview:gpt-4o*': 25,
+    })
+    await expect(
+      pricingConfigApi.toolPricingDefaults(controller.signal)
+    ).resolves.toEqual({
+      web_search: 10,
+      'web_search_preview:gpt-4o*': 25,
+    })
+    expect(api.get).toHaveBeenLastCalledWith(
+      '/api/option/tool_pricing/defaults',
+      undefined,
+      { signal: controller.signal }
+    )
+
+    for (const value of [{ web_search: -1 }, { web_search: '10' }, []]) {
+      vi.mocked(api.get).mockResolvedValueOnce(value)
+      await expect(pricingConfigApi.toolPricingDefaults()).rejects.toThrow(
+        'Invalid API response'
+      )
+    }
+  })
+
   it('sends editor prices as the numbers the backend accepts', async () => {
     vi.mocked(api.get).mockResolvedValue(pricingResponse.data)
     vi.mocked(api.patch).mockResolvedValue({

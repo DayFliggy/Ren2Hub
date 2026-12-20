@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, RefreshCw } from 'lucide-vue-next'
+import { ArrowLeft, Plus, RefreshCw } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -16,6 +16,7 @@ import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleTabs from '@/components/common/ConsoleTabs.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
+import { useChannelIdentities } from '@/composables/useChannelIdentities'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
@@ -34,18 +35,26 @@ import UpstreamBindingsPanel from './UpstreamBindingsPanel.vue'
 import UpstreamCreateChannelModal from './UpstreamCreateChannelModal.vue'
 import UpstreamGroupsPanel from './UpstreamGroupsPanel.vue'
 import UpstreamKeysPanel from './UpstreamKeysPanel.vue'
+import UpstreamSiteLogo from './UpstreamSiteLogo.vue'
 
 export type UpstreamWorkspaceTab = 'keys' | 'bindings' | 'groups'
 type AccountModalMode = 'settings' | 'reauth' | 'endpoint'
 
-const props = defineProps<{
-  account: UpstreamAccount
-  tab: UpstreamWorkspaceTab
-}>()
+const props = withDefaults(
+  defineProps<{
+    account: UpstreamAccount
+    tab: UpstreamWorkspaceTab
+    showBack?: boolean
+    initialHighlight?: number | null
+  }>(),
+  {
+    showBack: false,
+    initialHighlight: null,
+  }
+)
 const emit = defineEmits<{
   'update:tab': [tab: UpstreamWorkspaceTab]
   delete: [account: UpstreamAccount]
-  /** Account data changed; the list should reload in the background. */
   changed: []
   back: []
 }>()
@@ -62,12 +71,10 @@ const keysLoading = ref(false)
 const bindingsLoading = ref(false)
 const keysError = ref('')
 const bindingsError = ref('')
-/** Account whose keys are on screen; null until a load succeeds. */
 const keysLoadedFor = ref<number | null>(null)
-/** Account whose keys request is in flight, so repeated triggers share it. */
 let keysRequestedFor: number | null = null
 const bindingsLoaded = ref(false)
-const highlight = ref<number | null>(null)
+const highlight = ref<number | null>(props.initialHighlight)
 const syncingId = ref<number | null>(null)
 const creatingWithNewKey = ref(false)
 const accountModal = ref<{ mode: AccountModalMode; id: number } | null>(null)
@@ -77,6 +84,7 @@ const canWrite = computed(() => auth.hasPermission('upstream', 'write'))
 const canSensitiveWrite = computed(() =>
   auth.hasPermission('upstream', 'sensitive_write')
 )
+const canReadChannel = computed(() => auth.hasPermission('channel', 'read'))
 const canCreateWithNewKey = computed(
   () =>
     canSensitiveWrite.value && auth.hasPermission('channel', 'sensitive_write')
@@ -107,6 +115,12 @@ const lastSync = computed(() =>
 const nextSync = computed(() =>
   nextSyncText(props.account, Math.floor(Date.now() / 1000), t, locale.value)
 )
+
+const boundChannelIds = computed(() =>
+  bindings.value.map((item) => item.channel_id)
+)
+const { identities: channelIdentities, reload: reloadIdentities } =
+  useChannelIdentities(boundChannelIds, canReadChannel)
 
 const keysCounted = computed(
   () => keysLoadedFor.value === props.account.id && !keysLoading.value
@@ -163,7 +177,6 @@ const menuItems = computed<ActionMenuItem[]>(() => [
   },
 ])
 
-/** Remote keys load only for active accounts on a tab that shows them. */
 async function ensureKeys() {
   const id = props.account.id
   if (!active.value || props.tab === 'groups') return
@@ -207,17 +220,16 @@ async function loadBindings() {
   bindings.value = result.ok ? result.value : []
 }
 
-/** Single entry after any change made from the workspace. */
 function reload() {
   keyRequest.cancel()
   keysRequestedFor = null
   keysLoadedFor.value = null
   void loadBindings()
   void ensureKeys()
+  void reloadIdentities()
   emit('changed')
 }
 
-/** Finish an account-level action started for `id`. */
 function settle(id: number) {
   if (props.account.id === id) reload()
   else emit('changed')
@@ -251,8 +263,13 @@ function onAlertAction(action: AccountAlertAction) {
   }
 }
 
-function onAccountModalDone() {
+function onAccountModalDone(nextMode?: 'reauth') {
   const id = accountModal.value?.id
+  if (nextMode === 'reauth' && id === props.account.id) {
+    accountModal.value = { mode: 'reauth', id }
+    settle(id)
+    return
+  }
   accountModal.value = null
   if (id) settle(id)
 }
@@ -269,6 +286,13 @@ function onChannelCreated(channelId: number) {
 }
 
 watch(
+  () => props.initialHighlight,
+  (next) => {
+    if (next) highlight.value = next
+  }
+)
+
+watch(
   () => props.account.id,
   () => {
     keyRequest.cancel()
@@ -281,7 +305,7 @@ watch(
     keysLoadedFor.value = null
     bindingsLoaded.value = false
     keysLoading.value = false
-    highlight.value = null
+    highlight.value = props.initialHighlight ?? null
     creatingWithNewKey.value = false
     accountModal.value = null
     void loadBindings()
@@ -290,7 +314,6 @@ watch(
   { immediate: true }
 )
 
-// Same account, new status or tab: recovery loads keys, deactivation drops them.
 watch(
   () => [active.value, props.tab] as const,
   ([isActive, tab]) => {
@@ -300,26 +323,33 @@ watch(
   }
 )
 </script>
+
 <template>
-  <div
-    class="subtle-scroll @container min-h-0 flex-1 lg:overflow-y-auto"
-    data-upstream-workspace
-  >
-    <header class="space-y-3 px-4 pt-4 sm:px-5">
-      <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
-        <div class="flex min-w-0 flex-1 basis-64 items-start gap-2">
+  <div class="@container min-w-0 space-y-5" data-upstream-workspace>
+    <!-- Open-canvas site identity header + compact metric strip -->
+    <header class="space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex min-w-0 flex-1 basis-64 items-start gap-3">
           <IconButton
-            class="shrink-0 lg:hidden"
+            v-if="showBack"
+            class="mt-1 shrink-0"
             :label="t('upstreams.backToList')"
             data-upstream-back
             @click="emit('back')"
           >
             <ArrowLeft :size="17" aria-hidden="true" />
           </IconButton>
+          <UpstreamSiteLogo
+            :platform="account.platform"
+            :name="account.site_meta.site_name || account.name"
+            :base-url="account.base_url"
+            :logo-url="account.site_meta.site_logo"
+            :size="46"
+          />
           <div class="min-w-0 flex-1">
             <div class="flex min-w-0 flex-wrap items-center gap-2">
               <h2
-                class="display-title min-w-0 truncate text-lg font-bold text-[var(--text-primary)]"
+                class="min-w-0 truncate text-lg font-semibold text-[var(--text-primary)]"
                 :title="account.name"
               >
                 {{ account.name }}
@@ -334,15 +364,15 @@ watch(
                 {{ t('upstreams.proxyBadge') }}
               </StatusChip>
             </div>
-            <p class="mt-1 break-all text-xs text-[var(--text-tertiary)]">
+            <p
+              class="mt-0.5 break-all font-mono text-xs text-[var(--text-tertiary)]"
+            >
               {{ account.base_url }}
             </p>
           </div>
         </div>
-        <div
-          class="flex w-full flex-wrap items-center gap-2 @xl:ml-auto @xl:w-auto"
-          data-upstream-actions
-        >
+
+        <div class="flex flex-wrap items-center gap-2" data-upstream-actions>
           <span class="@xl:hidden">
             <IconButton
               :label="t('upstreams.actions.sync')"
@@ -372,13 +402,12 @@ watch(
           </span>
           <ConsoleButton
             size="sm"
-            class="min-w-0 flex-1 @xl:flex-none"
             :disabled="!canCreateWithNewKey || !active"
             :title="t('upstreams.detail.createKeyAndChannel')"
             data-upstream-create-key-channel
             @click="creatingWithNewKey = true"
           >
-            <!-- The button never wraps; long labels or large text truncate. -->
+            <Plus :size="14" aria-hidden="true" />
             <span class="min-w-0 truncate">
               {{ t('upstreams.detail.createKeyAndChannel') }}
             </span>
@@ -390,44 +419,103 @@ watch(
           />
         </div>
       </div>
-      <ul
-        class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]"
+
+      <!-- Ruled architectural metric band (line-delineated, zero card boxes) -->
+      <dl
+        class="grid grid-cols-2 border-y border-[var(--border-subtle)] @2xl:grid-cols-4 @2xl:divide-x @2xl:divide-[var(--border-subtle)]"
+        data-upstream-metrics
       >
-        <li
-          class="tabular-nums text-[var(--accent-text)]"
-          :title="balance.hint"
-          data-upstream-balance
+        <div
+          class="min-w-0 border-b border-r border-[var(--border-subtle)] py-3 pr-4 @2xl:border-b-0 @2xl:border-r-0 @2xl:px-4 @2xl:first:pl-0"
         >
-          {{ balance.text }}
-        </li>
-        <li v-if="account.site_meta.username">
-          {{ t('upstreams.username', { name: account.site_meta.username }) }}
-        </li>
-        <li v-if="account.site_meta.upstream_group">
-          {{
-            t('upstreams.detail.userGroup', {
-              name: account.site_meta.upstream_group,
-            })
-          }}
-        </li>
-        <li class="tabular-nums">{{ lastSync }}</li>
-        <li v-if="nextSync" class="tabular-nums" data-upstream-next-sync>
-          {{ nextSync }}
-        </li>
-      </ul>
+          <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
+            {{ t('upstreams.metrics.balance') }}
+          </dt>
+          <dd
+            class="mt-1 truncate text-sm font-semibold tabular-nums text-[var(--accent-text)]"
+            :title="balance.hint || balance.text"
+            data-upstream-balance
+          >
+            {{ balance.text }}
+          </dd>
+        </div>
+
+        <div
+          class="min-w-0 border-b border-[var(--border-subtle)] py-3 pl-4 @2xl:border-b-0 @2xl:px-4"
+        >
+          <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
+            {{ t('upstreams.metrics.account') }}
+          </dt>
+          <dd
+            class="mt-1 flex min-w-0 items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
+          >
+            <span class="min-w-0 truncate">
+              {{ account.site_meta.username || '—' }}
+            </span>
+            <span
+              v-if="account.site_meta.upstream_group"
+              class="shrink-0 rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[0.6875rem] text-[var(--text-secondary)]"
+            >
+              {{ account.site_meta.upstream_group }}
+            </span>
+          </dd>
+        </div>
+
+        <div
+          class="min-w-0 border-r border-[var(--border-subtle)] py-3 pr-4 @2xl:border-r-0 @2xl:px-4"
+        >
+          <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
+            {{ t('upstreams.metrics.sync') }}
+          </dt>
+          <dd
+            class="mt-1 truncate text-xs font-medium tabular-nums text-[var(--text-primary)]"
+          >
+            {{ lastSync }}
+          </dd>
+          <dd
+            v-if="nextSync"
+            class="truncate text-[0.6875rem] tabular-nums text-[var(--text-tertiary)]"
+            data-upstream-next-sync
+          >
+            {{ nextSync }}
+          </dd>
+        </div>
+
+        <div class="min-w-0 py-3 pl-4 @2xl:px-4 @2xl:last:pr-0">
+          <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
+            {{ t('upstreams.metrics.rechargePrice') }}
+          </dt>
+          <dd
+            class="mt-1 truncate text-sm font-medium tabular-nums text-[var(--text-primary)]"
+          >
+            {{
+              account.default_recharge_price_cny
+                ? t('upstreams.metrics.rechargePriceValue', {
+                    price: account.default_recharge_price_cny,
+                  })
+                : '—'
+            }}
+          </dd>
+        </div>
+      </dl>
+
+      <!-- Attention banner only when action/recovery is needed -->
       <div
         v-if="banner"
         role="status"
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2 text-sm"
+        class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3 text-sm"
         :class="ALERT_CLASSES[banner.tone]"
         data-upstream-banner
       >
         <div class="min-w-0 flex-1 basis-56">
           <p class="font-semibold">{{ banner.title }}</p>
-          <p v-if="banner.detail" class="break-words text-xs">
+          <p v-if="banner.detail" class="break-words text-xs opacity-90">
             {{ banner.detail }}
           </p>
-          <p v-if="banner.action && !alertAllowed && !syncing" class="text-xs">
+          <p
+            v-if="banner.action && !alertAllowed && !syncing"
+            class="text-xs opacity-80"
+          >
             {{ t('upstreams.alerts.needPermission') }}
           </p>
         </div>
@@ -435,7 +523,6 @@ watch(
           v-if="banner.action"
           size="sm"
           variant="secondary"
-          class="w-full @xl:w-auto"
           :disabled="!alertAllowed"
           :loading="banner.action === 'sync' && syncing"
           data-upstream-alert-action
@@ -452,22 +539,22 @@ watch(
       </div>
     </header>
 
-    <div
-      class="sticky top-0 z-10 bg-[var(--surface-solid)] px-4 pb-3 pt-4 sm:px-5"
-    >
+    <!-- Workspace tabs directly on canvas -->
+    <div>
       <ConsoleTabs v-model="currentTab" :items="tabs" :panel-id="panelId" />
     </div>
+
     <div
       :id="panelId"
       :key="tab"
       role="tabpanel"
       :aria-labelledby="`${panelId}-tab-${tab}`"
-      class="console-panel-enter px-4 pb-5 sm:px-5"
+      class="console-panel-enter min-w-0"
     >
       <template v-if="tab === 'keys'">
         <p
           v-if="!active"
-          class="rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--text-secondary)]"
+          class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-4 py-3 text-sm text-[var(--text-secondary)]"
           data-upstream-keys-inactive
         >
           {{
@@ -482,6 +569,7 @@ watch(
           :account="account"
           :keys="keys"
           :bindings="bindings"
+          :identities="channelIdentities"
           :loading="keysLoading"
           :error="keysError"
           @reload="reload"
@@ -495,11 +583,13 @@ watch(
         :account="account"
         :bindings="bindings"
         :keys="keys"
+        :identities="channelIdentities"
         :loading="bindingsLoading"
         :error="bindingsError"
         :highlight="highlight"
         @reload="reload"
         @retry="loadBindings"
+        @identity-changed="reloadIdentities"
       />
       <UpstreamGroupsPanel v-else :account="account" />
     </div>

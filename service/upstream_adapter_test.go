@@ -336,6 +336,13 @@ func TestNewAPIAdapterGroupsAutoEmptyGroupAndEmpty429(t *testing.T) {
 	}
 }
 
+func TestNewAPIAdapterPreservesAlreadyMaskedKey(t *testing.T) {
+	masked := "sk-abcd********wxyz"
+	key, err := decodeNewAPIKey([]byte(fmt.Sprintf(`{"id":7,"name":"masked","key":%q,"status":1,"expired_time":-1,"unlimited_quota":true,"remain_quota":0}`, masked)))
+	require.NoError(t, err)
+	require.Equal(t, masked, key.Prefix)
+}
+
 func TestNewAPIAdapterTokenCreateAmbiguousLocateAndSafeUpdate(t *testing.T) {
 	ctx := context.Background()
 	name := "remote"
@@ -412,4 +419,85 @@ func TestNewAPIAdapterTokenCreateAmbiguousLocateAndSafeUpdate(t *testing.T) {
 			t.Fatal("reveal failed", e)
 		}
 	}
+}
+
+func TestSanitizeUpstreamSiteLogo(t *testing.T) {
+	const tinyPNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
+	require.Equal(t, "https://upstream.example/assets/logo.png", sanitizeUpstreamSiteLogo("https://upstream.example/prefix", "/assets/logo.png"))
+	require.Equal(t, "https://upstream.example/brand.webp", sanitizeUpstreamSiteLogo("https://upstream.example", "https://upstream.example/brand.webp"))
+	require.Equal(t, tinyPNG, sanitizeUpstreamSiteLogo("https://upstream.example", tinyPNG))
+	// Reject cross-origin, non-standard ports, numeric IPv4 variants, credentialed, loopback, private, link-local, IPv6 local, SVG, and oversized URLs.
+	for _, bad := range []string{
+		"https://cdn.other.example/brand.webp",
+		"https://upstream.example:8443/brand.webp",
+		"https://user:pass@upstream.example/brand.webp",
+		"http://127.0.0.1:8080/logo.png",
+		"http://2130706433/logo.png",
+		"http://0x7f000001/logo.png",
+		"http://127.1/logo.png",
+		"http://169.254.169.254/latest/meta-data/",
+		"http://10.0.0.1/logo.png",
+		"http://100.64.0.1/logo.png",
+		"http://[::1]/logo.png",
+		"http://[fe80::1%25eth0]/logo.png",
+		"http://localhost/logo.png",
+		"javascript:alert(1)",
+		"data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+		"data:image/png;base64,not-valid-base64!!!",
+		"https://upstream.example/" + strings.Repeat("a", 2100),
+	} {
+		require.Empty(t, sanitizeUpstreamSiteLogo("https://upstream.example", bad), "expected rejected logo URL: %s", bad)
+	}
+}
+
+func TestNewAPIAdapterProbeAndSnapshotSiteLogo(t *testing.T) {
+	const tinyPNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
+	a := mockUpstream(t, "newapi", func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/status":
+			fmt.Fprintf(w, `{"success":true,"data":{"system_name":"Acme Hub","logo":%q,"version":"1.0.0-rc.53","turnstile_check":false,"password_login_enabled":true}}`, tinyPNG)
+		case "/api/user/self":
+			fmt.Fprint(w, `{"success":true,"data":{"username":"ops","quota":1000,"group":"default"}}`)
+		case "/api/user/self/groups":
+			fmt.Fprint(w, `{"success":true,"data":{"default":{"ratio":1}}}`)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	caps, err := a.Probe(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, "Acme Hub", caps.SiteName)
+	require.Equal(t, tinyPNG, caps.SiteLogo)
+
+	snap, err := a.Snapshot(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, "Acme Hub", snap.SiteName)
+	require.Equal(t, tinyPNG, snap.SiteLogo)
+}
+
+func TestSub2APIAdapterProbeAndSnapshotSiteLogo(t *testing.T) {
+	const tinyPNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
+	a := mockUpstream(t, "sub2api", func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/settings/public":
+			fmt.Fprintf(w, `{"code":0,"data":{"site_name":"Sub Hub","site_logo":%q,"version":"0.2.30","turnstile_enabled":false}}`, tinyPNG)
+		case "/api/v1/auth/me":
+			fmt.Fprint(w, `{"code":0,"data":{"username":"ops","balance":"25.5"}}`)
+		case "/api/v1/groups/available", "/api/v1/subscriptions/progress":
+			fmt.Fprint(w, `{"code":0,"data":[]}`)
+		case "/api/v1/groups/rates":
+			fmt.Fprint(w, `{"code":0,"data":{}}`)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	caps, err := a.Probe(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, "Sub Hub", caps.SiteName)
+	require.Equal(t, tinyPNG, caps.SiteLogo)
+
+	snap, err := a.Snapshot(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, "Sub Hub", snap.SiteName)
+	require.Equal(t, tinyPNG, snap.SiteLogo)
 }

@@ -442,12 +442,17 @@ watch(
       </div>
       <template v-else>
         <div class="flex flex-wrap items-end gap-3">
-          <ConsoleToggle
-            v-model="syncDraft.enabled"
-            :label="t('upstreams.bindings.ratioSync')"
-            name="ratio-dialog-sync-enabled"
-            :disabled="bindingBusy"
-          />
+          <label
+            class="inline-flex min-h-10 items-center gap-2 text-xs font-medium text-[var(--text-secondary)]"
+          >
+            <ConsoleToggle
+              v-model="syncDraft.enabled"
+              :label="t('upstreams.bindings.ratioSync')"
+              name="ratio-dialog-sync-enabled"
+              :disabled="bindingBusy"
+            />
+            <span>{{ t('upstreams.bindings.ratioSync') }}</span>
+          </label>
           <label class="w-28">
             <span class="mb-1 block text-xs text-[var(--text-tertiary)]">
               {{ t('upstreams.bindings.factor') }}

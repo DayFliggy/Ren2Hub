@@ -58,8 +58,9 @@ func addUpstreamEditorFixtures(t *testing.T, fixture gin.H) {
 	const prefix = "/api/admin/upstreams"
 	var newUpdate, subUpdate map[string]any
 	mux := http.NewServeMux()
+	const tinyLogo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
 	newAPI := map[string]string{
-		"GET /api/status":           `{"version":"1.0.0-rc.51","password_login_enabled":true,"turnstile_check":true,"system_name":"test-newapi","password_login_encryption_enabled":true,"quota_display_type":"CNY","quota_per_unit":1000,"usd_exchange_rate":7,"secret":"synthetic-private-key-for-tests"}`,
+		"GET /api/status":           `{"version":"1.0.0-rc.51","password_login_enabled":true,"turnstile_check":true,"system_name":"test-newapi","logo":"` + tinyLogo + `","password_login_encryption_enabled":true,"quota_display_type":"CNY","quota_per_unit":1000,"usd_exchange_rate":7,"secret":"synthetic-private-key-for-tests"}`,
 		"GET /api/user/self":        `{"username":"editor","quota":9000,"group":"standard"}`,
 		"GET /api/user/self/groups": `{"standard":{"ratio":1}}`,
 		"GET /api/token/":           `{"page":1,"page_size":100,"total":1,"items":[` + newKey + `]}`,
@@ -69,7 +70,7 @@ func addUpstreamEditorFixtures(t *testing.T, fixture gin.H) {
 		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) { fmt.Fprintf(w, `{"success":true,"data":%s}`, data) })
 	}
 	sub2API := map[string]string{
-		"GET /api/v1/settings/public": `{"site_name":"test","version":"0.2.25","turnstile_enabled":false,"totp_enabled":true,"backend_mode_enabled":false}`,
+		"GET /api/v1/settings/public": `{"site_name":"test","site_logo":"` + tinyLogo + `","version":"0.2.25","turnstile_enabled":false,"totp_enabled":true,"backend_mode_enabled":false}`,
 		"POST /api/v1/auth/refresh":   `{"access_token":"test-access","refresh_token":"test-refresh","expires_in":86400}`,
 		"GET /api/v1/keys":            `{"page":1,"page_size":200,"pages":1,"total":1,"items":[` + subKey + `]}`,
 	}

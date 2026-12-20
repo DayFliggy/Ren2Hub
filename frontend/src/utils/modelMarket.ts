@@ -95,6 +95,8 @@ export function buildModelMarketCatalog(
   const channels = response.channels.map((row) => ({
     id: row.id,
     name: row.name,
+    ...(row.display_name_en ? { displayNameEn: row.display_name_en } : {}),
+    ...(row.animal_key ? { animalKey: row.animal_key } : {}),
     ratio: row.channel_ratio,
     ...(row.health ? { health: row.health } : {}),
   }))
@@ -123,20 +125,25 @@ export function buildModelMarketCatalog(
       baselines: [baseline],
       offers: response.offers
         .filter((offer) => offer.model_id === model.model_name)
-        .map((offer): MarketOffer => ({
-          id: `${offer.model_id}:${offer.channel_id}`,
-          modelId: offer.model_id,
-          channelId: offer.channel_id,
-          channelName: byChannel.get(offer.channel_id)!.name,
-          ratio: offer.channel_ratio,
-          pricing: projectMarketPricing(
-            offer,
-            `${offer.model_id}:${offer.channel_id}`
-          ),
-          baseline,
-          endpointTypes: offer.supported_endpoint_types,
-          ...(offer.health ? { health: offer.health } : {}),
-        })),
+        .map((offer): MarketOffer => {
+          const ch = byChannel.get(offer.channel_id)!
+          return {
+            id: `${offer.model_id}:${offer.channel_id}`,
+            modelId: offer.model_id,
+            channelId: offer.channel_id,
+            channelName: ch.name,
+            ...(ch.displayNameEn ? { channelNameEn: ch.displayNameEn } : {}),
+            ...(ch.animalKey ? { channelAnimalKey: ch.animalKey } : {}),
+            ratio: offer.channel_ratio,
+            pricing: projectMarketPricing(
+              offer,
+              `${offer.model_id}:${offer.channel_id}`
+            ),
+            baseline,
+            endpointTypes: offer.supported_endpoint_types,
+            ...(offer.health ? { health: offer.health } : {}),
+          }
+        }),
     }
   })
   return {

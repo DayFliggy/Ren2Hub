@@ -33470,7 +33470,7 @@
       ]
     },
     "model/channel.go": {
-      "local_sha256": "04c30c9d14f6850b63cf99cf08168a12bfef0a52037f78835674b65340c64c73",
+      "local_sha256": "4cf0c0c82cd812812f11e402b5b2b0cfed07d100f80c3c97f0fa5e92c9e965bc",
       "hunks": [
         {
           "header": "@@ -3,11 +3,9 @@",
@@ -33513,48 +33513,48 @@
           "basis": "删除业务分组：标签搜索不加分组过滤。"
         },
         {
-          "header": "@@ -538,32 +369,50 @@",
-          "sha256": "b2c9e111586db6fa0c50abf71ec97f063c8f676ac45eb8694120c6a4ff39c983",
-          "basis": "批量删除按有序行锁返回快照并发布路由变更（token-routing、concurrency）；提交前经 BeginChannelRoutingMutation 隔离目录健康投影，提交后经 ChannelRoutingDeleted 立即失效残留状态（catalog-stats）。"
+          "header": "@@ -538,32 +369,55 @@",
+          "sha256": "c619b42a38e18de0df4d26315659f838d12d244d8d70a65cf0950bf4aadf3679",
+          "basis": "批量删除按有序行锁返回快照并发布路由变更（token-routing、concurrency）；同事务清理 ChannelIdentity 动物映射，提交前经 BeginChannelRoutingMutation 隔离目录健康投影，提交后经 ChannelRoutingDeleted 立即失效残留状态（catalog-stats、upstream-management）。"
         },
         {
-          "header": "@@ -620,47 +469,7 @@",
-          "sha256": "38c439e9de27ad1a1382f72bf8c09b8088c8c5cb5f1dc3079a2be1ae975ab320",
+          "header": "@@ -620,47 +474,7 @@",
+          "sha256": "d57a50e9071d9b16a641ac6998a8138f387459c1387d7e2451d0373aa62dfe42",
           "basis": "删除多 Key 编辑逻辑，并将普通编辑委托给扩展实现；扩展以请求字段掩码保护并发同步的 channel_ratio 与 max_concurrency，同时保留渠道行锁、能力表事务和提交后读回。"
         },
         {
-          "header": "@@ -685,51 +494,11 @@",
-          "sha256": "80500b151fbfeb742683bf087196ce371ccdce3f20767884381f8f27a48508e8",
+          "header": "@@ -685,51 +499,11 @@",
+          "sha256": "f88630a0088eec4193e086f90520c7c02d03b96e5015d39b5c2446714b3f234a",
           "basis": "删除渠道经本地有序删除并发布路由变更（token-routing、concurrency）；删除多 Key：删除按渠道的轮询锁（single-key-channel）；提交前经 BeginChannelRoutingMutation 隔离目录健康投影，提交后经 ChannelRoutingDeleted 立即失效残留状态（catalog-stats）。"
         },
         {
-          "header": "@@ -801,233 +570,28 @@",
-          "sha256": "446b0ac24aeee4ef721e358696455419b80e9a28d5074362f7694dc072e4d801",
+          "header": "@@ -801,233 +575,28 @@",
+          "sha256": "21991595af9f88c45f3f0d1533ce0d8aa1043912a67790888175405fcfa1f11a",
           "basis": "删除多 Key：删除 handlerMultiKeyUpdate、hasEnabledMultiKey，按标签禁用不再单独处理全部 Key 停用的渠道（single-key-channel）；渠道状态写入移到扩展文件 model/channel_status.go 的 UpdateChannelStatusDetailed（token-routing）；按标签启用、禁用经行锁事务并发布路由变更（token-routing、concurrency）；删除业务分组：EditChannelByTag 去掉 group 参数。"
         },
         {
-          "header": "@@ -1036,10 +600,6 @@",
-          "sha256": "b1815627d9ade50474876156e0597902a0b16c73ddd110120cf398a0bb07af85",
+          "header": "@@ -1036,10 +605,6 @@",
+          "sha256": "11021d3947e06b12482146773d15ea651546a8a908693b5ec3c871b5a5665592",
           "basis": "删除业务分组：按标签编辑不再改分组。"
         },
         {
-          "header": "@@ -1053,28 +613,12 @@",
-          "sha256": "a0eebad2c81656f48389008fb501855e6304f6a8bb1d8b213ea4c530722cec89",
+          "header": "@@ -1053,28 +618,12 @@",
+          "sha256": "aca532167f08421a6e03e3e2a42db7d76680427c7c13663c560eeb0130a7f11b",
           "basis": "按标签编辑经行锁事务写入并发布路由变更（token-routing、concurrency）。"
         },
         {
-          "header": "@@ -1121,7 +665,7 @@",
-          "sha256": "6016838d895a40a6919a44cdc3eedd144ae78b835ec2ea4c2cb93555dcde7736",
+          "header": "@@ -1121,7 +670,7 @@",
+          "sha256": "cf9b1f6d35f7192f9edf07afdf0af32a4fb9a28e576ee723a813dd8adf4aa55c",
           "basis": "删除业务分组：SearchTags 去掉 group 参数。"
         },
         {
-          "header": "@@ -1147,7 +691,7 @@",
-          "sha256": "aa88e1dd6b9eb8b8f38e7cff83574c2ae0ad371d7c1277dfaa25ea29c1d38f5c",
+          "header": "@@ -1147,7 +696,7 @@",
+          "sha256": "07420d8cbd5773f551bceaa724176ee0559b77981189fc3fcbf416c547952c9a",
           "basis": "删除业务分组：标签搜索不加分组过滤。"
         },
         {
-          "header": "@@ -1289,41 +833,23 @@",
-          "sha256": "003ac5f1a79cd31f7172d10efdf3acef8cf299571e9330e26ecdf144112e0604",
+          "header": "@@ -1289,41 +838,23 @@",
+          "sha256": "1fea16b33a2100421a56b2d683ed605342663d72317db1db3c03db8f2c586303",
           "basis": "BatchSetChannelTag 用本地行锁事务（lockChannels 与 updateLockedChannels，在同一事务内加锁重读后重建能力）实现渠道变更锁顺序与路由发布；上游 ce8fc49e4 改为事务内读回，生产行为等价，保留本地实现并带入上游 TestBatchSetChannelTagDatabaseMatrix（去掉 Group，能力数按本地 2），并在提交前经 BeginChannelRoutingMutation 隔离目录健康投影（catalog-stats）。"
         }
       ]
@@ -37667,7 +37667,7 @@
       ]
     },
     "model/main.go": {
-      "local_sha256": "df5c4b50fca21a0ac65681885929bfeb7b539d400609d56e73b34161317aeaa3",
+      "local_sha256": "d5175c07d6d4a68e034ea6a68262f1c80f51c7f312863e36cd777794a696a583",
       "hunks": [
         {
           "header": "@@ -19,13 +19,11 @@",
@@ -37700,28 +37700,28 @@
           "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
         },
         {
-          "header": "@@ -365,22 +372,38 @@",
-          "sha256": "6043734e3fd074565a1c17864d2463fe500b8f74ce012987a0f79197afa10c6a",
+          "header": "@@ -365,22 +372,39 @@",
+          "sha256": "1f76c1dac15446e509071293317dbea9f220714f3601cb0d34283ea59de86c47",
+          "basis": "保留迁移前旧库防护及本地扩展表注册（含 ChannelIdentity 渠道动物映射表），移除业务分组和站内订阅迁移。"
+        },
+        {
+          "header": "@@ -389,15 +413,6 @@",
+          "sha256": "b5c81da578ea3ef15a1d4957eda92002119e06b5d35d04e7a8625f7916d369b3",
           "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
         },
         {
-          "header": "@@ -389,15 +412,6 @@",
-          "sha256": "8e466180ddedced4e87ff6975fb4ad1791f8e68093ec03460d84e945e6740d0b",
+          "header": "@@ -461,7 +476,6 @@",
+          "sha256": "80f13818f42d8bf465509a2c697444e3aa458e6686de3fc0fd5d04315a5806b8",
           "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
         },
         {
-          "header": "@@ -461,7 +475,6 @@",
-          "sha256": "1e3bfa0c2bd421fc2ae6dd2917947d6d69957925c834c88ee0c832a827c03e5d",
+          "header": "@@ -499,90 +513,6 @@",
+          "sha256": "d332b941da4b0fc1971f655b6716119f6523bfd4cb04792c9ee57243191d4d12",
           "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
         },
         {
-          "header": "@@ -499,90 +512,6 @@",
-          "sha256": "e51d73d5e43b2ab4f37310f9c2256e7119d1a35b3f43b0615d24ddff03606ca5",
-          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
-        },
-        {
-          "header": "@@ -638,66 +567,6 @@",
-          "sha256": "5c2a75bbb145a2fbc8cd353270080572684632714f219b015c84914555b966aa",
+          "header": "@@ -638,66 +568,6 @@",
+          "sha256": "b780125312ce4b2d124902d59baddb2eb7e6335c5ff73844149140382a2d6db6",
           "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
         }
       ]

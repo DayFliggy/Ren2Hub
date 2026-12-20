@@ -27,6 +27,7 @@ import TextInput from '@/components/common/TextInput.vue'
 import { useToast } from '@/composables/useToast'
 import { profitControlText } from '@/i18n/profitControl'
 import { isHttpUrl, isProxyUrl, upstreamErrorText } from '../lib/upstreamText'
+import UpstreamSiteLogo from './UpstreamSiteLogo.vue'
 
 export type UpstreamAccountModalMode =
   'create' | 'reauth' | 'settings' | 'endpoint'
@@ -37,13 +38,14 @@ const props = defineProps<{
   mode: UpstreamAccountModalMode
   account: UpstreamAccount | null
 }>()
-const emit = defineEmits<{ close: []; done: [] }>()
+const emit = defineEmits<{ close: []; done: [nextMode?: 'reauth'] }>()
 const { t, te, locale } = useI18n()
 const tp = (key: string, params?: Record<string, string | number>) =>
   profitControlText(locale.value, key, params)
 const toast = useToast()
 
 const busy = ref(false)
+const probing = ref(false)
 const error = ref('')
 const marginConfirm = ref<{
   accountId: number
@@ -153,16 +155,30 @@ function connection() {
 function connectionError(): string {
   if (!isHttpUrl(form.baseUrl.trim())) return t('upstreams.account.invalidUrl')
   if (form.proxyUrl.trim() && !isProxyUrl(form.proxyUrl.trim()))
-    return t('upstreams.account.invalidUrl')
+    return t('upstreams.account.invalidProxyUrl')
   return ''
 }
 
 async function probe() {
   error.value = connectionError()
   if (error.value) return
-  await guarded(async () => {
-    probeResult.value = await upstreamsApi.probe(connection())
-  })
+  probing.value = true
+  error.value = ''
+  try {
+    const caps = await upstreamsApi.probe(connection())
+    probeResult.value = caps
+    // Auto-fill site name when empty and steer to token import if password login is unavailable.
+    if (!form.name.trim() && caps.site_name.trim()) {
+      form.name = caps.site_name.trim()
+    }
+    if (!caps.password_login_available && form.method === 'password') {
+      form.method = tokenMethod.value
+    }
+  } catch (cause) {
+    fail(cause)
+  } finally {
+    probing.value = false
+  }
 }
 
 function authInput(): UpstreamAuthInput {
@@ -314,7 +330,7 @@ function endpointInput(
   if (form.proxyMode === 'clear') input.proxy_url = ''
   if (form.proxyMode === 'set') {
     if (!isProxyUrl(form.proxyUrl.trim()))
-      return t('upstreams.account.invalidUrl')
+      return t('upstreams.account.invalidProxyUrl')
     input.proxy_url = form.proxyUrl.trim()
   }
   return Object.keys(input).length ? input : t('upstreams.account.noChange')
@@ -330,8 +346,8 @@ async function saveEndpoint() {
   }
   await guarded(async () => {
     await upstreamsApi.updateEndpoint(account.id, input)
-    toast.success(t('upstreams.saved'))
-    emit('done')
+    toast.success(t('upstreams.account.endpointSavedReauth'))
+    emit('done', 'reauth')
   })
 }
 
@@ -341,12 +357,14 @@ function submit() {
   return challenge.value ? verify() : authorize()
 }
 </script>
+
 <template>
   <ConsoleModal
     open
     :title="title"
     size="md"
-    :close-disabled="busy"
+    footer-border
+    :close-disabled="busy || probing"
     @close="close"
   >
     <form class="space-y-4" novalidate @submit.prevent="submit">
@@ -354,7 +372,7 @@ function submit() {
         <p class="text-sm font-semibold text-[var(--text-primary)]">
           {{ t('upstreams.account.twoFactorTitle') }}
         </p>
-        <p class="text-sm text-[var(--text-secondary)]">
+        <p class="text-xs text-[var(--text-secondary)]">
           {{ t('upstreams.account.twoFactorHint') }}
         </p>
         <FormField :label="t('upstreams.account.code')">
@@ -378,13 +396,6 @@ function submit() {
               @update:model-value="setPlatform"
             />
           </FormField>
-          <FormField :label="t('upstreams.account.name')">
-            <TextInput
-              v-model="form.name"
-              name="upstream-name"
-              :placeholder="t('upstreams.account.namePlaceholder')"
-            />
-          </FormField>
           <FormField :label="t('upstreams.account.baseUrl')">
             <TextInput
               v-model="form.baseUrl"
@@ -402,29 +413,42 @@ function submit() {
               @update:model-value="probeResult = null"
             />
           </FormField>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2.5">
             <ConsoleButton
               variant="secondary"
               size="sm"
-              :loading="busy"
+              :loading="probing"
+              :disabled="busy"
               data-upstream-probe
               @click="probe"
             >
               {{ t('upstreams.account.probe') }}
             </ConsoleButton>
-            <span
+            <div
               v-if="probeResult"
-              class="text-xs text-[var(--status-success-text)]"
+              class="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-2.5 py-1.5 text-xs"
               role="status"
             >
-              {{ t('upstreams.account.probeOk') }} ·
-              {{
-                t('upstreams.account.probeSite', {
-                  site: probeResult.site_name,
-                  version: probeResult.version,
-                })
-              }}
-            </span>
+              <UpstreamSiteLogo
+                :platform="probeResult.platform"
+                :name="probeResult.site_name || form.name"
+                :base-url="form.baseUrl"
+                :logo-url="probeResult.site_logo"
+                :size="22"
+                :show-platform-badge="false"
+              />
+              <span class="font-medium text-[var(--status-success-text)]">
+                {{ t('upstreams.account.probeOk') }}
+              </span>
+              <span class="truncate text-[var(--text-secondary)]">
+                {{
+                  t('upstreams.account.probeSite', {
+                    site: probeResult.site_name,
+                    version: probeResult.version,
+                  })
+                }}
+              </span>
+            </div>
           </div>
           <p
             v-if="probeResult && !probeResult.password_login_available"
@@ -432,16 +456,29 @@ function submit() {
           >
             {{ t(`upstreams.account.passwordUnavailable.${form.platform}`) }}
           </p>
-          <p
-            v-else-if="probeResult?.captcha_enabled"
-            class="rounded-lg bg-[var(--status-warning-soft)] px-3 py-2 text-xs text-[var(--status-warning-text)]"
+          <div
+            v-else-if="
+              probeResult?.captcha_enabled && form.method === 'password'
+            "
+            class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--status-warning-soft)] px-3 py-2 text-xs text-[var(--status-warning-text)]"
           >
-            {{ t('upstreams.account.captchaEnabled') }}
-          </p>
+            <span>{{ t('upstreams.account.captchaEnabled') }}</span>
+            <button
+              type="button"
+              class="font-semibold underline focus-ring"
+              @click="form.method = tokenMethod"
+            >
+              {{ t('upstreams.account.switchToToken') }}
+            </button>
+          </div>
+          <FormField :label="t('upstreams.account.name')">
+            <TextInput
+              v-model="form.name"
+              name="upstream-name"
+              :placeholder="t('upstreams.account.namePlaceholder')"
+            />
+          </FormField>
         </template>
-        <p v-else class="text-sm text-[var(--text-secondary)]">
-          {{ t('upstreams.account.reauthHint') }}
-        </p>
 
         <FormField :label="t('upstreams.account.authMethod')" group>
           <SegmentedToggle
@@ -450,9 +487,6 @@ function submit() {
             :label="t('upstreams.account.authMethod')"
           />
         </FormField>
-        <p class="text-xs text-[var(--text-tertiary)]">
-          {{ t(`upstreams.account.methodHint.${form.method}`) }}
-        </p>
         <template v-if="form.method === 'password'">
           <FormField :label="t('upstreams.account.username')">
             <TextInput
@@ -491,29 +525,33 @@ function submit() {
         <FormField :label="t('upstreams.account.name')">
           <TextInput v-model="form.name" name="upstream-name" />
         </FormField>
-        <FormField
-          :label="t('upstreams.account.defaultRechargePrice')"
-          :hint="t('upstreams.account.defaultRechargePriceHint')"
-        >
+        <FormField :label="t('upstreams.account.defaultRechargePrice')">
           <TextInput
             v-model="form.defaultRechargePrice"
             name="upstream-default-recharge-price"
             inputmode="decimal"
+            :placeholder="
+              t('upstreams.account.defaultRechargePricePlaceholder')
+            "
           />
         </FormField>
-        <ConsoleToggle
-          v-model="form.enabled"
-          :label="t('upstreams.account.enabled')"
-          name="upstream-enabled"
-        />
-        <p class="text-xs text-[var(--text-tertiary)]">
-          {{ t('upstreams.account.enabledHint') }}
-        </p>
+        <div
+          class="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
+        >
+          <span class="text-sm font-medium text-[var(--text-primary)]">
+            {{ t('upstreams.account.enabled') }}
+          </span>
+          <ConsoleToggle
+            v-model="form.enabled"
+            :label="t('upstreams.account.enabled')"
+            name="upstream-enabled"
+          />
+        </div>
       </template>
 
       <template v-else>
         <p
-          class="rounded-lg bg-[var(--status-warning-soft)] px-3 py-2 text-sm text-[var(--status-warning-text)]"
+          class="rounded-xl bg-[var(--status-warning-soft)] px-3.5 py-2.5 text-xs text-[var(--status-warning-text)]"
           role="note"
           data-upstream-endpoint-warning
         >
@@ -570,26 +608,38 @@ function submit() {
     </form>
 
     <template #footer>
-      <ConsoleButton
-        v-if="challenge"
-        variant="ghost"
-        :disabled="busy"
-        @click="backFromChallenge"
-      >
-        {{ t('upstreams.account.back') }}
-      </ConsoleButton>
-      <ConsoleButton variant="secondary" :disabled="busy" @click="close">
-        {{ t('common.cancel') }}
-      </ConsoleButton>
-      <ConsoleButton :loading="busy" data-upstream-submit @click="submit">
-        {{
-          challenge
-            ? t('upstreams.account.verify')
-            : isAuth
-              ? t('upstreams.account.authorize')
-              : t('common.save')
-        }}
-      </ConsoleButton>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <ConsoleButton
+          v-if="challenge"
+          variant="ghost"
+          class="mr-auto"
+          :disabled="busy"
+          @click="backFromChallenge"
+        >
+          {{ t('upstreams.account.back') }}
+        </ConsoleButton>
+        <ConsoleButton
+          variant="secondary"
+          :disabled="busy || probing"
+          @click="close"
+        >
+          {{ t('common.cancel') }}
+        </ConsoleButton>
+        <ConsoleButton
+          :loading="busy"
+          :disabled="probing"
+          data-upstream-submit
+          @click="submit"
+        >
+          {{
+            challenge
+              ? t('upstreams.account.verify')
+              : isAuth
+                ? t('upstreams.account.authorize')
+                : t('common.save')
+          }}
+        </ConsoleButton>
+      </div>
     </template>
   </ConsoleModal>
   <ConfirmDialog

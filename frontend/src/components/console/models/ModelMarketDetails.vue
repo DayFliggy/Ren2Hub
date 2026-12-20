@@ -7,6 +7,8 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
 import type { MarketModel, ModelPerformanceState } from '@/types/modelMarket'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
+import { localizedAnimalName } from '@/constants/animalIdentities'
 import { formatMarketRatio } from '@/utils/modelMarket'
 import { modelMarketMessages } from '@/i18n/modelMarket'
 import { pricingVariantLabel } from './pricingVariantLabel'
@@ -92,6 +94,8 @@ const quoteRows = computed(() => [
   ...(props.model?.baselines ?? []).map((pricing) => ({
     kind: 'baseline' as const,
     id: pricing.id,
+    channelId: 0,
+    animalKey: undefined as string | undefined,
     name: t('benchmark'),
     ratio: '1',
     pricing,
@@ -100,7 +104,12 @@ const quoteRows = computed(() => [
   ...(props.model?.offers ?? []).map((offer) => ({
     kind: 'offer' as const,
     id: offer.id,
-    name: offer.channelName,
+    channelId: offer.channelId,
+    animalKey: offer.channelAnimalKey,
+    name: localizedAnimalName(
+      { name: offer.channelName, displayNameEn: offer.channelNameEn },
+      locale.value
+    ),
     ratio: offer.ratio,
     pricing: offer.pricing,
     health: offer.health,
@@ -386,8 +395,14 @@ const usageFields = computed(() =>
                 class="market-detail-channel"
               >
                 <span class="market-detail-channel-top">
-                  <span class="market-detail-channel-name"
-                    >{{ quote.name }}
+                  <span
+                    class="market-detail-channel-name inline-flex items-center gap-1.5"
+                    ><ChannelAnimalLogo
+                      v-if="quote.kind === 'offer'"
+                      :animal-key="quote.animalKey"
+                      :channel-id="quote.channelId"
+                      :size="18"
+                    />{{ quote.name }}
                     <span class="market-detail-ratio">{{
                       formatMarketRatio(quote.ratio)
                     }}</span>

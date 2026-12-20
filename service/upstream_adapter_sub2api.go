@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -40,6 +41,11 @@ func (a *upstreamAdapter) Refresh(ctx context.Context) (UpstreamCredential, erro
 	return c, e
 }
 func maskedRemoteKey(k string) string {
+	// NewAPI already masks keys in list responses. Preserve that projection
+	// instead of applying a second mask to the asterisk-filled value.
+	if strings.Contains(k, "*") {
+		return k
+	}
 	if len(k) <= 12 {
 		return "****"
 	}
@@ -116,6 +122,18 @@ func (a *upstreamAdapter) updateSub2Key(ctx context.Context, id int, in Upstream
 }
 func (a *upstreamAdapter) sub2Snapshot(ctx context.Context) (UpstreamSnapshot, error) {
 	var snap UpstreamSnapshot
+	// Best-effort public metadata read for site name & logo; never block sync
+	// on older Sub2API instances or restricted public settings.
+	var pub struct {
+		SiteName string `json:"site_name"`
+		SiteLogo string `json:"site_logo"`
+	}
+	public := *a
+	public.cred = UpstreamCredential{}
+	if err := public.call(ctx, "GET", "/api/v1/settings/public", nil, &pub, nil); err == nil {
+		snap.SiteName = strings.TrimSpace(pub.SiteName)
+		snap.SiteLogo = sanitizeUpstreamSiteLogo(a.baseURL, pub.SiteLogo)
+	}
 	var me struct {
 		Username, Email string
 		Balance         common.RawMessage

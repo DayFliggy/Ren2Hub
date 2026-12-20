@@ -19,6 +19,7 @@ import { useModelMarket } from '@/composables/useModelMarket'
 import { modelMarketMessages } from '@/i18n/modelMarket'
 import { MODEL_SQUARE_SORTS } from '@/types/pricingReference'
 import type { MarketModelType } from '@/types/modelMarket'
+import { localizedAnimalName } from '@/constants/animalIdentities'
 
 const { t, locale } = useI18n({
   useScope: 'local',
@@ -58,7 +59,7 @@ const channelOptions = computed(() => [
   { value: '', label: t('allChannels') },
   ...(catalog.value?.channels ?? []).map((item) => ({
     value: String(item.id),
-    label: item.name,
+    label: localizedAnimalName(item, locale.value),
   })),
 ])
 const billingOptions = computed(() => [

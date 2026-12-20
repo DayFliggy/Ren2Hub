@@ -16,8 +16,10 @@ func handleSessionRoute(group *gin.RouterGroup, method, path string, handlers ..
 
 func registerExtensionRoutes(api *gin.RouterGroup) {
 	registerUpstreamRoutes(api)
+	registerChannelIdentityRoutes(api)
 	registerAnnouncementRoutes(api)
 	registerProfitControlRoutes(api)
+	registerToolPricingRoutes(api)
 	system := api.Group("/admin/system", middleware.RootAuth())
 	handleSessionRoute(system, http.MethodGet, "/version", controller.SystemUpdates.Version)
 	handleSessionRoute(system, http.MethodGet, "/check-updates", controller.SystemUpdates.CheckUpdates)
@@ -98,6 +100,13 @@ func registerUpstreamRoutes(api *gin.RouterGroup) {
 	handlePermissionRoute(up, http.MethodPatch, "/:id/bindings/:channel_id", authz.UpstreamWrite, controller.RequireUpstreamChannelWrite, controller.EditManagedBinding)
 	handlePermissionRoute(up, http.MethodPost, "/:id/bindings/:channel_id/reverify", authz.UpstreamWrite, controller.RequireUpstreamChannelWrite, controller.ReverifyManagedBinding)
 	handlePermissionRoute(up, http.MethodDelete, "/:id/bindings/:channel_id", authz.UpstreamWrite, controller.RequireUpstreamChannelWrite, controller.DeleteManagedBinding)
+}
+
+func registerChannelIdentityRoutes(api *gin.RouterGroup) {
+	identities := api.Group("/admin/channel-identities", middleware.AdminAuth(), middleware.DisableCache())
+	handlePermissionRoute(identities, http.MethodGet, "", authz.ChannelRead, controller.ListChannelIdentities)
+	handlePermissionRoute(identities, http.MethodPut, "/:channel_id", authz.ChannelWrite, controller.UpdateChannelIdentity)
+	handlePermissionRoute(identities, http.MethodDelete, "/:channel_id", authz.ChannelWrite, controller.ResetChannelIdentity)
 }
 
 func registerAnnouncementRoutes(api *gin.RouterGroup) {

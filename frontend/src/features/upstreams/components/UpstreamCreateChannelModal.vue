@@ -1,20 +1,27 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { channelIdentitiesApi } from '@/api/channelIdentities'
 import {
   upstreamsApi,
   type UpstreamAccount,
   type UpstreamChannelInput,
   type UpstreamRemoteKey,
 } from '@/api/upstreams'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
 import FilterSelect from '@/components/common/FilterSelect.vue'
 import FormField from '@/components/common/FormField.vue'
 import TextInput from '@/components/common/TextInput.vue'
+import {
+  ANIMAL_SPECIES,
+  lookupAnimalSpecies,
+} from '@/constants/animalIdentities'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import { isValidChannelRatio } from '@/utils/channelRatio'
 import {
   buildKeyInput,
@@ -25,7 +32,6 @@ import {
 import { isHttpUrl, upstreamErrorText } from '../lib/upstreamText'
 import UpstreamKeyFields from './UpstreamKeyFields.vue'
 
-// Sub2API group platforms the server maps to the account URL by itself.
 const DEFAULT_URL_PLATFORMS = ['openai', 'anthropic', 'gemini', 'composite']
 
 const props = defineProps<{
@@ -36,11 +42,13 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: []
   created: [channelId: number]
-  /** The combined call failed; the remote key may exist and lists reload. */
   partial: []
 }>()
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
+const auth = useAuthStore()
 const toast = useToast()
+
+const canWriteChannel = computed(() => auth.hasPermission('channel', 'write'))
 
 const keyForm = ref<KeyForm>(defaultKeyForm(props.account.platform, null))
 const form = reactive({
@@ -49,9 +57,24 @@ const form = reactive({
   baseUrl: '',
   ratioSync: false,
   factor: '1',
+  customAnimal: false,
+  animalKey: ANIMAL_SPECIES[0]!.key,
+  animalNameZh: '',
+  animalNameEn: '',
 })
+const nameTouched = ref(Boolean(props.remoteKey))
 const busy = ref(false)
 const error = ref('')
+
+// Mirror the new key name into the channel name until the operator edits it directly.
+watch(
+  () => keyForm.value.name,
+  (next) => {
+    if (!props.remoteKey && !nameTouched.value) {
+      form.name = next
+    }
+  }
+)
 
 const title = computed(() =>
   props.remoteKey
@@ -59,12 +82,20 @@ const title = computed(() =>
     : t('upstreams.channelForm.newKeyTitle')
 )
 const groups = computed(() => groupOptions(props.account, false, t))
+const selectedSpecies = computed(() => lookupAnimalSpecies(form.animalKey))
+const animalOptions = computed(() =>
+  ANIMAL_SPECIES.map((s) => ({
+    value: s.key,
+    label: locale.value.toLowerCase().startsWith('en')
+      ? `${s.nameEn} (${s.nameZh})`
+      : `${s.nameZh} (${s.nameEn})`,
+  }))
+)
 const groupPlatform = computed(() => {
   if (props.account.platform !== 'sub2api') return null
   const id = props.remoteKey
     ? props.remoteKey.upstream_group_id
     : Number(keyForm.value.group)
-  // An unknown group (the account default) is left to the server check.
   const group = props.account.upstream_groups.find((item) => item.id === id)
   return group ? group.platform : null
 })
@@ -128,19 +159,37 @@ async function create(input: UpstreamChannelInput): Promise<number | null> {
   }
 }
 
-async function enableRatioSync(channelId: number) {
-  try {
-    await upstreamsApi.updateBinding(props.account.id, channelId, {
-      ratio_sync_enabled: true,
-      ratio_sync_factor: form.factor.trim(),
-    })
-  } catch (cause) {
-    toast.error(
-      t('upstreams.channelForm.followUpFailed', {
-        id: channelId,
-        text: upstreamErrorText(cause, t, te),
+async function applyFollowUps(channelId: number) {
+  if (form.ratioSync) {
+    try {
+      await upstreamsApi.updateBinding(props.account.id, channelId, {
+        ratio_sync_enabled: true,
+        ratio_sync_factor: form.factor.trim(),
       })
-    )
+    } catch (cause) {
+      toast.error(
+        t('upstreams.channelForm.followUpFailed', {
+          id: channelId,
+          text: upstreamErrorText(cause, t, te),
+        })
+      )
+    }
+  }
+  if (form.customAnimal && canWriteChannel.value) {
+    try {
+      await channelIdentitiesApi.update(channelId, {
+        animal_key: form.animalKey,
+        display_name: form.animalNameZh.trim(),
+        display_name_en: form.animalNameEn.trim(),
+      })
+    } catch (cause) {
+      toast.error(
+        t('upstreams.channelForm.followUpFailed', {
+          id: channelId,
+          text: upstreamErrorText(cause, t, te),
+        })
+      )
+    }
   }
 }
 
@@ -155,7 +204,7 @@ async function submit() {
   try {
     const channelId = await create(input)
     if (channelId === null) return
-    if (form.ratioSync) await enableRatioSync(channelId)
+    await applyFollowUps(channelId)
     toast.success(t('upstreams.channelForm.created', { id: channelId }))
     emit('created', channelId)
   } catch (cause) {
@@ -171,11 +220,20 @@ async function submit() {
     open
     :title="title"
     size="md"
+    footer-border
     :close-disabled="busy"
     @close="emit('close')"
   >
     <form class="space-y-4" novalidate @submit.prevent="submit">
-      <template v-if="!remoteKey">
+      <section
+        v-if="!remoteKey"
+        class="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] p-3.5"
+      >
+        <h3
+          class="text-xs font-semibold uppercase tracking-wide text-[var(--text-tertiary)]"
+        >
+          {{ t('upstreams.channelForm.sectionKey') }}
+        </h3>
         <FormField :label="t('upstreams.channelForm.keyName')">
           <TextInput v-model="keyForm.name" name="upstream-new-key-name" />
         </FormField>
@@ -192,49 +250,113 @@ async function submit() {
           :platform="account.platform"
           :editing="false"
         />
-      </template>
-      <FormField :label="t('upstreams.channelForm.name')">
-        <TextInput v-model="form.name" name="upstream-channel-name" />
-      </FormField>
-      <FormField
-        :label="t('upstreams.channelForm.models')"
-        :hint="t('upstreams.channelForm.modelsHint')"
-      >
-        <TextInput
-          v-model="form.models"
-          name="upstream-channel-models"
-          :placeholder="t('upstreams.channelForm.modelsPlaceholder')"
-        />
-      </FormField>
-      <FormField
-        :label="t('upstreams.channelForm.baseUrl')"
-        :hint="baseUrlHint"
-      >
-        <TextInput
-          v-model="form.baseUrl"
-          name="upstream-channel-base-url"
-          type="url"
-          :placeholder="account.base_url"
-        />
-      </FormField>
-      <ConsoleToggle
-        v-model="form.ratioSync"
-        :label="t('upstreams.channelForm.ratioSync')"
-        name="upstream-channel-ratio-sync"
-      />
-      <p class="text-xs text-[var(--text-tertiary)]">
-        {{ t('upstreams.channelForm.ratioSyncHint') }}
-      </p>
-      <FormField
-        v-if="form.ratioSync"
-        :label="t('upstreams.channelForm.factor')"
-      >
-        <TextInput
-          v-model="form.factor"
-          name="upstream-channel-factor"
-          inputmode="decimal"
-        />
-      </FormField>
+      </section>
+
+      <section class="space-y-3">
+        <h3
+          v-if="!remoteKey"
+          class="text-xs font-semibold uppercase tracking-wide text-[var(--text-tertiary)]"
+        >
+          {{ t('upstreams.channelForm.sectionChannel') }}
+        </h3>
+        <FormField :label="t('upstreams.channelForm.name')">
+          <TextInput
+            v-model="form.name"
+            name="upstream-channel-name"
+            @update:model-value="nameTouched = true"
+          />
+        </FormField>
+        <FormField
+          :label="t('upstreams.channelForm.models')"
+          :hint="t('upstreams.channelForm.modelsHint')"
+        >
+          <TextInput
+            v-model="form.models"
+            name="upstream-channel-models"
+            :placeholder="t('upstreams.channelForm.modelsPlaceholder')"
+          />
+        </FormField>
+        <FormField
+          :label="t('upstreams.channelForm.baseUrl')"
+          :hint="baseUrlHint"
+        >
+          <TextInput
+            v-model="form.baseUrl"
+            name="upstream-channel-base-url"
+            type="url"
+            :placeholder="account.base_url"
+          />
+        </FormField>
+
+        <div
+          class="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-sm font-medium text-[var(--text-primary)]">
+              {{ t('upstreams.channelForm.ratioSync') }}
+            </span>
+            <ConsoleToggle
+              v-model="form.ratioSync"
+              :label="t('upstreams.channelForm.ratioSync')"
+              name="upstream-channel-ratio-sync"
+            />
+          </div>
+          <FormField
+            v-if="form.ratioSync"
+            :label="t('upstreams.channelForm.factor')"
+          >
+            <TextInput
+              v-model="form.factor"
+              name="upstream-channel-factor"
+              inputmode="decimal"
+            />
+          </FormField>
+        </div>
+
+        <div
+          v-if="canWriteChannel"
+          class="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-sm font-medium text-[var(--text-primary)]">
+              {{ t('upstreams.channelForm.animalCustomToggle') }}
+            </span>
+            <ConsoleToggle
+              v-model="form.customAnimal"
+              :label="t('upstreams.channelForm.animalCustomToggle')"
+              name="upstream-channel-custom-animal"
+            />
+          </div>
+          <template v-if="form.customAnimal">
+            <div class="flex items-center gap-2.5">
+              <ChannelAnimalLogo :animal-key="form.animalKey" :size="32" />
+              <FilterSelect
+                v-model="form.animalKey"
+                :options="animalOptions"
+                :label="t('upstreams.animalMap.speciesLabel')"
+                class="min-w-0 flex-1"
+              />
+            </div>
+            <div class="grid gap-2.5 sm:grid-cols-2">
+              <FormField :label="t('upstreams.animalMap.displayNameZh')">
+                <TextInput
+                  v-model="form.animalNameZh"
+                  name="upstream-channel-animal-zh"
+                  :placeholder="selectedSpecies.nameZh"
+                />
+              </FormField>
+              <FormField :label="t('upstreams.animalMap.displayNameEn')">
+                <TextInput
+                  v-model="form.animalNameEn"
+                  name="upstream-channel-animal-en"
+                  :placeholder="selectedSpecies.nameEn"
+                />
+              </FormField>
+            </div>
+          </template>
+        </div>
+      </section>
+
       <p
         v-if="error"
         role="alert"
@@ -244,20 +366,22 @@ async function submit() {
       </p>
     </form>
     <template #footer>
-      <ConsoleButton
-        variant="secondary"
-        :disabled="busy"
-        @click="emit('close')"
-      >
-        {{ t('common.cancel') }}
-      </ConsoleButton>
-      <ConsoleButton
-        :loading="busy"
-        data-upstream-channel-submit
-        @click="submit"
-      >
-        {{ t('upstreams.channelForm.submit') }}
-      </ConsoleButton>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <ConsoleButton
+          variant="secondary"
+          :disabled="busy"
+          @click="emit('close')"
+        >
+          {{ t('common.cancel') }}
+        </ConsoleButton>
+        <ConsoleButton
+          :loading="busy"
+          data-upstream-channel-submit
+          @click="submit"
+        >
+          {{ t('upstreams.channelForm.submit') }}
+        </ConsoleButton>
+      </div>
     </template>
   </ConsoleModal>
 </template>

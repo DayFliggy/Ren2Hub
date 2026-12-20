@@ -1,0 +1,1114 @@
+{
+  "data": {
+    "items": [
+      {
+        "animal_key": "snow_leopard",
+        "channel_id": 9,
+        "channel_name": "Claude 生产专线",
+        "channel_status": 1,
+        "channel_type": 60,
+        "customized": true,
+        "display_name": "雪豹专线",
+        "display_name_en": "Snow Leopard Prime",
+        "updated_at": 1800000100,
+        "upstream_account_id": 4
+      },
+      {
+        "animal_key": "peregrine",
+        "channel_id": 12,
+        "channel_name": "VIP 备用通道",
+        "channel_status": 3,
+        "channel_type": 59,
+        "customized": false,
+        "display_name": "游隼",
+        "display_name_en": "Peregrine Falcon",
+        "updated_at": 0,
+        "upstream_account_id": 0
+      }
+    ],
+    "species": [
+      {
+        "category": "common",
+        "key": "red_fox",
+        "name_en": "Red Fox",
+        "name_zh": "赤狐",
+        "tone": "amber"
+      },
+      {
+        "category": "uncommon",
+        "key": "snow_leopard",
+        "name_en": "Snow Leopard",
+        "name_zh": "雪豹",
+        "national_en": "Afghanistan / Kyrgyzstan",
+        "national_zh": "阿富汗 / 吉尔吉斯斯坦",
+        "tone": "slate"
+      },
+      {
+        "category": "common",
+        "key": "peregrine",
+        "name_en": "Peregrine Falcon",
+        "name_zh": "游隼",
+        "national_en": "UAE",
+        "national_zh": "阿联酋",
+        "tone": "cobalt"
+      },
+      {
+        "category": "uncommon",
+        "key": "beluga",
+        "name_en": "Beluga Whale",
+        "name_zh": "白鲸",
+        "tone": "glacier"
+      },
+      {
+        "category": "uncommon",
+        "key": "red_panda",
+        "name_en": "Red Panda",
+        "name_zh": "小熊猫",
+        "national_en": "Nepal",
+        "national_zh": "尼泊尔",
+        "tone": "terracotta"
+      },
+      {
+        "category": "common",
+        "key": "sea_otter",
+        "name_en": "Sea Otter",
+        "name_zh": "海獭",
+        "tone": "sage"
+      },
+      {
+        "category": "uncommon",
+        "key": "lynx",
+        "name_en": "Eurasian Lynx",
+        "name_zh": "欧亚猞猁",
+        "national_en": "Romania / North Macedonia",
+        "national_zh": "罗马尼亚 / 北马其顿",
+        "tone": "ochre"
+      },
+      {
+        "category": "uncommon",
+        "key": "crane",
+        "name_en": "Red-crowned Crane",
+        "name_zh": "丹顶鹤",
+        "national_en": "China / Japan",
+        "national_zh": "中国 / 日本",
+        "tone": "crimson"
+      },
+      {
+        "category": "common",
+        "key": "arctic_wolf",
+        "name_en": "Arctic Wolf",
+        "name_zh": "北极狼",
+        "tone": "steel"
+      },
+      {
+        "category": "common",
+        "key": "owl",
+        "name_en": "Snowy Owl",
+        "name_zh": "雪鸮",
+        "national_en": "Quebec, Canada",
+        "national_zh": "加拿大魁北克",
+        "tone": "indigo"
+      },
+      {
+        "category": "common",
+        "key": "orca",
+        "name_en": "Orca",
+        "name_zh": "虎鲸",
+        "tone": "ocean"
+      },
+      {
+        "category": "uncommon",
+        "key": "fennec",
+        "name_en": "Fennec Fox",
+        "name_zh": "耳廓狐",
+        "national_en": "Algeria",
+        "national_zh": "阿尔及利亚",
+        "tone": "sand"
+      },
+      {
+        "category": "common",
+        "key": "kingfisher",
+        "name_en": "Kingfisher",
+        "name_zh": "翠鸟",
+        "tone": "teal"
+      },
+      {
+        "category": "common",
+        "key": "capybara",
+        "name_en": "Capybara",
+        "name_zh": "水豚",
+        "tone": "moss"
+      },
+      {
+        "category": "uncommon",
+        "key": "narwhal",
+        "name_en": "Narwhal",
+        "name_zh": "独角鲸",
+        "tone": "cobalt"
+      },
+      {
+        "category": "common",
+        "key": "cheetah",
+        "name_en": "Cheetah",
+        "name_zh": "猎豹",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "penguin",
+        "name_en": "Emperor Penguin",
+        "name_zh": "帝企鹅",
+        "tone": "slate"
+      },
+      {
+        "category": "common",
+        "key": "dolphin",
+        "name_en": "Bottlenose Dolphin",
+        "name_zh": "海豚",
+        "tone": "glacier"
+      },
+      {
+        "category": "common",
+        "key": "deer",
+        "name_en": "Sika Deer",
+        "name_zh": "梅花鹿",
+        "tone": "ochre"
+      },
+      {
+        "category": "uncommon",
+        "key": "manta",
+        "name_en": "Giant Manta Ray",
+        "name_zh": "蝠鲼",
+        "tone": "ocean"
+      },
+      {
+        "category": "common",
+        "key": "koala",
+        "name_en": "Koala",
+        "name_zh": "考拉",
+        "national_en": "Australia",
+        "national_zh": "澳大利亚",
+        "tone": "sage"
+      },
+      {
+        "category": "uncommon",
+        "key": "ibex",
+        "name_en": "Alpine Ibex",
+        "name_zh": "羱羊",
+        "tone": "sand"
+      },
+      {
+        "category": "common",
+        "key": "swan",
+        "name_en": "Black Swan",
+        "name_zh": "黑天鹅",
+        "national_en": "Western Australia",
+        "national_zh": "西澳大利亚",
+        "tone": "indigo"
+      },
+      {
+        "category": "common",
+        "key": "hedgehog",
+        "name_en": "Hedgehog",
+        "name_zh": "刺猬",
+        "tone": "terracotta"
+      },
+      {
+        "category": "common",
+        "key": "giant_panda",
+        "name_en": "Giant Panda",
+        "name_zh": "大熊猫",
+        "national_en": "China",
+        "national_zh": "中国",
+        "tone": "slate"
+      },
+      {
+        "category": "common",
+        "key": "african_lion",
+        "name_en": "African Lion",
+        "name_zh": "非洲狮",
+        "national_en": "UK / Kenya",
+        "national_zh": "英国 / 肯尼亚",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "bengal_tiger",
+        "name_en": "Bengal Tiger",
+        "name_zh": "孟加拉虎",
+        "national_en": "India / Bangladesh",
+        "national_zh": "印度 / 孟加拉国",
+        "tone": "terracotta"
+      },
+      {
+        "category": "common",
+        "key": "bald_eagle",
+        "name_en": "Bald Eagle",
+        "name_zh": "白头海雕",
+        "national_en": "United States",
+        "national_zh": "美国",
+        "tone": "cobalt"
+      },
+      {
+        "category": "common",
+        "key": "brown_bear",
+        "name_en": "Brown Bear",
+        "name_zh": "棕熊",
+        "national_en": "Russia / Finland",
+        "national_zh": "俄罗斯 / 芬兰",
+        "tone": "ochre"
+      },
+      {
+        "category": "common",
+        "key": "polar_bear",
+        "name_en": "Polar Bear",
+        "name_zh": "北极熊",
+        "national_en": "Greenland",
+        "national_zh": "格陵兰",
+        "tone": "glacier"
+      },
+      {
+        "category": "common",
+        "key": "gray_wolf",
+        "name_en": "Gray Wolf",
+        "name_zh": "灰狼",
+        "national_en": "Italy / Turkey",
+        "national_zh": "意大利 / 土耳其",
+        "tone": "steel"
+      },
+      {
+        "category": "common",
+        "key": "red_kangaroo",
+        "name_en": "Red Kangaroo",
+        "name_zh": "红袋鼠",
+        "national_en": "Australia",
+        "national_zh": "澳大利亚",
+        "tone": "terracotta"
+      },
+      {
+        "category": "common",
+        "key": "asian_elephant",
+        "name_en": "Asian Elephant",
+        "name_zh": "亚洲象",
+        "national_en": "Thailand / Laos",
+        "national_zh": "泰国 / 老挝",
+        "tone": "slate"
+      },
+      {
+        "category": "common",
+        "key": "african_elephant",
+        "name_en": "African Elephant",
+        "name_zh": "非洲象",
+        "national_en": "Botswana",
+        "national_zh": "博茨瓦纳",
+        "tone": "sand"
+      },
+      {
+        "category": "common",
+        "key": "giraffe",
+        "name_en": "Giraffe",
+        "name_zh": "长颈鹿",
+        "national_en": "Tanzania",
+        "national_zh": "坦桑尼亚",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "plains_zebra",
+        "name_en": "Plains Zebra",
+        "name_zh": "斑马",
+        "national_en": "Botswana",
+        "national_zh": "博茨瓦纳",
+        "tone": "steel"
+      },
+      {
+        "category": "common",
+        "key": "hippopotamus",
+        "name_en": "Hippopotamus",
+        "name_zh": "河马",
+        "tone": "slate"
+      },
+      {
+        "category": "common",
+        "key": "jaguar",
+        "name_en": "Jaguar",
+        "name_zh": "美洲豹",
+        "national_en": "Brazil",
+        "national_zh": "巴西",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "leopard",
+        "name_en": "Leopard",
+        "name_zh": "花豹",
+        "tone": "ochre"
+      },
+      {
+        "category": "common",
+        "key": "cougar",
+        "name_en": "Cougar",
+        "name_zh": "美洲狮",
+        "tone": "sand"
+      },
+      {
+        "category": "common",
+        "key": "north_american_beaver",
+        "name_en": "Beaver",
+        "name_zh": "北美河狸",
+        "national_en": "Canada",
+        "national_zh": "加拿大",
+        "tone": "ochre"
+      },
+      {
+        "category": "common",
+        "key": "moose",
+        "name_en": "Moose",
+        "name_zh": "驼鹿",
+        "national_en": "Sweden / Norway",
+        "national_zh": "瑞典 / 挪威",
+        "tone": "moss"
+      },
+      {
+        "category": "common",
+        "key": "reindeer",
+        "name_en": "Reindeer",
+        "name_zh": "驯鹿",
+        "tone": "steel"
+      },
+      {
+        "category": "common",
+        "key": "american_bison",
+        "name_en": "American Bison",
+        "name_zh": "美洲野牛",
+        "national_en": "United States",
+        "national_zh": "美国",
+        "tone": "terracotta"
+      },
+      {
+        "category": "common",
+        "key": "horse",
+        "name_en": "Wild Horse",
+        "name_zh": "骏马",
+        "tone": "ochre"
+      },
+      {
+        "category": "common",
+        "key": "golden_eagle",
+        "name_en": "Golden Eagle",
+        "name_zh": "金雕",
+        "national_en": "Germany / Mexico",
+        "national_zh": "德国 / 墨西哥",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "peacock",
+        "name_en": "Indian Peafowl",
+        "name_zh": "蓝孔雀",
+        "national_en": "India",
+        "national_zh": "印度",
+        "tone": "teal"
+      },
+      {
+        "category": "common",
+        "key": "gallic_rooster",
+        "name_en": "Gallic Rooster",
+        "name_zh": "高卢雄鸡",
+        "national_en": "France",
+        "national_zh": "法国",
+        "tone": "crimson"
+      },
+      {
+        "category": "common",
+        "key": "european_robin",
+        "name_en": "European Robin",
+        "name_zh": "欧亚鸲",
+        "national_en": "United Kingdom",
+        "national_zh": "英国",
+        "tone": "terracotta"
+      },
+      {
+        "category": "common",
+        "key": "whooper_swan",
+        "name_en": "Whooper Swan",
+        "name_zh": "大天鹅",
+        "national_en": "Finland",
+        "national_zh": "芬兰",
+        "tone": "glacier"
+      },
+      {
+        "category": "common",
+        "key": "flamingo",
+        "name_en": "Flamingo",
+        "name_zh": "火烈鸟",
+        "national_en": "Bahamas",
+        "national_zh": "巴哈马",
+        "tone": "crimson"
+      },
+      {
+        "category": "common",
+        "key": "barn_owl",
+        "name_en": "Barn Owl",
+        "name_zh": "仓鸮",
+        "tone": "sand"
+      },
+      {
+        "category": "common",
+        "key": "raven",
+        "name_en": "Common Raven",
+        "name_zh": "渡鸦",
+        "tone": "indigo"
+      },
+      {
+        "category": "common",
+        "key": "toucan",
+        "name_en": "Toco Toucan",
+        "name_zh": "巨嘴鸟",
+        "national_en": "Belize",
+        "national_zh": "伯利兹",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "scarlet_macaw",
+        "name_en": "Scarlet Macaw",
+        "name_zh": "金刚鹦鹉",
+        "national_en": "Honduras",
+        "national_zh": "洪都拉斯",
+        "tone": "crimson"
+      },
+      {
+        "category": "common",
+        "key": "hummingbird",
+        "name_en": "Hummingbird",
+        "name_zh": "蜂鸟",
+        "national_en": "Jamaica",
+        "national_zh": "牙买加",
+        "tone": "teal"
+      },
+      {
+        "category": "common",
+        "key": "pelican",
+        "name_en": "White Pelican",
+        "name_zh": "鹈鹕",
+        "tone": "glacier"
+      },
+      {
+        "category": "common",
+        "key": "albatross",
+        "name_en": "Albatross",
+        "name_zh": "信天翁",
+        "tone": "cobalt"
+      },
+      {
+        "category": "common",
+        "key": "mallard_duck",
+        "name_en": "Mallard Duck",
+        "name_zh": "绿头鸭",
+        "tone": "sage"
+      },
+      {
+        "category": "common",
+        "key": "white_stork",
+        "name_en": "White Stork",
+        "name_zh": "白鹳",
+        "national_en": "Lithuania",
+        "national_zh": "立陶宛",
+        "tone": "crimson"
+      },
+      {
+        "category": "common",
+        "key": "barn_swallow",
+        "name_en": "Barn Swallow",
+        "name_zh": "家燕",
+        "national_en": "Estonia",
+        "national_zh": "爱沙尼亚",
+        "tone": "cobalt"
+      },
+      {
+        "category": "common",
+        "key": "humpback_whale",
+        "name_en": "Humpback Whale",
+        "name_zh": "座头鲸",
+        "tone": "ocean"
+      },
+      {
+        "category": "common",
+        "key": "blue_whale",
+        "name_en": "Blue Whale",
+        "name_zh": "蓝鲸",
+        "tone": "cobalt"
+      },
+      {
+        "category": "common",
+        "key": "harbor_seal",
+        "name_en": "Harbor Seal",
+        "name_zh": "斑海豹",
+        "tone": "glacier"
+      },
+      {
+        "category": "common",
+        "key": "california_sea_lion",
+        "name_en": "Sea Lion",
+        "name_zh": "海狮",
+        "tone": "steel"
+      },
+      {
+        "category": "common",
+        "key": "walrus",
+        "name_en": "Walrus",
+        "name_zh": "海象",
+        "tone": "sand"
+      },
+      {
+        "category": "common",
+        "key": "green_sea_turtle",
+        "name_en": "Green Sea Turtle",
+        "name_zh": "绿海龟",
+        "tone": "teal"
+      },
+      {
+        "category": "common",
+        "key": "great_white_shark",
+        "name_en": "Great White Shark",
+        "name_zh": "大白鲨",
+        "tone": "steel"
+      },
+      {
+        "category": "common",
+        "key": "octopus",
+        "name_en": "Common Octopus",
+        "name_zh": "章鱼",
+        "tone": "indigo"
+      },
+      {
+        "category": "common",
+        "key": "clownfish",
+        "name_en": "Clownfish",
+        "name_zh": "小丑鱼",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "koi_carp",
+        "name_en": "Koi Carp",
+        "name_zh": "锦鲤",
+        "national_en": "Japan",
+        "national_zh": "日本",
+        "tone": "crimson"
+      },
+      {
+        "category": "common",
+        "key": "red_squirrel",
+        "name_en": "Red Squirrel",
+        "name_zh": "红松鼠",
+        "tone": "terracotta"
+      },
+      {
+        "category": "common",
+        "key": "raccoon",
+        "name_en": "Raccoon",
+        "name_zh": "浣熊",
+        "tone": "slate"
+      },
+      {
+        "category": "common",
+        "key": "european_badger",
+        "name_en": "European Badger",
+        "name_zh": "狗獾",
+        "tone": "steel"
+      },
+      {
+        "category": "common",
+        "key": "arctic_hare",
+        "name_en": "Arctic Hare",
+        "name_zh": "雪兔",
+        "tone": "glacier"
+      },
+      {
+        "category": "common",
+        "key": "chimpanzee",
+        "name_en": "Chimpanzee",
+        "name_zh": "黑猩猩",
+        "tone": "ochre"
+      },
+      {
+        "category": "common",
+        "key": "western_gorilla",
+        "name_en": "Gorilla",
+        "name_zh": "大猩猩",
+        "tone": "slate"
+      },
+      {
+        "category": "common",
+        "key": "orangutan",
+        "name_en": "Orangutan",
+        "name_zh": "红毛猩猩",
+        "tone": "terracotta"
+      },
+      {
+        "category": "common",
+        "key": "meerkat",
+        "name_en": "Meerkat",
+        "name_zh": "狐獴",
+        "tone": "sand"
+      },
+      {
+        "category": "common",
+        "key": "springbok",
+        "name_en": "Springbok",
+        "name_zh": "跳羚",
+        "national_en": "South Africa",
+        "national_zh": "南非",
+        "tone": "ochre"
+      },
+      {
+        "category": "common",
+        "key": "camel",
+        "name_en": "Bactrian Camel",
+        "name_zh": "双峰骆驼",
+        "tone": "sand"
+      },
+      {
+        "category": "common",
+        "key": "alpaca",
+        "name_en": "Alpaca",
+        "name_zh": "羊驼",
+        "tone": "sand"
+      },
+      {
+        "category": "common",
+        "key": "sloth",
+        "name_en": "Three-toed Sloth",
+        "name_zh": "树懒",
+        "national_en": "Costa Rica",
+        "national_zh": "哥斯达黎加",
+        "tone": "moss"
+      },
+      {
+        "category": "common",
+        "key": "giant_anteater",
+        "name_en": "Giant Anteater",
+        "name_zh": "大食蚁兽",
+        "tone": "slate"
+      },
+      {
+        "category": "common",
+        "key": "armadillo",
+        "name_en": "Armadillo",
+        "name_zh": "犰狳",
+        "tone": "ochre"
+      },
+      {
+        "category": "common",
+        "key": "porcupine",
+        "name_en": "Porcupine",
+        "name_zh": "豪猪",
+        "tone": "steel"
+      },
+      {
+        "category": "common",
+        "key": "wild_boar",
+        "name_en": "Wild Boar",
+        "name_zh": "野猪",
+        "tone": "ochre"
+      },
+      {
+        "category": "common",
+        "key": "yak",
+        "name_en": "Yak",
+        "name_zh": "牦牛",
+        "tone": "steel"
+      },
+      {
+        "category": "common",
+        "key": "shiba_inu",
+        "name_en": "Shiba Inu",
+        "name_zh": "柴犬",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "husky",
+        "name_en": "Siberian Husky",
+        "name_zh": "哈士奇",
+        "tone": "glacier"
+      },
+      {
+        "category": "common",
+        "key": "british_shorthair",
+        "name_en": "Shorthair Cat",
+        "name_zh": "蓝猫",
+        "tone": "slate"
+      },
+      {
+        "category": "common",
+        "key": "chameleon",
+        "name_en": "Veiled Chameleon",
+        "name_zh": "变色龙",
+        "tone": "sage"
+      },
+      {
+        "category": "common",
+        "key": "green_iguana",
+        "name_en": "Green Iguana",
+        "name_zh": "绿鬣蜥",
+        "tone": "moss"
+      },
+      {
+        "category": "common",
+        "key": "nile_crocodile",
+        "name_en": "Nile Crocodile",
+        "name_zh": "尼罗鳄",
+        "tone": "moss"
+      },
+      {
+        "category": "common",
+        "key": "tree_frog",
+        "name_en": "Red-eyed Tree Frog",
+        "name_zh": "红眼树蛙",
+        "tone": "sage"
+      },
+      {
+        "category": "common",
+        "key": "monarch_butterfly",
+        "name_en": "Monarch Butterfly",
+        "name_zh": "帝王蝶",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "dragonfly",
+        "name_en": "Emperor Dragonfly",
+        "name_zh": "蜻蜓",
+        "tone": "teal"
+      },
+      {
+        "category": "common",
+        "key": "honeybee",
+        "name_en": "Honeybee",
+        "name_zh": "蜜蜂",
+        "tone": "amber"
+      },
+      {
+        "category": "common",
+        "key": "seahorse",
+        "name_en": "Seahorse",
+        "name_zh": "海马",
+        "tone": "teal"
+      },
+      {
+        "category": "uncommon",
+        "key": "golden_snub_nosed_monkey",
+        "name_en": "Golden Snub-nosed Monkey",
+        "name_zh": "川金丝猴",
+        "national_en": "China",
+        "national_zh": "中国",
+        "tone": "amber"
+      },
+      {
+        "category": "uncommon",
+        "key": "south_china_tiger",
+        "name_en": "South China Tiger",
+        "name_zh": "华南虎",
+        "national_en": "China",
+        "national_zh": "中国",
+        "tone": "crimson"
+      },
+      {
+        "category": "uncommon",
+        "key": "chinese_alligator",
+        "name_en": "Chinese Alligator",
+        "name_zh": "扬子鳄",
+        "national_en": "China",
+        "national_zh": "中国",
+        "tone": "moss"
+      },
+      {
+        "category": "uncommon",
+        "key": "crested_ibis",
+        "name_en": "Crested Ibis",
+        "name_zh": "朱鹮",
+        "national_en": "China",
+        "national_zh": "中国",
+        "tone": "crimson"
+      },
+      {
+        "category": "uncommon",
+        "key": "tibetan_antelope",
+        "name_en": "Tibetan Antelope",
+        "name_zh": "藏羚羊",
+        "national_en": "China",
+        "national_zh": "中国",
+        "tone": "sand"
+      },
+      {
+        "category": "uncommon",
+        "key": "kiwi",
+        "name_en": "Kiwi",
+        "name_zh": "几维鸟",
+        "national_en": "New Zealand",
+        "national_zh": "新西兰",
+        "tone": "ochre"
+      },
+      {
+        "category": "uncommon",
+        "key": "platypus",
+        "name_en": "Platypus",
+        "name_zh": "鸭嘴兽",
+        "national_en": "Australia",
+        "national_zh": "澳大利亚",
+        "tone": "teal"
+      },
+      {
+        "category": "uncommon",
+        "key": "quokka",
+        "name_en": "Quokka",
+        "name_zh": "短尾矮袋鼠",
+        "national_en": "Australia",
+        "national_zh": "澳大利亚",
+        "tone": "amber"
+      },
+      {
+        "category": "uncommon",
+        "key": "tasmanian_devil",
+        "name_en": "Tasmanian Devil",
+        "name_zh": "袋獾",
+        "national_en": "Tasmania, Australia",
+        "national_zh": "澳大利亚塔斯马尼亚",
+        "tone": "indigo"
+      },
+      {
+        "category": "uncommon",
+        "key": "wombat",
+        "name_en": "Common Wombat",
+        "name_zh": "袋熊",
+        "national_en": "Australia",
+        "national_zh": "澳大利亚",
+        "tone": "sand"
+      },
+      {
+        "category": "uncommon",
+        "key": "axolotl",
+        "name_en": "Axolotl",
+        "name_zh": "美西螈",
+        "national_en": "Mexico",
+        "national_zh": "墨西哥",
+        "tone": "crimson"
+      },
+      {
+        "category": "uncommon",
+        "key": "komodo_dragon",
+        "name_en": "Komodo Dragon",
+        "name_zh": "科莫多巨蜥",
+        "national_en": "Indonesia",
+        "national_zh": "印度尼西亚",
+        "tone": "moss"
+      },
+      {
+        "category": "uncommon",
+        "key": "ring_tailed_lemur",
+        "name_en": "Ring-tailed Lemur",
+        "name_zh": "环尾狐猴",
+        "national_en": "Madagascar",
+        "national_zh": "马达加斯加",
+        "tone": "slate"
+      },
+      {
+        "category": "uncommon",
+        "key": "takin",
+        "name_en": "Bhutan Takin",
+        "name_zh": "羚牛",
+        "national_en": "Bhutan",
+        "national_zh": "不丹",
+        "tone": "ochre"
+      },
+      {
+        "category": "uncommon",
+        "key": "vicuna",
+        "name_en": "Vicuña",
+        "name_zh": "小羊驼",
+        "national_en": "Peru",
+        "national_zh": "秘鲁",
+        "tone": "sand"
+      },
+      {
+        "category": "uncommon",
+        "key": "andean_condor",
+        "name_en": "Andean Condor",
+        "name_zh": "安第斯神鹫",
+        "national_en": "Colombia / Chile",
+        "national_zh": "哥伦比亚 / 智利",
+        "tone": "indigo"
+      },
+      {
+        "category": "uncommon",
+        "key": "resplendent_quetzal",
+        "name_en": "Resplendent Quetzal",
+        "name_zh": "绿咬鹃",
+        "national_en": "Guatemala",
+        "national_zh": "危地马拉",
+        "tone": "teal"
+      },
+      {
+        "category": "uncommon",
+        "key": "green_pheasant",
+        "name_en": "Green Pheasant",
+        "name_zh": "绿雉",
+        "national_en": "Japan",
+        "national_zh": "日本",
+        "tone": "sage"
+      },
+      {
+        "category": "uncommon",
+        "key": "przewalski_horse",
+        "name_en": "Przewalski's Horse",
+        "name_zh": "普氏野马",
+        "national_en": "Mongolia",
+        "national_zh": "蒙古",
+        "tone": "sand"
+      },
+      {
+        "category": "uncommon",
+        "key": "arabian_oryx",
+        "name_en": "Arabian Oryx",
+        "name_zh": "阿拉伯大羚羊",
+        "national_en": "Oman / Qatar",
+        "national_zh": "阿曼 / 卡塔尔",
+        "tone": "glacier"
+      },
+      {
+        "category": "uncommon",
+        "key": "okapi",
+        "name_en": "Okapi",
+        "name_zh": "霍加狓",
+        "national_en": "DR Congo",
+        "national_zh": "刚果民主共和国",
+        "tone": "terracotta"
+      },
+      {
+        "category": "uncommon",
+        "key": "pangolin",
+        "name_en": "Sunda Pangolin",
+        "name_zh": "穿山甲",
+        "tone": "ochre"
+      },
+      {
+        "category": "uncommon",
+        "key": "shoebill",
+        "name_en": "Shoebill Stork",
+        "name_zh": "鲸头鹳",
+        "tone": "slate"
+      },
+      {
+        "category": "uncommon",
+        "key": "secretary_bird",
+        "name_en": "Secretary Bird",
+        "name_zh": "蛇鹫",
+        "national_en": "Sudan",
+        "national_zh": "苏丹",
+        "tone": "crimson"
+      },
+      {
+        "category": "uncommon",
+        "key": "atlantic_puffin",
+        "name_en": "Atlantic Puffin",
+        "name_zh": "北极海鹦",
+        "national_en": "Iceland",
+        "national_zh": "冰岛",
+        "tone": "cobalt"
+      },
+      {
+        "category": "uncommon",
+        "key": "kakapo",
+        "name_en": "Kakapo",
+        "name_zh": "鸮鹦鹉",
+        "national_en": "New Zealand",
+        "national_zh": "新西兰",
+        "tone": "moss"
+      },
+      {
+        "category": "uncommon",
+        "key": "harpy_eagle",
+        "name_en": "Harpy Eagle",
+        "name_zh": "角雕",
+        "national_en": "Panama",
+        "national_zh": "巴拿马",
+        "tone": "slate"
+      },
+      {
+        "category": "uncommon",
+        "key": "philippine_eagle",
+        "name_en": "Philippine Eagle",
+        "name_zh": "菲律宾雕",
+        "national_en": "Philippines",
+        "national_zh": "菲律宾",
+        "tone": "ochre"
+      },
+      {
+        "category": "uncommon",
+        "key": "caracal",
+        "name_en": "Caracal",
+        "name_zh": "狞猫",
+        "tone": "terracotta"
+      },
+      {
+        "category": "uncommon",
+        "key": "pallas_cat",
+        "name_en": "Pallas's Cat",
+        "name_zh": "兔狲",
+        "tone": "steel"
+      },
+      {
+        "category": "uncommon",
+        "key": "clouded_leopard",
+        "name_en": "Clouded Leopard",
+        "name_zh": "云豹",
+        "tone": "amber"
+      },
+      {
+        "category": "uncommon",
+        "key": "serval",
+        "name_en": "Serval",
+        "name_zh": "薮猫",
+        "tone": "ochre"
+      },
+      {
+        "category": "uncommon",
+        "key": "maned_wolf",
+        "name_en": "Maned Wolf",
+        "name_zh": "鬃狼",
+        "tone": "terracotta"
+      },
+      {
+        "category": "uncommon",
+        "key": "tarsier",
+        "name_en": "Philippine Tarsier",
+        "name_zh": "眼镜猴",
+        "national_en": "Philippines",
+        "national_zh": "菲律宾",
+        "tone": "amber"
+      },
+      {
+        "category": "uncommon",
+        "key": "saiga_antelope",
+        "name_en": "Saiga Antelope",
+        "name_zh": "高鼻羚羊",
+        "national_en": "Kazakhstan",
+        "national_zh": "哈萨克斯坦",
+        "tone": "sand"
+      },
+      {
+        "category": "uncommon",
+        "key": "leafy_seadragon",
+        "name_en": "Leafy Seadragon",
+        "name_zh": "叶海龙",
+        "national_en": "South Australia",
+        "national_zh": "南澳大利亚",
+        "tone": "teal"
+      }
+    ]
+  },
+  "success": true
+}

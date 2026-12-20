@@ -400,6 +400,11 @@ func DeleteChannels(ids []int) ([]*Channel, error) {
 			if err := tx.Where("channel_id IN ?", chunk).Delete(&Ability{}).Error; err != nil {
 				return err
 			}
+			if tx.Migrator().HasTable(&ChannelIdentity{}) {
+				if err := tx.Where("channel_id IN ?", chunk).Delete(&ChannelIdentity{}).Error; err != nil {
+					return err
+				}
+			}
 		}
 		return nil
 	})

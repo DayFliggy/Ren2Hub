@@ -20,6 +20,8 @@ export type MarketModelType =
 export interface MarketChannel {
   id: number
   name: string
+  displayNameEn?: string
+  animalKey?: string
   ratio: string
   health?: CatalogChannelHealth
 }
@@ -52,6 +54,8 @@ export interface MarketOffer {
   modelId: string
   channelId: number
   channelName: string
+  channelNameEn?: string
+  channelAnimalKey?: string
   ratio: string
   pricing: MarketPricing
   baseline: MarketPricing

@@ -40,6 +40,8 @@ export interface CatalogModel {
 export interface CatalogChannel {
   id: number
   name: string
+  display_name_en?: string
+  animal_key?: string
   type: number
   status: number
   channel_ratio: string
@@ -188,6 +190,12 @@ export function parseModelCatalog(value: unknown): ModelCatalog {
     return {
       id,
       name: requiredString(row.name, endpoint),
+      ...(row.display_name_en == null
+        ? {}
+        : { display_name_en: requiredString(row.display_name_en, endpoint) }),
+      ...(row.animal_key == null
+        ? {}
+        : { animal_key: requiredString(row.animal_key, endpoint) }),
       type: requiredStrictInteger(row.type, endpoint),
       status: requiredStrictInteger(row.status, endpoint),
       channel_ratio: decimal(row.channel_ratio),

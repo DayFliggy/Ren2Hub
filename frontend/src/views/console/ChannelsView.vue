@@ -54,8 +54,14 @@ import ChannelTestPickerDialog from '@/components/console/channels/ChannelTestPi
 import ChannelToolbarMenu from '@/components/console/channels/ChannelToolbarMenu.vue'
 import ChannelUpstreamBindingBadge from '@/components/console/channels/ChannelUpstreamBindingBadge.vue'
 import ChannelUpstreamRatioDialog from '@/components/console/channels/ChannelUpstreamRatioDialog.vue'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import UpstreamRatioSummary from '@/components/console/channels/UpstreamRatioSummary.vue'
 import VendorLogo from '@/components/console/models/VendorLogo.vue'
+import {
+  defaultChannelAnimal,
+  localizedAnimalName,
+} from '@/constants/animalIdentities'
+import { useChannelIdentities } from '@/composables/useChannelIdentities'
 import {
   type ChannelModelTestResult,
   useAdminChannels,
@@ -226,6 +232,31 @@ const canManageUpstreamBindings = computed(
 )
 const { bindings: upstreamBindings, reload: reloadBindings } =
   useChannelUpstreamBindings(rows, canReadUpstream)
+const visibleChannelIds = computed(() => rows.value.map((item) => item.id))
+const { identities: channelIdentities } = useChannelIdentities(
+  visibleChannelIds,
+  canRead
+)
+function channelAnimalInfo(channelId: number) {
+  const item = channelIdentities.value[channelId]
+  if (item) {
+    return {
+      animalKey: item.animal_key,
+      label: localizedAnimalName(
+        { name: item.display_name, displayNameEn: item.display_name_en },
+        locale.value
+      ),
+    }
+  }
+  const fallback = defaultChannelAnimal(channelId)
+  return {
+    animalKey: fallback.animalKey,
+    label: localizedAnimalName(
+      { name: fallback.displayName, displayNameEn: fallback.displayNameEn },
+      locale.value
+    ),
+  }
+}
 const upstreamAccounts = ref<UpstreamAccount[]>([])
 const upstreamAccountsRequest = useLatestRequest()
 
@@ -1484,20 +1515,51 @@ function routeQualitySummary(row: AdminChannelTableRow) {
                 class="mt-0.5 shrink-0"
               />
               <div class="min-w-0 flex-1">
-                <span
-                  class="block truncate font-semibold"
-                  :class="
-                    channelFromRow(row as AdminChannelTableRow).status === 1 &&
-                    !isReadOnlyChannel(
-                      channelFromRow(row as AdminChannelTableRow)
-                    )
-                      ? 'text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)]'
-                  "
-                  :title="channelFromRow(row as AdminChannelTableRow).name"
-                >
-                  {{ channelFromRow(row as AdminChannelTableRow).name }}
-                </span>
+                <div class="flex min-w-0 items-center gap-1.5">
+                  <span
+                    class="block min-w-0 truncate font-semibold"
+                    :class="
+                      channelFromRow(row as AdminChannelTableRow).status ===
+                        1 &&
+                      !isReadOnlyChannel(
+                        channelFromRow(row as AdminChannelTableRow)
+                      )
+                        ? 'text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)]'
+                    "
+                    :title="channelFromRow(row as AdminChannelTableRow).name"
+                  >
+                    {{ channelFromRow(row as AdminChannelTableRow).name }}
+                  </span>
+                  <span
+                    class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--text-secondary)]"
+                    :title="
+                      t('upstreams.animalMap.publicBadgeTitle', {
+                        name: channelAnimalInfo(
+                          channelFromRow(row as AdminChannelTableRow).id
+                        ).label,
+                      })
+                    "
+                    data-channel-animal-badge
+                  >
+                    <ChannelAnimalLogo
+                      :animal-key="
+                        channelAnimalInfo(
+                          channelFromRow(row as AdminChannelTableRow).id
+                        ).animalKey
+                      "
+                      :channel-id="
+                        channelFromRow(row as AdminChannelTableRow).id
+                      "
+                      :size="15"
+                    />
+                    <span class="max-w-20 truncate">{{
+                      channelAnimalInfo(
+                        channelFromRow(row as AdminChannelTableRow).id
+                      ).label
+                    }}</span>
+                  </span>
+                </div>
                 <StatusChip
                   v-if="
                     hasInvalidModelMapping(
@@ -1970,6 +2032,7 @@ function routeQualitySummary(row: AdminChannelTableRow) {
             :show-runtime="openRuntime"
             :delete-channel="requestDelete"
             :upstream-bindings="upstreamBindings"
+            :channel-identities="channelIdentities"
             :upstream-ratios="upstreamRatios"
             :profit-summaries="profitSummaries"
             :open-upstream-ratio="openUpstreamRatio"

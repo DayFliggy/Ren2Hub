@@ -4,18 +4,32 @@ import { useI18n } from 'vue-i18n'
 import { Plus, Save, Trash2 } from 'lucide-vue-next'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import { isRecord } from '@/api/contracts'
+import type { ToolPriceDefaults } from '@/api/pricingConfig'
 import { decimalText } from '@/features/pricing/draft'
 import { isDecimal } from '@/utils/decimal'
 import { modelPricingMessages } from '@/i18n/modelPricing'
-const props = defineProps<{ value: string }>()
+
+type ToolPricingRow = {
+  id: number
+  key: string
+  price: string
+  source: 'builtin' | 'custom'
+  builtinPrice?: number
+}
+
+const props = withDefaults(
+  defineProps<{ value: string; builtinPrices?: ToolPriceDefaults }>(),
+  { builtinPrices: () => ({}) }
+)
 const emit = defineEmits<{ save: [value: string]; dirty: [value: boolean] }>()
 const { t } = useI18n({ useScope: 'local', messages: modelPricingMessages })
 const mode = ref('visual'),
-  rows = ref<Array<{ id: number; key: string; price: string }>>([]),
+  rows = ref<ToolPricingRow[]>([]),
   json = ref('{}'),
   error = ref('')
 let nextId = 1,
   baseline = ''
+
 function parse(text: string) {
   const parsed: unknown = JSON.parse(text)
   if (
@@ -31,6 +45,36 @@ function parse(text: string) {
     throw new Error(t('toolInvalid'))
   return parsed as Record<string, number>
 }
+
+function buildRows(overrides: Record<string, number>): ToolPricingRow[] {
+  const keys = new Set([
+    ...Object.keys(props.builtinPrices),
+    ...Object.keys(overrides),
+  ])
+  return [...keys]
+    .sort((a, b) => a.localeCompare(b))
+    .map((key) => {
+      const builtinPrice = props.builtinPrices[key]
+      const source = builtinPrice === undefined ? 'custom' : 'builtin'
+      const hasSavedOverride = Object.hasOwn(overrides, key)
+      return {
+        id: nextId++,
+        key,
+        price: decimalText(hasSavedOverride ? overrides[key]! : builtinPrice!),
+        source,
+        builtinPrice,
+      }
+    })
+}
+
+function isBuiltinOverridden(row: ToolPricingRow): boolean {
+  return (
+    row.source === 'builtin' &&
+    row.builtinPrice !== undefined &&
+    Number(row.price) !== row.builtinPrice
+  )
+}
+
 function serialize() {
   const values: Record<string, number> = Object.create(null) as Record<
       string,
@@ -47,34 +91,52 @@ function serialize() {
     )
       throw new Error(t('toolInvalid'))
     seen.add(key)
+    // Built-in prices are display-only defaults. Persist only a value that
+    // differs from the upstream seed, so an untouched page does not create a
+    // database override for every built-in tool.
+    if (row.source === 'builtin' && !isBuiltinOverridden(row)) continue
     values[key] = Number(row.price)
   }
   return JSON.stringify(values, null, 2)
 }
+
+function resetOrRemove(index: number) {
+  const row = rows.value[index]
+  if (!row) return
+  if (row.source === 'builtin') {
+    row.price = decimalText(row.builtinPrice!)
+    return
+  }
+  rows.value.splice(index, 1)
+}
+
+function applyProps(value: string) {
+  error.value = ''
+  try {
+    const overrides = parse(value)
+    rows.value = buildRows(overrides)
+    json.value = JSON.stringify(overrides, null, 2)
+    baseline = JSON.stringify([rows.value, json.value])
+    emit('dirty', false)
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause)
+  }
+}
+
 watch(
-  () => props.value,
-  (value) => {
-    error.value = ''
-    try {
-      rows.value = Object.entries(parse(value)).map(([key, price]) => ({
-        id: nextId++,
-        key,
-        price: decimalText(price),
-      }))
-      json.value = value
-      baseline = JSON.stringify([rows.value, json.value])
-      emit('dirty', false)
-    } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : String(cause)
-    }
-  },
-  { immediate: true }
+  [() => props.value, () => props.builtinPrices],
+  ([value]) => applyProps(value),
+  {
+    immediate: true,
+    deep: true,
+  }
 )
 watch(
   [rows, json],
   () => emit('dirty', JSON.stringify([rows.value, json.value]) !== baseline),
   { deep: true }
 )
+
 function toggle() {
   error.value = ''
   try {
@@ -82,17 +144,14 @@ function toggle() {
       json.value = serialize()
       mode.value = 'json'
     } else {
-      rows.value = Object.entries(parse(json.value)).map(([key, price]) => ({
-        id: nextId++,
-        key,
-        price: decimalText(price),
-      }))
+      rows.value = buildRows(parse(json.value))
       mode.value = 'visual'
     }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause)
   }
 }
+
 function save() {
   error.value = ''
   try {
@@ -106,6 +165,7 @@ function save() {
   }
 }
 </script>
+
 <template>
   <section class="tool-pricing">
     <div class="tool-header">
@@ -122,7 +182,14 @@ function save() {
         <ConsoleButton
           v-if="mode === 'visual'"
           size="sm"
-          @click="rows.push({ id: nextId++, key: '', price: '' })"
+          @click="
+            rows.push({
+              id: nextId++,
+              key: '',
+              price: '',
+              source: 'custom',
+            })
+          "
         >
           <Plus :size="13" class="mr-1" aria-hidden="true" />
           {{ t('addPrice') }}
@@ -132,7 +199,7 @@ function save() {
 
     <div v-if="mode === 'visual'" class="tool-table-wrap">
       <div class="tool-table">
-        <table class="w-full min-w-[380px] border-collapse">
+        <table class="w-full min-w-[500px] border-collapse">
           <thead>
             <tr>
               <th
@@ -146,6 +213,11 @@ function save() {
                 {{ t('toolPriceUnit') }}
               </th>
               <th
+                class="w-28 border-b border-[var(--border-subtle)] bg-[var(--surface-table-header,var(--surface-muted))] px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--text-secondary)]"
+              >
+                {{ t('source') }}
+              </th>
+              <th
                 class="w-20 border-b border-[var(--border-subtle)] bg-[var(--surface-table-header,var(--surface-muted))] px-3.5 py-2.5 text-right text-xs font-semibold text-[var(--text-secondary)]"
               >
                 {{ t('actions') }}
@@ -156,6 +228,7 @@ function save() {
             <tr
               v-for="(row, index) in rows"
               :key="row.id"
+              :data-tool-price-key="row.key"
               class="border-b border-[var(--border-subtle)] last:border-b-0 transition-colors hover:bg-[var(--surface-hover)]"
             >
               <td class="px-3.5 py-2">
@@ -163,7 +236,8 @@ function save() {
                   <span class="sr-only">{{ t('toolName') }}</span>
                   <input
                     v-model="row.key"
-                    class="h-11 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-solid)] px-2.5 font-mono text-xs text-[var(--text-primary)] transition-colors focus:border-[var(--accent)] focus-ring outline-hidden sm:h-8"
+                    :readonly="row.source === 'builtin'"
+                    class="h-11 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-solid)] px-2.5 font-mono text-xs text-[var(--text-primary)] transition-colors focus:border-[var(--accent)] focus-ring outline-hidden sm:h-8 read-only:cursor-not-allowed read-only:opacity-70"
                     :placeholder="t('toolName')"
                   />
                 </label>
@@ -179,11 +253,35 @@ function save() {
                   />
                 </label>
               </td>
+              <td class="px-3.5 py-2 text-xs text-[var(--text-secondary)]">
+                <span
+                  :data-tool-price-source="row.source"
+                  :class="
+                    row.source === 'builtin' && isBuiltinOverridden(row)
+                      ? 'text-[var(--accent-text)]'
+                      : ''
+                  "
+                >
+                  {{
+                    row.source === 'custom'
+                      ? t('toolCustom')
+                      : isBuiltinOverridden(row)
+                        ? t('toolOverride')
+                        : t('toolBuiltin')
+                  }}
+                </span>
+              </td>
               <td class="px-3.5 py-2 text-right">
                 <ConsoleButton
                   variant="ghost"
                   size="sm"
-                  @click="rows.splice(index, 1)"
+                  :disabled="
+                    row.source === 'builtin' && !isBuiltinOverridden(row)
+                  "
+                  :title="
+                    row.source === 'builtin' ? t('toolRestore') : t('remove')
+                  "
+                  @click="resetOrRemove(index)"
                 >
                   <Trash2
                     :size="13"
@@ -191,7 +289,7 @@ function save() {
                     aria-hidden="true"
                   />
                   <span class="sr-only sm:not-sr-only sm:ml-1">{{
-                    t('remove')
+                    row.source === 'builtin' ? t('toolRestore') : t('remove')
                   }}</span>
                 </ConsoleButton>
               </td>

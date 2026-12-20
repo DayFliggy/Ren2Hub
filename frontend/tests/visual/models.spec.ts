@@ -577,7 +577,7 @@ for (const [theme, width, role] of [
     await expect(shelves).toBeVisible()
     await expect(shelves.locator('[data-market-telemetry]')).toHaveCount(0)
 
-    const primaryShelf = shelves.locator('section[aria-label="Primary Pool"]')
+    const primaryShelf = shelves.locator('section[aria-label="华南虎"]')
     await expect(
       primaryShelf.locator('[data-catalog-channel-health]')
     ).toContainText('1 个模型受影响')
@@ -591,12 +591,12 @@ for (const [theme, width, role] of [
       primaryShelf.locator('[data-catalog-offer-health="unrated"]')
     ).toContainText('近期样本不足')
 
-    const backupShelf = shelves.locator('section[aria-label="Backup Pool"]')
+    const backupShelf = shelves.locator('section[aria-label="朱鹮"]')
     await expect(
       backupShelf.locator('[data-catalog-offer-health="limited"]')
     ).toContainText('渠道临时受限')
 
-    // Filtering Primary Pool down to 1 model reveals the visible full-channel scope note.
+    // Filtering the first animal shelf down to 1 model reveals the visible full-channel scope note.
     await page.locator('input[name="model-search"]').fill('gpt-4o')
     await expect(
       primaryShelf.locator('[data-catalog-channel-scope]')

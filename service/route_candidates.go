@@ -28,6 +28,8 @@ import (
 type RouteChannel struct {
 	ID                 int                                `json:"id"`
 	Name               string                             `json:"name"`
+	DisplayNameEn      string                             `json:"display_name_en,omitempty"`
+	AnimalKey          string                             `json:"animal_key,omitempty"`
 	Type               int                                `json:"type"`
 	Status             int                                `json:"status"`
 	Models             []string                           `json:"models"`
@@ -173,10 +175,26 @@ func catalogRouteChannelsWithScopeAndMappings(ctx context.Context, limitsEnabled
 	if err != nil {
 		return nil, nil, err
 	}
+	identities, err := model.ResolveChannelIdentities(ctx, rows)
+	if err != nil {
+		return nil, nil, err
+	}
 	result := make([]RouteChannel, 0, len(rows))
 	mappings := make(map[int]string, len(rows))
 	for _, row := range rows {
-		item := RouteChannel{ID: row.Id, Name: row.Name, Type: row.Type, Status: row.Status, Models: []string{}, SupportedEndpoints: map[string][]constant.EndpointType{}, ChannelRatio: row.ChannelRatio, MaxConcurrency: row.MaxConcurrency}
+		identity := identities[row.Id]
+		item := RouteChannel{
+			ID:                 row.Id,
+			Name:               identity.DisplayName,
+			DisplayNameEn:      identity.DisplayNameEn,
+			AnimalKey:          identity.AnimalKey,
+			Type:               row.Type,
+			Status:             row.Status,
+			Models:             []string{},
+			SupportedEndpoints: map[string][]constant.EndpointType{},
+			ChannelRatio:       row.ChannelRatio,
+			MaxConcurrency:     row.MaxConcurrency,
+		}
 		names := advertised[row.Id]
 		names = visibleRouteModels(names, limitsEnabled, limits)
 		for _, name := range names {

@@ -2,6 +2,8 @@
 import { useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MarketChannelShelf } from '@/types/modelMarket'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
+import { localizedAnimalName } from '@/constants/animalIdentities'
 import { modelMarketMessages } from '@/i18n/modelMarket'
 import { formatMarketRatio } from '@/utils/modelMarket'
 import { pricingVariantLabel } from './pricingVariantLabel'
@@ -11,7 +13,12 @@ import ModelPriceDisplay from './ModelPriceDisplay.vue'
 
 defineProps<{ shelves: MarketChannelShelf[] }>()
 const emit = defineEmits<{ detail: [modelId: string, offerId?: string] }>()
-const { t } = useI18n({ useScope: 'local', messages: modelMarketMessages })
+const { t, locale } = useI18n({
+  useScope: 'local',
+  messages: modelMarketMessages,
+})
+const channelLabel = (channel: MarketChannelShelf['channel']) =>
+  localizedAnimalName(channel, locale.value)
 const shelvesId = useId()
 function offerDomId(kind: 'meta' | 'price' | 'health', offerId: string) {
   return `${shelvesId}-${kind}-${encodeURIComponent(offerId)}`
@@ -47,7 +54,14 @@ function jumpToShelf(channelId: number) {
         class="market-shelf-jump-pill focus-ring"
         @click="jumpToShelf(shelf.channel.id)"
       >
-        <span class="market-shelf-jump-name">{{ shelf.channel.name }}</span>
+        <ChannelAnimalLogo
+          :animal-key="shelf.channel.animalKey"
+          :channel-id="shelf.channel.id"
+          :size="18"
+        />
+        <span class="market-shelf-jump-name">{{
+          channelLabel(shelf.channel)
+        }}</span>
         <span class="market-shelf-jump-ratio">{{
           formatMarketRatio(shelf.channel.ratio)
         }}</span>
@@ -60,16 +74,18 @@ function jumpToShelf(channelId: number) {
       :id="shelfAnchorId(shelf.channel.id)"
       :key="shelf.channel.id"
       class="market-shelf"
-      :aria-label="shelf.channel.name"
+      :aria-label="channelLabel(shelf.channel)"
     >
       <header class="market-shelf-header">
         <div class="market-shelf-identity">
-          <span class="market-channel-symbol" aria-hidden="true">{{
-            shelf.channel.name.slice(0, 2)
-          }}</span>
+          <ChannelAnimalLogo
+            :animal-key="shelf.channel.animalKey"
+            :channel-id="shelf.channel.id"
+            :size="36"
+          />
           <div>
             <h2 class="display-title">
-              {{ shelf.channel.name }}
+              {{ channelLabel(shelf.channel) }}
               <span
                 :id="`${shelvesId}-ratio-${shelf.channel.id}`"
                 class="market-shelf-ratio"
@@ -119,7 +135,7 @@ function jumpToShelf(channelId: number) {
                 :aria-label="
                   t('openOffer', {
                     name: item.model.name,
-                    channel: shelf.channel.name,
+                    channel: channelLabel(shelf.channel),
                   })
                 "
                 :aria-describedby="`${shelvesId}-ratio-${shelf.channel.id} ${offerDomId('meta', offer.id)} ${offerDomId('price', offer.id)} ${offerDomId('health', offer.id)}`"

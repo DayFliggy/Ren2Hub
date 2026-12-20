@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
-import { AlertTriangle, ArrowLeft, Plus } from 'lucide-vue-next'
+import { useElementSize, useMediaQuery } from '@vueuse/core'
+import { AlertTriangle, ArrowLeft, Plus, RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
@@ -8,14 +8,15 @@ import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { upstreamsApi, type UpstreamAccount } from '@/api/upstreams'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
-import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import IconButton from '@/components/common/IconButton.vue'
+import SegmentedToggle from '@/components/common/SegmentedToggle.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
 import UpstreamAccountList from '@/features/upstreams/components/UpstreamAccountList.vue'
 import UpstreamAccountModal from '@/features/upstreams/components/UpstreamAccountModal.vue'
+import UpstreamAnimalMappingPanel from '@/features/upstreams/components/UpstreamAnimalMappingPanel.vue'
 import UpstreamWorkspace, {
   type UpstreamWorkspaceTab,
 } from '@/features/upstreams/components/UpstreamWorkspace.vue'
@@ -26,6 +27,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 
 const TABS: readonly UpstreamWorkspaceTab[] = ['keys', 'bindings', 'groups']
+type PageSection = 'sites' | 'identities'
 
 const { t, te } = useI18n()
 const auth = useAuthStore()
@@ -33,11 +35,36 @@ const toast = useToast()
 const route = useRoute()
 const router = useRouter()
 const request = useLatestRequest()
-const isDesktop = useMediaQuery('(min-width: 1024px)')
+const isDesktopViewport = useMediaQuery('(min-width: 1024px)')
+
+const pageRoot = ref<HTMLElement | null>(null)
+const { width: containerWidth } = useElementSize(pageRoot)
+const animalMapRef = ref<InstanceType<
+  typeof UpstreamAnimalMappingPanel
+> | null>(null)
 
 const canSensitiveWrite = computed(() =>
   auth.hasPermission('upstream', 'sensitive_write')
 )
+const canReadChannel = computed(() => auth.hasPermission('channel', 'read'))
+
+// Keep side-by-side split only when the workspace has room for both the rail
+// and a comfortable detail column; at 200% root font size it collapses cleanly
+// to single-pane instead of squeezing the workspace.
+const rootFontPx = computed(() => {
+  // Touch containerWidth so font-size changes that shift layout re-read it.
+  void containerWidth.value
+  if (typeof window === 'undefined') return 16
+  const parsed = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize
+  )
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 16
+})
+const isSplit = computed(() => {
+  if (!isDesktopViewport.value) return false
+  if (containerWidth.value <= 0) return true
+  return containerWidth.value >= 44 * rootFontPx.value
+})
 
 const accounts = ref<UpstreamAccount[]>([])
 const loading = ref(true)
@@ -54,12 +81,26 @@ const reloadedFor = ref<number | null>(null)
 
 const errorText = (error: unknown) => upstreamErrorText(error, t, te)
 
+const section = computed<PageSection>(() =>
+  canReadChannel.value && route.query.view === 'identities'
+    ? 'identities'
+    : 'sites'
+)
+const sectionOptions = computed(() => [
+  { value: 'sites', label: t('upstreams.sections.sites') },
+  { value: 'identities', label: t('upstreams.sections.identities') },
+])
 const tab = computed<UpstreamWorkspaceTab>(() => {
   const raw = route.query.tab
   return TABS.find((item) => item === raw) ?? 'keys'
 })
 const selectedId = computed(() => {
   const raw = route.query.account
+  const id = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : 0
+  return id > 0 ? id : null
+})
+const highlightedChannelId = computed(() => {
+  const raw = route.query.channel
   const id = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : 0
   return id > 0 ? id : null
 })
@@ -88,6 +129,12 @@ const selectedHidden = computed(
     selectedAccount.value !== null &&
     !visibleAccounts.value.includes(selectedAccount.value)
 )
+const addButtonPrimary = computed(
+  () =>
+    section.value === 'identities' ||
+    !accounts.value.length ||
+    (!isSplit.value && !selectedAccount.value)
+)
 
 async function load(background = false) {
   if (background) refreshing.value = true
@@ -105,6 +152,15 @@ async function load(background = false) {
   else loadError.value = errorText(result.error)
 }
 
+function refreshCurrent() {
+  if (section.value === 'identities') {
+    void load(true)
+    void animalMapRef.value?.reload()
+    return
+  }
+  void load(true)
+}
+
 /** Page query with `patch` applied; null removes a key, invalid tabs drop. */
 function routeQuery(patch: Record<string, string | null>): LocationQueryRaw {
   const query: LocationQueryRaw = { ...route.query }
@@ -116,15 +172,28 @@ function routeQuery(patch: Record<string, string | null>): LocationQueryRaw {
   return query
 }
 
+function setSection(next: string) {
+  const value: PageSection = next === 'identities' ? 'identities' : 'sites'
+  void router.replace({
+    query: routeQuery({
+      view: value === 'identities' ? 'identities' : null,
+      channel: null,
+    }),
+  })
+}
+
 function selectAccount(id: number | null) {
   void router.replace({
-    query: routeQuery({ account: id === null ? null : String(id) }),
+    query: routeQuery({
+      account: id === null ? null : String(id),
+      channel: null,
+    }),
   })
 }
 
 /** The one place that decides which site the page shows. */
 function ensureSelection() {
-  if (loading.value || loadError.value) return
+  if (loading.value || loadError.value || section.value !== 'sites') return
   if (route.query.account !== undefined && selectedId.value === null)
     return selectAccount(null)
   const id = selectedId.value
@@ -136,17 +205,21 @@ function ensureSelection() {
     return
   }
   const first = visibleAccounts.value[0]
-  if (isDesktop.value && first) selectAccount(first.id)
+  if (isSplit.value && first) selectAccount(first.id)
 }
 
 function setTab(next: UpstreamWorkspaceTab) {
   void router.replace({
-    query: routeQuery({ tab: next === 'keys' ? null : next }),
+    query: routeQuery({
+      tab: next === 'keys' ? null : next,
+      channel:
+        next === 'bindings' ? (route.query.channel as string) || null : null,
+    }),
   })
 }
 
 function showList() {
-  void router.push({ query: routeQuery({ account: null }) })
+  void router.push({ query: routeQuery({ account: null, channel: null }) })
 }
 
 function clearFilters() {
@@ -171,8 +244,7 @@ async function confirmDelete() {
     await upstreamsApi.remove(account.id)
     toast.success(t('upstreams.deleted'))
     deleting.value = null
-    const next = isDesktop.value ? neighbourOf(account.id) : null
-    // Drop it now so selection never falls back to the deleted site.
+    const next = isSplit.value ? neighbourOf(account.id) : null
     accounts.value = accounts.value.filter((item) => item.id !== account.id)
     if (selectedId.value === account.id) selectAccount(next)
   } catch (error) {
@@ -189,17 +261,76 @@ async function onCreated() {
 }
 
 watch(
-  () => [loading.value, route.query.account, isDesktop.value] as const,
+  () =>
+    [loading.value, route.query.account, isSplit.value, section.value] as const,
   ensureSelection
 )
 
 onMounted(() => void load())
 </script>
+
 <template>
-  <div>
-    <ConsoleCard v-if="loadError">
+  <div ref="pageRoot" class="min-w-0 space-y-5" data-upstreams-page>
+    <!-- Open-canvas page header band (no enclosing card wrapper) -->
+    <header
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4"
+      data-upstreams-header
+    >
+      <div class="flex min-w-0 flex-wrap items-center gap-3">
+        <h1
+          class="text-xl font-semibold tracking-tight text-[var(--text-primary)]"
+        >
+          {{ t('upstreams.title') }}
+        </h1>
+        <SegmentedToggle
+          v-if="canReadChannel"
+          :model-value="section"
+          :options="sectionOptions"
+          :label="t('upstreams.title')"
+          size="sm"
+          data-upstreams-section-toggle
+          @update:model-value="setSection"
+        />
+      </div>
+      <div class="flex items-center gap-2">
+        <IconButton
+          :label="t('upstreams.refresh')"
+          :disabled="refreshing || loading"
+          data-upstream-refresh
+          @click="refreshCurrent"
+        >
+          <RefreshCw
+            :size="15"
+            :class="{ 'animate-spin': refreshing }"
+            aria-hidden="true"
+          />
+        </IconButton>
+        <ConsoleButton
+          size="sm"
+          :variant="addButtonPrimary ? 'primary' : 'secondary'"
+          :disabled="!canSensitiveWrite"
+          :aria-label="t('upstreams.add')"
+          data-upstream-add
+          @click="creating = true"
+        >
+          <Plus :size="14" aria-hidden="true" />
+          {{ t('upstreams.add') }}
+        </ConsoleButton>
+      </div>
+    </header>
+
+    <!-- Channel Animal Identity Mapping Section -->
+    <UpstreamAnimalMappingPanel
+      v-if="section === 'identities'"
+      ref="animalMapRef"
+      :accounts="accounts"
+    />
+
+    <!-- Upstream Sites Section -->
+    <template v-else>
       <div
-        class="flex min-h-64 flex-col items-center justify-center px-6 py-12 text-center"
+        v-if="loadError"
+        class="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-6 py-12 text-center"
         role="alert"
       >
         <AlertTriangle :size="28" class="text-[var(--status-danger-text)]" />
@@ -213,115 +344,132 @@ onMounted(() => void load())
           {{ t('upstreams.retry') }}
         </ConsoleButton>
       </div>
-    </ConsoleCard>
 
-    <ConsoleCard v-else-if="!loading && !accounts.length">
-      <div class="flex flex-col items-center gap-4 py-8">
+      <div
+        v-else-if="!loading && !accounts.length"
+        class="flex flex-col items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] py-12"
+      >
         <EmptyState
           :title="t('upstreams.empty')"
           :hint="t('upstreams.emptyHint')"
         />
-        <ConsoleButton
-          :disabled="!canSensitiveWrite"
-          data-upstream-add
-          @click="creating = true"
-        >
+        <ConsoleButton :disabled="!canSensitiveWrite" @click="creating = true">
           <Plus :size="14" aria-hidden="true" />
           {{ t('upstreams.add') }}
         </ConsoleButton>
       </div>
-    </ConsoleCard>
 
-    <div
-      v-else
-      class="flex min-h-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] lg:h-[calc(100dvh-9.5rem)] lg:min-h-[36rem] lg:overflow-hidden"
-      data-handdrawn="surface"
-      data-upstream-split
-    >
-      <aside
-        class="min-w-0 flex-col lg:flex lg:w-72 lg:shrink-0 lg:border-r lg:border-[var(--border-subtle)] xl:w-80"
-        :class="selectedId ? 'hidden' : 'flex w-full'"
-        :aria-label="t('upstreams.sites')"
+      <!-- Open two-column layout directly on canvas: hairline divider separates rail & workspace -->
+      <div
+        v-else
+        class="flex min-w-0 items-start"
+        :class="isSplit ? 'gap-0' : 'gap-0'"
+        data-upstream-split
       >
-        <UpstreamAccountList
-          v-model:keyword="keyword"
-          v-model:platform="platform"
-          v-model:abnormal-only="abnormalOnly"
-          :accounts="visibleAccounts"
-          :total="accounts.length"
-          :abnormal="abnormalCount"
-          :selected-id="selectedId"
-          :selected-hidden="selectedHidden"
-          :tab="tab"
-          :loading="loading"
-          :refreshing="refreshing"
-          :can-add="canSensitiveWrite"
-          :replace="isDesktop"
-          @refresh="load(true)"
-          @add="creating = true"
-          @clear-filters="clearFilters"
-        />
-      </aside>
-
-      <section
-        class="min-w-0 flex-1 flex-col lg:flex"
-        :class="selectedId ? 'flex' : 'hidden'"
-        :aria-label="t('upstreams.workspace')"
-      >
-        <UpstreamWorkspace
-          v-if="selectedAccount"
-          :account="selectedAccount"
-          :tab="tab"
-          @update:tab="setTab"
-          @delete="deleting = $event"
-          @changed="load(true)"
-          @back="showList"
-        />
-        <div
-          v-else-if="loading || (selectedId && refreshing)"
-          class="space-y-4 p-5"
-          aria-hidden="true"
-          data-upstream-workspace-loading
+        <aside
+          class="min-w-0 flex-col"
+          :class="
+            isSplit
+              ? 'sticky top-4 flex w-[clamp(15rem,27%,19.5rem)] shrink-0 border-r border-[var(--border-subtle)] pr-5'
+              : selectedId
+                ? 'hidden'
+                : 'flex w-full'
+          "
+          :aria-label="t('upstreams.sites')"
         >
-          <SkeletonBlock rounded="md" class="h-7 w-1/2" />
-          <SkeletonBlock rounded="md" class="h-4 w-3/4" />
-          <SkeletonBlock rounded="md" class="h-4 w-2/3" />
-          <SkeletonBlock rounded="md" class="h-10" />
-          <SkeletonBlock
-            v-for="index in 4"
-            :key="index"
-            rounded="md"
-            class="h-14"
+          <UpstreamAccountList
+            v-model:keyword="keyword"
+            v-model:platform="platform"
+            v-model:abnormal-only="abnormalOnly"
+            :accounts="visibleAccounts"
+            :total="accounts.length"
+            :abnormal="abnormalCount"
+            :selected-id="selectedId"
+            :selected-hidden="selectedHidden"
+            :tab="tab"
+            :loading="loading"
+            :replace="isSplit"
+            @clear-filters="clearFilters"
           />
-        </div>
-        <div
-          v-else-if="selectedId"
-          class="flex flex-1 flex-col p-4"
-          data-upstream-not-found
+        </aside>
+
+        <section
+          class="min-w-0 flex-1 flex-col"
+          :class="[
+            isSplit || selectedId ? 'flex' : 'hidden',
+            isSplit ? 'pl-6' : '',
+          ]"
+          :aria-label="t('upstreams.workspace')"
         >
-          <IconButton
-            class="lg:hidden"
-            :label="t('upstreams.backToList')"
-            data-upstream-back
-            @click="showList"
+          <UpstreamWorkspace
+            v-if="selectedAccount"
+            :account="selectedAccount"
+            :tab="tab"
+            :show-back="!isSplit"
+            :initial-highlight="highlightedChannelId"
+            @update:tab="setTab"
+            @delete="deleting = $event"
+            @changed="load(true)"
+            @back="showList"
+          />
+          <div
+            v-else-if="loading || (selectedId && refreshing)"
+            class="space-y-4 py-2"
+            aria-hidden="true"
+            data-upstream-workspace-loading
           >
-            <ArrowLeft :size="17" aria-hidden="true" />
-          </IconButton>
-          <div class="flex flex-1 items-center justify-center">
-            <EmptyState
-              :title="t('upstreams.notFound')"
-              :hint="t('upstreams.notFoundHint')"
+            <SkeletonBlock rounded="md" class="h-8 w-1/2" />
+            <SkeletonBlock rounded="md" class="h-4 w-2/3" />
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <SkeletonBlock
+                v-for="idx in 4"
+                :key="idx"
+                rounded="xl"
+                class="h-16"
+              />
+            </div>
+            <SkeletonBlock rounded="md" class="h-10" />
+            <SkeletonBlock
+              v-for="index in 3"
+              :key="index"
+              rounded="xl"
+              class="h-14"
             />
           </div>
-        </div>
-        <div v-else class="hidden flex-1 items-center justify-center lg:flex">
-          <EmptyState
-            :title="t('upstreams.workspace')"
-            :hint="t('upstreams.selectHint')"
-          />
-        </div>
-      </section>
-    </div>
+          <div
+            v-else-if="selectedId"
+            class="flex flex-1 flex-col gap-4 py-4"
+            data-upstream-not-found
+          >
+            <IconButton
+              v-if="!isSplit"
+              :label="t('upstreams.backToList')"
+              data-upstream-back
+              @click="showList"
+            >
+              <ArrowLeft :size="17" aria-hidden="true" />
+            </IconButton>
+            <div
+              class="flex flex-1 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] py-12"
+            >
+              <EmptyState
+                :title="t('upstreams.notFound')"
+                :hint="t('upstreams.notFoundHint')"
+              />
+            </div>
+          </div>
+          <div
+            v-else-if="isSplit"
+            class="flex flex-1 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] py-16"
+          >
+            <EmptyState
+              :title="t('upstreams.workspace')"
+              :hint="t('upstreams.selectHint')"
+            />
+          </div>
+        </section>
+      </div>
+    </template>
 
     <UpstreamAccountModal
       v-if="creating"

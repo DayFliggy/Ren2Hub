@@ -45,6 +45,12 @@ import type { AdminChannel } from '@/types/console'
 import { formatDecimal } from '@/utils/decimal'
 import { formatQuota, relativeTime } from '@/utils/format'
 
+import type { ChannelIdentityItem } from '@/api/channelIdentities'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
+import {
+  defaultChannelAnimal,
+  localizedAnimalName,
+} from '@/constants/animalIdentities'
 import ChannelInlineNumber from './ChannelInlineNumber.vue'
 import ChannelStatusBadge from './ChannelStatusBadge.vue'
 import ChannelUpstreamBindingBadge from './ChannelUpstreamBindingBadge.vue'
@@ -118,6 +124,8 @@ const props = withDefaults(
     deleteChannel: (channel: AdminChannel) => void
     /** Upstream bindings keyed by channel id; empty without upstream.read. */
     upstreamBindings?: Record<number, UpstreamBinding>
+    /** Public animal identity mappings keyed by channel id. */
+    channelIdentities?: Record<number, ChannelIdentityItem>
     /** Upstream ratio records keyed by channel id. */
     upstreamRatios?: Record<number, ChannelUpstreamRatio>
     /** Channel profit verdicts keyed by channel id. */
@@ -129,6 +137,7 @@ const props = withDefaults(
     grouped: true,
     canRead: true,
     upstreamBindings: () => ({}),
+    channelIdentities: () => ({}),
     upstreamRatios: () => ({}),
     profitSummaries: () => ({}),
     openUpstreamRatio: undefined,
@@ -136,6 +145,26 @@ const props = withDefaults(
 )
 
 const { t, locale } = useI18n()
+function channelAnimalInfo(channelId: number) {
+  const item = props.channelIdentities?.[channelId]
+  if (item) {
+    return {
+      animalKey: item.animal_key,
+      label: localizedAnimalName(
+        { name: item.display_name, displayNameEn: item.display_name_en },
+        locale.value
+      ),
+    }
+  }
+  const fallback = defaultChannelAnimal(channelId)
+  return {
+    animalKey: fallback.animalKey,
+    label: localizedAnimalName(
+      { name: fallback.displayName, displayNameEn: fallback.displayNameEn },
+      locale.value
+    ),
+  }
+}
 const tp = (key: string, params?: Record<string, string | number>) =>
   profitControlText(locale.value, key, params)
 
@@ -448,18 +477,33 @@ function onRowMenuSelect(channel: AdminChannel, key: string) {
                   class="mt-0.5 shrink-0"
                 />
                 <div class="min-w-0">
-                  <h2
-                    class="truncate text-sm font-semibold"
-                    :class="
-                      channel.status === 1 &&
-                      !isRetiredChannelType(channel.type)
-                        ? 'text-[var(--text-primary)]'
-                        : 'text-[var(--text-secondary)]'
-                    "
-                    :title="channel.name"
-                  >
-                    {{ channel.name }}
-                  </h2>
+                  <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <h2
+                      class="min-w-0 truncate text-sm font-semibold"
+                      :class="
+                        channel.status === 1 &&
+                        !isRetiredChannelType(channel.type)
+                          ? 'text-[var(--text-primary)]'
+                          : 'text-[var(--text-secondary)]'
+                      "
+                      :title="channel.name"
+                    >
+                      {{ channel.name }}
+                    </h2>
+                    <span
+                      class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--text-secondary)]"
+                      data-channel-animal-badge
+                    >
+                      <ChannelAnimalLogo
+                        :animal-key="channelAnimalInfo(channel.id).animalKey"
+                        :channel-id="channel.id"
+                        :size="14"
+                      />
+                      <span class="max-w-24 truncate">{{
+                        channelAnimalInfo(channel.id).label
+                      }}</span>
+                    </span>
+                  </div>
                   <StatusChip
                     v-if="hasInvalidModelMapping(channel.lab)"
                     class="mt-1"

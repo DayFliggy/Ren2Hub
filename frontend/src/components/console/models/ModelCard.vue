@@ -16,6 +16,8 @@ import type {
 } from '@/types/modelMarket'
 import { modelMarketMessages } from '@/i18n/modelMarket'
 import { formatMarketRatio } from '@/utils/modelMarket'
+import { localizedAnimalName } from '@/constants/animalIdentities'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import { resolveOfferHealth } from './catalogHealth'
 import { pricingVariantLabel } from './pricingVariantLabel'
 import CatalogHealthBadge from './CatalogHealthBadge.vue'
@@ -30,7 +32,15 @@ const props = defineProps<{
   performance: ModelPerformanceState
 }>()
 const emit = defineEmits<{ detail: [modelId: string, offerId?: string] }>()
-const { t } = useI18n({ useScope: 'local', messages: modelMarketMessages })
+const { t, locale } = useI18n({
+  useScope: 'local',
+  messages: modelMarketMessages,
+})
+const offerChannelLabel = (offer: MarketOffer) =>
+  localizedAnimalName(
+    { name: offer.channelName, displayNameEn: offer.channelNameEn },
+    locale.value
+  )
 const cardId = useId()
 const quoteId = `${cardId}-quote`
 const statsId = `${cardId}-stats`
@@ -325,8 +335,12 @@ onBeforeUnmount(() => {
             @mouseenter="showChannelToast(activeOffer, $event)"
             @mouseleave="hideChannelToast($event)"
             @click="emit('detail', model.id, activeOffer.id)"
-            ><span class="market-channel-title">{{
-              activeOffer.channelName
+            ><ChannelAnimalLogo
+              :animal-key="activeOffer.channelAnimalKey"
+              :channel-id="activeOffer.channelId"
+              :size="18"
+            /><span class="market-channel-title">{{
+              offerChannelLabel(activeOffer)
             }}</span>
             <span class="market-ratio">{{
               formatMarketRatio(activeOffer.ratio)
@@ -406,7 +420,9 @@ onBeforeUnmount(() => {
               class="market-rail-dot"
               :class="`is-${offerHealth(offer).tone}`"
             />
-            <span class="market-rail-chip-name">{{ offer.channelName }}</span>
+            <span class="market-rail-chip-name">{{
+              offerChannelLabel(offer)
+            }}</span>
             <span class="market-rail-chip-ratio">{{
               formatMarketRatio(offer.ratio)
             }}</span>
@@ -419,7 +435,9 @@ onBeforeUnmount(() => {
           class="market-rail-chip focus-ring"
           :class="{ active: offer.id === activeOffer?.id }"
           :aria-pressed="offer.id === activeOffer?.id"
-          :aria-label="t('previewChannel', { channel: offer.channelName })"
+          :aria-label="
+            t('previewChannel', { channel: offerChannelLabel(offer) })
+          "
           :aria-describedby="
             healthToast?.offer.id === offer.id ? toastId : undefined
           "
@@ -435,7 +453,9 @@ onBeforeUnmount(() => {
             :class="`is-${offerHealth(offer).tone}`"
             aria-hidden="true"
           />
-          <span class="market-rail-chip-name">{{ offer.channelName }}</span>
+          <span class="market-rail-chip-name">{{
+            offerChannelLabel(offer)
+          }}</span>
           <span class="market-rail-chip-ratio">{{
             formatMarketRatio(offer.ratio)
           }}</span>

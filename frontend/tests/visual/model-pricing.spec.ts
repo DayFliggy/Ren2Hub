@@ -589,6 +589,18 @@ for (const [theme, width] of [
     })
     await page.goto('/models/pricing')
     await page.getByRole('radio', { name: 'Tool prices', exact: true }).click()
+    const toolsPanel = page.locator('.tool-pricing')
+    await expect(toolsPanel).toContainText('Built-in')
+    await expect(
+      toolsPanel.locator(
+        '[data-tool-price-key="web_search"] input[inputmode="decimal"]'
+      )
+    ).toHaveValue('10')
+    await expect(
+      toolsPanel.locator(
+        '[data-tool-price-key="web_search_preview:gpt-4o*"] input[inputmode="decimal"]'
+      )
+    ).toHaveValue('25')
     const issue = page
       .locator('[data-pricing-issues]')
       .getByRole('button', { name: 'task-model', exact: true })

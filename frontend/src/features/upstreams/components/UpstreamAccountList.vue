@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus, RefreshCw } from 'lucide-vue-next'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
@@ -7,7 +6,6 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { UPSTREAM_PLATFORMS, type UpstreamAccount } from '@/api/upstreams'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
-import IconButton from '@/components/common/IconButton.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
 import SegmentedToggle from '@/components/common/SegmentedToggle.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
@@ -20,27 +18,24 @@ import {
   balanceText,
   siteHost,
 } from '../lib/upstreamText'
+import UpstreamSiteLogo from './UpstreamSiteLogo.vue'
 import type { UpstreamWorkspaceTab } from './UpstreamWorkspace.vue'
 
 const keyword = defineModel<string>('keyword', { required: true })
 const platform = defineModel<string>('platform', { required: true })
 const abnormalOnly = defineModel<boolean>('abnormalOnly', { required: true })
 const props = defineProps<{
-  /** Accounts left after the filters. */
   accounts: UpstreamAccount[]
   total: number
   abnormal: number
   selectedId: number | null
-  /** The selected account exists but the filters hide it. */
   selectedHidden: boolean
   tab: UpstreamWorkspaceTab
   loading: boolean
-  refreshing: boolean
-  canAdd: boolean
-  /** Desktop switches sites in place; narrow screens navigate. */
+  /** Split layout switches sites in place; stacked screens push history. */
   replace: boolean
 }>()
-const emit = defineEmits<{ refresh: []; add: []; clearFilters: [] }>()
+const emit = defineEmits<{ clearFilters: [] }>()
 const { t, te, locale } = useI18n()
 
 const list = ref<HTMLElement | null>(null)
@@ -54,12 +49,24 @@ const platformOptions = computed(() => [
     label: t(`upstreams.platforms.${value}`),
   })),
 ])
+
+const STATUS_DOT: Record<string, string> = {
+  success: 'bg-[var(--status-success)]',
+  warning: 'bg-[var(--status-warning)]',
+  danger: 'bg-[var(--status-danger)]',
+  neutral: 'bg-[var(--text-tertiary)]',
+  info: 'bg-[var(--status-info)]',
+}
+
 const rows = computed(() =>
   props.accounts.map((account) => {
     const alert = accountAlert(account, t, te)
+    const tone = accountTone(account.status)
     return {
       account,
       alert,
+      tone,
+      dotClass: STATUS_DOT[tone] ?? STATUS_DOT.neutral,
       host: siteHost(account.base_url),
       balance: balanceText(account, t),
       label: t('upstreams.siteLabel', {
@@ -86,7 +93,6 @@ function syncText(account: UpstreamAccount) {
     : t('upstreams.neverSynced')
 }
 
-// Keep a deep-linked or newly selected site in view.
 watch(
   () => [props.selectedId, props.loading] as const,
   async () => {
@@ -100,89 +106,64 @@ watch(
 </script>
 
 <template>
-  <div
-    class="flex min-h-0 flex-1 flex-col bg-[var(--surface-container-low)] lg:rounded-l-2xl"
-  >
-    <header class="space-y-3 border-b border-[var(--border-subtle)] px-4 py-3">
-      <div class="flex items-center gap-2">
-        <h1
-          class="display-title min-w-0 flex-1 truncate text-base font-bold text-[var(--text-primary)]"
-        >
-          {{ t('upstreams.sites') }}
-        </h1>
-        <IconButton
-          :label="t('upstreams.refresh')"
-          :disabled="refreshing || loading"
-          data-upstream-refresh
-          @click="emit('refresh')"
-        >
-          <RefreshCw
-            :size="15"
-            :class="{ 'animate-spin': refreshing }"
-            aria-hidden="true"
-          />
-        </IconButton>
-        <ConsoleButton
-          size="sm"
-          :disabled="!canAdd"
-          :aria-label="t('upstreams.add')"
-          data-upstream-add
-          @click="emit('add')"
-        >
-          <Plus :size="14" aria-hidden="true" />
-          {{ t('upstreams.addShort') }}
-        </ConsoleButton>
-      </div>
-      <div class="flex min-h-8 flex-wrap items-center justify-between gap-2">
-        <p
-          class="text-xs tabular-nums text-[var(--text-tertiary)]"
-          aria-live="polite"
-          data-upstream-summary
-        >
-          {{
-            filtered
-              ? t('upstreams.siteFiltered', {
-                  visible: accounts.length,
-                  total,
-                })
-              : t('upstreams.siteSummary', { total })
-          }}
-        </p>
-        <ConsoleButton
-          v-if="abnormal > 0 || abnormalOnly"
-          variant="ghost"
-          size="sm"
-          :aria-pressed="abnormalOnly"
-          :class="
-            abnormalOnly
-              ? 'border border-[var(--accent)] text-[var(--accent-text)]'
-              : ''
-          "
-          data-upstream-abnormal
-          @click="abnormalOnly = !abnormalOnly"
-        >
-          {{ t('upstreams.abnormalOnly', { count: abnormal }) }}
-        </ConsoleButton>
-      </div>
+  <div class="flex min-h-0 flex-col gap-3">
+    <!-- Filter controls directly on open canvas -->
+    <div class="space-y-2.5">
       <SearchInput
         v-model="keyword"
         :placeholder="t('upstreams.search')"
         :aria-label="t('upstreams.search')"
         name="upstream-search"
+        size="compact"
         class="w-full"
       />
-      <SegmentedToggle
-        v-model="platform"
-        :options="platformOptions"
-        :label="t('upstreams.platformFilter')"
-        size="sm"
-      />
-    </header>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <SegmentedToggle
+          v-model="platform"
+          :options="platformOptions"
+          :label="t('upstreams.platformFilter')"
+          size="sm"
+        />
+        <button
+          v-if="abnormal > 0 || abnormalOnly"
+          type="button"
+          :aria-pressed="abnormalOnly"
+          class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-ring lg:min-h-8"
+          :class="
+            abnormalOnly
+              ? 'border-[var(--status-warning)] bg-[var(--status-warning-soft)] text-[var(--status-warning-text)]'
+              : 'border-[var(--border-subtle)] bg-[var(--surface-solid)] text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)]'
+          "
+          data-upstream-abnormal
+          @click="abnormalOnly = !abnormalOnly"
+        >
+          <span
+            class="h-1.5 w-1.5 rounded-full bg-[var(--status-warning)]"
+            aria-hidden="true"
+          />
+          {{ t('upstreams.abnormalOnly', { count: abnormal }) }}
+        </button>
+      </div>
+      <p
+        class="text-xs tabular-nums text-[var(--text-tertiary)]"
+        aria-live="polite"
+        data-upstream-summary
+      >
+        {{
+          filtered
+            ? t('upstreams.siteFiltered', {
+                visible: accounts.length,
+                total,
+              })
+            : t('upstreams.siteSummary', { total })
+        }}
+      </p>
+    </div>
 
     <button
       v-if="selectedHidden"
       type="button"
-      class="border-b border-[var(--border-subtle)] px-4 py-2 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)] focus-ring"
+      class="rounded-xl border border-[var(--border-default)] bg-[var(--surface-solid)] px-3 py-2 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)] focus-ring"
       data-upstream-selected-hidden
       @click="emit('clearFilters')"
     >
@@ -191,107 +172,124 @@ watch(
 
     <div
       ref="list"
-      class="subtle-scroll min-h-0 flex-1 lg:overflow-y-auto"
+      class="subtle-scroll min-h-0 lg:max-h-[calc(100dvh-16rem)] lg:overflow-y-auto"
       :aria-busy="loading"
       data-upstream-site-list
     >
-      <div v-if="loading" class="space-y-1 p-2">
+      <div v-if="loading" class="space-y-2">
         <SkeletonBlock
-          v-for="index in 6"
+          v-for="index in 5"
           :key="index"
-          rounded="md"
-          class="h-16"
+          rounded="xl"
+          class="h-18"
         />
       </div>
       <div
         v-else-if="!accounts.length"
-        class="flex flex-col items-center gap-3 px-4 py-8"
+        class="flex flex-col items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-4 py-8"
       >
         <EmptyState :title="t('upstreams.noMatch')" />
         <ConsoleButton
           size="sm"
-          variant="ghost"
+          variant="secondary"
           data-upstream-clear-filters
           @click="emit('clearFilters')"
         >
           {{ t('upstreams.clearFilters') }}
         </ConsoleButton>
       </div>
-      <ul v-else role="list">
-        <li
-          v-for="row in rows"
-          :key="row.account.id"
-          class="border-b border-[var(--border-subtle)]"
-        >
+      <ul
+        v-else
+        role="list"
+        class="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]"
+      >
+        <li v-for="row in rows" :key="row.account.id">
           <RouterLink
             :to="linkTo(row.account)"
             :replace="replace"
             :aria-label="row.label"
             :aria-current="row.account.id === selectedId ? 'page' : undefined"
-            class="relative block px-4 py-3 transition-colors focus-ring"
+            class="relative flex items-start gap-3 px-2.5 py-3 transition-colors focus-ring"
             :class="
               row.account.id === selectedId
-                ? 'bg-[var(--accent-soft)] before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-[var(--accent)]'
+                ? 'bg-[var(--accent-soft)] before:absolute before:inset-y-1.5 before:left-0 before:w-[2.5px] before:rounded-full before:bg-[var(--accent)]'
                 : 'hover:bg-[var(--state-hover-layer)]'
             "
             data-upstream-site
           >
-            <span class="flex items-baseline justify-between gap-3">
-              <span
-                class="min-w-0 truncate text-sm font-semibold"
-                :class="
-                  row.account.id === selectedId
-                    ? 'text-[var(--accent-text)]'
-                    : 'text-[var(--text-primary)]'
-                "
-              >
-                {{ row.account.name }}
+            <UpstreamSiteLogo
+              :platform="row.account.platform"
+              :name="row.account.site_meta.site_name || row.account.name"
+              :base-url="row.account.base_url"
+              :logo-url="row.account.site_meta.site_logo"
+              :size="36"
+              class="mt-0.5"
+            />
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center justify-between gap-2">
+                <span class="flex min-w-0 items-center gap-1.5">
+                  <span
+                    class="h-1.5 w-1.5 shrink-0 rounded-full"
+                    :class="row.dotClass"
+                    aria-hidden="true"
+                  />
+                  <span
+                    class="min-w-0 truncate text-sm font-semibold"
+                    :class="
+                      row.account.id === selectedId
+                        ? 'text-[var(--accent-text)]'
+                        : 'text-[var(--text-primary)]'
+                    "
+                  >
+                    {{ row.account.name }}
+                  </span>
+                </span>
+                <span
+                  class="shrink-0 text-xs font-medium tabular-nums text-[var(--text-secondary)]"
+                  :title="row.balance.hint"
+                >
+                  {{ row.balance.text }}
+                </span>
               </span>
               <span
-                class="shrink-0 text-xs tabular-nums text-[var(--text-secondary)]"
-                :title="row.balance.hint"
+                class="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-tertiary)]"
               >
-                {{ row.balance.text }}
+                <span class="min-w-0 truncate" :title="row.account.base_url">
+                  {{ row.host }}
+                </span>
+                <span
+                  v-if="row.account.has_proxy"
+                  class="shrink-0 rounded bg-[var(--surface-muted)] px-1 py-0.2 text-[0.6875rem]"
+                >
+                  {{ t('upstreams.proxyBadge') }}
+                </span>
+                <span class="ml-auto shrink-0 tabular-nums">
+                  {{ syncText(row.account) }}
+                </span>
               </span>
-            </span>
-            <span
-              class="mt-1 flex items-center gap-2 text-xs text-[var(--text-tertiary)]"
-            >
-              <span class="min-w-0 truncate" :title="row.account.base_url">
-                {{ row.host }}
-              </span>
-              <span class="shrink-0 text-[var(--text-secondary)]">
-                {{ t(`upstreams.platforms.${row.account.platform}`) }}
-              </span>
-              <span v-if="row.account.has_proxy" class="shrink-0">
-                {{ t('upstreams.proxyBadge') }}
-              </span>
-              <span class="ml-auto shrink-0 tabular-nums">
-                {{ syncText(row.account) }}
-              </span>
-            </span>
-            <span
-              v-if="row.alert"
-              class="mt-1.5 flex min-w-0 items-center gap-2 text-xs"
-              data-upstream-site-alert
-            >
-              <StatusChip
-                v-if="row.account.status !== 'active'"
-                :tone="accountTone(row.account.status)"
-                class="shrink-0"
-              >
-                {{ accountStatusText(row.account.status, t, te) }}
-              </StatusChip>
               <span
-                class="min-w-0 truncate"
-                :class="
-                  row.alert.tone === 'danger'
-                    ? 'text-[var(--status-danger-text)]'
-                    : 'text-[var(--text-secondary)]'
-                "
-                :title="row.alert.detail || row.alert.title"
+                v-if="row.alert"
+                class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs"
+                data-upstream-site-alert
               >
-                {{ row.alert.detail || row.alert.title }}
+                <StatusChip
+                  v-if="row.account.status !== 'active'"
+                  :tone="row.tone"
+                  class="shrink-0"
+                >
+                  {{ accountStatusText(row.account.status, t, te) }}
+                </StatusChip>
+                <span
+                  class="min-w-0 truncate"
+                  :class="
+                    row.alert.tone === 'danger'
+                      ? 'text-[var(--status-danger-text)]'
+                      : 'text-[var(--text-secondary)]'
+                  "
+                  :title="row.alert.detail || row.alert.title"
+                >
+                  {{ row.alert.detail || row.alert.title }}
+                </span>
               </span>
             </span>
           </RouterLink>

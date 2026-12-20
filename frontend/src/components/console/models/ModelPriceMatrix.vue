@@ -2,6 +2,8 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MarketChannel, MarketModel } from '@/types/modelMarket'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
+import { localizedAnimalName } from '@/constants/animalIdentities'
 import { formatMarketRatio } from '@/utils/modelMarket'
 import { modelMarketMessages } from '@/i18n/modelMarket'
 import { pricingVariantLabel } from './pricingVariantLabel'
@@ -14,7 +16,12 @@ const props = defineProps<{
   channels: MarketChannel[]
 }>()
 const emit = defineEmits<{ detail: [modelId: string, offerId?: string] }>()
-const { t } = useI18n({ useScope: 'local', messages: modelMarketMessages })
+const { t, locale } = useI18n({
+  useScope: 'local',
+  messages: modelMarketMessages,
+})
+const channelLabel = (channel: MarketChannel) =>
+  localizedAnimalName(channel, locale.value)
 const descriptionPrefix = useId()
 const quoteId = (id: string, mobile = false) =>
   `${descriptionPrefix}-${mobile ? 'mobile' : 'table'}-${encodeURIComponent(id)}`
@@ -131,8 +138,13 @@ function onFocusOut(event: FocusEvent) {
               :class="{ 'col-hover': activeChannel === channel.id }"
               @mouseenter="hoveredChannel = channel.id"
             >
-              <span class="matrix-channel-title"
-                >{{ channel.name
+              <span
+                class="matrix-channel-title inline-flex items-center gap-1.5"
+                ><ChannelAnimalLogo
+                  :animal-key="channel.animalKey"
+                  :channel-id="channel.id"
+                  :size="18"
+                />{{ channelLabel(channel)
                 }}<span class="matrix-ratio">{{
                   formatMarketRatio(channel.ratio)
                 }}</span></span
@@ -186,7 +198,7 @@ function onFocusOut(event: FocusEvent) {
                   :aria-label="
                     t('openOffer', {
                       name: row.model.name,
-                      channel: column.channel.name,
+                      channel: channelLabel(column.channel),
                     })
                   "
                   :aria-describedby="quoteId(offer.id)"
@@ -299,15 +311,20 @@ function onFocusOut(event: FocusEvent) {
                 :aria-label="
                   t('openOffer', {
                     name: row.model.name,
-                    channel: column.channel.name,
+                    channel: channelLabel(column.channel),
                   })
                 "
                 :aria-describedby="quoteId(offer.id, true)"
                 @click="emit('detail', row.model.id, offer.id)"
               />
               <div :id="quoteId(offer.id, true)">
-                <span class="matrix-channel-title"
-                  >{{ column.channel.name }}
+                <span
+                  class="matrix-channel-title inline-flex items-center gap-1.5"
+                  ><ChannelAnimalLogo
+                    :animal-key="column.channel.animalKey"
+                    :channel-id="column.channel.id"
+                    :size="18"
+                  />{{ channelLabel(column.channel) }}
                   <span class="matrix-ratio">{{
                     formatMarketRatio(offer.ratio)
                   }}</span></span

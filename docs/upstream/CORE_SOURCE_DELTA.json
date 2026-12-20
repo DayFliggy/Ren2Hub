@@ -5,7 +5,7 @@
   "counts": {
     "upstream_equal": 823,
     "adapted": 373,
-    "extension": 575,
+    "extension": 588,
     "removed": 48
   },
   "files": [
@@ -1256,6 +1256,27 @@
       "local_sha256": "fbffb2bf912a2aabb8ccf7e7081329166e0b0791510cf1114fd10b622d0f40ea"
     },
     {
+      "path": "controller/channel_identity.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "d300f97403b9fc789f8663bbbad8a6357695cf165336c6c8ad76c9be673fcf01",
+      "reasons": [
+        "upstream-management",
+        "catalog-stats"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "method": "extension_review",
+        "basis": "渠道动物映射管理接口（/api/admin/channel-identities）与审计记录。"
+      }
+    },
+    {
+      "path": "controller/channel_identity_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "bc345c8ed6ffea20ef0dcd2ed3a112dc7f11c0ebe846d2fc79f1f180bfd2bc8c"
+    },
+    {
       "path": "controller/channel_inference.go",
       "status": "adapted",
       "upstream_sha256": "df7522e8027e92362d0f982c2b998474481252681437f7341e9ad06f4b2cfeee",
@@ -1847,7 +1868,7 @@
       "path": "controller/model_catalog_contract_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "108dc39e6513f407b0acc44e14ba9f6f4d4838b46d4727685ff10626b52ef143"
+      "local_sha256": "a28a52df84be6b03b6fe2470e1c7373c26fa4cad821ca20d9a7c597106545144"
     },
     {
       "path": "controller/model_catalog_prices_test.go",
@@ -3228,13 +3249,40 @@
       "path": "controller/token_routing_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "d3a370539862f05db83cf9f0d560dbaf845e12e544b1200e884f0689efc7adc4"
+      "local_sha256": "a77a213ace72476e57bdf9def479127847f108221bbca350a121840ea20a8c09"
     },
     {
       "path": "controller/token_test.go",
       "status": "adapted",
       "upstream_sha256": "2abc293545ca8a84de350c373741f6362c01ad7305284a375559bf9d5e74ce5e",
       "local_sha256": "d3868f06aea6cc40b30a91337dff8c98dab295f33ff2f42f4e0500aab7df2f17"
+    },
+    {
+      "path": "controller/tool_pricing_defaults.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "e0ef5a8b13f8641ed2dc599bbe663522e872e9afc2836115ea6ba9d950528f06",
+      "reasons": [
+        "no-builtin-prices",
+        "vue-frontend"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "method": "extension_review",
+        "basis": "Root 只读接口 /api/option/tool_pricing/defaults，返回上游内置工具调用默认单价供工具价格页展示。"
+      }
+    },
+    {
+      "path": "controller/tool_pricing_defaults_contract_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "d1e381fa57d6dd88381cb3a5d79f9f4f494785ed989bbc03775e2301dc5e0ca6"
+    },
+    {
+      "path": "controller/tool_pricing_defaults_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "7e51b58ed4e7051f3f77fc4e48c006b8a408d3cae3c17a70c4a110dcf16cbaf1"
     },
     {
       "path": "controller/topup.go",
@@ -3508,7 +3556,7 @@
       "path": "controller/upstream_account_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "433434a362abe536531119666727e47de9d68cea533361bab19c5f782148f72a"
+      "local_sha256": "7390ffaff6aff5d529b14c8131cea34dc28475bcce3c33ca4361ec3a672c0a1e"
     },
     {
       "path": "controller/uptime_kuma.go",
@@ -4792,7 +4840,7 @@
       "path": "model/channel.go",
       "status": "adapted",
       "upstream_sha256": "be6d1ad70f9f156310821f7d3dab9f5bc92f7294e1e6ca2fb33b30eb61f88e99",
-      "local_sha256": "04c30c9d14f6850b63cf99cf08168a12bfef0a52037f78835674b65340c64c73",
+      "local_sha256": "4cf0c0c82cd812812f11e402b5b2b0cfed07d100f80c3c97f0fa5e92c9e965bc",
       "reasons": [
         "audit-local-safety",
         "catalog-stats",
@@ -4944,6 +4992,27 @@
       "status": "extension",
       "upstream_sha256": null,
       "local_sha256": "85d8f164cc64ba1e5c70177d2197e1b6688bc54af21e639206ab9620ef318887"
+    },
+    {
+      "path": "model/channel_identity.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "b11d501036ddc928eb85c1897ef6eaaa2c70e0c9ad7d0d65de96238a7f6e62af",
+      "reasons": [
+        "upstream-management",
+        "catalog-stats"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "method": "extension_review",
+        "basis": "渠道动物映射持久化模型与 135 物种默认/自定义解析（upstream-management、catalog-stats），用户侧目录与令牌路由脱敏隐藏内部渠道原名。"
+      }
+    },
+    {
+      "path": "model/channel_identity_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "acbea6e0dfbba6037fad5c8dffac6ed9f8e2fbe96ec2cb992cb8af98bb513142"
     },
     {
       "path": "model/channel_lab.go",
@@ -5525,7 +5594,7 @@
       "path": "model/main.go",
       "status": "adapted",
       "upstream_sha256": "6798f508abe22c526d2da6083a18969f78d7f62ffa6fa8faf41f8effd1dfd8b9",
-      "local_sha256": "df5c4b50fca21a0ac65681885929bfeb7b539d400609d56e73b34161317aeaa3",
+      "local_sha256": "d5175c07d6d4a68e034ea6a68262f1c80f51c7f312863e36cd777794a696a583",
       "reasons": [
         "affiliate",
         "announcements",
@@ -12381,6 +12450,12 @@
       "local_sha256": "4124fbfceacd4cf2543bfcce4d6886b1e2e13de47ae95390b290d9e1dcdf2211"
     },
     {
+      "path": "router/channel_identity_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "acd88ee4966d91b501423496c4b2c22936e0058701f8147534c62fd3694f2302"
+    },
+    {
       "path": "router/channel_profit_gate_test.go",
       "status": "extension",
       "upstream_sha256": null,
@@ -12426,7 +12501,7 @@
       "path": "router/extensions.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "40bc02ce057a1e8cf33239a0af54b4b69a428fe85a5daca29cdfc7f69532d534",
+      "local_sha256": "5494ef25c0e0fe85cc583605ee7f7d1413828ac921e18420c496788859539ab2",
       "reasons": [
         "affiliate",
         "announcements",
@@ -12781,6 +12856,27 @@
       "status": "extension",
       "upstream_sha256": null,
       "local_sha256": "5baa29d2440937358f39004bdd52b9c20616dd1dc0305ad73cb15d6c81b5aba6"
+    },
+    {
+      "path": "router/tool-pricing-routes.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "f0fab374c5e2e65685a585fc0903b43c9a5584224f70e41e689fbeb62ff0b2ae",
+      "reasons": [
+        "no-builtin-prices",
+        "vue-frontend"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "method": "extension_review",
+        "basis": "在本地扩展路由文件注册 Root-only /api/option/tool_pricing/defaults，避免改动原生 api-router.go。"
+      }
+    },
+    {
+      "path": "router/tool_pricing_defaults_route_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "36cbb37763fc6deac9c9498ce9a04bff1edf7c9c4d3d871e7700a4cc0a272ac4"
     },
     {
       "path": "router/upstream_account_test.go",
@@ -13318,6 +13414,21 @@
       "status": "adapted",
       "upstream_sha256": "6ebfcf2523eb3e51c3bc7c730d8077a63a5ef0ac2b4640910927cf0c5d1e2d70",
       "local_sha256": "2d506e2c492cb9108ee6f326b72ba95df470a49b53e719be1adef4ab55d027d9"
+    },
+    {
+      "path": "service/channel_identity.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "aa2c60ca7328a27667ca79050e70169ed8002ace4a134bf8988dfd170bd3938e",
+      "reasons": [
+        "upstream-management",
+        "catalog-stats"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "method": "extension_review",
+        "basis": "渠道动物映射管理服务（列表、保存、重置并失效目录配置版本号）。"
+      }
     },
     {
       "path": "service/channel_request.go",
@@ -14848,7 +14959,7 @@
       "path": "service/route_candidates.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "c9528ca0d3d90a10e5847de0a86648dcbbee3ce3ea2ea376242a5ff74df2fe2c",
+      "local_sha256": "d4e2c1dd9424cf16a1a81eec44321bc6a9fb2b426e59de4993031f40253fe740",
       "reasons": [
         "concurrency",
         "origin-task-continuation",
@@ -15137,7 +15248,7 @@
       "path": "service/route_user_view_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "1e22c0ce760ab06e31d2a08b451b7584c8b2fd7229faa988ff6e71df5cc22d6d"
+      "local_sha256": "daa51e28166fd92f82e0209d0a2fdb04537b936571e182284d4939a498be814c"
     },
     {
       "path": "service/route_workload_test.go",
@@ -15623,7 +15734,7 @@
       "path": "service/upstream_adapter.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "d42e905a55179dadc848d7a8c1ebd894271421d8b77e22330daab72126254219",
+      "local_sha256": "2ad6a4f49117fdc92199e173fe1ed5c16142ca77196b74652ad7029955c2db48",
       "reasons": [
         "upstream-management"
       ],
@@ -15636,7 +15747,7 @@
       "path": "service/upstream_adapter_newapi.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "36f93aa962779f6d7914f2e56f37577aa1aef12af294a64acd069913d3d7fabd",
+      "local_sha256": "f554a23806d09c4306bea9e99876e8315b4a34f8f02cc188053f9275f58eee60",
       "reasons": [
         "upstream-management"
       ],
@@ -15649,7 +15760,7 @@
       "path": "service/upstream_adapter_sub2api.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "23c08b07c3e4483e3a7ef4a639bd21f399d9675ea974427ec9016f62b273fd94",
+      "local_sha256": "22020a5ab16d6b5b84858de1396e281f99e932514b97262c58ce2117772d0b46",
       "reasons": [
         "upstream-management"
       ],
@@ -15662,7 +15773,7 @@
       "path": "service/upstream_adapter_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "bca8d1acc29a6c095055d0efcfb8fd72d290d8aa4b296c2a131cbe315cfc97cc"
+      "local_sha256": "8c12d9f0328a4f11daec0a7fcf2922df82d2bfc9010d3773ef4dc34068ab61bc"
     },
     {
       "path": "service/upstream_auth_flow.go",
@@ -15693,7 +15804,7 @@
       "path": "service/upstream_crypto.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "c8f5db6a6be9b4c6cb05e58fb3e64b99b73c19f65bdb26127102c975872b77ac",
+      "local_sha256": "d53d9c8e77dd95c786daeae74d3c5597fcaa18fa81eff281d3a52bf9220c9365",
       "reasons": [
         "upstream-management"
       ],
@@ -15706,7 +15817,7 @@
       "path": "service/upstream_crypto_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "002c3ba1582d871762709acf7ae238934f4198343cf9d6bebfe12d2fe0df822c"
+      "local_sha256": "21652a2c3ab9c02d3cae62a77077d3447339af4e9aa79bbc28b92bd18b7deccc"
     },
     {
       "path": "service/upstream_pagination_test.go",
@@ -16194,6 +16305,27 @@
       "status": "upstream_equal",
       "upstream_sha256": "d8f40274c18adacc91dd317518315823082eaae6a5fec23136c4fe1ec964b6fd",
       "local_sha256": "d8f40274c18adacc91dd317518315823082eaae6a5fec23136c4fe1ec964b6fd"
+    },
+    {
+      "path": "setting/operation_setting/tools_defaults.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "1e835fc8d11c62922f8c02e01025895532137bc5702c500e2502679571c278c7",
+      "reasons": [
+        "no-builtin-prices",
+        "vue-frontend"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "method": "extension_review",
+        "basis": "导出上游内置工具调用单价只读副本，供模型管理→工具价格前端展示，数据库继续只保存管理员覆盖项。"
+      }
+    },
+    {
+      "path": "setting/operation_setting/tools_defaults_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "491c650e3af5d073d3059ae448130748dfa26a46c921a6dac037127b38abb410"
     },
     {
       "path": "setting/operation_setting/tools_price_test.go",

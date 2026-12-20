@@ -191,8 +191,11 @@ for (const theme of ['light', 'dark'] as const) {
       'page'
     )
     await expect(page.locator('[data-upstream-balance]')).toHaveText(
-      `${(account.site_meta as { balance: string }).balance} 额度单位`
+      `${(account.site_meta as { balance: string }).balance} 额度`
     )
+    await expect(
+      page.locator('[data-upstream-site-logo]').first()
+    ).toBeVisible()
     await expect(page.locator('[data-upstream-keys]')).toContainText(
       remoteKey.name
     )
@@ -210,6 +213,17 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       page.locator(`[data-upstream-binding="${boundChannel}"]`)
     ).toHaveAttribute('data-highlighted', 'true')
+    // Verify bindings table header and first row grid column tracks stay aligned.
+    const aligned = await page.evaluate(() => {
+      const header = document.querySelector('[data-upstream-bindings-header]')
+      const row = document.querySelector('[data-upstream-binding] > div')
+      if (!header || !row) return false
+      return (
+        getComputedStyle(header).gridTemplateColumns ===
+        getComputedStyle(row).gridTemplateColumns
+      )
+    })
+    expect(aligned).toBe(true)
     await assertFits(page)
 
     await site(page, brokenSite.name).click()
@@ -217,7 +231,7 @@ for (const theme of ['light', 'dark'] as const) {
       /account=7&tab=bindings|tab=bindings&account=7/
     )
     const banner = page.locator('[data-upstream-banner]')
-    await expect(banner).toContainText('上游凭据已失效，需要重新授权')
+    await expect(banner).toContainText('上游凭据已失效，请重新授权')
     await expect(banner.locator('[data-upstream-alert-action]')).toBeEnabled()
     await tab(page, '远端 Key').click()
     await expect(page.locator('[data-upstream-keys-inactive]')).toBeVisible()
@@ -232,6 +246,18 @@ for (const theme of ['light', 'dark'] as const) {
       'standard'
     )
     await assertFits(page)
+
+    // Switch to the channel animal identity mapping section and open the editor.
+    await page.getByRole('radio', { name: '动物映射' }).click()
+    await expect(page.locator('[data-upstream-animal-map]')).toBeVisible()
+    await expect(page.locator('[data-animal-map-row="9"]')).toContainText(
+      '雪豹专线'
+    )
+    await assertFits(page)
+    await captureEvidence(page, {
+      path: info.outputPath(`upstreams-${theme}-animal-map.png`),
+    })
+    await page.getByRole('radio', { name: '站点管理' }).click()
   })
 
   test(`${theme} mobile shows the list first and opens one site at a time`, async ({
@@ -362,7 +388,7 @@ for (const [theme, label, size] of [
       page.locator('[data-upstream-sync]').filter({ visible: true })
     ).toBeDisabled()
     const menu = await accountMenu(page)
-    for (const name of ['名称与启用', '重新授权', '地址与代理', '删除账号'])
+    for (const name of ['站点设置', '重新授权', '地址与代理', '删除站点'])
       await expect(menu.getByRole('menuitem', { name })).toBeDisabled()
     await expect(
       menu.getByRole('menuitem', { name: '分组与 Key' })

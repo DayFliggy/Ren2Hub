@@ -47,12 +47,15 @@ export interface UpstreamSiteMeta extends UpstreamQuotaDisplay {
   /** Sub2API: USD balance. NewAPI: raw quota units. */
   balance: string
   upstream_group: string
+  site_name: string
+  site_logo: string
 }
 
 export interface UpstreamCapabilities extends UpstreamQuotaDisplay {
   platform: UpstreamPlatform
   version: string
   site_name: string
+  site_logo: string
   captcha_enabled: boolean
   turnstile_enabled: boolean
   password_login_available: boolean
@@ -320,6 +323,8 @@ function parseSiteMeta(value: unknown, endpoint: string): UpstreamSiteMeta {
     balance:
       value.balance === undefined ? '' : numberText(value.balance, endpoint),
     upstream_group: optionalText(value.upstream_group, endpoint),
+    site_name: optionalText(value.site_name, endpoint),
+    site_logo: optionalText(value.site_logo, endpoint),
     ...parseQuotaDisplay(value, endpoint),
   }
 }
@@ -333,6 +338,7 @@ export function parseUpstreamCapabilities(
     platform: parsePlatform(value.platform, endpoint),
     version: requiredString(value.version, endpoint),
     site_name: requiredString(value.site_name, endpoint),
+    site_logo: optionalText(value.site_logo, endpoint),
     captcha_enabled: requiredBoolean(value.captcha_enabled, endpoint),
     turnstile_enabled: requiredBoolean(value.turnstile_enabled, endpoint),
     password_login_available: requiredBoolean(

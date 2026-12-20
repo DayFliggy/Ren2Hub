@@ -35,11 +35,29 @@ func TestUpstreamCredentialRequiresPersistentSecret(t *testing.T) {
 	t.Setenv("CRYPTO_SECRET", "")
 	t.Setenv("SESSION_SECRET", "")
 	_, err := sealUpstreamCredential(&model.UpstreamAccount{}, UpstreamCredential{})
-	require.Error(t, err)
+	require.ErrorIs(t, err, errPersistentSecretRequired)
 }
+
+func TestCredentialForAccountMissingPersistentSecretKeepsAccountState(t *testing.T) {
+	db := setupUpstreamRatioTest(t)
+	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}))
+	t.Setenv("CRYPTO_SECRET", "")
+	t.Setenv("SESSION_SECRET", "")
+	a := &model.UpstreamAccount{CredentialUID: "missing-secret", Status: "active", Platform: "newapi", CredentialCiphertext: "encrypted-fixture"}
+	require.NoError(t, model.CreateUpstreamAccount(a))
+
+	_, err := credentialForAccount(a)
+	require.ErrorIs(t, err, errPersistentSecretRequired)
+	saved, err := model.GetUpstreamAccount(a.ID)
+	require.NoError(t, err)
+	require.Equal(t, "active", saved.Status)
+	require.Equal(t, "encrypted-fixture", saved.CredentialCiphertext)
+}
+
 func TestUpstreamCredentialUndecryptableMarksAccount(t *testing.T) {
 	db := setupUpstreamRatioTest(t)
 	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}))
+	t.Setenv("CRYPTO_SECRET", "test-upstream-crypto")
 	a := &model.UpstreamAccount{CredentialUID: "fixture", Status: "active", Platform: "newapi", CredentialCiphertext: "invalid"}
 	require.NoError(t, model.CreateUpstreamAccount(a))
 	_, err := credentialForAccount(a)

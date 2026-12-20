@@ -97,7 +97,7 @@ func TestFrontendContractModelCatalogHealth(t *testing.T) {
 	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 
 	raw := w.Body.String()
-	for _, forbidden := range []string{secretTarget, "sk-contract-secret", "secret upstream failure", "in_flight", "probe_in_flight", "open_until", "last_error_code", "retry_after", `"trigger"`} {
+	for _, forbidden := range []string{"Primary Pool", "Backup Pool", secretTarget, "sk-contract-secret", "secret upstream failure", "in_flight", "probe_in_flight", "open_until", "last_error_code", "retry_after", `"trigger"`} {
 		require.NotContains(t, raw, forbidden)
 	}
 

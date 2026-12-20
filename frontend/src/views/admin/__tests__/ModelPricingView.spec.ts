@@ -27,6 +27,7 @@ import PricingJsonEditor from '@/components/admin/PricingJsonEditor.vue'
 const mocks = vi.hoisted(() => ({
   load: vi.fn(),
   loadEntry: vi.fn(),
+  toolPricingDefaults: vi.fn(),
   issues: vi.fn(),
   save: vi.fn(),
   preview: vi.fn(),
@@ -51,6 +52,7 @@ vi.mock('@/api/pricingConfig', async (original) => ({
   pricingConfigApi: {
     load: mocks.load,
     loadEntry: mocks.loadEntry,
+    toolPricingDefaults: mocks.toolPricingDefaults,
     issues: mocks.issues,
     save: mocks.save,
     preview: mocks.preview,
@@ -209,6 +211,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.load.mockResolvedValue(config())
   mocks.loadEntry.mockImplementation(async (name: string) => pluginEntry(name))
+  mocks.toolPricingDefaults.mockResolvedValue({})
   mocks.issues.mockResolvedValue([])
   mocks.preview.mockResolvedValue({ effective: {} })
   mocks.get.mockResolvedValue(['model-a'])
