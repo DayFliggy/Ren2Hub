@@ -364,6 +364,7 @@ function close() {
   <ConsoleModal
     :open="open"
     :title="modalTitle"
+    presentation="drawer"
     size="xl"
     footer-border
     @close="close"

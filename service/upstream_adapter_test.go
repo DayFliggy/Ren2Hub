@@ -343,6 +343,35 @@ func TestNewAPIAdapterPreservesAlreadyMaskedKey(t *testing.T) {
 	require.Equal(t, masked, key.Prefix)
 }
 
+func TestUpstreamRemoteKeyRedaction(t *testing.T) {
+	for _, tc := range []struct {
+		name, platform, value, want string
+	}{
+		{"NewAPI standard mask", "newapi", "abcd**********wxyz", "abcd**********wxyz"},
+		{"NewAPI fully masked", "newapi", "***", "***"},
+		{"NewAPI short mask", "newapi", "ab****yz", "ab****yz"},
+		{"NewAPI raw", "newapi", "sample-opaque-value", "sample****alue"},
+		{"NewAPI embedded asterisk", "newapi", "sample-opaque*value", "sample****alue"},
+		{"NewAPI long prefix", "newapi", "sample-opaque**********wxyz", "sample****wxyz"},
+		{"NewAPI short raw", "newapi", "abc*xyz", "****"},
+		{"Sub2API embedded asterisk", "sub2api", "sample-opaque*value", "sample****alue"},
+		{"Sub2API raw with repeated asterisks", "sub2api", "abcd**********wxyz", "abcd******wxyz"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			adapter := mockUpstream(t, tc.platform, func(w http.ResponseWriter, r *http.Request) {
+				if tc.platform == "newapi" {
+					fmt.Fprintf(w, `{"success":true,"data":{"id":7,"key":%q,"status":1,"expired_time":-1,"unlimited_quota":true,"remain_quota":0}}`, tc.value)
+				} else {
+					fmt.Fprintf(w, `{"code":0,"data":{"id":7,"key":%q,"status":"active"}}`, tc.value)
+				}
+			})
+			key, err := adapter.GetKey(context.Background(), 7)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, key.Prefix)
+		})
+	}
+}
+
 func TestNewAPIAdapterTokenCreateAmbiguousLocateAndSafeUpdate(t *testing.T) {
 	ctx := context.Background()
 	name := "remote"

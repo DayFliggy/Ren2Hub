@@ -41,11 +41,6 @@ func (a *upstreamAdapter) Refresh(ctx context.Context) (UpstreamCredential, erro
 	return c, e
 }
 func maskedRemoteKey(k string) string {
-	// NewAPI already masks keys in list responses. Preserve that projection
-	// instead of applying a second mask to the asterisk-filled value.
-	if strings.Contains(k, "*") {
-		return k
-	}
 	if len(k) <= 12 {
 		return "****"
 	}

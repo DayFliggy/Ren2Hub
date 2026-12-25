@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -192,6 +193,17 @@ func (a *upstreamAdapter) newAPISnapshot(ctx context.Context) (UpstreamSnapshot,
 	}
 	return s, nil
 }
+
+// NewAPI 的列表和详情会返回掩码。只保留已知格式，其他值按原始密钥处理。
+var newAPIMaskedKey = regexp.MustCompile(`^(?:\*{1,4}|[A-Za-z0-9_-]{2}\*{4}[A-Za-z0-9_-]{2}|(?:sk-)?[A-Za-z0-9_-]{4}(?:\*{8}|\*{10})[A-Za-z0-9_-]{4})$`)
+
+func newAPIKeyPrefix(key string) string {
+	if newAPIMaskedKey.MatchString(key) {
+		return key
+	}
+	return maskedRemoteKey(key)
+}
+
 func decodeNewAPIKey(b []byte) (UpstreamRemoteKey, error) {
 	var k struct {
 		ID               int
@@ -214,7 +226,7 @@ func decodeNewAPIKey(b []byte) (UpstreamRemoteKey, error) {
 	case k.Status == 4 || (!*k.Unlimited && *k.Remain <= 0):
 		status = "exhausted"
 	}
-	return UpstreamRemoteKey{ID: k.ID, Name: k.Name, Prefix: maskedRemoteKey(k.Key), Status: status, RemainQuota: k.Remain, UsedQuota: k.Used, UnlimitedQuota: k.Unlimited, ExpiredTime: k.ExpiredTime, UpstreamGroup: k.Group}, nil
+	return UpstreamRemoteKey{ID: k.ID, Name: k.Name, Prefix: newAPIKeyPrefix(k.Key), Status: status, RemainQuota: k.Remain, UsedQuota: k.Used, UnlimitedQuota: k.Unlimited, ExpiredTime: k.ExpiredTime, UpstreamGroup: k.Group}, nil
 }
 func applyNewAPIKeyFields(body map[string]any, in UpstreamKeyInput) error {
 	if in.Name != nil {

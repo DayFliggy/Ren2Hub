@@ -915,6 +915,8 @@ export async function nativeCoreFixture(
         max_tokens: 10,
         default_expiry_days: 30,
       })
+    if (path === '/api/log/self/stat' || path === '/api/log/stat')
+      return ok({ quota: 140, rpm: 3, tpm: 120 })
     if (path === '/api/log/self')
       return ok({
         ...emptyPage,

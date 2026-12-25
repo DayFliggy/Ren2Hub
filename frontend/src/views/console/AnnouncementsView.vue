@@ -593,6 +593,7 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
         })
       "
       :confirm-text="t('announcements.admin.delete')"
+      destructive
       :loading="deleteLoading"
       @confirm="confirmDelete"
       @cancel="deleting = null"

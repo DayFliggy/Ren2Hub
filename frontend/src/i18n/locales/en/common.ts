@@ -80,6 +80,7 @@ export default {
     unlimited: 'Unlimited',
     back: 'Back',
     close: 'Close',
+    closeDialog: 'Close dialog',
     breadcrumb: 'Breadcrumb',
     removeItem: 'Remove {item}',
     showBalance: 'Show balance',
@@ -100,6 +101,8 @@ export default {
     to: 'to',
     noResults: 'No results',
     unsavedChanges: 'Unsaved changes',
+    riskTypeToConfirm: 'Type "{phrase}" to confirm this action',
+    riskInputPlaceholder: 'Enter confirmation phrase',
     turnstileRequired: 'Complete the security verification first.',
     turnstileUnavailable:
       'Security verification is unavailable. Refresh the page and try again.',

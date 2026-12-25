@@ -484,6 +484,7 @@ onMounted(() => void load())
       :title="t('upstreams.deleteTitle')"
       :message="t('upstreams.deleteMessage', { name: deleting?.name ?? '' })"
       :confirm-text="t('upstreams.actions.delete')"
+      destructive
       :loading="deleteBusy"
       @confirm="confirmDelete"
       @cancel="deleting = null"

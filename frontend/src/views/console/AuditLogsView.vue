@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Download, Eye, Info } from 'lucide-vue-next'
+import { Copy, Download, Eye, Info } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -529,6 +529,16 @@ async function doExport(): Promise<void> {
   }
 }
 
+async function copyAuditText(text: string): Promise<void> {
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success(t('common.copied'))
+  } catch {
+    toast.error(t('common.copyFailed'))
+  }
+}
+
 function onMobileCardClick(event: MouseEvent, row: AuditLogItem): void {
   if (
     event.target instanceof Element &&
@@ -958,9 +968,17 @@ onBeforeUnmount(() => {
                 {{ t('auditLogs.fields.tokenRef') }}
               </dt>
               <dd
-                class="mt-1 break-all font-mono text-xs text-[var(--text-primary)]"
+                class="mt-1 flex items-center gap-2 break-all font-mono text-xs text-[var(--text-primary)]"
               >
-                {{ detailLog.token_ref }}
+                <span>{{ detailLog.token_ref }}</span>
+                <button
+                  type="button"
+                  class="focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)] lg:size-6"
+                  :aria-label="`${t('common.copy')} ${t('auditLogs.fields.tokenRef')}`"
+                  @click="copyAuditText(detailLog.token_ref)"
+                >
+                  <Copy :size="13" aria-hidden="true" />
+                </button>
               </dd>
             </div>
           </dl>
@@ -978,9 +996,18 @@ onBeforeUnmount(() => {
                 {{ t('auditLogs.fields.route') }}
               </dt>
               <dd
-                class="mt-1 break-all font-mono text-xs text-[var(--text-primary)]"
+                class="mt-1 flex items-center gap-2 break-all font-mono text-xs text-[var(--text-primary)]"
               >
-                {{ auditLogRequestText(detailLog) || '-' }}
+                <span>{{ auditLogRequestText(detailLog) || '-' }}</span>
+                <button
+                  v-if="auditLogRequestText(detailLog)"
+                  type="button"
+                  class="focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)] lg:size-6"
+                  :aria-label="`${t('common.copy')} ${t('auditLogs.fields.route')}`"
+                  @click="copyAuditText(auditLogRequestText(detailLog))"
+                >
+                  <Copy :size="13" aria-hidden="true" />
+                </button>
               </dd>
             </div>
             <div
@@ -1015,9 +1042,17 @@ onBeforeUnmount(() => {
                 {{ t('auditLogs.fields.requestId') }}
               </dt>
               <dd
-                class="mt-1 break-all font-mono text-xs text-[var(--text-primary)]"
+                class="mt-1 flex items-center gap-2 break-all font-mono text-xs text-[var(--text-primary)]"
               >
-                {{ detailLog.request_id }}
+                <span>{{ detailLog.request_id }}</span>
+                <button
+                  type="button"
+                  class="focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)] lg:size-6"
+                  :aria-label="`${t('common.copy')} ${t('auditLogs.fields.requestId')}`"
+                  @click="copyAuditText(detailLog.request_id)"
+                >
+                  <Copy :size="13" aria-hidden="true" />
+                </button>
               </dd>
             </div>
           </dl>

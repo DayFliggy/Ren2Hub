@@ -159,6 +159,7 @@ function handleSubmit() {
     :title="
       editing ? t('announcements.admin.edit') : t('announcements.admin.create')
     "
+    presentation="drawer"
     size="xl"
     :close-disabled="saving"
     @close="emit('close')"

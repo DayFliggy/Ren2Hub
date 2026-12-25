@@ -3,8 +3,8 @@
   "implementation_base_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
   "scope": "固定上游全后端目录并集，另含bin迁移SQL与恢复的e2e测试；Vue、根发布自动化与文档分别审阅。文件指纹不声明候选验收。",
   "counts": {
-    "upstream_equal": 823,
-    "adapted": 373,
+    "upstream_equal": 810,
+    "adapted": 386,
     "extension": 588,
     "removed": 48
   },
@@ -2531,7 +2531,7 @@
       "path": "controller/relay_stream_test.go",
       "status": "adapted",
       "upstream_sha256": "5d4f6c47edfc238530695a859a33e90a5e30230a6350c9a2de479ce1ceca6c5f",
-      "local_sha256": "3023313814fc7fad99bacf952bfdbe7881600079d52675cfdf8c0970284dd61d"
+      "local_sha256": "1dc60c1608823cc5912142584c4f6631d1a3cf68500abd73d63fce5ff88de7e7"
     },
     {
       "path": "controller/relay_strict_affinity_test.go",
@@ -6734,15 +6734,35 @@
     },
     {
       "path": "model/twofa.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "68bcf74cfe2fc59a52567576e8307c6eccd760e0b1c04c5460a522293660b5b3",
-      "local_sha256": "68bcf74cfe2fc59a52567576e8307c6eccd760e0b1c04c5460a522293660b5b3"
+      "local_sha256": "ca1d218201d2357d4ddb69629fb2dc588f46f2d1cf3977208ebc7771c1261a14",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "并发 TOTP 消费与一次性步进状态必须在数据库条件更新中保持，重复有效码不能被当作新的成功。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "model/twofa_enrollment.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "a7e18bada4ce9fae61a1a9407a7fafb0f90f98f66e23da90b75a8cc2c7cd5148",
-      "local_sha256": "a7e18bada4ce9fae61a1a9407a7fafb0f90f98f66e23da90b75a8cc2c7cd5148"
+      "local_sha256": "316f6c70279c92b6c76dcf6273bb4bb9fbe4d01763f2c981aa8005069272b012",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "初次启用 TOTP 复用一次性消费边界并在同一事务推进认证版本。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "model/upstream_account.go",
@@ -6888,7 +6908,7 @@
       "path": "model/user_authentication_test.go",
       "status": "adapted",
       "upstream_sha256": "b7d36519ed804863c8cf1dc96462499a18cb2b586c68ed8d13cd1322c9b672ec",
-      "local_sha256": "a50c21d22da8effefd08c5d55ccb98cd81ea00c067a7786041b486f47e1f99ed"
+      "local_sha256": "64f266c548936c5748bb82e6ba7a7a561a234afd0d4345465a52c5653346de3a"
     },
     {
       "path": "model/user_cache.go",
@@ -7570,13 +7590,13 @@
       "path": "pkg/perf_metrics/metrics_test.go",
       "status": "adapted",
       "upstream_sha256": "aeef37181e9e00cb071b6c208bf3d4022e98082119ef09a46904190b59b01c97",
-      "local_sha256": "1c525eb5c29cf71d2bf935da0e76a7a8726cac9f6905f3456a1f50c057a64484"
+      "local_sha256": "30793548ea096b9f6fadaa70301cec1a61a6fd1034192802d2ead17afdbc04e2"
     },
     {
       "path": "pkg/perf_metrics/outcome.go",
       "status": "adapted",
       "upstream_sha256": "5ea2950b0a0f012bee891c94a284596e04d2e3d329f903cbdc1f6b9634bfb8c5",
-      "local_sha256": "2b35550fe6773743412c830bcf6e406c5fa3a053c811de0f04c35f65d5f7a632",
+      "local_sha256": "24e1b78ccb53f1ad2f41f0eeba53cb5a2350b4b3bcb32efd5643d068fb06f931",
       "reasons": [
         "audit-local-safety"
       ],
@@ -8584,9 +8604,9 @@
     },
     {
       "path": "relay/channel/claude/adaptor_test.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "360f178f73e27f46c210f6701e2120ec5defc4a36e1b8b20871b0aa17cde92af",
-      "local_sha256": "360f178f73e27f46c210f6701e2120ec5defc4a36e1b8b20871b0aa17cde92af"
+      "local_sha256": "9d3536bb1f898eb0db28d312bbc6b2510dadda15e9633c84c8eaf36dd8478c48"
     },
     {
       "path": "relay/channel/claude/constants.go",
@@ -8954,7 +8974,7 @@
       "path": "relay/channel/gemini/relay-gemini.go",
       "status": "adapted",
       "upstream_sha256": "5c81cb550ee35b3715df243668c9067bcd74b48067c403c93cf9a559d9d34f51",
-      "local_sha256": "486e512b0b8c5e48af4a3966d8ab2bcc28b4cf7f3aee71a6e50dff5b16ca5aee",
+      "local_sha256": "4c60e5fb92531fa010709b5065074c10ade0b9628e40d63f48e63c7538cbe296",
       "reasons": [
         "token-routing"
       ],
@@ -8966,9 +8986,9 @@
     },
     {
       "path": "relay/channel/gemini/relay_gemini_usage_test.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "26a3ad6574241ffa16cf7b85ee63794176136d5e4a5dc4b4a1d5abe1303bf4bc",
-      "local_sha256": "26a3ad6574241ffa16cf7b85ee63794176136d5e4a5dc4b4a1d5abe1303bf4bc"
+      "local_sha256": "4c7458f27fc0855c87d1df7e8f102252dda2cdb8eb3ae1c4d09a713e63c9a90b"
     },
     {
       "path": "relay/channel/gemini/relay_responses.go",
@@ -9016,9 +9036,19 @@
     },
     {
       "path": "relay/channel/jimeng/image.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "3d4bf6aeb17724c4d99e11812f69be714783267c191f26922d8beb59d8ade11d",
-      "local_sha256": "3d4bf6aeb17724c4d99e11812f69be714783267c191f26922d8beb59d8ade11d"
+      "local_sha256": "d6c5b5d70894b0abb1e32f799c814046b8dc5f9cc91994c96ca9a02aaea1a5a6",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "图片响应只按非空载荷计算实际交付数量，URL 与 Base64 的同一张图不重复计费。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "relay/channel/jimeng/sign.go",
@@ -10441,15 +10471,25 @@
     },
     {
       "path": "relay/convert_request_error.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "b9030b1ed0c547b5c8ad97cfecce550dd99187eca24dae2642aa3e4ec9fd46a5",
-      "local_sha256": "b9030b1ed0c547b5c8ad97cfecce550dd99187eca24dae2642aa3e4ec9fd46a5"
+      "local_sha256": "a7b9b6bde6de2efc7be9b211f09ca5cd08a261314f44e3ef58b563b7bd627b97",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "媒体输入错误返回 400 且跳过重试，转换损失保持请求级错误语义。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "relay/convert_request_error_test.go",
       "status": "adapted",
       "upstream_sha256": "fff22a296102d89edfb50f27bf351be51b92b8a7e98a66e2e9f95984f302645a",
-      "local_sha256": "91e9cfd1013d82549455332ece6938d2f42a15859e796ca4f523ec9a29b8ae89"
+      "local_sha256": "dbb3f333de3177a935eea48d7bc43c35e791f6287af1f9149c65e6c0a4254e24"
     },
     {
       "path": "relay/deepseek_tools_handler.go",
@@ -10461,7 +10501,7 @@
       "path": "relay/doubao_seedream55_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "a795a22b3c5e0dc5745ed932f383e6c556a54ee0540481cc86722e166ae4f240"
+      "local_sha256": "1fe86e973faa2b9347b8887829e593319bb6c2d6ec6d75e6652e564139c5104d"
     },
     {
       "path": "relay/embedding_handler.go",
@@ -10471,9 +10511,19 @@
     },
     {
       "path": "relay/gemini_handler.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "4903d534c82a338b768d5b9071001c753a25357873f06b382ff3dfd78a55f095",
-      "local_sha256": "4903d534c82a338b768d5b9071001c753a25357873f06b382ff3dfd78a55f095"
+      "local_sha256": "6a45b3896b2d496ba08e7fdabb5571c038a49c332a4c305a3f775adc57fd5358",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "Gemini inlineData 与函数响应媒体的 Base64 只在转换请求副本中规范化，透传请求保持原样。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "relay/helper/billing_expr_request.go",
@@ -10872,9 +10922,19 @@
     },
     {
       "path": "relay/request_billing.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "c18f9799c98085c56ee13eee44875d889965b7d8ec036e8eded03b28ffe603e7",
-      "local_sha256": "c18f9799c98085c56ee13eee44875d889965b7d8ec036e8eded03b28ffe603e7"
+      "local_sha256": "9cac22efd73ebc7e8ac18ae93f7382d10ed0d3d3d653c5b0580f1a413a610287",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "媒体输入解析失败在预扣前明确返回不可重试的 400。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "relay/request_billing_test.go",
@@ -12011,21 +12071,41 @@
     },
     {
       "path": "relaykit/relayconvert/reasoning/claude.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "6f8739d0739226d685b614a37f0738a941b387e670f6b8a689d91dbb6206e917",
-      "local_sha256": "6f8739d0739226d685b614a37f0738a941b387e670f6b8a689d91dbb6206e917"
+      "local_sha256": "032709d6de8bfc2fbf780e3bd3aed1f1722379c418aacaae54b9417cde96626a",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "Claude 新模型的推理能力映射保持稳定默认值并通过适配层回归。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "relaykit/relayconvert/reasoning/gemini.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "6d3f6662bbfc19923e7635df682f3466d36c792be6a644478cf5e816df4f65ad",
-      "local_sha256": "6d3f6662bbfc19923e7635df682f3466d36c792be6a644478cf5e816df4f65ad"
+      "local_sha256": "b436450049d13b638f819f576c5611ddde229e7192a50651801e42afdb72e04f",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "吸收 Gemini Helium thinking level 模型的推理映射，未知模型仍保持原有不合成策略。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "relaykit/relayconvert/reasoning/gemini_test.go",
       "status": "adapted",
       "upstream_sha256": "2ea8eb362d518cd0be69286f53728d394e8b03e6937d8a253cb6d0b266cbb1a6",
-      "local_sha256": "9cda3110666cac4bd69b9709ccf1266c7e44fec48d9f56642dfd2a09289d0176"
+      "local_sha256": "1d8bf84e703212d98380447e0caa8d2fc60b429b2a705b3abc24495cfea04b2a"
     },
     {
       "path": "relaykit/relayconvert/reasoning/intent.go",
@@ -12524,7 +12604,7 @@
       "path": "router/extensions_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "e03011b4a38ddf57aa86534c4762d8f5349bb0f94182dc1d7d41b4df2ebdfbae"
+      "local_sha256": "ed792b15d14f9a8c0df9fd424832cfd1f30c32b72d2211b5520b849ecb716f50"
     },
     {
       "path": "router/frontend/embed-dist/brotli-probe.js",
@@ -12855,7 +12935,7 @@
       "path": "router/token_routing_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "5baa29d2440937358f39004bdd52b9c20616dd1dc0305ad73cb15d6c81b5aba6"
+      "local_sha256": "13a540be3cb1a9c3bbb63404473c33dc3a8e5c94845df687dc2c2424313b6239"
     },
     {
       "path": "router/tool-pricing-routes.go",
@@ -13878,9 +13958,19 @@
     },
     {
       "path": "service/file_service.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "35212c66ac47bc53a022612c42e4179b6763c0d73f5e733d981f13482881f041",
-      "local_sha256": "35212c66ac47bc53a022612c42e4179b6763c0d73f5e733d981f13482881f041"
+      "local_sha256": "86f716714cedf756a7d16c826c9201846f4970dd479a6fbdd56521069072dc81",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "Base64 变体和大小写不敏感 data URL 在文件缓存与图片配置读取中统一规范化，非法媒体显式标记为客户端输入错误。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "service/funding_source.go",
@@ -14052,9 +14142,19 @@
     },
     {
       "path": "service/image.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "2c4708824334d435a497f5ea88895ddacaff1c670224a057ea78406fd825bf36",
-      "local_sha256": "2c4708824334d435a497f5ea88895ddacaff1c670224a057ea78406fd825bf36"
+      "local_sha256": "6000ec4e3a4d715dea4b6292d1ee37b652a41d342f3f8081d6e01a50fbe42fbe",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "图片 Base64 解码接受 RFC 4648 变体并保留规范化结果，格式错误归类为客户端输入错误。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "service/image_billing.go",
@@ -14616,7 +14716,7 @@
       "path": "service/quota.go",
       "status": "adapted",
       "upstream_sha256": "db92d772f2bd313c1dd463b1fa9f53652b3494cf15ac71ffa523fc4d9dded551",
-      "local_sha256": "9e020b25823f06ed60a070d97ce09f4c50bf801aff288b044af588a8d16aa9ae",
+      "local_sha256": "a2f9bf4838379f007a2ef79f92f505d86d3d21c190056b7869ff3a6d15a6a091",
       "reasons": [
         "channel-ratio",
         "group-removal",
@@ -15597,9 +15697,19 @@
     },
     {
       "path": "service/token_counter.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "a966a6deae75be3a7f0f911a7ffa265fa34b6814f0696ff6ab7c95f4aa3ab3d3",
-      "local_sha256": "a966a6deae75be3a7f0f911a7ffa265fa34b6814f0696ff6ab7c95f4aa3ab3d3"
+      "local_sha256": "333db12a2133e724c11d278fdb0a62b3735e9c690ad3ad5bc434d65f81f18e1a",
+      "reasons": [
+        "audit-local-safety"
+      ],
+      "review": {
+        "target": "0143253591179419b6a1a374ee8e350018dd6c66",
+        "basis": "媒体 token 计数沿用统一文件解码错误分类，不把客户端媒体错误升级为可重试服务器故障。",
+        "method": "逐段审阅当前本地差异与调用方语义，保留唯一维护点并以失败边界回归验证。",
+        "hunk_review": "NATIVE_B388_REVIEW.json",
+        "current_hunk_review": true
+      }
     },
     {
       "path": "service/token_route.go",
@@ -15747,7 +15857,7 @@
       "path": "service/upstream_adapter_newapi.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "f554a23806d09c4306bea9e99876e8315b4a34f8f02cc188053f9275f58eee60",
+      "local_sha256": "99fad59330fc09c8383f2141ff8361832ea0ceedf890ee88f3e79e31d1802e16",
       "reasons": [
         "upstream-management"
       ],
@@ -15760,7 +15870,7 @@
       "path": "service/upstream_adapter_sub2api.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "22020a5ab16d6b5b84858de1396e281f99e932514b97262c58ce2117772d0b46",
+      "local_sha256": "12d184fe9b787db83d6fdd5c7dfbef1dff3f18f2b314e5736c3e84dbc13da66f",
       "reasons": [
         "upstream-management"
       ],
@@ -15773,7 +15883,7 @@
       "path": "service/upstream_adapter_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "8c12d9f0328a4f11daec0a7fcf2922df82d2bfc9010d3773ef4dc34068ab61bc"
+      "local_sha256": "107618ce82186a32a42149b4b1a10e99ffa3b6dbb398e5cbeda86745a0d9de0b"
     },
     {
       "path": "service/upstream_auth_flow.go",

@@ -921,7 +921,13 @@ test('all dashboard panels remain contained at compact width', async ({
   const visibleChannels = firstGroup.locator('[data-route-channel]:visible')
   await expect(visibleChannels).toHaveCount(3)
   await expect(visibleChannels.first()).toContainText('雾桥中转')
-  await expect(firstGroup.locator('[data-route-channel] img')).toHaveCount(0)
+  const portraits = visibleChannels.locator('[data-animal-logo] img')
+  await expect(portraits).toHaveCount(3)
+  await expect(visibleChannels.locator('img')).toHaveCount(3)
+  await expect(portraits.first()).toHaveAttribute(
+    'src',
+    /^\/animals\/dark\/[a-z0-9_]+\.webp$/
+  )
 
   const moreToggle = firstGroup.locator('[data-route-more-toggle]')
   await expect(moreToggle).toHaveText('展开余下 4 条渠道')

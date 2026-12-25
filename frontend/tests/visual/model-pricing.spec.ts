@@ -425,9 +425,18 @@ for (const [theme, width] of [
     await page
       .getByRole('button', { name: 'Add price dimension', exact: true })
       .click()
-    await page.getByLabel('Tool name', { exact: true }).fill('web_search')
-    await page.getByLabel('Unit price', { exact: true }).fill('0')
+    const tools = page.locator('.tool-pricing')
+    const newRow = tools.locator('[data-tool-price-key=""]')
+    await newRow.getByLabel('Tool name', { exact: true }).fill('custom_search')
+    const custom = tools.locator('[data-tool-price-key="custom_search"]')
+    await custom.getByLabel('Unit price', { exact: true }).fill('0')
+    await expect(custom.locator('[data-tool-price-source]')).toHaveText(
+      'Custom'
+    )
     await assertNoHorizontalOverflow(page)
+    await tools.getByRole('button', { name: 'JSON', exact: true }).click()
+    const draft = await tools.getByLabel('Tool prices (JSON)').inputValue()
+    expect(JSON.parse(draft)).toEqual({ custom_search: 0 })
     expect(errors).toEqual([])
   })
 }

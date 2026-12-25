@@ -2190,6 +2190,7 @@ function routeQualitySummary(row: AdminChannelTableRow) {
       :title="deleteDialogTitle"
       :message="deleteDialogMessage"
       :confirm-text="t('common.delete')"
+      destructive
       :loading="isCrudActionBusy('delete') || isBulkActionBusy('delete')"
       @confirm="confirmDelete"
       @cancel="cancelDelete"

@@ -187,16 +187,18 @@ func TestSeedream55FactoryUpgradePreservesOverrideAndTaskProvenance(t *testing.T
 	require.NoError(t, db.AutoMigrate(&model.Task{}, &model.TaskPlugin{}, &model.SystemTask{}))
 	source, err := builtinplugins.Source("doubao")
 	require.NoError(t, err)
+	sourcePlugin, err := jsplugin.CompilePlugin(source, jsplugin.Options{Key: "doubao"})
+	require.NoError(t, err)
 	registry := jsplugin.NewRegistry()
 	// A saved uploaded version is immutable and remains active across the
 	// factory upgrade; a newly uploaded version starts inactive.
-	legacySource := strings.Replace(source, `version: "1.5.0"`, `version: "1.4.0"`, 1)
+	legacySource := strings.Replace(source, `version: "`+sourcePlugin.Meta.Version+`"`, `version: "1.4.0"`, 1)
 	require.NotEqual(t, source, legacySource)
 	oldPlugin, err := registry.Register(legacySource, jsplugin.Options{Key: "doubao"})
 	require.NoError(t, err)
 	oldRow := model.TaskPlugin{Key: "doubao", APIVersion: 1, Version: "1.4.0", Source: model.LongText(legacySource), SourceHash: "legacy-source", Enabled: true}
 	require.NoError(t, model.SaveTaskPlugin(&oldRow))
-	newRow := model.TaskPlugin{Key: "doubao", APIVersion: 1, Version: "1.5.0", Source: model.LongText(source), SourceHash: "new-source", Enabled: true}
+	newRow := model.TaskPlugin{Key: "doubao", APIVersion: 1, Version: sourcePlugin.Meta.Version, Source: model.LongText(source), SourceHash: "new-source", Enabled: true}
 	require.NoError(t, model.SaveTaskPlugin(&newRow))
 	assert.False(t, newRow.Active)
 	oldGeneration := registry.Generation()
@@ -212,7 +214,7 @@ func TestSeedream55FactoryUpgradePreservesOverrideAndTaskProvenance(t *testing.T
 	require.NoError(t, db.Create(oldTask).Error)
 	factory, err := registry.RegisterFactory(source, jsplugin.Options{Key: "doubao"})
 	require.NoError(t, err)
-	assert.Equal(t, "1.5.0", factory.Meta.Version)
+	assert.Equal(t, sourcePlugin.Meta.Version, factory.Meta.Version)
 	active, ok := registry.Generation().Get("doubao")
 	require.True(t, ok)
 	assert.Same(t, oldPlugin, active, "factory updates must not replace an activated upload")

@@ -816,6 +816,7 @@ async function runBulkStatus(action: 'enable' | 'disable'): Promise<void> {
       :title="deleteDialogTitle"
       :message="deleteDialogMessage"
       :confirm-text="t('common.delete')"
+      destructive
       :loading="isCrudActionBusy('delete') || isBulkActionBusy('delete')"
       @confirm="confirmDelete"
       @cancel="cancelDelete"

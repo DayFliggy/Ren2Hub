@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Copy, Shield, Wrench } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, routeLocationKey, routerKey } from 'vue-router'
 
@@ -398,6 +399,38 @@ function formatDuration(row: RelayTaskLogItem): string {
   )
   return seconds === null ? '-' : `${seconds.toFixed(0)}s`
 }
+
+async function copyTaskText(text: string): Promise<void> {
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success(t('common.copied'))
+  } catch {
+    toast.error(t('common.copyFailed'))
+  }
+}
+
+function hasAdminDetails(row: RelayTaskLogItem): boolean {
+  return Boolean(
+    row.username ||
+    row.user_id ||
+    row.channel_id ||
+    row.admin_info?.request_id ||
+    row.admin_info?.request_path ||
+    row.admin_info?.task_plugin
+  )
+}
+
+function hasRootDiagnostics(row: RelayTaskLogItem): boolean {
+  const r = row.root_info
+  return Boolean(
+    r &&
+    (r.api_version ||
+      r.plugin_generation !== undefined ||
+      r.upstream_task_id ||
+      r.node_name)
+  )
+}
 </script>
 
 <template>
@@ -473,6 +506,7 @@ function formatDuration(row: RelayTaskLogItem): string {
         :columns="columns"
         :rows="rows"
         row-key="id"
+        row-clickable
         :loading="loading"
         :skeleton-rows="pageSize"
         adaptive-scroll
@@ -483,6 +517,7 @@ function formatDuration(row: RelayTaskLogItem): string {
         :empty-title="t('relayLogs.emptyTitle')"
         :empty-hint="t('relayLogs.emptyHint')"
         empty-illustration="empty-logs"
+        @row-click="failureRow = $event as unknown as RelayTaskLogItem"
       >
         <template #cell-submitted="{ row }">
           <div class="flex min-w-0 flex-col items-start gap-1.5">
@@ -763,54 +798,268 @@ function formatDuration(row: RelayTaskLogItem): string {
       </div>
     </section>
 
-    <!-- failure details -->
+    <!-- task details (upstream TaskDetailsDialog structure: Basic / Admin / Root) -->
     <ConsoleModal
       :open="failureRow !== null"
-      :title="t('relayLogs.failReason')"
-      size="md"
+      :title="t('relayLogs.detailTitle')"
+      size="lg"
       footer-border
       @close="failureRow = null"
     >
-      <div v-if="failureRow" class="sibling-space-y-4">
-        <dl class="grid gap-2.5 sm:grid-cols-2">
-          <div
-            class="rounded-lg border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-3"
-          >
-            <dt class="text-xs text-[var(--text-tertiary)]">
-              {{ t('relayLogs.colTask') }}
-            </dt>
-            <dd
-              class="mt-1 break-all font-mono text-xs text-[var(--text-primary)]"
-            >
-              {{ failureRow.task_id || '-' }}
-            </dd>
-          </div>
-          <div
-            class="rounded-lg border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-3"
-          >
-            <dt class="text-xs text-[var(--text-tertiary)]">
-              {{ t('relayLogs.colPlatform') }}
-            </dt>
-            <dd class="mt-1 text-xs font-medium text-[var(--text-primary)]">
-              {{ taskPlatformLabel(failureRow.platform) }}
-              <template v-if="failureRow.origin_model_name">
-                ·
-                <span class="font-mono">{{
-                  failureRow.origin_model_name
-                }}</span>
-              </template>
-            </dd>
-          </div>
-        </dl>
-        <div
-          class="rounded-lg border border-[var(--status-danger)] bg-[var(--status-danger-soft)] p-3.5"
+      <div
+        v-if="failureRow"
+        data-task-detail-dialog
+        class="sibling-space-y-4 text-left"
+      >
+        <section
+          class="rounded-xl border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-4"
         >
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold text-[var(--text-secondary)]">
+              {{ t('relayLogs.basicInfo') }}
+            </h3>
+            <StatusChip :tone="relayTaskStatusMeta(failureRow.status).tone">
+              {{ t(relayTaskStatusMeta(failureRow.status).labelKey) }}
+            </StatusChip>
+          </div>
+          <dl class="grid gap-x-5 gap-y-3 text-xs sm:grid-cols-2">
+            <div class="min-w-0 sm:col-span-2">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.taskIdLabel') }}
+              </dt>
+              <dd
+                class="mt-1 flex items-center gap-2 break-all font-mono text-[var(--text-primary)]"
+              >
+                <span>{{ failureRow.task_id || '-' }}</span>
+                <button
+                  v-if="failureRow.task_id"
+                  type="button"
+                  class="focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)] lg:size-6"
+                  :aria-label="t('common.copy')"
+                  @click="copyTaskText(failureRow.task_id)"
+                >
+                  <Copy :size="13" aria-hidden="true" />
+                </button>
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.colPlatform') }}
+              </dt>
+              <dd class="mt-1 font-medium text-[var(--text-primary)]">
+                {{ taskPlatformLabel(failureRow.platform) }}
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.actionLabel') }}
+              </dt>
+              <dd class="mt-1 font-mono text-[var(--text-primary)]">
+                {{ failureRow.action || '-' }}
+              </dd>
+            </div>
+            <div v-if="failureRow.origin_model_name" class="min-w-0">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.modelLabel') }}
+              </dt>
+              <dd class="mt-1 break-all font-mono text-[var(--text-primary)]">
+                {{ failureRow.origin_model_name }}
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.colCost') }}
+              </dt>
+              <dd
+                class="mt-1 font-mono font-semibold tabular-nums text-[var(--accent-text)]"
+              >
+                {{ formatQuota(failureRow.quota) }}
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.colProgress') }}
+              </dt>
+              <dd
+                class="mt-1 font-mono tabular-nums text-[var(--text-primary)]"
+              >
+                {{ failureRow.progress || '-' }} ·
+                {{ formatDuration(failureRow) }}
+              </dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.submitTimeLabel') }}
+              </dt>
+              <dd
+                class="mt-1 font-mono tabular-nums text-[var(--text-primary)]"
+              >
+                {{ formatTime(failureRow.submit_time) }}
+              </dd>
+            </div>
+            <div v-if="failureRow.finish_time" class="min-w-0">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.finishTimeLabel') }}
+              </dt>
+              <dd
+                class="mt-1 font-mono tabular-nums text-[var(--text-primary)]"
+              >
+                {{ formatTime(failureRow.finish_time) }}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          v-if="failureRow.fail_reason"
+          class="rounded-xl border border-[var(--status-danger)]/40 bg-[var(--status-danger-soft)] p-3.5"
+        >
+          <p
+            class="mb-1 text-xs font-semibold text-[var(--status-danger-text)]"
+          >
+            {{ t('relayLogs.failReason') }}
+          </p>
           <p
             class="whitespace-pre-wrap break-words text-sm leading-6 text-[var(--status-danger-text)]"
           >
             {{ failReason(failureRow) }}
           </p>
-        </div>
+        </section>
+
+        <section
+          v-if="hasAdminDetails(failureRow)"
+          data-task-admin-info
+          class="rounded-xl border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-4 text-xs"
+        >
+          <h3
+            class="mb-3 flex items-center gap-1.5 font-semibold text-[var(--status-info-text)]"
+          >
+            <Shield :size="14" aria-hidden="true" />
+            {{ t('relayLogs.adminInfo') }}
+          </h3>
+          <dl class="grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
+            <div v-if="failureRow.username || failureRow.user_id">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('logs.colAccount') }}
+              </dt>
+              <dd class="mt-0.5 text-[var(--text-primary)]">
+                {{
+                  failureRow.username ||
+                  t('relayLogs.userIdBadge', { id: failureRow.user_id })
+                }}
+              </dd>
+            </div>
+            <div v-if="failureRow.channel_id">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('logs.colChannel') }}
+              </dt>
+              <dd class="mt-0.5 font-mono text-[var(--text-primary)]">
+                #{{ failureRow.channel_id }}
+              </dd>
+            </div>
+            <div
+              v-if="failureRow.admin_info?.task_plugin"
+              class="sm:col-span-2"
+            >
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.pluginLabel') }}
+              </dt>
+              <dd class="mt-0.5 font-mono text-[var(--text-primary)]">
+                {{
+                  failureRow.admin_info.task_plugin.name ||
+                  failureRow.admin_info.task_plugin.key
+                }}
+                <template v-if="failureRow.admin_info.task_plugin.version">
+                  @ {{ failureRow.admin_info.task_plugin.version }}
+                </template>
+              </dd>
+            </div>
+            <div
+              v-if="failureRow.admin_info?.request_path"
+              class="sm:col-span-2"
+            >
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.requestPathLabel') }}
+              </dt>
+              <dd class="mt-0.5 break-all font-mono text-[var(--text-primary)]">
+                {{ failureRow.admin_info.request_path }}
+              </dd>
+            </div>
+            <div v-if="failureRow.admin_info?.request_id" class="sm:col-span-2">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('logs.requestIdLabel') }}
+              </dt>
+              <dd
+                class="mt-0.5 flex flex-wrap items-center gap-2 break-all font-mono text-[var(--text-primary)]"
+              >
+                <span>{{ failureRow.admin_info.request_id }}</span>
+                <RouterLink
+                  v-if="hasRouter"
+                  :to="{
+                    name: 'logs',
+                    query: {
+                      request_id: failureRow.admin_info.request_id,
+                      ...(readingAll ? { scope: 'all' } : {}),
+                    },
+                  }"
+                  class="font-sans text-xs font-medium text-[var(--accent-text)] underline-offset-2 hover:underline"
+                >
+                  {{ t('relayLogs.openCallLog') }}
+                </RouterLink>
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          v-if="hasRootDiagnostics(failureRow)"
+          data-task-root-info
+          class="rounded-xl border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-4 text-xs"
+        >
+          <h3
+            class="mb-3 flex items-center gap-1.5 font-semibold text-[var(--status-warning-text)]"
+          >
+            <Wrench :size="14" aria-hidden="true" />
+            {{ t('relayLogs.rootDiagnostics') }}
+          </h3>
+          <dl class="grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
+            <div v-if="failureRow.root_info?.api_version">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.apiVersion') }}
+              </dt>
+              <dd class="mt-0.5 font-mono text-[var(--text-primary)]">
+                {{ failureRow.root_info.api_version }}
+              </dd>
+            </div>
+            <div v-if="failureRow.root_info?.plugin_generation !== undefined">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.pluginGeneration') }}
+              </dt>
+              <dd class="mt-0.5 font-mono text-[var(--text-primary)]">
+                {{ failureRow.root_info.plugin_generation }}
+              </dd>
+            </div>
+            <div v-if="failureRow.root_info?.node_name">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.nodeName') }}
+              </dt>
+              <dd class="mt-0.5 font-mono text-[var(--text-primary)]">
+                {{ failureRow.root_info.node_name }}
+              </dd>
+            </div>
+            <div
+              v-if="failureRow.root_info?.upstream_task_id"
+              class="sm:col-span-2"
+            >
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.upstreamTaskId') }}
+              </dt>
+              <dd class="mt-0.5 break-all font-mono text-[var(--text-primary)]">
+                {{ failureRow.root_info.upstream_task_id }}
+              </dd>
+            </div>
+          </dl>
+        </section>
       </div>
       <template #footer>
         <div class="flex justify-end">

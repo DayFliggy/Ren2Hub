@@ -120,7 +120,8 @@ function submit() {
 <template>
   <ConsoleModal
     :open="open"
-    size="sm"
+    presentation="drawer"
+    size="md"
     :title="t('redemption.generateTitle')"
     @close="emit('close')"
   >

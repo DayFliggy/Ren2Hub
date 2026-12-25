@@ -118,6 +118,15 @@ const showChipRow = computed(
       </div>
     </div>
 
+    <!-- Live summary stats strip (upstream CommonLogsStats placement) -->
+    <div
+      v-if="$slots.stats"
+      data-log-toolbar-stats
+      class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5"
+    >
+      <slot name="stats" />
+    </div>
+
     <!-- Active filter chips + one-click reset -->
     <div
       v-if="showChipRow"

@@ -547,6 +547,10 @@ function parseLog(value: unknown, endpoint: string): LogItem {
     value.upstream_request_id.trim()
       ? value.upstream_request_id
       : undefined
+  const ip =
+    typeof value.ip === 'string' && value.ip.trim()
+      ? value.ip.trim()
+      : undefined
   return {
     id: requiredInteger(value.id, endpoint),
     type,
@@ -556,6 +560,7 @@ function parseLog(value: unknown, endpoint: string): LogItem {
     ...(upstreamRequestId ? { upstream_request_id: upstreamRequestId } : {}),
     ...(username ? { username } : {}),
     ...(channelId !== undefined ? { channel_id: channelId } : {}),
+    ...(ip ? { ip } : {}),
     ...(value.token_id == null
       ? {}
       : { token_id: requiredInteger(value.token_id, endpoint) }),

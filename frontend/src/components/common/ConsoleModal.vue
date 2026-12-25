@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { X } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
 
 import {
   closeModalDialog,
@@ -24,8 +26,14 @@ const props = withDefaults(
     drawerSide?: 'left' | 'right'
     /** Overrides the shared --z-modal layer, e.g. a proof above a form. */
     zIndex?: number
-    /** Draws a subtle divider above the footer; drawers default to true. */
+    /** Draws a subtle divider below the header; drawers default to true. */
+    headerBorder?: boolean
+    /** Draws a subtle divider and tonal strip above the footer; drawers default to true. */
     footerBorder?: boolean
+    /** Shows the top-right close icon button in the default header. */
+    showCloseButton?: boolean
+    /** Accessible label override for the close icon button. */
+    closeLabel?: string
   }>(),
   {
     title: '',
@@ -37,8 +45,20 @@ const props = withDefaults(
     presentation: 'modal',
     drawerSide: 'right',
     zIndex: undefined,
+    headerBorder: undefined,
     footerBorder: undefined,
+    showCloseButton: true,
+    closeLabel: '',
   }
+)
+
+const { t } = useI18n()
+
+const resolvedHeaderBorder = computed(
+  () => props.headerBorder ?? props.presentation === 'drawer'
+)
+const resolvedFooterBorder = computed(
+  () => props.footerBorder ?? props.presentation === 'drawer'
 )
 
 const emit = defineEmits<{
@@ -122,10 +142,12 @@ watch(
       syncViewportHeight()
       window.addEventListener('keydown', onKeydown)
       window.visualViewport?.addEventListener('resize', syncViewportHeight)
-      // Move focus into the dialog once it has rendered.
+      // Move focus into the dialog once it has rendered, preferring content controls over the close button.
       nextTick(() => {
         const els = focusableEls()
-        ;(els[0] ?? panel.value)?.focus()
+        const preferred =
+          els.find((el) => !el.hasAttribute('data-modal-close')) ?? els[0]
+        ;(preferred ?? panel.value)?.focus()
       })
     } else {
       closeModalDialog(stackEntry)
@@ -210,9 +232,11 @@ onBeforeUnmount(() => {
           />
           <header
             v-if="title || subtitle || $slots.header"
-            class="shrink-0 px-6 pt-5"
+            class="shrink-0 px-6 pt-5 text-left"
             :class="
-              presentation === 'drawer' ? 'pb-5 text-left' : 'text-center'
+              resolvedHeaderBorder
+                ? 'border-b border-[var(--border-subtle)] pb-4'
+                : 'pb-3'
             "
           >
             <slot
@@ -221,25 +245,28 @@ onBeforeUnmount(() => {
               :subtitle-id="subtitleId"
               :close="requestClose"
             >
-              <h2
-                :id="titleId"
-                class="display-title text-xl font-bold text-[var(--text-primary)]"
-              >
-                {{ title }}
-              </h2>
-              <p
-                v-if="subtitle"
-                :id="subtitleId"
-                class="mt-1.5 text-sm text-[var(--text-tertiary)]"
-              >
-                {{ subtitle }}
-              </p>
+              <div :class="showCloseButton ? 'pr-10' : ''">
+                <h2
+                  :id="titleId"
+                  class="display-title text-lg font-semibold tracking-tight text-[var(--text-primary)]"
+                >
+                  {{ title }}
+                </h2>
+                <p
+                  v-if="subtitle"
+                  :id="subtitleId"
+                  class="mt-1 text-sm text-[var(--text-tertiary)]"
+                >
+                  {{ subtitle }}
+                </p>
+              </div>
             </slot>
           </header>
           <div
-            class="subtle-scroll min-h-0 overflow-y-auto px-6 py-5"
+            v-if="$slots.default"
+            class="subtle-scroll min-h-0 overflow-y-auto px-6 py-4"
             :class="{
-              'flex-1': presentation === 'drawer',
+              'flex-1 py-5': presentation === 'drawer',
               'console-drawer-scroll': presentation === 'drawer',
             }"
           >
@@ -247,16 +274,29 @@ onBeforeUnmount(() => {
           </div>
           <footer
             v-if="$slots.footer"
-            class="shrink-0 px-6 pb-6"
-            :class="{
-              'border-t border-[var(--border-subtle)]':
-                footerBorder ?? presentation === 'drawer',
-              'pt-5': presentation === 'drawer',
-              'pt-4': presentation !== 'drawer' && footerBorder,
-            }"
+            class="shrink-0 px-6"
+            :class="[
+              resolvedFooterBorder
+                ? 'border-t border-[var(--border-subtle)] bg-[var(--surface-muted)] py-4'
+                : 'pb-5 pt-3',
+              resolvedFooterBorder && presentation !== 'drawer'
+                ? 'rounded-b-[inherit]'
+                : '',
+            ]"
           >
             <slot name="footer" />
           </footer>
+          <button
+            v-if="showCloseButton && (title || subtitle) && !$slots.header"
+            type="button"
+            data-modal-close
+            :disabled="closeDisabled"
+            :aria-label="closeLabel || t('common.closeDialog')"
+            class="focus-ring absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-tertiary)] transition-colors hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 lg:right-4 lg:top-4 lg:h-8 lg:w-8"
+            @click="requestClose"
+          >
+            <X :size="16" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </Transition>

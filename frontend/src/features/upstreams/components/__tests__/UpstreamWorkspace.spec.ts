@@ -420,10 +420,10 @@ it('shows linked channel name, live ratio formula preview, and reverify action o
     .trigger('click')
   await view.get('input[name="upstream-ratio-factor-9"]').setValue('2')
   expect(view.get('[data-upstream-binding-ratio-preview]').text()).toContain(
-    '预计 2.5×'
+    '× 2 = 2.5×'
   )
   expect(view.get('[data-upstream-binding-ratio-preview]').text()).toContain(
-    '已一致'
+    '已同步'
   )
 })
 

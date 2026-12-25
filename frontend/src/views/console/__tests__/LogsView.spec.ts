@@ -31,12 +31,11 @@ beforeEach(() => {
     if (path === '/api/log/self') {
       return Promise.resolve({ page: 1, page_size: 10, total: 0, items: [] })
     }
-    if (path === '/api/log/self/stat') {
+    if (path === '/api/log/self/stat' || path === '/api/log/stat') {
       return Promise.resolve({
-        total_requests: 0,
-        total_quota: 0,
-        today_requests: 0,
-        today_quota: 0,
+        quota: '500000',
+        rpm: 4,
+        tpm: 1200,
       })
     }
     return Promise.reject(new Error(`Unexpected API request: ${path}`))
@@ -91,7 +90,11 @@ describe('LogsView business log filters', () => {
     expect(headers()).toEqual(['账号'])
     auth.$patch({ user: { role: 1 } })
     await flushPromises()
-    expect(vi.mocked(api.get).mock.calls.at(-1)?.[0]).toBe('/api/log/self')
+    expect(
+      vi
+        .mocked(api.get)
+        .mock.calls.filter((call) => call[0] === '/api/log/self').length
+    ).toBeGreaterThan(0)
     expect(headers()).toEqual(['时间'])
     expect(wrapper.get('[role="dialog"]').text()).not.toContain('账号')
     await wrapper.get('button[aria-pressed="true"]').trigger('click')

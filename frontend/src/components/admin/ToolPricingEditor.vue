@@ -367,6 +367,8 @@ function save() {
   overflow: hidden;
 }
 .tool-table {
+  /* 让绝对定位的读屏标签跟随表格滚动，避免撑宽移动页面。 */
+  position: relative;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;

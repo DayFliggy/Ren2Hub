@@ -148,6 +148,66 @@ describe('native consumption log detail', () => {
     expect(JSON.parse(wrapper.get('[data-log-raw-evidence]').text())).toEqual({
       model_ratio: 1,
     })
+    expect(wrapper.get('[data-log-plugin-cards]').text()).toContain('guardrail')
+    wrapper.unmount()
+  })
+
+  it('renders upstream-aligned anomaly, retry chain, billing breakdown, stream error, and param override sections when present', () => {
+    const wrapper = mount(LogBillingDetail, {
+      props: {
+        log: {
+          id: 12,
+          type: 'error',
+          model: 'gpt-5',
+          channel: 'Primary',
+          channel_id: 9,
+          token_name: 'prod-key',
+          ip: '203.0.113.10',
+          quota: '250000',
+          prompt_tokens: 1000,
+          completion_tokens: 200,
+          request_mode: 'stream',
+          tps: 20,
+          first_token_latency: 0.5,
+          latency: 10,
+          created: 1710000000,
+          content: '',
+          other: {
+            model_ratio: 2.5,
+            completion_ratio: 4,
+            channel_ratio: '1.2',
+            web_search_count: 2,
+            web_search_quota: '50000',
+            admin_info: {
+              use_channel: [3, 9],
+              reject_reason: 'upstream rate limited',
+            },
+            stream_status: {
+              status: 'interrupted',
+              end_reason: 'eof',
+              error_count: 1,
+              end_error: 'unexpected EOF',
+            },
+            po: [{ action: 'set', path: 'temperature', value: 0.2 }],
+          },
+        } as LogItem,
+      },
+      global: { plugins: [i18n] },
+    })
+
+    expect(wrapper.get('[data-log-anomalies]').text()).toContain(
+      'upstream rate limited'
+    )
+    expect(wrapper.text()).toContain('#3 → #9')
+    expect(wrapper.text()).toContain('203.0.113.10')
+    expect(wrapper.get('[data-log-billing-breakdown]').text()).toContain('2.5×')
+    expect(wrapper.get('[data-log-billing-breakdown]').text()).toContain('× 2')
+    expect(wrapper.get('[data-log-stream-errors]').text()).toContain(
+      'unexpected EOF'
+    )
+    expect(wrapper.get('[data-log-param-overrides]').text()).toContain(
+      'temperature'
+    )
     wrapper.unmount()
   })
 })

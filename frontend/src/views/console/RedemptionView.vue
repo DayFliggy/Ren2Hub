@@ -789,6 +789,7 @@ onBeforeUnmount(() => exportController?.abort())
       :title="t('redemption.deleteTitle')"
       :message="t('redemption.deleteMessage')"
       :confirm-text="t('common.delete')"
+      destructive
       :loading="isCrudActionBusy('delete')"
       @confirm="confirmDelete"
       @cancel="cancelDelete"
@@ -802,6 +803,7 @@ onBeforeUnmount(() => exportController?.abort())
         t('redemption.bulkDeleteMessage', { count: deletingBulk.length })
       "
       :confirm-text="t('common.delete')"
+      destructive
       :loading="isBulkActionBusy('delete')"
       @confirm="confirmBulkDelete"
       @cancel="cancelBulkDelete"

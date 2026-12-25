@@ -504,6 +504,7 @@ onBeforeUnmount(() => {
   <ConsoleModal
     :open="open && token != null"
     :title="t('keys.routingPanel.modalTitle', { name: token?.name ?? '' })"
+    presentation="drawer"
     size="lg"
     @close="emit('close')"
   >

@@ -227,6 +227,8 @@ export interface LogItem {
   username?: string
   /** Channel ID populated on admin log endpoints (0 when unset). */
   channel_id?: number
+  /** Client IP address when exposed by the log endpoint. */
+  ip?: string
   type: LogType
   /** 0 marks a row written without a token, such as a channel test. */
   token_id?: number
@@ -354,6 +356,8 @@ export type RelayTaskLogItem = {
     task_plugin?: { key: string; name?: string; version?: string }
   } | null
   root_info?: {
+    api_version?: string
+    plugin_generation?: string | number
     upstream_task_id?: string
     node_name?: string
   } | null

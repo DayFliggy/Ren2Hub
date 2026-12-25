@@ -958,7 +958,8 @@ async function confirmMarginSave() {
   <ConsoleModal
     :open="open"
     :title="editing ? t('channels.editTitle') : t('channels.createTitle')"
-    size="lg"
+    presentation="drawer"
+    size="xl"
     footer-border
     @close="close"
   >

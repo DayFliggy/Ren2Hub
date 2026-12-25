@@ -84,13 +84,16 @@ func TestExtensionsSessionOwnershipAndPATScopes(t *testing.T) {
 		})
 	}
 	adminScopes := map[string]string{
-		"GET /api/admin/affiliate/records":              "user:read",
-		"GET /api/admin/affiliate/users/:id":            "user:read",
-		"PUT /api/admin/affiliate/users/:id":            "user:write",
-		"GET /api/user/topup/stats":                     "billing:read",
-		"GET /api/user/topup/ranking":                   "billing:read",
-		"GET /api/user/topup/admin/detail/:trade_no":    "billing:read",
-		"POST /api/user/topup/admin/affiliate-reversal": "billing:write",
+		"GET /api/admin/channel-identities":                "channel:read",
+		"PUT /api/admin/channel-identities/:channel_id":    "channel:write",
+		"DELETE /api/admin/channel-identities/:channel_id": "channel:write",
+		"GET /api/admin/affiliate/records":                 "user:read",
+		"GET /api/admin/affiliate/users/:id":               "user:read",
+		"PUT /api/admin/affiliate/users/:id":               "user:write",
+		"GET /api/user/topup/stats":                        "billing:read",
+		"GET /api/user/topup/ranking":                      "billing:read",
+		"GET /api/user/topup/admin/detail/:trade_no":       "billing:read",
+		"POST /api/user/topup/admin/affiliate-reversal":    "billing:write",
 	}
 	for _, route := range engine.Routes() {
 		if strings.HasSuffix(route.Path, "/notify") {

@@ -33665,17 +33665,57 @@
       ]
     },
     "relay/channel/gemini/relay-gemini.go": {
-      "local_sha256": "486e512b0b8c5e48af4a3966d8ab2bcc28b4cf7f3aee71a6e50dff5b16ca5aee",
+      "local_sha256": "4c60e5fb92531fa010709b5065074c10ade0b9628e40d63f48e63c7538cbe296",
       "hunks": [
         {
-          "header": "@@ -324,6 +324,7 @@",
-          "sha256": "d2e2143b2f2271883ad71261dd1d4c71e32484066633b084f8dbe2602a877490",
-          "basis": "预吸收上游 3333fc676：无 completion usage 时区分图片与 PCM 音频按 25 tokens/s 计费（SYNC_LEDGER.md#现行本地差异）。"
+          "header": "@@ -19,6 +19,7 @@",
+          "sha256": "bf16a3270bea0c77e19e59d156315c613f31000d119341de622468f637b1ef8c",
+          "basis": "保持原生 Gemini 生成的图片输出按实际交付数量结算，思考图片和空媒体不计入输出数量；转换到其他协议时不把候选图片误当作按次输出。"
         },
         {
-          "header": "@@ -546,6 +547,7 @@",
-          "sha256": "047a6fa7abbcda5d97d60d3be2f8cdcd2a6172c7c2ff61b0f6f40717b6cb1b02",
-          "basis": "保留 Gemini 原生用量的路由观测。"
+          "header": "@@ -158,20 +159,34 @@",
+          "sha256": "ea68a6ffb27c6dacc754d5b1d70cef0b137a63e4cb087a5c48a7a5270625388e",
+          "basis": "保持原生 Gemini 生成的图片输出按实际交付数量结算，思考图片和空媒体不计入输出数量；转换到其他协议时不把候选图片误当作按次输出。"
+        },
+        {
+          "header": "@@ -196,8 +211,9 @@",
+          "sha256": "cbd454d4e2145cd0abcbc5aafba98db8e8daf5c18bcfb7decbed880f7b467e10",
+          "basis": "保持原生 Gemini 生成的图片输出按实际交付数量结算，思考图片和空媒体不计入输出数量；转换到其他协议时不把候选图片误当作按次输出。"
+        },
+        {
+          "header": "@@ -216,6 +232,9 @@",
+          "sha256": "040490e7808b368486911809c2631b36e65574a0b7ea9981a3139b08b5a5db94",
+          "basis": "保持原生 Gemini 生成的图片输出按实际交付数量结算，思考图片和空媒体不计入输出数量；转换到其他协议时不把候选图片误当作按次输出。"
+        },
+        {
+          "header": "@@ -318,12 +337,14 @@",
+          "sha256": "7fc6bf01db7714135c6740b311d7eb7f7adebf09ef6bb9d4ef028b5b2d041441",
+          "basis": "保持 Gemini 流式输出的路由观测。"
+        },
+        {
+          "header": "@@ -366,6 +387,7 @@",
+          "sha256": "d2d007b76f7861cbf190a333505870b5c24e9d5a7a967a5aa751822a5b14ac83",
+          "basis": "保持 Gemini 下游取消时的图片数量冻结边界，客户端提前断开不能降低已预留数量。"
+        },
+        {
+          "header": "@@ -392,6 +414,17 @@",
+          "sha256": "264bb459a52f9ee7d45fdbf46216bddc02c9fa866817aa0cbd0cf9762ab780c3",
+          "basis": "保持流式断开和正常结束时的图片数量冻结边界，客户端提前断开不能降低已预留数量。"
+        },
+        {
+          "header": "@@ -546,6 +579,7 @@",
+          "sha256": "14211f3d48bbad0e4296f046adc5a92baf54020718858f73bde0118511b67fe3",
+          "basis": "保持 Gemini 非流式输出的路由观测。"
+        },
+        {
+          "header": "@@ -695,10 +729,14 @@",
+          "sha256": "a3a75c8fbe1c061bba2483fb9dd6ee108aba134a66da6de5e2348a1a21686740",
+          "basis": "保持 Gemini 原生图片响应只按非空、未过滤的 Base64 结果结算。"
+        },
+        {
+          "header": "@@ -716,7 +754,7 @@",
+          "sha256": "759cf0d84280eb019aa1407100f6fd0c15a3a88d466e3782e6f86121973f1944",
+          "basis": "保持 Gemini 原生图片响应只按非空、未过滤的 Base64 结果结算。"
         }
       ]
     },
@@ -35657,12 +35697,17 @@
       ]
     },
     "pkg/perf_metrics/outcome.go": {
-      "local_sha256": "2b35550fe6773743412c830bcf6e406c5fa3a053c811de0f04c35f65d5f7a632",
+      "local_sha256": "24e1b78ccb53f1ad2f41f0eeba53cb5a2350b4b3bcb32efd5643d068fb06f931",
       "hunks": [
         {
           "header": "@@ -47,7 +47,7 @@",
           "sha256": "c87d3f586ffffa263c51e7a4d1af23622c89da6c02612dcc862768f37b6c65d8",
           "basis": "RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+        },
+        {
+          "header": "@@ -103,6 +103,10 @@",
+          "sha256": "e17c8ee2bc781a0596920af32e9c426f79e54d6687271c6035e17f2263e3524f",
+          "basis": "原生 Claude/Gemini 计数入口的 4xx 输入错误不应计入渠道失败，5xx 仍保留失败统计。"
         }
       ]
     },
@@ -38212,7 +38257,7 @@
       ]
     },
     "service/quota.go": {
-      "local_sha256": "9e020b25823f06ed60a070d97ce09f4c50bf801aff288b044af588a8d16aa9ae",
+      "local_sha256": "a2f9bf4838379f007a2ef79f92f505d86d3d21c190056b7869ff3a6d15a6a091",
       "hunks": [
         {
           "header": "@@ -7,7 +7,6 @@",
@@ -38280,48 +38325,48 @@
           "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
         },
         {
-          "header": "@@ -334,10 +284,10 @@",
-          "sha256": "e5393da210d0b5992bd8fd590b1be3a49e338758bf8473974253c7f1464b0a49",
+          "header": "@@ -334,10 +284,11 @@",
+          "sha256": "2ab97a0d4f5d039a8a684a2384a395384b10a2dc0e6daccdfce6e1ed3e08e1a2",
           "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
         },
         {
-          "header": "@@ -349,17 +299,17 @@",
-          "sha256": "471e47213423e04ac835eafa645196fb88d47d7e5c7210bf10c586922103e423",
+          "header": "@@ -349,17 +300,17 @@",
+          "sha256": "a28a5b7a60bb35f28a6cede990f6185119b5235fe5ed604bd62821750beb41d1",
           "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
         },
         {
-          "header": "@@ -372,7 +322,7 @@",
-          "sha256": "01422ad7ac3d129d1c39bb3c338b118f4af67a5a810319cfac9637084e502456",
+          "header": "@@ -372,7 +323,7 @@",
+          "sha256": "468b9b3b36114a5496c73353f21fdebadea53ec1b2398b3cc302fa44dee3e8bf",
           "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
         },
         {
-          "header": "@@ -382,8 +332,8 @@",
-          "sha256": "7cf8d626e9d8066fd7137eaa1dfa9e23358b6692d892002381e4cb973cc9bd5c",
+          "header": "@@ -382,8 +333,8 @@",
+          "sha256": "17279570093811b27c6e2c5a4ec7be5c7ddd5eb50fc3ea8b86b6441fee13712e",
           "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
         },
         {
-          "header": "@@ -399,7 +349,6 @@",
-          "sha256": "7f03c085a371b751d4a44b5274d0fcd0db2a9c55d0972f5e3e9b7bea1e3b5542",
+          "header": "@@ -399,7 +350,6 @@",
+          "sha256": "f55f8bcea1fc9e2ba01b4c35abb41a89b711ce64cc5d636e4c3a84459e30ad44",
           "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
         },
         {
-          "header": "@@ -408,9 +357,6 @@",
-          "sha256": "625b8bcd0d79ccb2016962cc21320f010f8b6523be79422e820293bc8fb85549",
+          "header": "@@ -408,9 +358,6 @@",
+          "sha256": "b75fe96d561c189af1d9556ada07aa647ea5d5f2d4f3210c801ef2dbb7ee93c9",
           "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
         },
         {
-          "header": "@@ -439,42 +385,25 @@",
-          "sha256": "b01759e3dae1465971d54b087b064657ef9970ef1036b98e6f514775380bb868",
+          "header": "@@ -439,42 +386,25 @@",
+          "sha256": "f4401ddbe2ac5152772010e4c8415b062eeffe28cebf43851f56676236ac094a",
           "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
         },
         {
-          "header": "@@ -489,53 +418,27 @@",
-          "sha256": "e15ee6c33f429a99412cf16afc89e6619d19b104c72b66ab95b677122ebf7a9d",
+          "header": "@@ -489,53 +419,27 @@",
+          "sha256": "2f9fba340195eb77f077fc486f57ae908cc61a74ee8d9e76f66b428cfddc1c30",
           "basis": "启动异步提醒前只取出用户 ID、邮箱和通知设置，避免持续引用请求对象。"
         },
         {
-          "header": "@@ -557,17 +460,6 @@",
-          "sha256": "2e1b0b5a91f5b0cd5d7e366ca6f96ef8f92bd4c5425bac3c0e7c3e1b49441414",
+          "header": "@@ -557,17 +461,6 @@",
+          "sha256": "c226eae0de27c1784fe5c1759b22e22297fb3c4a4dfbd486d6007426888f0730",
           "basis": "剔除订阅阈值逻辑，钱包使用结算后余额与单次提醒标记。"
         }
       ]
@@ -38338,6 +38383,216 @@
           "header": "@@ -131,6 +132,11 @@",
           "sha256": "30d013942371513b67cc9391da44024b3574fcff59c867e4d25d43285710359c",
           "basis": "保留工单通知在 HTML 邮件中的文本转义。"
+        }
+      ]
+    },
+    "model/twofa.go": {
+      "local_sha256": "ca1d218201d2357d4ddb69629fb2dc588f46f2d1cf3977208ebc7771c1261a14",
+      "hunks": [
+        {
+          "header": "@@ -3,9 +3,12 @@",
+          "sha256": "d195386163c73ff4395e5602d683ac1f3c85fe6c12a6cff0b4835cdf19f9ac27",
+          "basis": "并发 TOTP 消费与一次性步进状态必须在数据库条件更新中保持，重复有效码不能被当作新的成功。"
+        },
+        {
+          "header": "@@ -18,6 +21,7 @@",
+          "sha256": "005cb1b3e2ab98536a615c5f2eb17e8e93781a6e51430e7809fd75a3ec8717f3",
+          "basis": "并发 TOTP 消费与一次性步进状态必须在数据库条件更新中保持，重复有效码不能被当作新的成功。"
+        },
+        {
+          "header": "@@ -280,8 +284,58 @@",
+          "sha256": "62b47e4d69917e547c6841715aff49e671e999d371a878750204e8d4a171d51d",
+          "basis": "并发 TOTP 消费与一次性步进状态必须在数据库条件更新中保持，重复有效码不能被当作新的成功。"
+        },
+        {
+          "header": "@@ -302,40 +356,6 @@",
+          "sha256": "748d557e389f61ec8a9a85beba47804c141675d82f0d1a3cbd0da6df62970ef7",
+          "basis": "并发 TOTP 消费与一次性步进状态必须在数据库条件更新中保持，重复有效码不能被当作新的成功。"
+        }
+      ]
+    },
+    "model/twofa_enrollment.go": {
+      "local_sha256": "316f6c70279c92b6c76dcf6273bb4bb9fbe4d01763f2c981aa8005069272b012",
+      "hunks": [
+        {
+          "header": "@@ -96,13 +96,15 @@",
+          "sha256": "5e15ead772d6b2701a46e0530f4ddf20cf5cda3f15802df63518c9a9e2cc5a98",
+          "basis": "初次启用 TOTP 复用一次性消费边界并在同一事务推进认证版本。"
+        }
+      ]
+    },
+    "relay/channel/jimeng/image.go": {
+      "local_sha256": "d6c5b5d70894b0abb1e32f799c814046b8dc5f9cc91994c96ca9a02aaea1a5a6",
+      "hunks": [
+        {
+          "header": "@@ -1,11 +1,11 @@",
+          "sha256": "34ead0d2d0c84c2f532f03c8d139f2e6770dac937b3f6fbb6c94fcbe4ef2f8ac",
+          "basis": "图片响应只按非空载荷计算实际交付数量，URL 与 Base64 的同一张图不重复计费。"
+        },
+        {
+          "header": "@@ -34,17 +34,26 @@",
+          "sha256": "6e0e66599d2350fc416d9e9d792d5166dd18e769b67c4f9c1ee67821bfea9a65",
+          "basis": "图片响应只按非空载荷计算实际交付数量，URL 与 Base64 的同一张图不重复计费。"
+        },
+        {
+          "header": "@@ -57,7 +66,7 @@",
+          "sha256": "4ce5d90c3954afae80fcafc9e714e02f22224c25b72d96cf5c6f29d24706c508",
+          "basis": "图片响应只按非空载荷计算实际交付数量，URL 与 Base64 的同一张图不重复计费。"
+        },
+        {
+          "header": "@@ -74,7 +83,7 @@",
+          "sha256": "d346c094e6519920b6b2d9ecda7b94987ccb4a93a4654607dc4c94b761350c0f",
+          "basis": "图片响应只按非空载荷计算实际交付数量，URL 与 Base64 的同一张图不重复计费。"
+        }
+      ]
+    },
+    "relay/convert_request_error.go": {
+      "local_sha256": "a7b9b6bde6de2efc7be9b211f09ca5cd08a261314f44e3ef58b563b7bd627b97",
+      "hunks": [
+        {
+          "header": "@@ -7,6 +7,7 @@",
+          "sha256": "7a4294349d1277b431b0b258baae330320f495b28ef978df775562f6087c1c26",
+          "basis": "媒体输入错误返回 400 且跳过重试，转换损失保持请求级错误语义。"
+        },
+        {
+          "header": "@@ -21,7 +22,7 @@",
+          "sha256": "e86e201479a76ef92760d2bf7a3c9db7c573abc36936fe5f3a599d53473b3bdc",
+          "basis": "媒体输入错误返回 400 且跳过重试，转换损失保持请求级错误语义。"
+        }
+      ]
+    },
+    "relay/gemini_handler.go": {
+      "local_sha256": "6a45b3896b2d496ba08e7fdabb5571c038a49c332a4c305a3f775adc57fd5358",
+      "hunks": [
+        {
+          "header": "@@ -6,6 +6,7 @@",
+          "sha256": "93407aee8cc7fe8a49f8be0f34d830792cf69cb946d11c262dbe4af388778c8f",
+          "basis": "Gemini inlineData 与函数响应媒体的 Base64 只在转换请求副本中规范化，透传请求保持原样。"
+        },
+        {
+          "header": "@@ -100,6 +101,11 @@",
+          "sha256": "1a623c2f63e328480d5a979d933e915aec23c1b65e051aa8bf12c6ce87df2277",
+          "basis": "Gemini inlineData 与函数响应媒体的 Base64 只在转换请求副本中规范化，透传请求保持原样。"
+        },
+        {
+          "header": "@@ -169,6 +175,78 @@",
+          "sha256": "6a412a34efe4aa92114f6f74bd7dc0f8fba7fb9253916bc7524d32bbf64ddffa",
+          "basis": "Gemini inlineData 与函数响应媒体的 Base64 只在转换请求副本中规范化，透传请求保持原样。"
+        },
+        {
+          "header": "@@ -177,7 +255,7 @@",
+          "sha256": "700224b58ccb17adcdb839f1b0d7681a5558038a50445780276712828efffd33",
+          "basis": "Gemini inlineData 与函数响应媒体的 Base64 只在转换请求副本中规范化，透传请求保持原样。"
+        },
+        {
+          "header": "@@ -186,13 +264,7 @@",
+          "sha256": "56831850331ff8f24a5fb05871106cd4e3365ef8cd07d3f9174aceb2d9113a63",
+          "basis": "Gemini inlineData 与函数响应媒体的 Base64 只在转换请求副本中规范化，透传请求保持原样。"
+        },
+        {
+          "header": "@@ -200,9 +272,12 @@",
+          "sha256": "359369c0def97ff7a2cc7b698d6e74b30e818633542a3c858a3cd2ba7c3213eb",
+          "basis": "Gemini inlineData 与函数响应媒体的 Base64 只在转换请求副本中规范化，透传请求保持原样。"
+        }
+      ]
+    },
+    "relay/request_billing.go": {
+      "local_sha256": "9cac22efd73ebc7e8ac18ae93f7382d10ed0d3d3d653c5b0580f1a413a610287",
+      "hunks": [
+        {
+          "header": "@@ -40,6 +40,9 @@",
+          "sha256": "2517b3560bf63a371c7c499eef424b1044fc5347287d12b697938d01d88194be",
+          "basis": "媒体输入解析失败在预扣前明确返回不可重试的 400。"
+        }
+      ]
+    },
+    "relaykit/relayconvert/reasoning/claude.go": {
+      "local_sha256": "032709d6de8bfc2fbf780e3bd3aed1f1722379c418aacaae54b9417cde96626a",
+      "hunks": [
+        {
+          "header": "@@ -37,8 +37,8 @@",
+          "sha256": "e43a09c71c45c39ffeb82475cec4094e9934e3a3163c20f69bdbd583035dd438",
+          "basis": "Claude 新模型的推理能力映射保持稳定默认值并通过适配层回归。"
+        },
+        {
+          "header": "@@ -65,16 +65,20 @@",
+          "sha256": "8045f89fbf629e0c4f3f0d1a902339ecbdf842c68e2acebbbad8a7307153da9b",
+          "basis": "Claude 新模型的推理能力映射保持稳定默认值并通过适配层回归。"
+        }
+      ]
+    },
+    "relaykit/relayconvert/reasoning/gemini.go": {
+      "local_sha256": "b436450049d13b638f819f576c5611ddde229e7192a50651801e42afdb72e04f",
+      "hunks": [
+        {
+          "header": "@@ -56,7 +56,7 @@",
+          "sha256": "4825aab94bb86e7e0b96d3f283691f681130f35dcfc5a7a01ee5dcaba6a8eac2",
+          "basis": "吸收 Gemini Helium thinking level 模型的推理映射，未知模型仍保持原有不合成策略。"
+        },
+        {
+          "header": "@@ -522,6 +522,10 @@",
+          "sha256": "252366dde863aae4737e9128bcc594cbaf4882c504beac10a63eb1934355e484",
+          "basis": "吸收 Gemini Helium thinking level 模型的推理映射，未知模型仍保持原有不合成策略。"
+        }
+      ]
+    },
+    "service/file_service.go": {
+      "local_sha256": "86f716714cedf756a7d16c826c9201846f4970dd479a6fbdd56521069072dc81",
+      "hunks": [
+        {
+          "header": "@@ -3,6 +3,7 @@",
+          "sha256": "041a3c2b5ec8aff6be1ede46db798776ccf5e0fc7285b2afbca8c52db96491fb",
+          "basis": "Base64 变体和大小写不敏感 data URL 在文件缓存与图片配置读取中统一规范化，非法媒体显式标记为客户端输入错误。"
+        },
+        {
+          "header": "@@ -315,39 +316,104 @@",
+          "sha256": "e41781716d04f315c91b32f526d8b9d0c7d8e49efb965acf98b862012377ecc8",
+          "basis": "Base64 变体和大小写不敏感 data URL 在文件缓存与图片配置读取中统一规范化，非法媒体显式标记为客户端输入错误。"
+        },
+        {
+          "header": "@@ -398,9 +464,9 @@",
+          "sha256": "60f87591275983550c69f65037af4b5874e2170487ad57aef3a94b113eafe502",
+          "basis": "Base64 变体和大小写不敏感 data URL 在文件缓存与图片配置读取中统一规范化，非法媒体显式标记为客户端输入错误。"
+        },
+        {
+          "header": "@@ -485,10 +551,10 @@",
+          "sha256": "1be7b20d339e6fdde4623d3dbbae731112797a224d3022692a950ca15bad35d6",
+          "basis": "Base64 变体和大小写不敏感 data URL 在文件缓存与图片配置读取中统一规范化，非法媒体显式标记为客户端输入错误。"
+        }
+      ]
+    },
+    "service/image.go": {
+      "local_sha256": "6000ec4e3a4d715dea4b6292d1ee37b652a41d342f3f8081d6e01a50fbe42fbe",
+      "hunks": [
+        {
+          "header": "@@ -19,25 +19,29 @@",
+          "sha256": "8bf6cf398fc864eb2b27829aabe3bccd41d1a197d9e2fc1c33cfe6663205fd16",
+          "basis": "图片 Base64 解码接受 RFC 4648 变体并保留规范化结果，格式错误归类为客户端输入错误。"
+        }
+      ]
+    },
+    "service/token_counter.go": {
+      "local_sha256": "333db12a2133e724c11d278fdb0a62b3735e9c690ad3ad5bc434d65f81f18e1a",
+      "hunks": [
+        {
+          "header": "@@ -22,7 +22,7 @@",
+          "sha256": "4ff8700cabc32f21946a5511b15823c7a1e2e0e6b567f93f8759e9530b3a778c",
+          "basis": "媒体 token 计数沿用统一文件解码错误分类，不把客户端媒体错误升级为可重试服务器故障。"
+        },
+        {
+          "header": "@@ -38,7 +38,7 @@",
+          "sha256": "6ace8fb048d02221d90331d054406f58d43c6d763d7db249d2b5a2643a9130e8",
+          "basis": "媒体 token 计数沿用统一文件解码错误分类，不把客户端媒体错误升级为可重试服务器故障。"
+        },
+        {
+          "header": "@@ -140,7 +140,7 @@",
+          "sha256": "9045c4c326e6e36d51477ca9ac6a8157af403e2d84624a41004214bb93eec026",
+          "basis": "媒体 token 计数沿用统一文件解码错误分类，不把客户端媒体错误升级为可重试服务器故障。"
+        },
+        {
+          "header": "@@ -153,7 +153,7 @@",
+          "sha256": "bcf98b0a27413c8b98b8f16256b8817ad23a68fd7e88c83d3c2e46989c58b40f",
+          "basis": "媒体 token 计数沿用统一文件解码错误分类，不把客户端媒体错误升级为可重试服务器故障。"
         }
       ]
     }

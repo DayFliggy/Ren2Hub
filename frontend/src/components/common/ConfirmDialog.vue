@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { useSlots } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import ConsoleButton from './ConsoleButton.vue'
@@ -13,6 +13,8 @@ withDefaults(
     confirmText?: string
     cancelText?: string
     loading?: boolean
+    /** Highlights the confirm button with destructive styling (upstream ConfirmDialog). */
+    destructive?: boolean
     /** Wider dialogs list their content, such as the price change review. */
     size?: 'sm' | 'lg'
   }>(),
@@ -21,6 +23,7 @@ withDefaults(
     confirmText: '',
     cancelText: '',
     loading: false,
+    destructive: false,
     size: 'sm',
   }
 )
@@ -31,65 +34,48 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const messageId = useId()
+const slots = useSlots()
 </script>
 
 <template>
   <ConsoleModal
     :open="open"
+    :title="title"
     :aria-label="title"
-    :aria-describedby="message ? messageId : undefined"
+    :subtitle="message || undefined"
     :size="size"
+    :show-close-button="false"
     :close-disabled="loading"
+    footer-border
     @close="emit('cancel')"
   >
-    <div
-      class="flex flex-col items-center text-center"
-      :aria-busy="loading || undefined"
-    >
-      <span
-        class="flex h-16 w-16 items-center justify-center rounded-full"
-        style="
-          background: var(--status-warning-soft);
-          color: var(--status-warning-text);
-        "
+    <template v-if="slots.default" #default>
+      <div
+        class="text-left text-sm text-[var(--text-secondary)]"
+        :aria-busy="loading || undefined"
       >
-        <svg
-          aria-hidden="true"
-          width="30"
-          height="30"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <rect x="5" y="5" width="14" height="16" rx="2" />
-          <path d="M9 2h6v4H9zM9.5 11.5l5 5M14.5 11.5l-5 5" />
-        </svg>
-      </span>
-      <h2 class="mt-4 text-xl font-bold text-[var(--text-primary)]">
-        {{ title }}
-      </h2>
-      <p
-        v-if="message"
-        :id="messageId"
-        class="mt-2 text-sm text-[var(--text-secondary)]"
-      >
-        {{ message }}
-      </p>
-      <slot />
-    </div>
+        <slot />
+      </div>
+    </template>
     <template #footer>
-      <div class="grid grid-cols-2 gap-3">
+      <div
+        class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+        :aria-busy="loading || undefined"
+      >
         <ConsoleButton
           variant="secondary"
-          size="lg"
+          size="md"
           :disabled="loading"
           @click="emit('cancel')"
         >
           {{ cancelText || t('common.cancel') }}
         </ConsoleButton>
-        <ConsoleButton size="lg" :loading="loading" @click="emit('confirm')">
+        <ConsoleButton
+          :variant="destructive ? 'danger' : 'primary'"
+          size="md"
+          :loading="loading"
+          @click="emit('confirm')"
+        >
           {{ confirmText || t('common.confirm') }}
         </ConsoleButton>
       </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Copy } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { routeLocationKey, routerKey } from 'vue-router'
 
@@ -347,6 +348,16 @@ async function copyResultUrl(row: DrawingLogItem): Promise<void> {
     toast.error(t('common.copyFailed'))
   }
 }
+async function copyDrawingText(text: string): Promise<void> {
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success(t('common.copied'))
+  } catch {
+    toast.error(t('common.copyFailed'))
+  }
+}
+
 function onRowClick(row: DrawingLogItem): void {
   detailRow.value = row
 }
@@ -728,21 +739,109 @@ function onMobileCardClick(event: MouseEvent, row: DrawingLogItem): void {
       </div>
     </section>
 
-    <!-- prompt / failure details -->
+    <!-- drawing details (upstream-aligned structured metadata + copyable prompts) -->
     <ConsoleModal
       :open="detailRow !== null"
       :title="t('relayLogs.detailTitle')"
-      size="md"
+      size="lg"
       footer-border
       @close="detailRow = null"
     >
-      <div v-if="detailRow" class="sibling-space-y-4">
-        <div
-          class="rounded-lg border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-3.5"
+      <div
+        v-if="detailRow"
+        data-drawing-detail-dialog
+        class="sibling-space-y-4 text-left"
+      >
+        <section
+          class="rounded-xl border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-4"
         >
-          <p class="mb-1 text-xs font-semibold text-[var(--text-tertiary)]">
-            {{ t('relayLogs.colPrompt') }}
-          </p>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold text-[var(--text-secondary)]">
+              {{ t('relayLogs.basicInfo') }}
+            </h3>
+            <StatusChip :tone="relayTaskStatusMeta(detailRow.status).tone">
+              {{ t(relayTaskStatusMeta(detailRow.status).labelKey) }}
+            </StatusChip>
+          </div>
+          <dl class="grid gap-x-5 gap-y-3 text-xs sm:grid-cols-2">
+            <div class="min-w-0 sm:col-span-2">
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.taskIdLabel') }}
+              </dt>
+              <dd
+                class="mt-1 flex items-center gap-2 break-all font-mono text-[var(--text-primary)]"
+              >
+                <span>{{ detailRow.mj_id || '-' }}</span>
+                <button
+                  v-if="detailRow.mj_id"
+                  type="button"
+                  class="focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)] lg:size-6"
+                  :aria-label="t('common.copy')"
+                  @click="copyDrawingText(detailRow.mj_id)"
+                >
+                  <Copy :size="13" aria-hidden="true" />
+                </button>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.actionLabel') }}
+              </dt>
+              <dd class="mt-1 font-mono text-[var(--text-primary)]">
+                {{ detailRow.action || '-' }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.colCost') }}
+              </dt>
+              <dd
+                class="mt-1 font-mono font-semibold tabular-nums text-[var(--accent-text)]"
+              >
+                {{ formatQuota(detailRow.quota) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.colProgress') }}
+              </dt>
+              <dd
+                class="mt-1 font-mono tabular-nums text-[var(--text-primary)]"
+              >
+                {{ detailRow.progress || '-' }} ·
+                {{ formatDuration(detailRow) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[var(--text-tertiary)]">
+                {{ t('relayLogs.submitTimeLabel') }}
+              </dt>
+              <dd
+                class="mt-1 font-mono tabular-nums text-[var(--text-primary)]"
+              >
+                {{ formatTime(Math.floor(detailRow.submit_time / 1000)) }}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <div
+          class="rounded-xl border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-3.5"
+        >
+          <div class="mb-1 flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-[var(--text-tertiary)]">
+              {{ t('relayLogs.colPrompt') }}
+            </p>
+            <button
+              v-if="detailRow.prompt"
+              type="button"
+              class="focus-ring inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--text-tertiary)] hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-primary)] lg:min-h-6"
+              @click="copyDrawingText(detailRow.prompt)"
+            >
+              <Copy :size="12" aria-hidden="true" />
+              {{ t('common.copy') }}
+            </button>
+          </div>
           <p
             class="whitespace-pre-wrap break-words text-sm leading-6 text-[var(--text-primary)]"
           >
@@ -751,11 +850,21 @@ function onMobileCardClick(event: MouseEvent, row: DrawingLogItem): void {
         </div>
         <div
           v-if="detailRow.prompt_en && detailRow.prompt_en !== detailRow.prompt"
-          class="rounded-lg border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-3.5"
+          class="rounded-xl border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-3.5"
         >
-          <p class="mb-1 text-xs font-semibold text-[var(--text-tertiary)]">
-            {{ t('relayLogs.promptEn') }}
-          </p>
+          <div class="mb-1 flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-[var(--text-tertiary)]">
+              {{ t('relayLogs.promptEn') }}
+            </p>
+            <button
+              type="button"
+              class="focus-ring inline-flex min-h-9 items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--text-tertiary)] hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-primary)] lg:min-h-6"
+              @click="copyDrawingText(detailRow.prompt_en)"
+            >
+              <Copy :size="12" aria-hidden="true" />
+              {{ t('common.copy') }}
+            </button>
+          </div>
           <p
             class="whitespace-pre-wrap break-words text-sm leading-6 text-[var(--text-secondary)]"
           >
@@ -764,7 +873,7 @@ function onMobileCardClick(event: MouseEvent, row: DrawingLogItem): void {
         </div>
         <div
           v-if="detailRow.fail_reason"
-          class="rounded-lg border border-[var(--status-danger)] bg-[var(--status-danger-soft)] p-3.5"
+          class="rounded-xl border border-[var(--status-danger)]/40 bg-[var(--status-danger-soft)] p-3.5"
         >
           <p
             class="mb-1 text-xs font-semibold text-[var(--status-danger-text)]"

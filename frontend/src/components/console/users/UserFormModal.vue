@@ -173,6 +173,7 @@ async function submit() {
   <ConsoleModal
     :open="open"
     :title="editing ? t('users.editTitle') : t('users.createTitle')"
+    presentation="drawer"
     size="lg"
     @close="close"
   >

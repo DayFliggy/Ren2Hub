@@ -10,14 +10,26 @@ import {
   watch,
 } from 'vue'
 import { onClickOutside } from '@vueuse/core'
-import { Check, Download, SlidersHorizontal } from 'lucide-vue-next'
+import {
+  Check,
+  Download,
+  Eye,
+  EyeOff,
+  GitBranch,
+  KeyRound,
+  SlidersHorizontal,
+} from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, routeLocationKey, routerKey } from 'vue-router'
 
 import { api } from '@/api/console'
 import { LOG_EXPORT_STALLED } from '@/api/logExport'
 import { useAppStore } from '@/stores/app'
-import { parseLogPage } from '@/api/liveContracts'
+import {
+  parseLogPage,
+  parseLogStat,
+  type LogStatContract,
+} from '@/api/liveContracts'
 import { ApiError } from '@/api/types'
 import type { LogItem } from '@/types/console'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
@@ -30,11 +42,13 @@ import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import FilterSelect from '@/components/common/FilterSelect.vue'
 import FormField from '@/components/common/FormField.vue'
 import IconButton from '@/components/common/IconButton.vue'
+import StatusChip from '@/components/common/StatusChip.vue'
 import PageBreadcrumb from '@/components/console/PageBreadcrumb.vue'
 import LogFilterToolbar, {
   type ActiveFilterChip,
 } from '@/components/console/log-ui/LogFilterToolbar.vue'
 import type { LogSearchField } from '@/components/console/log-ui/LogUnifiedSearch.vue'
+import LogStatsBar from '@/components/console/log-ui/LogStatsBar.vue'
 import LogsNavTabs from '@/components/console/log-ui/LogsNavTabs.vue'
 import TablePagination from '@/components/common/TablePagination.vue'
 import LogDetailTrigger from '@/components/console/log-ui/LogDetailTrigger.vue'
@@ -52,6 +66,12 @@ import {
   logCallSubkind,
   logLinkedTask,
 } from '@/components/console/log-ui/logClassification'
+import {
+  getLogRequestPluginsCount,
+  getLogRetryChain,
+  hasLogQuotaSaturation,
+  hasLogToolSurcharge,
+} from '@/components/console/log-ui/logDetails'
 import {
   logContentText,
   logTokenName,
@@ -94,6 +114,9 @@ const page = ref(1)
 const pageSize = ref(10)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
+const logStats = ref<LogStatContract | null>(null)
+const statsLoading = ref(false)
+const sensitiveVisible = ref(true)
 
 const keyword = ref(queryStringParam('request_id'))
 const modelFilter = ref('')
@@ -385,7 +408,9 @@ function resetFilters(): void {
  * found while scanning; the chips and text keep carrying the actual meaning.
  */
 function rowToneClass(row: LogItem): string | undefined {
+  if (readingAll.value && hasLogQuotaSaturation(row)) return 'log-row-warning'
   const kind = logCallSubkind(row)
+  if (kind === 'empty_failure') return 'log-row-warning'
   if (row.type === 'error' || kind === 'violation_fee') return 'log-row-danger'
   if (kind === 'task_billing') return 'log-row-info'
   return undefined
@@ -395,6 +420,10 @@ function rowToneClass(row: LogItem): string | undefined {
 
 function listEndpoint(): '/api/log/self' | '/api/log/' {
   return readingAll.value ? '/api/log/' : '/api/log/self'
+}
+
+function statEndpoint(): '/api/log/self/stat' | '/api/log/stat' {
+  return readingAll.value ? '/api/log/stat' : '/api/log/self/stat'
 }
 
 function exportEndpoint(): '/api/log/self/export' | '/api/log/export' {
@@ -433,17 +462,39 @@ function currentParams(start = startDate.value, end = endDate.value) {
 }
 
 const listRequest = useLatestRequest()
+const statRequest = useLatestRequest()
+
+async function loadStats() {
+  statsLoading.value = true
+  const endpoint = statEndpoint()
+  const {
+    p: _p,
+    page_size: _pageSize,
+    request_id: _requestId,
+    upstream_request_id: _upstreamId,
+    types: _types,
+    ...statParams
+  } = currentParams()
+  const result = await statRequest.run(async (signal) =>
+    parseLogStat(await api.get<unknown>(endpoint, statParams, { signal }))
+  )
+  if (result.stale) return
+  statsLoading.value = false
+  logStats.value = result.ok ? result.value : null
+}
 
 async function load() {
   loading.value = true
   loadError.value = null
   const endpoint = listEndpoint()
-  const result = await listRequest.run(async (signal) =>
+  const listPromise = listRequest.run(async (signal) =>
     parseLogPage(
       await api.get<unknown>(endpoint, currentParams(), { signal }),
       endpoint
     )
   )
+  void loadStats()
+  const result = await listPromise
   if (result.stale) return
   loading.value = false
   if (!result.ok) {
@@ -672,6 +723,26 @@ onBeforeUnmount(() => {
         />
       </template>
 
+      <template #stats>
+        <LogStatsBar
+          :stats="logStats"
+          :loading="statsLoading"
+          :sensitive-visible="sensitiveVisible"
+        />
+        <IconButton
+          data-log-sensitive-toggle
+          :label="
+            sensitiveVisible ? t('logs.hideSensitive') : t('logs.showSensitive')
+          "
+          :aria-pressed="!sensitiveVisible"
+          class="ml-auto h-11 w-11 border border-[var(--border-default)] bg-[var(--surface-solid)] text-[var(--text-secondary)] lg:h-7 lg:w-7"
+          @click="sensitiveVisible = !sensitiveVisible"
+        >
+          <Eye v-if="sensitiveVisible" :size="15" aria-hidden="true" />
+          <EyeOff v-else :size="15" aria-hidden="true" />
+        </IconButton>
+      </template>
+
       <template #actions>
         <div
           ref="colSettingsRef"
@@ -805,30 +876,86 @@ onBeforeUnmount(() => {
         <template #cell-account="{ row }">
           <span
             class="block truncate text-xs font-medium"
-            :title="(row as LogItem).username"
+            :title="sensitiveVisible ? (row as LogItem).username : undefined"
           >
-            {{ (row as LogItem).username || '—' }}
+            {{
+              (row as LogItem).username
+                ? sensitiveVisible
+                  ? (row as LogItem).username
+                  : '••••'
+                : '—'
+            }}
           </span>
         </template>
         <template #cell-token="{ row }">
           <span
-            class="block truncate font-mono text-xs text-[var(--text-secondary)]"
-            :title="logTokenName(row as LogItem, getLocale())"
+            v-if="logTokenName(row as LogItem, getLocale())"
+            class="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+            :title="
+              sensitiveVisible
+                ? logTokenName(row as LogItem, getLocale())
+                : undefined
+            "
           >
-            {{ logTokenName(row as LogItem, getLocale()) || '—' }}
+            <KeyRound
+              :size="11"
+              class="shrink-0 opacity-70"
+              aria-hidden="true"
+            />
+            <span class="truncate">{{
+              sensitiveVisible
+                ? logTokenName(row as LogItem, getLocale())
+                : '••••'
+            }}</span>
           </span>
+          <span v-else class="text-xs text-[var(--text-tertiary)]">—</span>
         </template>
         <template #cell-model="{ row }">
           <LogModelName :model="(row as LogItem).model" />
           <LogModelMismatch :log="row as LogItem" />
+          <div
+            v-if="getLogRequestPluginsCount(row as LogItem) > 0"
+            class="mt-1"
+          >
+            <StatusChip tone="info" data-log-plugin-badge>
+              {{ t('logs.pluginProcessed') }}
+            </StatusChip>
+          </div>
         </template>
         <template #cell-channel="{ row }">
           <div class="min-w-0">
+            <div class="flex items-center gap-1">
+              <span
+                v-if="readingAll && (row as LogItem).channel_id"
+                class="shrink-0 rounded border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] px-1 font-mono text-[0.6875rem] text-[var(--text-secondary)]"
+              >
+                #{{ (row as LogItem).channel_id }}
+              </span>
+              <span
+                v-if="getLogRetryChain(row as LogItem).length > 1"
+                data-log-retry-chain
+                class="inline-flex shrink-0 items-center gap-0.5 rounded bg-[var(--status-warning-soft)] px-1 py-0.5 font-mono text-[0.6875rem] text-[var(--status-warning-text)]"
+                :title="`${t('logs.retryChain')}: ${getLogRetryChain(
+                  row as LogItem
+                )
+                  .map((id) => `#${id}`)
+                  .join(' → ')}`"
+              >
+                <GitBranch :size="10" aria-hidden="true" />
+                {{ getLogRetryChain(row as LogItem).length }}
+              </span>
+            </div>
             <p
               class="truncate text-xs text-[var(--text-secondary)]"
-              :title="(row as LogItem).channel"
+              :title="sensitiveVisible ? (row as LogItem).channel : undefined"
             >
-              {{ (row as LogItem).channel || '—' }}
+              {{
+                (row as LogItem).channel
+                  ? sensitiveVisible
+                    ? (row as LogItem).channel
+                    : '••••'
+                  : '—'
+              }}
             </p>
             <RouterLink
               v-if="hasRouter && logLinkedTask(row as LogItem)"
@@ -853,7 +980,11 @@ onBeforeUnmount(() => {
           <LogUsageCell :log="row as LogItem" />
         </template>
         <template #cell-cost="{ row }">
-          <LogCost :quota="(row as LogItem).quota" />
+          <LogCost
+            :quota="(row as LogItem).quota"
+            :has-tool-surcharge="hasLogToolSurcharge(row as LogItem)"
+            :masked="!sensitiveVisible"
+          />
         </template>
         <template #cell-content="{ row }">
           <LogDetailTrigger
@@ -897,6 +1028,7 @@ onBeforeUnmount(() => {
           :key="row.id"
           :log="row"
           :show-account="readingAll"
+          :sensitive-visible="sensitiveVisible"
           @view-details="openLogDetails"
         />
       </div>
@@ -1056,6 +1188,18 @@ onBeforeUnmount(() => {
   background: color-mix(
     in srgb,
     var(--status-info-soft) 55%,
+    var(--state-hover-layer)
+  );
+}
+
+[data-log-page] tr.log-row-warning {
+  background: color-mix(in srgb, var(--status-warning-soft) 55%, transparent);
+}
+
+[data-log-page] tr.log-row-warning:hover {
+  background: color-mix(
+    in srgb,
+    var(--status-warning-soft) 55%,
     var(--state-hover-layer)
   );
 }

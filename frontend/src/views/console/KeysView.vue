@@ -532,6 +532,7 @@ onBeforeUnmount(() => {
       "
       :confirm-text="t('common.delete')"
       :cancel-text="t('keys.thinkAgain')"
+      destructive
       :loading="deleteLoading"
       @confirm="confirmDelete"
       @cancel="closeDelete"

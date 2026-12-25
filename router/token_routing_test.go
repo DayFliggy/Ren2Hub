@@ -33,7 +33,7 @@ func TestTokenRoutingRoutesPermissionsAndCandidateEndpoint(t *testing.T) {
 	SetApiRouter(engine)
 
 	user, session := createSystemStatusSession(t, db, 91301, "routing-router-owner", common.RoleCommonUser)
-	channel := model.Channel{Type: 1, Key: "provider-secret", Name: "router-channel", Status: common.ChannelStatusEnabled, Models: "gpt-4o", ChannelRatio: "1"}
+	channel := model.Channel{Id: 1, Type: 1, Key: "provider-secret", Name: "router-channel", Status: common.ChannelStatusEnabled, Models: "gpt-4o", ChannelRatio: "1"}
 	require.NoError(t, db.Create(&channel).Error)
 	require.NoError(t, channel.AddAbilities(nil))
 
@@ -82,7 +82,19 @@ func TestTokenRoutingRoutesPermissionsAndCandidateEndpoint(t *testing.T) {
 	// routing:read 可读无 :id 候选端点和令牌路由，但不能写。
 	candidates := do(readOnly, http.MethodGet, "/api/token/routing/channels?model_limits=gpt-4o", "")
 	require.Equal(t, http.StatusOK, candidates.Code, candidates.Body.String())
-	require.Contains(t, candidates.Body.String(), "router-channel")
+	var candidatePayload struct {
+		Success bool                   `json:"success"`
+		Data    []service.RouteChannel `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(candidates.Body.Bytes(), &candidatePayload))
+	require.True(t, candidatePayload.Success)
+	require.Len(t, candidatePayload.Data, 1)
+	candidate := candidatePayload.Data[0]
+	require.Equal(t, channel.Id, candidate.ID)
+	require.Equal(t, "red_fox", candidate.AnimalKey)
+	require.Equal(t, "赤狐", candidate.Name)
+	require.Equal(t, "Red Fox", candidate.DisplayNameEn)
+	require.NotContains(t, candidates.Body.String(), "router-channel")
 	require.NotContains(t, candidates.Body.String(), "provider-secret")
 
 	gotRoute := do(readOnly, http.MethodGet, fmt.Sprintf("/api/token/%d/routing", tokenID), "")

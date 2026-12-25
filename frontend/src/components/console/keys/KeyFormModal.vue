@@ -453,6 +453,7 @@ async function save() {
   <ConsoleModal
     :open="open"
     :title="editing ? t('keys.editTitle') : t('keys.createTitle')"
+    presentation="drawer"
     size="lg"
     @close="emit('close')"
   >

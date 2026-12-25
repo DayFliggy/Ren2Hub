@@ -4,9 +4,15 @@
 
 ## 上游基线与同步范围
 
-NewAPI（`QuantumNous/new-api`）是唯一上游。checkout 的 `origin` 是内部 bare 仓库，不是上游。Sub2API 和 AxonHub 只按具体问题参考，不建远端，不追版本。
+NewAPI（`QuantumNous/new-api`）是唯一上游。Ren2Hub 开发检出通过 `upstream` 跟踪 NewAPI。下文的 `origin/main` 指 NewAPI 参考检出的远端跟踪分支。Sub2API 和 AxonHub 只按具体问题参考，不建远端，不追版本。
 
 冻结同步目标是 `0143253591179419b6a1a374ee8e350018dd6c66`（`v1.0.0-rc.53`）。上一冻结点 `65e80c796` 之后的 4 个提交、35 个文件逐文件处置见[窗口清单](WINDOW_0143.json)。更早的窗口记录保存在 Git 历史。上游 `web/` 的改动按[前端对照表](../../frontend/UPSTREAM_MAPPING.md)找 Vue 落点。
+
+2026-12-24 审计得到的上游对象保持在参考检出，不推进冻结点。`origin/main` 已有 `bd900c868`（[Gemini Helium thinking level](https://github.com/QuantumNous/new-api/commit/bd900c868)），Ren2Hub 已包含其 `relaykit` 推理映射和回归，独立模块测试通过。审计时 GitHub 上的最新提交是 `11976406b1851d6738819a501d01deb458555499`（[支付报价与订单金额对齐](https://github.com/QuantumNous/new-api/commit/11976406b1851d6738819a501d01deb458555499)）。该提交的核心行为在 Ren2Hub 已由 `TopUpQuote.RoundTopUpPay`、`attachTopUpQuote` 及 Waffo/Waffo Pancake 统一使用冻结 `PayAmount` 覆盖，未直接移植 React 页面；完整窗口仍需在上游对象进入参考检出后再逐文件核对。
+
+参考项目只按具体问题研究。AxonHub 的 data URL 大小写兼容已吸收进统一 Base64 规范化并有回归；其 `thinkingBudget=0` 映射和 Claude 原生 `redacted_thinking` 保留在 Ren2Hub 已有覆盖。Claude 到 OpenAI Chat 流转换仍缺少可证明的 `redacted_thinking` 字段合同，先列为后续协议兼容项，不把 AxonHub 版本作为同步目标。空媒体 part 丢弃、Responses reasoning signature、limiter 延迟释放及 Sub2API 的 Grok 加密推理重试均未满足当前 Ren2Hub 合同或缺少供应商证据，暂不吸收。`mattpocock/skills` 与 `poteto/plugins` 仅保持参考检出，不吸收到组项目。
+
+2026-12-24 收到 `new-api-tokengo-feat-tokengo-custom` 压缩参考，归档 SHA-256 为 `cc322c85540a8774ea716708c22cb5ee7a382e45a9bc95473b56485dc06d30fb`，归档没有 Git 提交元数据，不能作为冻结上游候选。其 `tokenkit/`、独立模块文件和测试与 Ren2Hub 当前版本逐文件相同，不重复吸收。参考中新增的 OpenAI reasoning logprobs 过滤和 HTTP 200 内嵌错误识别具备独立候选价值，需按当前流式重试、已交付输出和日志脱敏合同编写定向测试后再评估。参考分支的简化渠道并发、渠道健康、利润矩阵、用量统计、自动分组和 Codex 专用接入属于产品扩展或与 Ren2Hub 现有合同冲突，暂不作为上游同步；其中 Codex 专用接入与本地退役 type 57 规则直接冲突。该参考还删除了 Ren2Hub 已有的路由估算计数写回、媒体错误链包装及 Gemini inline 媒体回归，均保留本地实现。
 
 同步时不吸收：
 
