@@ -490,7 +490,7 @@ function submit() {
             </ConsoleButton>
             <div
               v-if="probeResult"
-              class="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-2.5 py-1.5 text-xs"
+              class="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--surface-container-low)] px-3 py-1.5 text-xs"
               role="status"
             >
               <UpstreamSiteLogo
@@ -648,7 +648,7 @@ function submit() {
           />
         </FormField>
         <div
-          class="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
+          class="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
         >
           <span class="text-sm font-medium text-[var(--text-primary)]">
             {{ t('upstreams.account.enabled') }}

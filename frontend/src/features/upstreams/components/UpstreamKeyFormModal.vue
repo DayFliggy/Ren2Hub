@@ -110,7 +110,7 @@ async function submit() {
     <form class="space-y-4" novalidate @submit.prevent="submit">
       <p
         v-if="currentSummary"
-        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2 text-xs text-[var(--text-secondary)]"
+        class="rounded-xl border border-[var(--border-default)] bg-[var(--surface-container-low)] px-3.5 py-2 text-xs text-[var(--text-secondary)]"
       >
         {{ currentSummary }}
       </p>

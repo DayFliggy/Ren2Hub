@@ -419,6 +419,12 @@ it('shows linked channel name, live ratio formula preview, and reverify action o
     .get('button[role="switch"][name="upstream-ratio-sync-9"]')
     .trigger('click')
   await view.get('input[name="upstream-ratio-factor-9"]').setValue('2')
+  expect(view.get('[data-upstream-binding="9"]').attributes('data-dirty')).toBe(
+    'true'
+  )
+  expect(view.get('[data-upstream-binding-ratio-preview]').text()).toContain(
+    '待保存'
+  )
   expect(view.get('[data-upstream-binding-ratio-preview]').text()).toContain(
     '× 2 = 2.5×'
   )

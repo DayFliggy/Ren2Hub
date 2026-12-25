@@ -182,7 +182,7 @@ async function submit() {
       </template>
 
       <div
-        class="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
+        class="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
       >
         <div class="flex items-center justify-between gap-3">
           <span class="text-sm font-medium text-[var(--text-primary)]">

@@ -12,6 +12,7 @@ import {
 import type { UpstreamAccount } from '@/api/upstreams'
 import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
+import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
@@ -209,124 +210,126 @@ defineExpose({ reload: load })
         </ConsoleButton>
       </div>
 
-      <div v-else-if="loading" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <SkeletonBlock v-for="idx in 6" :key="idx" rounded="xl" class="h-24" />
+      <div v-else-if="loading" class="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+        <SkeletonBlock v-for="idx in 6" :key="idx" rounded="xl" class="h-28" />
       </div>
 
-      <div
-        v-else-if="!items.length"
-        class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] py-10"
-      >
+      <ConsoleCard v-else-if="!items.length" :padded="false">
         <EmptyState :title="t('upstreams.animalMap.empty')" />
-      </div>
+      </ConsoleCard>
 
-      <div
-        v-else-if="!visibleItems.length"
-        class="flex flex-col items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] py-10"
-      >
-        <EmptyState :title="t('upstreams.animalMap.noMatch')" />
-        <ConsoleButton size="sm" variant="secondary" @click="clearFilters">
-          {{ t('upstreams.clearFilters') }}
-        </ConsoleButton>
-      </div>
+      <ConsoleCard v-else-if="!visibleItems.length" :padded="false">
+        <EmptyState :title="t('upstreams.animalMap.noMatch')">
+          <ConsoleButton
+            class="mt-4"
+            size="sm"
+            variant="secondary"
+            @click="clearFilters"
+          >
+            {{ t('upstreams.clearFilters') }}
+          </ConsoleButton>
+        </EmptyState>
+      </ConsoleCard>
 
       <ul
         v-else
-        class="grid border-t border-[var(--border-subtle)] md:grid-cols-2 md:gap-x-6 xl:grid-cols-3"
+        class="grid gap-3 lg:grid-cols-2 xl:grid-cols-3"
         data-animal-map-grid
       >
         <li
           v-for="item in visibleItems"
           :key="item.channel_id"
-          class="group flex items-start gap-3 border-b border-[var(--border-subtle)] px-2 py-3.5 transition-colors hover:bg-[var(--state-hover-layer)]"
+          class="group flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-3.5 shadow-[var(--elevation-1)] transition-all hover:border-[var(--border-default)] hover:bg-[var(--state-hover-layer)]"
           :data-animal-map-row="item.channel_id"
         >
-          <ChannelAnimalLogo
-            :animal-key="item.animal_key"
-            :channel-id="item.channel_id"
-            :size="44"
-            class="mt-0.5"
-          />
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
+          <div class="flex items-start gap-3">
+            <ChannelAnimalLogo
+              :animal-key="item.animal_key"
+              :channel-id="item.channel_id"
+              :size="48"
+              class="mt-0.5"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <p
+                  class="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]"
+                >
+                  {{ primaryAnimalLabel(item) }}
+                </p>
+                <StatusChip
+                  :tone="item.customized ? 'accent' : 'neutral'"
+                  class="shrink-0"
+                >
+                  {{
+                    item.customized
+                      ? t('upstreams.animalMap.modeCustom')
+                      : t('upstreams.animalMap.modeDefault')
+                  }}
+                </StatusChip>
+              </div>
               <p
-                class="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]"
+                v-if="
+                  secondaryAnimalLabel(item) &&
+                  secondaryAnimalLabel(item) !== primaryAnimalLabel(item)
+                "
+                class="mt-0.5 truncate text-xs text-[var(--text-tertiary)]"
               >
-                {{ primaryAnimalLabel(item) }}
+                {{ secondaryAnimalLabel(item) }}
               </p>
-              <StatusChip
-                :tone="item.customized ? 'accent' : 'neutral'"
-                class="shrink-0"
-              >
-                {{
-                  item.customized
-                    ? t('upstreams.animalMap.modeCustom')
-                    : t('upstreams.animalMap.modeDefault')
-                }}
-              </StatusChip>
             </div>
-            <p
-              v-if="
-                secondaryAnimalLabel(item) &&
-                secondaryAnimalLabel(item) !== primaryAnimalLabel(item)
-              "
-              class="truncate text-xs text-[var(--text-tertiary)]"
-            >
-              {{ secondaryAnimalLabel(item) }}
-            </p>
-            <div
-              class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--border-subtle)] pt-2 text-xs"
-            >
-              <span
-                class="min-w-0 truncate font-medium text-[var(--text-secondary)]"
-                :title="item.channel_name"
+            <div class="flex shrink-0 items-center gap-0.5">
+              <IconButton
+                v-if="item.customized"
+                :label="t('upstreams.animalMap.reset')"
+                :disabled="!canWriteChannel || resettingId === item.channel_id"
+                @click="quickReset(item)"
               >
-                {{ item.channel_name }}
-              </span>
-              <span class="shrink-0 font-mono text-[var(--text-tertiary)]">
-                #{{ item.channel_id }}
-              </span>
-              <RouterLink
-                v-if="item.upstream_account_id > 0"
-                :to="{
-                  name: 'upstreams',
-                  query: {
-                    account: String(item.upstream_account_id),
-                    tab: 'bindings',
-                    channel: String(item.channel_id),
-                  },
-                }"
-                class="ml-auto shrink-0 font-medium text-[var(--accent-text)] hover:underline"
+                <RotateCcw :size="14" aria-hidden="true" />
+              </IconButton>
+              <IconButton
+                :label="t('upstreams.animalMap.edit')"
+                :disabled="!canWriteChannel"
+                :data-animal-edit="item.channel_id"
+                @click="editing = item"
               >
-                {{
-                  accountNameById.get(item.upstream_account_id) ||
-                  t('upstreams.animalMap.sourceBound', {
-                    id: item.upstream_account_id,
-                  })
-                }}
-              </RouterLink>
-              <span v-else class="ml-auto shrink-0 text-[var(--text-tertiary)]">
-                {{ t('upstreams.animalMap.sourceDirect') }}
-              </span>
+                <Pencil :size="15" aria-hidden="true" />
+              </IconButton>
             </div>
           </div>
-          <div class="flex shrink-0 flex-col gap-1">
-            <IconButton
-              :label="t('upstreams.animalMap.edit')"
-              :disabled="!canWriteChannel"
-              :data-animal-edit="item.channel_id"
-              @click="editing = item"
+          <div
+            class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-[var(--surface-container-low)] px-2.5 py-2 text-xs"
+          >
+            <span
+              class="min-w-0 truncate font-medium text-[var(--text-secondary)]"
+              :title="item.channel_name"
             >
-              <Pencil :size="15" aria-hidden="true" />
-            </IconButton>
-            <IconButton
-              v-if="item.customized"
-              :label="t('upstreams.animalMap.reset')"
-              :disabled="!canWriteChannel || resettingId === item.channel_id"
-              @click="quickReset(item)"
+              {{ item.channel_name }}
+            </span>
+            <span class="shrink-0 font-mono text-[var(--text-tertiary)]">
+              #{{ item.channel_id }}
+            </span>
+            <RouterLink
+              v-if="item.upstream_account_id > 0"
+              :to="{
+                name: 'upstreams',
+                query: {
+                  account: String(item.upstream_account_id),
+                  tab: 'bindings',
+                  channel: String(item.channel_id),
+                },
+              }"
+              class="ml-auto shrink-0 font-medium text-[var(--accent-text)] hover:underline focus-ring"
             >
-              <RotateCcw :size="14" aria-hidden="true" />
-            </IconButton>
+              {{
+                accountNameById.get(item.upstream_account_id) ||
+                t('upstreams.animalMap.sourceBound', {
+                  id: item.upstream_account_id,
+                })
+              }}
+            </RouterLink>
+            <span v-else class="ml-auto shrink-0 text-[var(--text-tertiary)]">
+              {{ t('upstreams.animalMap.sourceDirect') }}
+            </span>
           </div>
         </li>
       </ul>

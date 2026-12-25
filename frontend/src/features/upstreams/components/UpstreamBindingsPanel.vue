@@ -26,7 +26,9 @@ import {
 import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
+import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
@@ -272,6 +274,10 @@ function factorValid(binding: UpstreamBinding) {
   return !!draft && isValidChannelRatio(draft.factor.trim())
 }
 
+function isDirty(binding: UpstreamBinding) {
+  return Object.keys(draftUpdate(binding)).length > 0
+}
+
 function ratioErrorText(code: string) {
   for (const key of [
     `upstreams.bindings.ratioErrors.${code}`,
@@ -391,17 +397,17 @@ function onIdentitySaved() {
       />
     </div>
 
-    <p
-      v-else-if="!bindings.length"
-      class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-4 py-6 text-center text-sm text-[var(--text-tertiary)]"
-    >
-      {{ t('upstreams.bindings.empty') }}
-    </p>
+    <ConsoleCard v-else-if="!bindings.length" :padded="false">
+      <EmptyState :title="t('upstreams.bindings.empty')" />
+    </ConsoleCard>
 
-    <div v-else class="border-y border-[var(--border-subtle)]">
+    <div
+      v-else
+      class="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] shadow-[var(--elevation-1)]"
+    >
       <div
         aria-hidden="true"
-        class="hidden items-center gap-x-3 border-b border-[var(--border-subtle)] px-2.5 py-2 text-xs font-semibold text-[var(--text-tertiary)] @3xl:grid"
+        class="hidden items-center gap-x-3 border-b border-[var(--border-subtle)] bg-[var(--surface-table-header)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-tertiary)] @3xl:grid"
         :class="ROW_COLUMNS"
         data-upstream-bindings-header
       >
@@ -413,16 +419,18 @@ function onIdentitySaved() {
         <span class="text-right" />
       </div>
 
-      <ul class="divide-y divide-[var(--border-subtle)]" data-upstream-bindings>
+      <ul class="upstream-ledger-list" data-upstream-bindings>
         <li
           v-for="binding in bindings"
           :key="binding.id"
-          class="px-2.5 py-3.5 transition-colors hover:bg-[var(--state-hover-layer)] @3xl:py-3"
-          :class="
-            highlight === binding.channel_id ? 'bg-[var(--accent-soft)]' : ''
-          "
+          class="relative px-3.5 py-3.5 transition-colors hover:bg-[var(--state-hover-layer)] @3xl:py-3"
+          :class="[
+            highlight === binding.channel_id ? 'bg-[var(--accent-soft)]' : '',
+            isDirty(binding) ? 'shadow-[inset_3px_0_0_var(--accent)]' : '',
+          ]"
           :data-upstream-binding="binding.channel_id"
           :data-highlighted="highlight === binding.channel_id || undefined"
+          :data-dirty="isDirty(binding) || undefined"
         >
           <div
             class="@3xl:grid @3xl:items-center @3xl:gap-x-3"
@@ -454,10 +462,11 @@ function onIdentitySaved() {
                     <IconButton
                       v-if="canWriteChannel"
                       :label="t('upstreams.animalMap.edit')"
-                      class="!h-6 !w-6 shrink-0"
+                      class="shrink-0 lg:h-7 lg:w-7"
+                      data-upstream-binding-animal-edit
                       @click="editingIdentity = channelIdentityFor(binding)"
                     >
-                      <Pencil :size="12" aria-hidden="true" />
+                      <Pencil :size="13" aria-hidden="true" />
                     </IconButton>
                   </div>
                   <p
@@ -535,11 +544,9 @@ function onIdentitySaved() {
               >
                 <ConsoleButton
                   size="sm"
-                  variant="secondary"
+                  :variant="isDirty(binding) ? 'primary' : 'secondary'"
                   :disabled="
-                    !canEdit ||
-                    !factorValid(binding) ||
-                    !Object.keys(draftUpdate(binding)).length
+                    !canEdit || !factorValid(binding) || !isDirty(binding)
                   "
                   :loading="busyChannel === binding.channel_id"
                   @click="save(binding)"
@@ -566,9 +573,12 @@ function onIdentitySaved() {
           </p>
           <p
             v-else-if="ratioPreview(binding)"
-            class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs tabular-nums text-[var(--text-tertiary)]"
+            class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-[var(--surface-container-low)] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--text-tertiary)]"
             data-upstream-binding-ratio-preview
           >
+            <StatusChip v-if="isDirty(binding)" tone="accent" class="font-sans">
+              {{ t('upstreams.bindings.unsaved') }}
+            </StatusChip>
             <template
               v-if="
                 drafts[binding.channel_id]?.enabled &&
@@ -693,3 +703,10 @@ function onIdentitySaved() {
     />
   </section>
 </template>
+
+<style scoped>
+.upstream-ledger-list > li + li {
+  border-top: 1px var(--row-divider-style, solid)
+    var(--row-divider-color, var(--border-subtle));
+}
+</style>

@@ -239,11 +239,11 @@ const badgeSize = computed(() => Math.max(14, Math.round(props.size * 0.36)))
     </span>
     <span
       v-if="showPlatformBadge"
-      class="absolute -bottom-1 -right-1 flex items-center justify-center rounded-full border border-[var(--surface-solid)] font-bold leading-none shadow-xs"
+      class="absolute -bottom-1 -right-1 flex items-center justify-center rounded-full border-2 border-[var(--surface-solid)] font-bold leading-none shadow-xs"
       :style="{
         width: `${badgeSize}px`,
         height: `${badgeSize}px`,
-        fontSize: `${Math.max(9, Math.round(badgeSize * 0.56))}px`,
+        fontSize: `${Math.max(9, Math.round(badgeSize * 0.54))}px`,
         background: badgeTone.bg,
         color: badgeTone.fg,
       }"

@@ -346,6 +346,9 @@ for (const theme of ['light', 'dark'] as const) {
       '[data-upstream-actions] button[aria-haspopup="menu"]',
     ])
       await assertTouchTarget(page, selector)
+    await tab(page, '已关联渠道').click()
+    await assertTouchTarget(page, '[data-upstream-binding-animal-edit]')
+    await tab(page, '远端 Key').click()
     await assertFits(page)
     await captureEvidence(page, {
       path: info.outputPath(`upstreams-${theme}-tablet.png`),

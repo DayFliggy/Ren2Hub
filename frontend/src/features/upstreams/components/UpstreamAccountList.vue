@@ -5,6 +5,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import { UPSTREAM_PLATFORMS, type UpstreamAccount } from '@/api/upstreams'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
+import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
 import SegmentedToggle from '@/components/common/SegmentedToggle.vue'
@@ -163,7 +164,7 @@ watch(
     <button
       v-if="selectedHidden"
       type="button"
-      class="rounded-xl border border-[var(--border-default)] bg-[var(--surface-solid)] px-3 py-2 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)] focus-ring"
+      class="min-h-11 rounded-xl border border-[var(--border-default)] bg-[var(--surface-solid)] px-3 py-2 text-left text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--state-hover-layer)] focus-ring lg:min-h-0"
       data-upstream-selected-hidden
       @click="emit('clearFilters')"
     >
@@ -184,39 +185,39 @@ watch(
           class="h-18"
         />
       </div>
-      <div
-        v-else-if="!accounts.length"
-        class="flex flex-col items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-4 py-8"
-      >
-        <EmptyState :title="t('upstreams.noMatch')" />
-        <ConsoleButton
-          size="sm"
-          variant="secondary"
-          data-upstream-clear-filters
-          @click="emit('clearFilters')"
-        >
-          {{ t('upstreams.clearFilters') }}
-        </ConsoleButton>
-      </div>
-      <ul
-        v-else
-        role="list"
-        class="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]"
-      >
+      <ConsoleCard v-else-if="!accounts.length" :padded="false">
+        <EmptyState :title="t('upstreams.noMatch')">
+          <ConsoleButton
+            class="mt-4"
+            size="sm"
+            variant="secondary"
+            data-upstream-clear-filters
+            @click="emit('clearFilters')"
+          >
+            {{ t('upstreams.clearFilters') }}
+          </ConsoleButton>
+        </EmptyState>
+      </ConsoleCard>
+      <ul v-else role="list" class="space-y-1.5 pb-1">
         <li v-for="row in rows" :key="row.account.id">
           <RouterLink
             :to="linkTo(row.account)"
             :replace="replace"
             :aria-label="row.label"
             :aria-current="row.account.id === selectedId ? 'page' : undefined"
-            class="relative flex items-start gap-3 px-2.5 py-3 transition-colors focus-ring"
+            class="upstream-site-item relative flex items-start gap-3 rounded-xl border px-3 py-2.5 transition-all focus-ring"
             :class="
               row.account.id === selectedId
-                ? 'bg-[var(--accent-soft)] before:absolute before:inset-y-1.5 before:left-0 before:w-[2.5px] before:rounded-full before:bg-[var(--accent)]'
-                : 'hover:bg-[var(--state-hover-layer)]'
+                ? 'upstream-site-item--active border-[var(--border-default)] bg-[var(--surface-solid)] shadow-[var(--elevation-1)]'
+                : 'border-transparent hover:bg-[var(--state-hover-layer)]'
             "
             data-upstream-site
           >
+            <span
+              v-if="row.account.id === selectedId"
+              class="pointer-events-none absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[var(--accent)]"
+              aria-hidden="true"
+            />
             <UpstreamSiteLogo
               :platform="row.account.platform"
               :name="row.account.site_meta.site_name || row.account.name"
@@ -245,7 +246,12 @@ watch(
                   </span>
                 </span>
                 <span
-                  class="shrink-0 text-xs font-medium tabular-nums text-[var(--text-secondary)]"
+                  class="shrink-0 text-xs font-medium tabular-nums"
+                  :class="
+                    row.account.id === selectedId
+                      ? 'text-[var(--accent-text)]'
+                      : 'text-[var(--text-secondary)]'
+                  "
                   :title="row.balance.hint"
                 >
                   {{ row.balance.text }}
@@ -259,7 +265,7 @@ watch(
                 </span>
                 <span
                   v-if="row.account.has_proxy"
-                  class="shrink-0 rounded bg-[var(--surface-muted)] px-1 py-0.2 text-[0.6875rem]"
+                  class="shrink-0 rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[0.6875rem] leading-none text-[var(--text-secondary)]"
                 >
                   {{ t('upstreams.proxyBadge') }}
                 </span>

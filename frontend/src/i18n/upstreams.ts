@@ -4,6 +4,9 @@ const zhCN = {
   add: '添加站点',
   addShort: '添加',
   refresh: '刷新',
+  copyUrl: '复制站点地址',
+  urlCopied: '站点地址已复制',
+  copyFailed: '复制失败，请手动复制',
   search: '搜索站点名称或域名',
   sites: '上游站点',
   sections: {
@@ -180,6 +183,8 @@ const zhCN = {
   keys: {
     create: '新建 Key',
     search: '筛选 Key 名称或分组',
+    filterCount: '{visible} / {total}',
+    noMatch: '无匹配的远端 Key',
     inactive: '站点处于「{status}」状态，恢复后可读取远端 Key。',
     empty: '暂无远端 Key',
     loadFailed: '远端 Key 加载失败',
@@ -315,6 +320,7 @@ const zhCN = {
     channelRatio: '渠道 {current}×',
     upstreamRatio: '上游 {upstream}×',
     save: '保存',
+    unsaved: '待保存',
     saved: '倍率同步已保存',
     ratioError: '倍率同步失败：{text}',
     ratioErrors: {
@@ -356,6 +362,8 @@ const zhCN = {
     previewLabel: '用户侧预览',
     speciesLabel: '动物图标',
     speciesSearch: '筛选动物或国家',
+    speciesNoMatch: '未找到匹配的动物',
+    clearSpeciesFilter: '重置筛选',
     speciesAll: '全部 ({count})',
     speciesCommon: '常见 ({count})',
     speciesUncommon: '珍稀 ({count})',
@@ -455,6 +463,9 @@ const en: typeof zhCN = {
   add: 'Add site',
   addShort: 'Add',
   refresh: 'Refresh',
+  copyUrl: 'Copy site URL',
+  urlCopied: 'Site URL copied',
+  copyFailed: 'Copy failed',
   search: 'Search site name or host',
   sites: 'Upstream sites',
   sections: {
@@ -637,6 +648,8 @@ const en: typeof zhCN = {
   keys: {
     create: 'New key',
     search: 'Filter keys by name or group',
+    filterCount: '{visible} / {total}',
+    noMatch: 'No matching remote keys',
     inactive: 'Site is {status}. Recover it to load remote keys.',
     empty: 'No remote keys',
     loadFailed: 'Failed to load remote keys',
@@ -773,6 +786,7 @@ const en: typeof zhCN = {
     channelRatio: 'Channel {current}×',
     upstreamRatio: 'Upstream {upstream}×',
     save: 'Save',
+    unsaved: 'Unsaved',
     saved: 'Ratio sync saved',
     ratioError: 'Ratio sync failed: {text}',
     ratioErrors: {
@@ -814,6 +828,8 @@ const en: typeof zhCN = {
     previewLabel: 'Public preview',
     speciesLabel: 'Animal emblem',
     speciesSearch: 'Filter animal or country',
+    speciesNoMatch: 'No matching species',
+    clearSpeciesFilter: 'Reset filter',
     speciesAll: 'All ({count})',
     speciesCommon: 'Common ({count})',
     speciesUncommon: 'Rare ({count})',

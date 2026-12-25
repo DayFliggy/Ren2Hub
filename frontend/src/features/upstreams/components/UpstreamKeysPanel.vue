@@ -16,6 +16,8 @@ import ActionMenu, {
 import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
+import ConsoleCard from '@/components/common/ConsoleCard.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
@@ -218,15 +220,30 @@ function done() {
 <template>
   <section class="@container space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <SearchInput
+      <div
         v-if="keys.length > 4"
-        v-model="filterText"
-        :placeholder="t('upstreams.keys.search')"
-        :aria-label="t('upstreams.keys.search')"
-        name="upstream-keys-filter"
-        size="compact"
-        class="w-full sm:w-64"
-      />
+        class="flex w-full flex-wrap items-center gap-2 sm:w-auto"
+      >
+        <SearchInput
+          v-model="filterText"
+          :placeholder="t('upstreams.keys.search')"
+          :aria-label="t('upstreams.keys.search')"
+          name="upstream-keys-filter"
+          size="compact"
+          class="w-full sm:w-64"
+        />
+        <span
+          v-if="filterText.trim()"
+          class="text-xs tabular-nums text-[var(--text-tertiary)]"
+        >
+          {{
+            t('upstreams.keys.filterCount', {
+              visible: visibleKeys.length,
+              total: keys.length,
+            })
+          }}
+        </span>
+      </div>
       <ConsoleButton
         size="sm"
         variant="secondary"
@@ -269,17 +286,31 @@ function done() {
       />
     </div>
 
-    <p
-      v-else-if="!keys.length"
-      class="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-4 py-6 text-center text-sm text-[var(--text-tertiary)]"
-    >
-      {{ t('upstreams.keys.empty') }}
-    </p>
+    <ConsoleCard v-else-if="!keys.length" :padded="false">
+      <EmptyState :title="t('upstreams.keys.empty')" />
+    </ConsoleCard>
 
-    <div v-else class="border-y border-[var(--border-subtle)]">
+    <ConsoleCard v-else-if="!visibleKeys.length" :padded="false">
+      <EmptyState :title="t('upstreams.keys.noMatch')">
+        <ConsoleButton
+          class="mt-4"
+          size="sm"
+          variant="secondary"
+          data-upstream-keys-clear-filter
+          @click="filterText = ''"
+        >
+          {{ t('upstreams.clearFilters') }}
+        </ConsoleButton>
+      </EmptyState>
+    </ConsoleCard>
+
+    <div
+      v-else
+      class="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] shadow-[var(--elevation-1)]"
+    >
       <div
         aria-hidden="true"
-        class="hidden items-center gap-x-2.5 border-b border-[var(--border-subtle)] px-2.5 py-2 text-xs font-semibold text-[var(--text-tertiary)] @3xl:grid"
+        class="hidden items-center gap-x-2.5 border-b border-[var(--border-subtle)] bg-[var(--surface-table-header)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-tertiary)] @3xl:grid"
         :class="ROW_COLUMNS"
       >
         <span>{{ t('upstreams.keys.name') }}</span>
@@ -290,11 +321,11 @@ function done() {
         <span>{{ t('upstreams.keys.channel') }}</span>
         <span />
       </div>
-      <ul class="divide-y divide-[var(--border-subtle)]" data-upstream-keys>
+      <ul class="upstream-ledger-list" data-upstream-keys>
         <li
           v-for="key in visibleKeys"
           :key="key.id"
-          class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-2.5 px-2.5 py-3 transition-colors hover:bg-[var(--state-hover-layer)] @3xl:items-center"
+          class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-2.5 px-3.5 py-3 transition-colors hover:bg-[var(--state-hover-layer)] @3xl:items-center"
           :class="ROW_COLUMNS"
           data-upstream-key-row
         >
@@ -429,3 +460,10 @@ function done() {
     />
   </section>
 </template>
+
+<style scoped>
+.upstream-ledger-list > li + li {
+  border-top: 1px var(--row-divider-style, solid)
+    var(--row-divider-color, var(--border-subtle));
+}
+</style>

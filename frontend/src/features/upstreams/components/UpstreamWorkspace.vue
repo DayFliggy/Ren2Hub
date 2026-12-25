@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { ArrowLeft, Plus, RefreshCw } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  Copy,
+  PauseCircle,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+} from 'lucide-vue-next'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import {
@@ -78,6 +87,28 @@ const highlight = ref<number | null>(props.initialHighlight)
 const syncingId = ref<number | null>(null)
 const creatingWithNewKey = ref(false)
 const accountModal = ref<{ mode: AccountModalMode; id: number } | null>(null)
+const copiedUrl = ref(false)
+let copyTimer: ReturnType<typeof setTimeout> | null = null
+
+onBeforeUnmount(() => {
+  if (copyTimer) clearTimeout(copyTimer)
+})
+
+async function copyBaseUrl() {
+  const url = props.account.base_url
+  if (!url) return
+  try {
+    await navigator.clipboard.writeText(url)
+    copiedUrl.value = true
+    if (copyTimer) clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      copiedUrl.value = false
+    }, 1800)
+    toast.success(t('upstreams.urlCopied'))
+  } catch {
+    toast.error(t('upstreams.copyFailed'))
+  }
+}
 
 const canOperate = computed(() => auth.hasPermission('upstream', 'operate'))
 const canWrite = computed(() => auth.hasPermission('upstream', 'write'))
@@ -93,10 +124,19 @@ const active = computed(() => props.account.status === 'active')
 const syncing = computed(() => syncingId.value === props.account.id)
 const banner = computed(() => accountAlert(props.account, t, te))
 const ALERT_CLASSES: Record<string, string> = {
-  danger: 'bg-[var(--status-danger-soft)] text-[var(--status-danger-text)]',
-  warning: 'bg-[var(--status-warning-soft)] text-[var(--status-warning-text)]',
-  neutral: 'bg-[var(--surface-muted)] text-[var(--text-secondary)]',
+  danger:
+    'border-l-[var(--status-danger)] bg-[var(--status-danger-soft)] text-[var(--status-danger-text)]',
+  warning:
+    'border-l-[var(--status-warning)] bg-[var(--status-warning-soft)] text-[var(--status-warning-text)]',
+  neutral:
+    'border-l-[var(--border-strong)] bg-[var(--surface-container-low)] text-[var(--text-secondary)]',
 }
+const alertIcon = computed(() => {
+  const tone = banner.value?.tone
+  if (tone === 'danger') return ShieldAlert
+  if (tone === 'warning') return AlertTriangle
+  return PauseCircle
+})
 const alertAllowed = computed(() => {
   const action = banner.value?.action
   if (action === 'reauth') return canSensitiveWrite.value
@@ -364,11 +404,29 @@ watch(
                 {{ t('upstreams.proxyBadge') }}
               </StatusChip>
             </div>
-            <p
-              class="mt-0.5 break-all font-mono text-xs text-[var(--text-tertiary)]"
-            >
-              {{ account.base_url }}
-            </p>
+            <div class="mt-0.5 flex min-w-0 items-center gap-1">
+              <p
+                class="min-w-0 break-all font-mono text-xs text-[var(--text-tertiary)]"
+              >
+                {{ account.base_url }}
+              </p>
+              <button
+                type="button"
+                :aria-label="t('upstreams.copyUrl')"
+                :title="t('upstreams.copyUrl')"
+                class="touch-target relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-tertiary)] transition-colors hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-primary)] focus-ring"
+                data-upstream-copy-url
+                @click="copyBaseUrl"
+              >
+                <Check
+                  v-if="copiedUrl"
+                  :size="13"
+                  class="text-[var(--status-success-text)]"
+                  aria-hidden="true"
+                />
+                <Copy v-else :size="13" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -420,19 +478,19 @@ watch(
         </div>
       </div>
 
-      <!-- Ruled architectural metric band (line-delineated, zero card boxes) -->
+      <!-- Semantic tonal metric strip -->
       <dl
-        class="grid grid-cols-2 border-y border-[var(--border-subtle)] @2xl:grid-cols-4 @2xl:divide-x @2xl:divide-[var(--border-subtle)]"
+        class="grid grid-cols-2 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] @2xl:grid-cols-4 @2xl:divide-x @2xl:divide-[var(--border-subtle)]"
         data-upstream-metrics
       >
         <div
-          class="min-w-0 border-b border-r border-[var(--border-subtle)] py-3 pr-4 @2xl:border-b-0 @2xl:border-r-0 @2xl:px-4 @2xl:first:pl-0"
+          class="min-w-0 border-b border-r border-[var(--border-subtle)] px-4 py-3 @2xl:border-b-0 @2xl:border-r-0"
         >
           <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
             {{ t('upstreams.metrics.balance') }}
           </dt>
           <dd
-            class="mt-1 truncate text-sm font-semibold tabular-nums text-[var(--accent-text)]"
+            class="display-number mt-1 truncate text-lg leading-tight text-[var(--accent-text)]"
             :title="balance.hint || balance.text"
             data-upstream-balance
           >
@@ -441,13 +499,13 @@ watch(
         </div>
 
         <div
-          class="min-w-0 border-b border-[var(--border-subtle)] py-3 pl-4 @2xl:border-b-0 @2xl:px-4"
+          class="min-w-0 border-b border-[var(--border-subtle)] px-4 py-3 @2xl:border-b-0"
         >
           <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
             {{ t('upstreams.metrics.account') }}
           </dt>
           <dd
-            class="mt-1 flex min-w-0 items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
+            class="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
           >
             <span class="min-w-0 truncate">
               {{ account.site_meta.username || '—' }}
@@ -462,31 +520,31 @@ watch(
         </div>
 
         <div
-          class="min-w-0 border-r border-[var(--border-subtle)] py-3 pr-4 @2xl:border-r-0 @2xl:px-4"
+          class="min-w-0 border-r border-[var(--border-subtle)] px-4 py-3 @2xl:border-r-0"
         >
           <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
             {{ t('upstreams.metrics.sync') }}
           </dt>
           <dd
-            class="mt-1 truncate text-xs font-medium tabular-nums text-[var(--text-primary)]"
+            class="mt-1.5 truncate text-xs font-medium tabular-nums text-[var(--text-primary)]"
           >
             {{ lastSync }}
           </dd>
           <dd
             v-if="nextSync"
-            class="truncate text-[0.6875rem] tabular-nums text-[var(--text-tertiary)]"
+            class="mt-0.5 truncate text-[0.6875rem] tabular-nums text-[var(--text-tertiary)]"
             data-upstream-next-sync
           >
             {{ nextSync }}
           </dd>
         </div>
 
-        <div class="min-w-0 py-3 pl-4 @2xl:px-4 @2xl:last:pr-0">
+        <div class="min-w-0 px-4 py-3">
           <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
             {{ t('upstreams.metrics.rechargePrice') }}
           </dt>
           <dd
-            class="mt-1 truncate text-sm font-medium tabular-nums text-[var(--text-primary)]"
+            class="mt-1.5 truncate text-sm font-medium tabular-nums text-[var(--text-primary)]"
           >
             {{
               account.default_recharge_price_cny
@@ -503,10 +561,16 @@ watch(
       <div
         v-if="banner"
         role="status"
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3 text-sm"
+        class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[var(--border-subtle)] border-l-[3px] px-4 py-3 text-sm"
         :class="ALERT_CLASSES[banner.tone]"
         data-upstream-banner
       >
+        <component
+          :is="alertIcon"
+          :size="18"
+          class="shrink-0 opacity-90"
+          aria-hidden="true"
+        />
         <div class="min-w-0 flex-1 basis-56">
           <p class="font-semibold">{{ banner.title }}</p>
           <p v-if="banner.detail" class="break-words text-xs opacity-90">

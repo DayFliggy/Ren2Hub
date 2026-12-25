@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { Shuffle } from 'lucide-vue-next'
+import { ArrowRight, Shuffle } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 
 import {
@@ -177,7 +177,7 @@ async function resetDefault() {
   >
     <form class="space-y-4" novalidate @submit.prevent="save">
       <div
-        class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-container-low)] px-4 py-3"
       >
         <div class="min-w-0">
           <p class="text-xs text-[var(--text-tertiary)]">
@@ -194,7 +194,12 @@ async function resetDefault() {
             </span>
           </p>
         </div>
-        <div class="flex items-center gap-3">
+        <ArrowRight
+          :size="16"
+          class="hidden shrink-0 text-[var(--text-tertiary)] sm:block"
+          aria-hidden="true"
+        />
+        <div class="flex min-w-0 items-center gap-3">
           <ChannelAnimalLogo
             :animal-key="form.animalKey"
             :channel-id="item.channel_id"
@@ -255,6 +260,29 @@ async function resetDefault() {
         </div>
 
         <div
+          v-if="!filteredSpecies.length"
+          class="flex flex-col items-center justify-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] py-10 text-center"
+          data-animal-species-empty
+        >
+          <p class="text-sm text-[var(--text-tertiary)]">
+            {{ t('upstreams.animalMap.speciesNoMatch') }}
+          </p>
+          <ConsoleButton
+            variant="secondary"
+            size="sm"
+            data-animal-species-reset
+            @click="
+              () => {
+                speciesQuery = ''
+                speciesFilter = 'all'
+              }
+            "
+          >
+            {{ t('upstreams.animalMap.clearSpeciesFilter') }}
+          </ConsoleButton>
+        </div>
+        <div
+          v-else
           class="subtle-scroll grid max-h-72 grid-cols-3 gap-2 overflow-y-auto p-0.5 sm:grid-cols-5 md:grid-cols-6"
           role="radiogroup"
           :aria-label="t('upstreams.animalMap.speciesLabel')"
@@ -266,11 +294,11 @@ async function resetDefault() {
             type="button"
             role="radio"
             :aria-checked="form.animalKey === species.key"
-            class="flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2 text-center transition-colors focus-ring"
+            class="flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2 text-center transition-all focus-ring"
             :class="
               form.animalKey === species.key
-                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                : 'border-[var(--border-subtle)] bg-[var(--surface-solid)] text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)]'
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent)]'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-container-low)] text-[var(--text-secondary)] hover:border-[var(--border-default)] hover:bg-[var(--state-hover-layer)]'
             "
             :title="
               localizedNationalLabel(species, locale)

@@ -8,6 +8,7 @@ import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { upstreamsApi, type UpstreamAccount } from '@/api/upstreams'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
+import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import SegmentedToggle from '@/components/common/SegmentedToggle.vue'
@@ -328,36 +329,44 @@ onMounted(() => void load())
 
     <!-- Upstream Sites Section -->
     <template v-else>
-      <div
-        v-if="loadError"
-        class="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-6 py-12 text-center"
-        role="alert"
-      >
-        <AlertTriangle :size="28" class="text-[var(--status-danger-text)]" />
-        <p class="mt-3 font-semibold text-[var(--text-primary)]">
-          {{ t('upstreams.loadFailed') }}
-        </p>
-        <p class="mt-1 max-w-md text-sm text-[var(--text-tertiary)]">
-          {{ loadError }}
-        </p>
-        <ConsoleButton class="mt-5" variant="secondary" @click="load()">
-          {{ t('upstreams.retry') }}
-        </ConsoleButton>
-      </div>
+      <ConsoleCard v-if="loadError" :padded="false">
+        <div
+          class="flex min-h-64 flex-col items-center justify-center px-6 py-12 text-center"
+          role="alert"
+        >
+          <span
+            class="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--status-danger-soft)] text-[var(--status-danger-text)]"
+            aria-hidden="true"
+          >
+            <AlertTriangle :size="24" />
+          </span>
+          <p class="mt-3 font-semibold text-[var(--text-primary)]">
+            {{ t('upstreams.loadFailed') }}
+          </p>
+          <p class="mt-1 max-w-md text-sm text-[var(--text-tertiary)]">
+            {{ loadError }}
+          </p>
+          <ConsoleButton class="mt-5" variant="secondary" @click="load()">
+            {{ t('upstreams.retry') }}
+          </ConsoleButton>
+        </div>
+      </ConsoleCard>
 
-      <div
-        v-else-if="!loading && !accounts.length"
-        class="flex flex-col items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] py-12"
-      >
+      <ConsoleCard v-else-if="!loading && !accounts.length" :padded="false">
         <EmptyState
           :title="t('upstreams.empty')"
           :hint="t('upstreams.emptyHint')"
-        />
-        <ConsoleButton :disabled="!canSensitiveWrite" @click="creating = true">
-          <Plus :size="14" aria-hidden="true" />
-          {{ t('upstreams.add') }}
-        </ConsoleButton>
-      </div>
+        >
+          <ConsoleButton
+            class="mt-5"
+            :disabled="!canSensitiveWrite"
+            @click="creating = true"
+          >
+            <Plus :size="14" aria-hidden="true" />
+            {{ t('upstreams.add') }}
+          </ConsoleButton>
+        </EmptyState>
+      </ConsoleCard>
 
       <!-- Open two-column layout directly on canvas: hairline divider separates rail & workspace -->
       <div
@@ -449,24 +458,23 @@ onMounted(() => void load())
             >
               <ArrowLeft :size="17" aria-hidden="true" />
             </IconButton>
-            <div
-              class="flex flex-1 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] py-12"
-            >
+            <ConsoleCard :padded="false" stretch>
+              <div class="flex flex-1 items-center justify-center">
+                <EmptyState
+                  :title="t('upstreams.notFound')"
+                  :hint="t('upstreams.notFoundHint')"
+                />
+              </div>
+            </ConsoleCard>
+          </div>
+          <ConsoleCard v-else-if="isSplit" :padded="false" stretch>
+            <div class="flex flex-1 items-center justify-center">
               <EmptyState
-                :title="t('upstreams.notFound')"
-                :hint="t('upstreams.notFoundHint')"
+                :title="t('upstreams.workspace')"
+                :hint="t('upstreams.selectHint')"
               />
             </div>
-          </div>
-          <div
-            v-else-if="isSplit"
-            class="flex flex-1 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] py-16"
-          >
-            <EmptyState
-              :title="t('upstreams.workspace')"
-              :hint="t('upstreams.selectHint')"
-            />
-          </div>
+          </ConsoleCard>
         </section>
       </div>
     </template>

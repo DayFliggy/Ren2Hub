@@ -59,13 +59,13 @@ function formatExpiry(raw: string) {
       </p>
       <ul
         v-else
-        class="grid border-y border-[var(--border-subtle)] @lg:grid-cols-2 @4xl:grid-cols-3"
+        class="grid gap-2.5 @lg:grid-cols-2 @4xl:grid-cols-3"
         data-upstream-groups
       >
         <li
           v-for="group in account.upstream_groups"
           :key="`${group.id ?? ''}:${group.name}`"
-          class="-mb-px flex min-w-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-3 py-2.5 text-sm transition-colors hover:bg-[var(--state-hover-layer)]"
+          class="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5 text-sm shadow-[var(--elevation-1)] transition-colors hover:border-[var(--border-default)] hover:bg-[var(--state-hover-layer)]"
         >
           <span class="flex min-w-0 items-center gap-1.5">
             <span
@@ -104,13 +104,13 @@ function formatExpiry(raw: string) {
       </p>
       <ul
         v-else
-        class="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]"
+        class="upstream-sub-list overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] shadow-[var(--elevation-1)]"
         data-upstream-subscriptions
       >
         <li
           v-for="item in account.subscriptions"
           :key="item.id"
-          class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm transition-colors hover:bg-[var(--state-hover-layer)]"
+          class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm transition-colors hover:bg-[var(--state-hover-layer)]"
         >
           <div class="flex min-w-0 items-center gap-2">
             <span class="truncate font-medium text-[var(--text-primary)]">
@@ -132,3 +132,10 @@ function formatExpiry(raw: string) {
     </div>
   </section>
 </template>
+
+<style scoped>
+.upstream-sub-list > li + li {
+  border-top: 1px var(--row-divider-style, solid)
+    var(--row-divider-color, var(--border-subtle));
+}
+</style>

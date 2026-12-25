@@ -227,7 +227,7 @@ async function submit() {
     <form class="space-y-4" novalidate @submit.prevent="submit">
       <section
         v-if="!remoteKey"
-        class="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] p-3.5"
+        class="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-container-low)] p-3.5"
       >
         <h3
           class="text-xs font-semibold uppercase tracking-wide text-[var(--text-tertiary)]"
@@ -289,7 +289,7 @@ async function submit() {
         </FormField>
 
         <div
-          class="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
+          class="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
         >
           <div class="flex items-center justify-between gap-3">
             <span class="text-sm font-medium text-[var(--text-primary)]">
@@ -315,7 +315,7 @@ async function submit() {
 
         <div
           v-if="canWriteChannel"
-          class="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
+          class="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
         >
           <div class="flex items-center justify-between gap-3">
             <span class="text-sm font-medium text-[var(--text-primary)]">
