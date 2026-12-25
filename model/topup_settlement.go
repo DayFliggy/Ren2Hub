@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"strings"
 
@@ -120,13 +121,35 @@ var topUpCurrencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 func validTopUpCurrency(value string) bool { return topUpCurrencyPattern.MatchString(value) }
 
 func legacyTopUpQuota(order *TopUp) (int, error) {
-	amount := decimal.NewFromInt(order.Amount)
-	if order.PaymentProvider == PaymentProviderStripe {
-		amount = decimal.NewFromFloat(order.Money)
+	provider := order.PaymentProvider
+	if provider == "" && strings.HasPrefix(order.TradeNo, "ref_") {
+		if order.PaymentMethod != PaymentMethodCreem && order.PaymentMethod != PaymentMethodStripe {
+			return 0, ErrInvalidTopUpQuota
+		}
+		provider = order.PaymentMethod
 	}
-	if order.PaymentProvider != PaymentProviderCreem {
-		amount = amount.Mul(decimal.NewFromFloat(common.QuotaPerUnit))
+
+	quotaPerUnit := common.QuotaPerUnit
+	quotaPerUnitValid := quotaPerUnit > 0 && !math.IsInf(quotaPerUnit, 0)
+	var amount decimal.Decimal
+	switch provider {
+	case PaymentProviderCreem:
+		if order.Amount <= 0 {
+			return 0, ErrInvalidTopUpQuota
+		}
+		amount = decimal.NewFromInt(order.Amount)
+	case PaymentProviderStripe:
+		if !quotaPerUnitValid || !(order.Money > 0) || math.IsInf(order.Money, 0) {
+			return 0, ErrInvalidTopUpQuota
+		}
+		amount = decimal.NewFromFloat(order.Money).Mul(decimal.NewFromFloat(quotaPerUnit))
+	default:
+		if !quotaPerUnitValid || order.Amount <= 0 {
+			return 0, ErrInvalidTopUpQuota
+		}
+		amount = decimal.NewFromInt(order.Amount).Mul(decimal.NewFromFloat(quotaPerUnit))
 	}
+
 	quota, err := common.WalletQuotaFromDecimalStrict(amount)
 	if err != nil || quota <= 0 {
 		return 0, ErrInvalidTopUpQuota

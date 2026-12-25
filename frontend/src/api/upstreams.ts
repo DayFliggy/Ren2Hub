@@ -59,6 +59,7 @@ export interface UpstreamCapabilities extends UpstreamQuotaDisplay {
   captcha_enabled: boolean
   turnstile_enabled: boolean
   password_login_available: boolean
+  legacy_newapi: boolean
   totp_enabled: boolean | null
 }
 
@@ -118,11 +119,14 @@ export interface UpstreamAuthInput {
   username?: string
   password?: string
   pat?: string
+  legacy_user_id?: number
+  legacy_login?: boolean
   refresh_token?: string
 }
 
 export type UpstreamAuthResult =
   | { kind: 'account'; account_id: number }
+  | { kind: 'legacy_user_id'; legacy_user_id: number }
   | { kind: 'challenge'; challenge: string }
 
 export interface UpstreamKeyInput {
@@ -346,6 +350,7 @@ export function parseUpstreamCapabilities(
       endpoint
     ),
     totp_enabled: optionalBoolean(value.totp_enabled, endpoint),
+    legacy_newapi: optionalBoolean(value.legacy_newapi, endpoint) ?? false,
     ...parseQuotaDisplay(value, endpoint),
   }
 }
@@ -433,6 +438,11 @@ function parseAuthResult(value: unknown, endpoint: string): UpstreamAuthResult {
     return {
       kind: 'account',
       account_id: requiredId(value.account_id, endpoint),
+    }
+  if (keys[0] === 'legacy_user_id')
+    return {
+      kind: 'legacy_user_id',
+      legacy_user_id: requiredId(value.legacy_user_id, endpoint),
     }
   if (keys[0] === 'challenge')
     return {

@@ -52,6 +52,7 @@ const CREATABLE_LABELS = [
   'Task Plugin',
   'vLLM',
   'SGLang',
+  'OpenCode',
 ]
 
 function channel(overrides: Partial<AdminChannel>): AdminChannel {

@@ -244,6 +244,90 @@ describe('SidebarModulesAdmin in the console navigation', () => {
 
     expect(labels).toContain(i18n.global.t('nav.userManagement'))
     expect(labels).not.toContain(i18n.global.t('nav.channelManagement'))
+    expect(
+      document.body.querySelectorAll('[role="group"]').length
+    ).toBeGreaterThan(0)
     wrapper.unmount()
+  })
+
+  it('toggles sidebar collapse with Ctrl/Cmd+B unless typing in an input', async () => {
+    await loadMessageDomain('console')
+    localStorage.setItem('ren2hub_sidebar_collapsed', 'false')
+    const wrapper = await mountNavigation(ConsoleSidebar)
+    try {
+      expect(wrapper.vm.collapsed).toBe(false)
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'b',
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        })
+      )
+      await flushPromises()
+      expect(wrapper.vm.collapsed).toBe(true)
+
+      const input = document.createElement('input')
+      document.body.appendChild(input)
+      try {
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'b',
+            metaKey: true,
+            bubbles: true,
+            cancelable: true,
+          })
+        )
+        await flushPromises()
+        expect(wrapper.vm.collapsed).toBe(true)
+      } finally {
+        input.remove()
+      }
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('shows a themed tooltip and preserves accessible name when collapsed', async () => {
+    await loadMessageDomain('console')
+    localStorage.setItem('ren2hub_sidebar_collapsed', 'true')
+    const wrapper = await mountNavigation(ConsoleSidebar)
+    try {
+      const navItem = wrapper.get('[data-console-nav-item="keys"]')
+      expect(navItem.attributes('aria-label')).toBe(i18n.global.t('nav.keys'))
+      await navItem.trigger('pointerenter')
+      await flushPromises()
+      const tooltip = document.body.querySelector(
+        '[data-sidebar-collapsed-tooltip]'
+      )
+      expect(tooltip?.textContent?.trim()).toBe(i18n.global.t('nav.keys'))
+
+      for (const event of [
+        new KeyboardEvent('keydown', { key: 'Escape' }),
+        new Event('scroll'),
+        new Event('resize'),
+      ]) {
+        await navItem.trigger('focus')
+        expect(
+          document.body.querySelector('[data-sidebar-collapsed-tooltip]')
+        ).not.toBeNull()
+        if (event.type === 'resize') window.dispatchEvent(event)
+        else if (event.type === 'scroll') navItem.element.dispatchEvent(event)
+        else document.dispatchEvent(event)
+        await flushPromises()
+        expect(
+          document.body.querySelector('[data-sidebar-collapsed-tooltip]')
+        ).toBeNull()
+      }
+      await navItem.trigger('pointerenter')
+      await navItem.trigger('pointerleave')
+      await flushPromises()
+      expect(
+        document.body.querySelector('[data-sidebar-collapsed-tooltip]')
+      ).toBeNull()
+    } finally {
+      localStorage.setItem('ren2hub_sidebar_collapsed', 'false')
+      wrapper.unmount()
+    }
   })
 })

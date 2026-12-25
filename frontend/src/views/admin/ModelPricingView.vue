@@ -986,6 +986,7 @@ onBeforeUnmount(() => {
       :title="t('clear')"
       :message="t('clearConfirm')"
       :confirm-text="t('clear')"
+      destructive
       @confirm="clear"
       @cancel="clearOpen = false"
     />

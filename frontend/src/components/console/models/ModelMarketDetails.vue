@@ -299,6 +299,7 @@ const usageFields = computed(() =>
   <ConsoleModal
     :open="model !== null"
     :title="model?.name ?? ''"
+    presentation="drawer"
     size="xl"
     @close="emit('close')"
   >

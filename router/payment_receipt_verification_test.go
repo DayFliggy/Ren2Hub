@@ -309,11 +309,7 @@ func TestPaymentReceiptRoutesPreserveRetryAndSignatureContracts(t *testing.T) {
 				}
 			}))
 			response := deliverPaymentReceipt(t, engine, provider, event, private)
-			if provider == model.PaymentProviderStripe {
-				require.Equal(t, 200, response.Code, "FUND-2 remains the upstream ACK behavior")
-			} else {
-				require.Equal(t, 500, response.Code, response.Body.String())
-			}
+			require.Equal(t, http.StatusInternalServerError, response.Code, response.Body.String())
 			var user model.User
 			require.NoError(t, db.First(&user).Error)
 			require.Zero(t, user.Quota)
@@ -328,8 +324,7 @@ func TestPaymentReceiptRoutesPreserveRetryAndSignatureContracts(t *testing.T) {
 	}
 }
 
-// These upstream behaviors remain deliberately registered, so receipt hardening
-// must not turn a known ACK or state-machine defect into an accidental claim of recovery.
+// Waffo still closes pending orders on intermediate notifications.
 func TestPaymentReceiptRoutesRetainRegisteredUpstreamFailures(t *testing.T) {
 	private, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
@@ -354,31 +349,34 @@ func TestPaymentReceiptRoutesRetainRegisteredUpstreamFailures(t *testing.T) {
 		require.Zero(t, user.Quota)
 		require.Equal(t, common.TopUpStatusFailed, model.GetTopUpByTradeNo("receipt-order").Status)
 	})
-	t.Run("pancake_lookup_outage_is_acknowledged", func(t *testing.T) {
-		engine, db := paymentReceiptRouter(t, model.PaymentProviderWaffoPancake, private)
-		event := paymentReceiptObject(t, model.PaymentProviderWaffoPancake)
-		failedLookups := 0
-		require.NoError(t, db.Callback().Query().Before("gorm:query").Register("pancake_lookup_outage", func(tx *gorm.DB) {
-			if tx.Statement.Table == "top_ups" {
-				failedLookups++
-				tx.AddError(fmt.Errorf("injected temporary order lookup outage"))
-			}
-		}))
-		response := deliverPaymentReceipt(t, engine, model.PaymentProviderWaffoPancake, event, private)
-		require.NoError(t, db.Callback().Query().Remove("pancake_lookup_outage"))
-		require.Positive(t, failedLookups, "the signed callback must reach the unavailable order lookup")
-		require.Equal(t, http.StatusOK, response.Code)
-		require.Equal(t, "OK", response.Body.String())
-		var user model.User
-		require.NoError(t, db.First(&user).Error)
-		require.Zero(t, user.Quota)
-		require.Equal(t, common.TopUpStatusPending, model.GetTopUpByTradeNo("receipt-order").Status)
-		var audits int64
-		require.NoError(t, db.Model(&model.AuditLog{}).Count(&audits).Error)
-		require.Zero(t, audits)
-		// The receipt itself is valid: redelivery after the transient outage credits it.
-		require.Equal(t, http.StatusOK, deliverPaymentReceipt(t, engine, model.PaymentProviderWaffoPancake, event, private).Code)
-		require.NoError(t, db.First(&user).Error)
-		require.Equal(t, 100, user.Quota)
-	})
+}
+
+func TestPancakeReceiptRetriesAfterLookupOutage(t *testing.T) {
+	private, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	engine, db := paymentReceiptRouter(t, model.PaymentProviderWaffoPancake, private)
+	event := paymentReceiptObject(t, model.PaymentProviderWaffoPancake)
+	failedLookups := 0
+	require.NoError(t, db.Callback().Query().Before("gorm:query").Register("pancake_lookup_outage", func(tx *gorm.DB) {
+		if tx.Statement.Table == "top_ups" {
+			failedLookups++
+			tx.AddError(fmt.Errorf("injected temporary order lookup outage"))
+		}
+	}))
+	response := deliverPaymentReceipt(t, engine, model.PaymentProviderWaffoPancake, event, private)
+	require.NoError(t, db.Callback().Query().Remove("pancake_lookup_outage"))
+	require.Positive(t, failedLookups, "the signed callback must reach the unavailable order lookup")
+	require.Equal(t, http.StatusServiceUnavailable, response.Code)
+	require.Equal(t, "retry", response.Body.String())
+	var user model.User
+	require.NoError(t, db.First(&user).Error)
+	require.Zero(t, user.Quota)
+	require.Equal(t, common.TopUpStatusPending, model.GetTopUpByTradeNo("receipt-order").Status)
+	var audits int64
+	require.NoError(t, db.Model(&model.AuditLog{}).Count(&audits).Error)
+	require.Zero(t, audits)
+	// The receipt itself is valid: redelivery after the transient outage credits it.
+	require.Equal(t, http.StatusOK, deliverPaymentReceipt(t, engine, model.PaymentProviderWaffoPancake, event, private).Code)
+	require.NoError(t, db.First(&user).Error)
+	require.Equal(t, 100, user.Quota)
 }

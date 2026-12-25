@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
         <div
           ref="panel"
           tabindex="-1"
-          class="pencil-surface-strong relative flex max-h-[calc(var(--modal-vh,100dvh)-2rem)] w-full flex-col border border-[var(--border-subtle)] bg-[var(--surface-solid)] texture-paper animate-scale-in focus:outline-hidden"
+          class="pencil-surface-strong relative flex max-h-[calc(var(--modal-vh,100dvh)-2rem)] w-full flex-col border border-[var(--border-subtle)] bg-[var(--surface-solid)] texture-paper focus:outline-hidden"
           data-handdrawn="modal"
           :style="{
             borderRadius: 'var(--shape-overlay)',
@@ -213,11 +213,14 @@ onBeforeUnmount(() => {
           }"
           :class="[
             widths[size],
-            { 'console-drawer-panel': presentation === 'drawer' },
+            presentation === 'drawer'
+              ? 'console-drawer-panel'
+              : 'animate-scale-in',
           ]"
         >
-          <!-- Decorative gold-line top accent -->
+          <!-- Decorative gold-line top accent (centered modals only) -->
           <div
+            v-if="presentation !== 'drawer'"
             class="shrink-0 h-px w-full"
             style="
               background: linear-gradient(
@@ -264,7 +267,7 @@ onBeforeUnmount(() => {
           </header>
           <div
             v-if="$slots.default"
-            class="subtle-scroll min-h-0 overflow-y-auto px-6 py-4"
+            class="subtle-scroll min-h-0 overflow-y-auto overscroll-contain px-6 py-4"
             :class="{
               'flex-1 py-5': presentation === 'drawer',
               'console-drawer-scroll': presentation === 'drawer',

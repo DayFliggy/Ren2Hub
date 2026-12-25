@@ -580,6 +580,7 @@ watch(
     :title="t('deleteGroup')"
     :message="t('deleteGroupMessage', { name: deleting?.name ?? '' })"
     :confirm-text="t('remove')"
+    destructive
     :loading="deleteBusy"
     @confirm="confirmDelete"
     @cancel="cancelDelete"

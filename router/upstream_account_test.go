@@ -60,6 +60,9 @@ func TestUpstreamRoutesAuthzPermissionsAndRetiredGroups(t *testing.T) {
 	}{
 		{"GET", "", "", "", 401}, {"GET", "", user, "", 403}, {"GET", "?upstream_group_id=1", admin, "", 200}, {"GET", "?group=1", rootSession, "", 400}, {"GET", "", patRaw, "", 403},
 		{"PATCH", "/1/endpoint", admin, `{"base_url":"https://new.invalid"}`, 403},
+		{"POST", "/auth", admin, `{"account_id":1,"legacy_user_id":42,"pat":"fixture"}`, 403},
+		{"POST", "/auth", admin, `{"account_id":1,"legacy_login":true,"username":"demo","password":"fixture"}`, 403},
+		{"POST", "/auth/verify", admin, `{"challenge":"fixture","code":"004200"}`, 403},
 		{"PATCH", "/1", admin, `{"base_url":"https://new.invalid"}`, 400},
 		{"POST", "/1/keys", admin, `{"name":"x"}`, 403},
 		{"POST", "/1/keys/7/bind", patRaw, `{"channel_id":8}`, 403}, {"POST", "/1/keys/7/channel", patRaw, `{"name":"x"}`, 403},

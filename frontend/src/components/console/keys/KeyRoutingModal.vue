@@ -1083,17 +1083,20 @@ onBeforeUnmount(() => {
     </div>
 
     <template #footer>
-      <div v-if="canWrite" class="grid grid-cols-2 gap-3">
+      <div
+        v-if="canWrite"
+        class="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end"
+      >
         <ConsoleButton
           variant="secondary"
-          size="lg"
+          size="md"
           :disabled="saving"
           @click="emit('close')"
         >
           {{ t('common.cancel') }}
         </ConsoleButton>
         <ConsoleButton
-          size="lg"
+          size="md"
           :loading="saving"
           :disabled="!canSave"
           @click="save"
@@ -1101,15 +1104,11 @@ onBeforeUnmount(() => {
           {{ t('common.save') }}
         </ConsoleButton>
       </div>
-      <ConsoleButton
-        v-else
-        size="lg"
-        block
-        variant="secondary"
-        @click="emit('close')"
-      >
-        {{ t('common.close') }}
-      </ConsoleButton>
+      <div v-else class="flex justify-end">
+        <ConsoleButton size="md" variant="secondary" @click="emit('close')">
+          {{ t('common.close') }}
+        </ConsoleButton>
+      </div>
     </template>
   </ConsoleModal>
 </template>

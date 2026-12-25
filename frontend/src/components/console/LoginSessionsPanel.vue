@@ -280,6 +280,7 @@ onMounted(() => void loadSessions())
         ? t('settings.signOutCurrent')
         : t('settings.revokeSession')
     "
+    destructive
     :loading="revoking"
     @confirm="revokeTarget"
     @cancel="target = null"
@@ -290,6 +291,7 @@ onMounted(() => void loadSessions())
     :title="t('settings.revokeOtherSessionsConfirmTitle')"
     :message="t('settings.revokeOtherSessionsConfirm')"
     :confirm-text="t('settings.revokeOtherSessions')"
+    destructive
     :loading="revokingOthers"
     @confirm="revokeOthers"
     @cancel="confirmOthers = false"

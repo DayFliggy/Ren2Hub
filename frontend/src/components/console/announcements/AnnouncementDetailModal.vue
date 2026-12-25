@@ -79,6 +79,7 @@ const scheduleSummary = computed(() => {
     :open="open && announcement !== null"
     :aria-label="announcement?.title || t('announcements.title')"
     size="lg"
+    footer-border
     :z-index="zIndex"
     @close="emit('close')"
   >

@@ -36,7 +36,7 @@ services:
       postgres:
         condition: service_healthy
     stop_signal: SIGTERM
-    stop_grace_period: 130s
+    stop_grace_period: 3m
     healthcheck:
       test: ["CMD-SHELL", "wget -q -T 5 -O - http://127.0.0.1:3000/api/status | grep -Eq '\"success\"[[:space:]]*:[[:space:]]*true'"]
       interval: 10s

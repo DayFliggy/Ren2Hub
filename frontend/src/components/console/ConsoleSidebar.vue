@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 
@@ -11,6 +11,7 @@ import { useSidebarCollapsed } from '@/composables/useSidebarCollapsed'
 import { useAppStore } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 import { useTicketQueueStore } from '@/stores/ticketQueue'
+import { hasOpenModalDialog } from '@/utils/modalStack'
 
 import './version/version.css'
 
@@ -20,8 +21,38 @@ const app = useAppStore()
 const auth = useAuthStore()
 const ticketQueue = useTicketQueueStore()
 
-onMounted(ticketQueue.start)
-onBeforeUnmount(ticketQueue.stop)
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+}
+
+function onGlobalKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') hideCollapsedTooltip()
+  if (
+    event.isComposing ||
+    event.altKey ||
+    event.shiftKey ||
+    !(event.metaKey || event.ctrlKey) ||
+    event.key.toLowerCase() !== 'b'
+  )
+    return
+  if (hasOpenModalDialog() || isEditableTarget(event.target)) return
+  event.preventDefault()
+  collapsed.value = !collapsed.value
+}
+
+onMounted(() => {
+  ticketQueue.start()
+  document.addEventListener('keydown', onGlobalKeydown)
+  window.addEventListener('resize', hideCollapsedTooltip)
+})
+onBeforeUnmount(() => {
+  ticketQueue.stop()
+  document.removeEventListener('keydown', onGlobalKeydown)
+  window.removeEventListener('resize', hideCollapsedTooltip)
+})
 
 const visibleNavGroups = computed(() =>
   getAccessibleConsoleNavGroups({
@@ -42,6 +73,32 @@ const toolItems = computed(() =>
 )
 
 const collapsed = useSidebarCollapsed()
+
+const collapsedTooltip = ref<{
+  label: string
+  left: number
+  top: number
+} | null>(null)
+
+function showCollapsedTooltip(event: Event, label: string): void {
+  if (!collapsed.value) return
+  const target = event.currentTarget
+  if (!(target instanceof HTMLElement)) return
+  const rect = target.getBoundingClientRect()
+  collapsedTooltip.value = {
+    label,
+    left: rect.right + 10,
+    top: rect.top + rect.height / 2,
+  }
+}
+
+function hideCollapsedTooltip(): void {
+  collapsedTooltip.value = null
+}
+
+watch(collapsed, (isCollapsed) => {
+  if (!isCollapsed) hideCollapsedTooltip()
+})
 
 const AUTO_COLLAPSE_KEY = 'ren2hub_activity_auto_collapsed'
 watch(
@@ -91,6 +148,7 @@ defineExpose({ collapsed })
     class="console-sidebar sticky top-0 hidden h-full shrink-0 select-none flex-col overflow-hidden border-r border-[var(--border-subtle)] bg-[var(--surface-solid)] texture-paper transition-[width] duration-[250ms] lg:flex"
     :style="{ width: collapsed ? '4rem' : '13.75rem' }"
     data-handdrawn="navigation"
+    @scroll.capture="hideCollapsedTooltip"
   >
     <!-- brand header: serif typeface for hand-crafted feel. The Root version
          badge is teleported into the anchor beside the link: the top-right
@@ -204,15 +262,17 @@ defineExpose({ collapsed })
                   : 'color:var(--text-secondary)'
               "
               :disabled="item.disabled || undefined"
+              :aria-label="collapsed ? t(item.labelKey) : undefined"
               :title="
-                collapsed
-                  ? t(item.labelKey)
-                  : item.disabled
-                    ? t('nav.comingSoon')
-                    : undefined
+                !collapsed && item.disabled ? t('nav.comingSoon') : undefined
               "
               :aria-current="activeName === item.name ? 'page' : undefined"
               :data-console-nav-item="item.name"
+              @pointerenter="showCollapsedTooltip($event, t(item.labelKey))"
+              @pointerleave="hideCollapsedTooltip"
+              @focus="showCollapsedTooltip($event, t(item.labelKey))"
+              @blur="hideCollapsedTooltip"
+              @click="hideCollapsedTooltip"
             >
               <!-- active indicator: wider brush-stroke bar with rounded caps -->
               <span
@@ -291,7 +351,20 @@ defineExpose({ collapsed })
         aria-hidden="true"
       />
       <ul class="sibling-space-y-0.5">
-        <li v-for="item in toolItems" :key="item.name">
+        <li
+          v-for="item in toolItems"
+          :key="item.name"
+          @pointerenter="
+            showCollapsedTooltip(
+              $event,
+              item.disabled
+                ? `${t(item.labelKey)} · ${t(item.disabledReason || 'nav.notProvided')}`
+                : t(item.labelKey)
+            )
+          "
+          @pointerleave="hideCollapsedTooltip"
+          @click="hideCollapsedTooltip"
+        >
           <component
             :is="navComponent(item)"
             :to="
@@ -317,13 +390,27 @@ defineExpose({ collapsed })
             ]"
             style="color: var(--text-tertiary)"
             :disabled="item.disabled || undefined"
-            :title="
-              item.disabled
-                ? `${t(item.labelKey)} · ${t(item.disabledReason || 'nav.notProvided')}`
-                : collapsed
-                  ? t(item.labelKey)
-                  : undefined
+            :aria-label="
+              collapsed
+                ? item.disabled
+                  ? `${t(item.labelKey)} · ${t(item.disabledReason || 'nav.notProvided')}`
+                  : t(item.labelKey)
+                : undefined
             "
+            :title="
+              item.disabled && !collapsed
+                ? `${t(item.labelKey)} · ${t(item.disabledReason || 'nav.notProvided')}`
+                : undefined
+            "
+            @focus="
+              showCollapsedTooltip(
+                $event,
+                item.disabled
+                  ? `${t(item.labelKey)} · ${t(item.disabledReason || 'nav.notProvided')}`
+                  : t(item.labelKey)
+              )
+            "
+            @blur="hideCollapsedTooltip"
           >
             <svg
               width="15"
@@ -354,6 +441,10 @@ defineExpose({ collapsed })
         class="console-sidebar__collapse mt-2 flex h-9 w-full items-center gap-3 rounded-xl text-xs font-medium text-[var(--text-tertiary)] transition-colors hover:bg-[var(--surface-warm-tile)] focus-ring"
         :class="collapsed ? 'justify-center px-0' : 'px-3'"
         :aria-label="collapsed ? t('nav.expand') : t('nav.collapse')"
+        @pointerenter="showCollapsedTooltip($event, t('nav.expand'))"
+        @pointerleave="hideCollapsedTooltip"
+        @focus="showCollapsedTooltip($event, t('nav.expand'))"
+        @blur="hideCollapsedTooltip"
         @click="collapsed = !collapsed"
       >
         <svg
@@ -373,6 +464,20 @@ defineExpose({ collapsed })
         <span v-if="!collapsed">{{ t('nav.collapse') }}</span>
       </button>
     </div>
+    <Teleport to="body">
+      <div
+        v-if="collapsed && collapsedTooltip"
+        role="tooltip"
+        data-sidebar-collapsed-tooltip
+        class="pointer-events-none fixed z-[var(--z-tooltip)] -translate-y-1/2 whitespace-nowrap rounded-lg border border-[var(--overlay-border)] bg-[var(--surface-overlay)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--overlay-shadow)]"
+        :style="{
+          left: `${collapsedTooltip.left}px`,
+          top: `${collapsedTooltip.top}px`,
+        }"
+      >
+        {{ collapsedTooltip.label }}
+      </div>
+    </Teleport>
   </aside>
 </template>
 

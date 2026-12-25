@@ -54,6 +54,7 @@ const instances = [
 ]
 const scopedPlugin = {
   key: 'scoped-guard',
+  media_read_hash: 'revision-two',
   name: 'Scoped Guard',
   description: { en: 'Checks Claude requests.', zh: '检查 Claude 请求。' },
   icon: 'text:SG',
@@ -70,6 +71,7 @@ const scopedInstance = {
   id: 'c3',
   name: 'Scoped guard',
   plugin: 'scoped-guard',
+  media_read_hash: 'revision-one',
   enabled: true,
   global: false,
   models: [],
@@ -239,6 +241,9 @@ for (const [theme, width] of [
     const row = page.locator('[data-request-plugin-row]').nth(2)
     await expect(row.getByText('按插件建议', { exact: true })).toBeVisible()
     await expect(row.locator('[data-plugin-scope]')).toContainText('OpenAI')
+    await expect(
+      row.getByText('媒体读取授权已失效', { exact: false })
+    ).toBeVisible()
     const review = row.locator('[data-scope-review]')
     await expect(review).toContainText('插件调整了作用范围')
     await assertFits(page)
@@ -249,6 +254,8 @@ for (const [theme, width] of [
     await review.click()
     const editor = page.locator('[data-instance-editor]')
     await expect(editor.locator('input[value="plugin"]')).toBeChecked()
+    await expect(editor.locator('[data-media-read]')).not.toBeChecked()
+    await expect(editor.getByText(/媒体读取授权已失效/)).toBeVisible()
     // The model choice gives way to the plugin's scope.
     await expect(editor.locator('input[value="chosen"]')).toHaveCount(0)
     const confirm = editor.locator('[data-plugin-scope-confirm]')

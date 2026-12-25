@@ -158,6 +158,104 @@ describe('request processing page', () => {
     )
   })
 
+  it('checks duplicates and order when confirming the scope', async () => {
+    const { samePluginScope } = await import('../lib/plugin-scope')
+    const scope = { models: ['a', 'b'], channel_types: [1, 2] }
+    expect(samePluginScope({ ...scope, models: ['a', 'a'] }, scope)).toBe(false)
+    expect(samePluginScope(scope, { ...scope, channel_types: [1, 1] })).toBe(
+      false
+    )
+    expect(samePluginScope(scope, { ...scope, models: ['b', 'a'] })).toBe(true)
+  })
+
+  it.each([false, true])(
+    'keeps stale consent inactive until explicitly renewed (%s)',
+    async (renew) => {
+      vi.mocked(pluginApi.listRequestPluginInstances).mockResolvedValue([
+        { ...rows[0]!, media_read_hash: 'revision-one' },
+      ])
+      vi.mocked(pluginApi.getTaskPluginOptions).mockResolvedValue([
+        { ...plugins[0]!, media_read_hash: 'revision-two' },
+      ])
+      const page = await mountPage()
+      expect(page.get('[data-request-plugin-row]').text()).toContain(
+        'Media access expired'
+      )
+      await button(page, 'Edit First').trigger('click')
+      await flushPromises()
+      const check = page.get<HTMLInputElement>('[data-media-read]')
+      expect(check.element.checked).toBe(false)
+      expect(page.get('[data-instance-editor]').text()).toContain(
+        'Media access expired'
+      )
+      await button(page, 'Rename').trigger('click')
+      await flushPromises()
+      const name = page.get('[data-editor-title] input[maxlength="64"]')
+      await name.setValue('Changed')
+      await name.trigger('blur')
+      if (renew) await check.setValue(true)
+      await page.get('[data-instance-editor] form').trigger('submit')
+      await flushPromises()
+      expect(savedLists()[0]![0]!.media_read_hash).toBe(
+        renew ? 'revision-two' : 'revision-one'
+      )
+    }
+  )
+
+  it('can remove a saved approval when the plugin no longer requests media', async () => {
+    vi.mocked(pluginApi.listRequestPluginInstances).mockResolvedValue([
+      { ...rows[0]!, media_read_hash: 'revision-one' },
+    ])
+    const page = await mountPage()
+    await button(page, 'Edit First').trigger('click')
+    await flushPromises()
+    expect(page.find('[data-media-read]').exists()).toBe(false)
+    expect(page.text()).toContain('no longer requests media access')
+    await button(page, 'Remove previous approval').trigger('click')
+    await page.get('[data-instance-editor] form').trigger('submit')
+    await flushPromises()
+    expect(savedLists()[0]![0]!).not.toHaveProperty('media_read_hash')
+  })
+
+  it('only grants media access to the explicitly selected plugin version', async () => {
+    vi.mocked(pluginApi.getTaskPluginOptions).mockResolvedValue([
+      { ...plugins[0]!, media_read_hash: 'revision-two' },
+    ])
+    const page = await mountPage()
+    await button(page, 'Add').trigger('click')
+    await flushPromises()
+    const card = page.find('[data-plugin-card="masker"]')
+    if (card.exists()) await card.trigger('click')
+    await flushPromises()
+    const checkbox = page.get<HTMLInputElement>('[data-media-read]')
+    expect(checkbox.element.checked).toBe(false)
+    await checkbox.setValue(true)
+    await page.get('[data-instance-editor] form').trigger('submit')
+    await flushPromises()
+    expect(savedLists()[0]!.at(-1)?.media_read_hash).toBe('revision-two')
+  })
+
+  it('blocks a bare regex marker for both saving and trying a chosen model', async () => {
+    const page = await mountPage()
+    await button(page, 'Edit First').trigger('click')
+    await flushPromises()
+    await page.get('input[type="radio"][value="chosen"]').setValue()
+    const input = page.get('[data-instance-editor] input[aria-label]')
+    await input.setValue('re:')
+    await input.trigger('keydown', { key: 'Enter' })
+    await page.get('[data-instance-editor] form').trigger('submit')
+    await flushPromises()
+    expect(savedLists()).toHaveLength(0)
+    expect(page.text()).toContain('Model regex cannot be empty')
+    expect(
+      page.get('[data-try-panel] button').attributes('disabled')
+    ).toBeDefined()
+    await page
+      .get('input[type="radio"][value="all"][name$="-models"]')
+      .setValue()
+    expect(page.text()).not.toContain('Model regex cannot be empty')
+  })
+
   it('adds an instance for chosen channels and models without a group', async () => {
     const page = await mountPage()
     await button(page, 'Add').trigger('click')
@@ -175,7 +273,7 @@ describe('request processing page', () => {
     expect(page.text()).toContain('Pick at least one model')
 
     const input = page.get('[data-instance-editor] input[aria-label]')
-    await input.setValue('custom-model')
+    await input.setValue('re:^custom-[0-9]{1,3}$')
     await input.trigger('keydown', { key: 'Enter' })
     await page.get('[data-instance-editor] form').trigger('submit')
     await flushPromises()
@@ -187,7 +285,7 @@ describe('request processing page', () => {
       plugin: 'masker',
       enabled: true,
       global: false,
-      models: ['custom-model'],
+      models: ['re:^custom-[0-9]{1,3}$'],
       config: {},
     })
     expect(page.find('[data-instance-editor]').exists()).toBe(false)

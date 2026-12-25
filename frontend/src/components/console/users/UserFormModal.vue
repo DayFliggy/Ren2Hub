@@ -13,6 +13,7 @@ import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
 import FilterSelect from '@/components/common/FilterSelect.vue'
 import FormField from '@/components/common/FormField.vue'
+import SideDrawerSection from '@/components/common/SideDrawerSection.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import AdminUserBindings from './AdminUserBindings.vue'
 import {
@@ -177,126 +178,129 @@ async function submit() {
     size="lg"
     @close="close"
   >
-    <div class="sibling-space-y-5 text-left">
-      <FormField :label="t('users.username')" :hint="t('users.usernameHint')">
-        <TextInput
-          v-model="form.username"
-          name="admin-user-username"
-          :placeholder="t('users.usernamePlaceholder')"
-          autocomplete="off"
-          autofocus
-        />
-      </FormField>
-      <FormField
-        :label="t('users.maxConcurrency')"
-        :hint="t('users.maxConcurrencyHint')"
-      >
-        <input
-          v-model.number="form.max_concurrency"
-          type="number"
-          min="0"
-          step="1"
-          name="admin-user-max-concurrency"
-          class="console-input w-full"
-        />
-      </FormField>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <FormField :label="t('users.displayName')">
+    <div class="flex flex-col gap-6 text-left">
+      <SideDrawerSection>
+        <FormField :label="t('users.username')" :hint="t('users.usernameHint')">
           <TextInput
-            v-model="form.displayName"
-            name="admin-user-display-name"
-            :placeholder="t('users.displayNamePlaceholder')"
+            v-model="form.username"
+            name="admin-user-username"
+            :placeholder="t('users.usernamePlaceholder')"
             autocomplete="off"
+            autofocus
           />
         </FormField>
         <FormField
-          v-if="editing !== null"
-          :label="t('users.email')"
-          :hint="t('users.emailManagedByBinding')"
+          :label="t('users.maxConcurrency')"
+          :hint="t('users.maxConcurrencyHint')"
         >
-          <TextInput
-            :model-value="boundEmail"
-            type="email"
-            name="admin-user-email"
-            :placeholder="t('users.emailUnbound')"
-            readonly
+          <input
+            v-model.number="form.max_concurrency"
+            type="number"
+            min="0"
+            step="1"
+            name="admin-user-max-concurrency"
+            class="console-input w-full"
           />
         </FormField>
-      </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <FormField :label="t('users.displayName')">
+            <TextInput
+              v-model="form.displayName"
+              name="admin-user-display-name"
+              :placeholder="t('users.displayNamePlaceholder')"
+              autocomplete="off"
+            />
+          </FormField>
+          <FormField
+            v-if="editing !== null"
+            :label="t('users.email')"
+            :hint="t('users.emailManagedByBinding')"
+          >
+            <TextInput
+              :model-value="boundEmail"
+              type="email"
+              name="admin-user-email"
+              :placeholder="t('users.emailUnbound')"
+              readonly
+            />
+          </FormField>
+        </div>
 
-      <FormField
-        v-if="editing !== null"
-        :label="t('users.remark')"
-        :hint="
-          t('users.remarkHint', {
-            count: remarkLength,
-            max: REMARK_MAX_LENGTH,
-          })
-        "
+        <FormField
+          v-if="editing !== null"
+          :label="t('users.remark')"
+          :hint="
+            t('users.remarkHint', {
+              count: remarkLength,
+              max: REMARK_MAX_LENGTH,
+            })
+          "
+        >
+          <textarea
+            v-model="form.remark"
+            rows="3"
+            name="admin-user-remark"
+            :aria-invalid="remarkLength > REMARK_MAX_LENGTH"
+            :placeholder="t('users.remarkPlaceholder')"
+            class="console-input w-full px-4 py-2.5 placeholder:text-[var(--text-tertiary)] transition-colors focus:border-[var(--border-strong)] focus-ring"
+          />
+        </FormField>
+
+        <FormField v-if="editing === null" :label="t('users.initialPassword')">
+          <PasswordInput
+            v-model="form.password"
+            type="password"
+            name="admin-user-password"
+            :placeholder="t('users.initialPasswordPlaceholder')"
+            autocomplete="new-password"
+          />
+        </FormField>
+        <PasswordStrengthMeter
+          v-if="editing === null"
+          :password="form.password"
+        />
+
+        <div>
+          <p class="mb-1.5 text-sm font-medium text-[var(--text-secondary)]">
+            {{ t('users.role') }}
+          </p>
+          <FilterSelect
+            v-model="form.role"
+            :options="roleOptions"
+            :label="t('users.role')"
+            class="w-full"
+          />
+          <p class="mt-1.5 text-xs text-[var(--text-tertiary)]">
+            {{ t('users.roleCeilingHint') }}
+          </p>
+        </div>
+      </SideDrawerSection>
+
+      <SideDrawerSection
+        v-if="auth.isRoot && editing?.role === 10 && permissionsReady"
       >
-        <textarea
-          v-model="form.remark"
-          rows="3"
-          name="admin-user-remark"
-          :aria-invalid="remarkLength > REMARK_MAX_LENGTH"
-          :placeholder="t('users.remarkPlaceholder')"
-          class="console-input w-full px-4 py-2.5 placeholder:text-[var(--text-tertiary)] transition-colors focus:border-[var(--border-strong)] focus-ring"
+        <UserPermissionsEditor v-model="permissions" />
+      </SideDrawerSection>
+      <SideDrawerSection v-if="open && editing">
+        <AdminUserBindings
+          :key="editing.id"
+          :user="editing"
+          @removed="bindingRemoved"
         />
-      </FormField>
-
-      <FormField v-if="editing === null" :label="t('users.initialPassword')">
-        <PasswordInput
-          v-model="form.password"
-          type="password"
-          name="admin-user-password"
-          :placeholder="t('users.initialPasswordPlaceholder')"
-          autocomplete="new-password"
-        />
-      </FormField>
-      <PasswordStrengthMeter
-        v-if="editing === null"
-        :password="form.password"
-      />
-
-      <div>
-        <p class="mb-1.5 text-sm font-medium text-[var(--text-secondary)]">
-          {{ t('users.role') }}
-        </p>
-        <FilterSelect
-          v-model="form.role"
-          :options="roleOptions"
-          :label="t('users.role')"
-          class="w-full"
-        />
-        <p class="mt-1.5 text-xs text-[var(--text-tertiary)]">
-          {{ t('users.roleCeilingHint') }}
-        </p>
-      </div>
+      </SideDrawerSection>
     </div>
-
-    <UserPermissionsEditor
-      v-if="auth.isRoot && editing?.role === 10 && permissionsReady"
-      v-model="permissions"
-      class="mt-5 border-t border-[var(--border-subtle)] pt-5"
-    />
-    <AdminUserBindings
-      v-if="open && editing"
-      :key="editing.id"
-      :user="editing"
-      @removed="bindingRemoved"
-    />
     <template #footer>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end">
         <ConsoleButton
           variant="secondary"
-          size="lg"
+          size="md"
           :disabled="saving"
           @click="close"
         >
           {{ t('common.cancel') }}
         </ConsoleButton>
         <ConsoleButton
-          size="lg"
+          size="md"
           :loading="saving"
           :disabled="!valid"
           @click="submit"

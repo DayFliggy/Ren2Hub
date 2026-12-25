@@ -22,7 +22,11 @@ import ConsoleModal from '@/components/common/ConsoleModal.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import { localizedText } from '@/utils/localizedText'
-import { declaredPluginScope, samePluginScope } from '../lib/plugin-scope'
+import {
+  declaredPluginScope,
+  mediaApprovalExpired,
+  samePluginScope,
+} from '../lib/plugin-scope'
 import type {
   RequestPluginInstance,
   RequestPluginScope,
@@ -82,6 +86,7 @@ const MODEL_SCOPES = [
   },
 ] as const
 
+const approvedMediaHash = ref<string>()
 const pluginKey = ref('')
 const name = ref('')
 const renaming = ref(false)
@@ -101,6 +106,7 @@ watch(
   (open) => {
     if (!open) return
     const instance = props.instance
+    approvedMediaHash.value = instance?.media_read_hash
     pluginKey.value = instance?.plugin ?? ''
     name.value = instance?.name ?? ''
     renaming.value = false
@@ -129,6 +135,16 @@ const pluginName = computed(() =>
 const hasSettings = computed(
   () => Object.keys(plugin.value?.configSchema?.properties ?? {}).length > 0
 )
+const mediaReadAllowed = computed({
+  get: () =>
+    !!plugin.value?.media_read_hash &&
+    approvedMediaHash.value === plugin.value.media_read_hash,
+  set: (allowed: boolean) => {
+    approvedMediaHash.value = allowed
+      ? plugin.value?.media_read_hash
+      : undefined
+  },
+})
 const declaredScope = computed(() => declaredPluginScope(plugin.value))
 const savedScope = computed(() => props.instance?.plugin_scope ?? null)
 // The scope the instance confirms: the plugin's current one, or the one a
@@ -148,12 +164,19 @@ const followsPlugin = computed(
 const scopeOptions = computed(() =>
   confirmedScope.value ? [PLUGIN_SCOPE, ...SCOPES] : SCOPES
 )
-const modelsMissing = computed(
-  () =>
-    !followsPlugin.value &&
-    modelScope.value === 'chosen' &&
-    chosenModels.value.length === 0
+const choosingModels = computed(
+  () => !followsPlugin.value && modelScope.value === 'chosen'
 )
+const modelsMissing = computed(
+  () => choosingModels.value && !chosenModels.value.length
+)
+// Only reject a missing pattern here. The gateway validates Go regex syntax.
+const emptyRegex = computed(
+  () =>
+    choosingModels.value &&
+    chosenModels.value.some((rule) => rule.trim() === 're:')
+)
+const invalidModels = computed(() => modelsMissing.value || emptyRegex.value)
 const modelOptions = computed(() => [
   ...new Set([...props.models, ...chosenModels.value]),
 ])
@@ -167,6 +190,9 @@ const draft = computed<RequestPluginInstance>(() => {
     models: modelScope.value === 'chosen' ? [...chosenModels.value] : [],
     config: { ...config.value },
   }
+  // An inactive approval stays tied to the previous code until the admin changes it.
+  if (approvedMediaHash.value)
+    instance.media_read_hash = approvedMediaHash.value
   if (!followsPlugin.value || !confirmedScope.value) return instance
   return {
     ...instance,
@@ -181,6 +207,7 @@ const draft = computed<RequestPluginInstance>(() => {
 
 function pick(key: string) {
   const next = props.plugins.find((item) => item.key === key)
+  approvedMediaHash.value = undefined
   pluginKey.value = key
   name.value = next
     ? localizedText(next.name_i18n, locale.value) || next.name
@@ -212,7 +239,7 @@ function onRenameKeydown(event: KeyboardEvent) {
 }
 
 function submit() {
-  if ((!pluginMissing.value && !configValid.value) || modelsMissing.value) {
+  if ((!pluginMissing.value && !configValid.value) || invalidModels.value) {
     showAllErrors.value = true
     return
   }
@@ -321,6 +348,39 @@ function close() {
             {{ t('pluginExtensions.rp.settings') }}
           </h3>
           <template v-if="plugin">
+            <p
+              v-if="mediaApprovalExpired(approvedMediaHash, plugin)"
+              class="text-sm text-[var(--status-warning-text)]"
+            >
+              {{
+                t(
+                  plugin.media_read_hash
+                    ? 'pluginExtensions.rp.mediaExpiredNotice'
+                    : 'pluginExtensions.rp.mediaNoLongerRequested'
+                )
+              }}
+              <button
+                type="button"
+                class="underline"
+                :disabled="saving"
+                @click="approvedMediaHash = undefined"
+              >
+                {{ t('pluginExtensions.rp.removeApproval') }}
+              </button>
+            </p>
+            <label
+              v-if="plugin.media_read_hash"
+              class="flex items-start gap-2 rounded-xl border border-[var(--border-subtle)] p-4 text-sm"
+            >
+              <input
+                v-model="mediaReadAllowed"
+                type="checkbox"
+                data-media-read
+                :disabled="saving"
+                class="mt-1"
+              />
+              <span>{{ t('pluginExtensions.rp.mediaRead') }}</span>
+            </label>
             <fieldset v-if="hasSettings" :disabled="saving">
               <PluginConfigEditor
                 :key="pluginKey"
@@ -330,7 +390,7 @@ function close() {
               />
             </fieldset>
             <p
-              v-else
+              v-else-if="!plugin.media_read_hash"
               class="rounded-xl border border-[var(--border-subtle)] p-4 text-sm text-[var(--text-tertiary)]"
             >
               {{ t('pluginExtensions.rp.noSettings') }}
@@ -443,7 +503,7 @@ function close() {
             </label>
           </div>
           <ChipPicker
-            v-if="!followsPlugin && modelScope === 'chosen'"
+            v-if="choosingModels"
             v-model="chosenModels"
             :options="modelOptions"
             :placeholder="t('pluginExtensions.rp.modelsPlaceholder')"
@@ -451,11 +511,17 @@ function close() {
             :disabled="saving"
           />
           <p
-            v-if="showAllErrors && modelsMissing"
+            v-if="emptyRegex || (showAllErrors && modelsMissing)"
             role="alert"
             class="text-xs text-[var(--status-danger-text)]"
           >
-            {{ t('pluginExtensions.rp.modelsRequired') }}
+            {{
+              t(
+                emptyRegex
+                  ? 'pluginExtensions.rp.emptyRegex'
+                  : 'pluginExtensions.rp.modelsRequired'
+              )
+            }}
           </p>
         </section>
         <p
@@ -469,7 +535,7 @@ function close() {
       <RequestPluginTryPanel
         v-if="plugin"
         :plugin="plugin"
-        :instance="configValid ? draft : null"
+        :instance="configValid && !invalidModels ? draft : null"
       />
     </div>
     <template #footer>

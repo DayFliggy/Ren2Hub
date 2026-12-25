@@ -18,7 +18,15 @@ export function declaredPluginScope(
 }
 
 function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
-  return a.length === b.length && a.every((item) => b.includes(item))
+  if (a.length !== b.length) return false
+  const remaining = new Map<T, number>()
+  for (const item of a) remaining.set(item, (remaining.get(item) ?? 0) + 1)
+  for (const item of b) {
+    const count = remaining.get(item)
+    if (!count) return false
+    remaining.set(item, count - 1)
+  }
+  return true
 }
 
 /** Whether two scopes hold the same models and channel types, in any order. */
@@ -43,4 +51,11 @@ export function pluginScopeNeedsReview(
   if (!instance.plugin_scope || !plugin) return false
   const declared = declaredPluginScope(plugin)
   return !declared || !samePluginScope(instance.plugin_scope, declared)
+}
+
+export function mediaApprovalExpired(
+  approved: string | undefined,
+  plugin: TaskPluginOption | undefined
+): boolean {
+  return !!approved && !!plugin && approved !== plugin.media_read_hash
 }

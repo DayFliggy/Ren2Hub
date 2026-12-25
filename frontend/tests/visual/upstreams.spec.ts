@@ -181,6 +181,53 @@ async function accountMenu(page: Page) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
+  for (const device of ['desktop', 'mobile'] as const) {
+    test(`${theme} ${device} probes legacy NewAPI before importing a key`, async ({
+      page,
+    }, info) => {
+      await open(page, theme, SIZES[device], 'root')
+      await page.route('**/api/admin/upstreams/probe', (route) =>
+        route.fulfill({
+          json: {
+            success: true,
+            data: {
+              platform: 'newapi',
+              version: 'v0.0.0',
+              site_name: 'Legacy',
+              captcha_enabled: false,
+              turnstile_enabled: false,
+              password_login_available: true,
+              legacy_newapi: true,
+            },
+          },
+        })
+      )
+      await page.locator('[data-upstream-add]').click()
+      await page
+        .locator('[name="upstream-base-url"]')
+        .fill('https://legacy.example.invalid')
+      await page.locator('[data-upstream-probe]').click()
+      await expect(
+        page.getByRole('radio', { name: '旧版密钥' })
+      ).toHaveAttribute('aria-checked', 'true')
+      await expect(page.locator('[name="upstream-user-id"]')).toBeVisible()
+      await expect(page.locator('[name="upstream-token"]')).toHaveAttribute(
+        'type',
+        'password'
+      )
+      await assertNoHorizontalOverflow(page)
+      await captureEvidence(page, {
+        path: info.outputPath(`upstreams-legacy-${theme}-${device}.png`),
+      })
+      await page.locator('[data-upstream-lookup]').click()
+      await expect(page.locator('[data-upstream-submit]')).toHaveText(
+        '获取用户 ID'
+      )
+      await expect(page.locator('[name="upstream-password"]')).toBeVisible()
+      await assertNoHorizontalOverflow(page)
+    })
+  }
+
   test(`${theme} desktop split selects the first site and switches in place`, async ({
     page,
   }, info) => {

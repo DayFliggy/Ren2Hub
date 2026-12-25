@@ -129,9 +129,17 @@ export const pluginExtensionMessages = {
       modelsAll: '所有模型',
       modelsAllHint: '不论请求哪个模型',
       modelsChosen: '指定模型',
-      modelsChosenHint: '只处理选中模型的请求',
+      mediaExpired: '媒体读取授权已失效',
+      mediaNoLongerRequested: '此版本不再申请读取媒体，旧授权未生效。',
+      removeApproval: '移除旧授权',
+      mediaExpiredNotice:
+        '媒体读取授权已失效。插件已更新，如需继续读取媒体，请重新勾选授权。',
+      mediaRead:
+        '允许此版本的插件读取请求中的 Base64 媒体内容。仅对信任的插件授权，更新后需重新授权。',
+      modelsChosenHint: '输入模型名或以 re: 开头的正则表达式，按回车添加。',
       modelsPlaceholder: '选择模型或添加自定义模型',
       modelsRequired: '至少选择一个模型',
+      emptyRegex: '请在 re: 后填写模型正则表达式。',
       pluginMissing: '此插件已停用或未安装，实例不会运行，设置会保留。',
       noSettings: '这个插件没有可调整的设置。',
       jsonValid: 'JSON',
@@ -346,9 +354,19 @@ export const pluginExtensionMessages = {
       modelsAll: 'All models',
       modelsAllHint: 'Whatever model the request asks for',
       modelsChosen: 'Chosen models',
-      modelsChosenHint: 'Only requests for the models you pick',
+      mediaExpired: 'Media access expired',
+      mediaNoLongerRequested:
+        'This version no longer requests media access. The previous approval is inactive.',
+      removeApproval: 'Remove previous approval',
+      mediaExpiredNotice:
+        'Media access expired after a plugin update. Select the checkbox again to grant access to this version.',
+      mediaRead:
+        'Allow this version of the plugin to read Base64 media in requests. Only grant access to trusted plugins. Updates require approval again.',
+      modelsChosenHint:
+        'Enter a model name or a regex starting with re: and press Enter.',
       modelsPlaceholder: 'Select models or add custom ones',
       modelsRequired: 'Pick at least one model',
+      emptyRegex: 'Model regex cannot be empty',
       pluginMissing:
         'This plugin is disabled or not installed, so the instance does not run. It keeps its settings.',
       noSettings: 'This plugin has no settings to change.',

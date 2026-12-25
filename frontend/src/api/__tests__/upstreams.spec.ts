@@ -66,6 +66,7 @@ describe('upstream DTOs from the backend contract fixture', () => {
     ).toMatchObject({
       platform: 'newapi',
       password_login_available: false,
+      legacy_newapi: false,
       quota_display_type: 'CNY',
       quota_per_unit: 1000,
       usd_exchange_rate: 7,
@@ -124,7 +125,25 @@ describe('upstream requests', () => {
     expect(api.get).toHaveBeenCalledTimes(1)
   })
 
-  it('distinguishes an account from a 2FA challenge and nothing else', async () => {
+  it('returns a legacy ID separately from accounts and challenges', async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({ legacy_user_id: 42 })
+    await expect(upstreamsApi.auth({ legacy_login: true })).resolves.toEqual({
+      kind: 'legacy_user_id',
+      legacy_user_id: 42,
+    })
+    for (const data of [
+      { legacy_user_id: 0 },
+      { legacy_user_id: '42' },
+      { legacy_user_id: 42, account_id: 4 },
+    ]) {
+      vi.mocked(api.post).mockResolvedValueOnce(data)
+      await expect(upstreamsApi.auth({})).rejects.toThrow(
+        'Invalid API response'
+      )
+    }
+  })
+
+  it('distinguishes an account from a 2FA challenge', async () => {
     vi.mocked(api.post).mockResolvedValueOnce({ challenge: 'c1' })
     await expect(upstreamsApi.auth({ platform: 'sub2api' })).resolves.toEqual({
       kind: 'challenge',

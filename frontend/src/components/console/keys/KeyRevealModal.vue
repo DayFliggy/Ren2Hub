@@ -90,6 +90,7 @@ async function copy() {
     :open="open"
     :title="t('keys.revealTitle')"
     size="md"
+    footer-border
     @close="emit('close')"
   >
     <div

@@ -166,6 +166,7 @@ onBeforeUnmount(() => {
       })
     "
     :confirm-text="t('users.unbind')"
+    destructive
     :loading="busy"
     @cancel="confirmBinding(null)"
     @confirm="remove"

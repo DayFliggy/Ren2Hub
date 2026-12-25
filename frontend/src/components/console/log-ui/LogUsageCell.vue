@@ -131,7 +131,7 @@ function updatePopoverPosition(): void {
   const rect = trigger.getBoundingClientRect()
   const viewportMargin = 12
   const popoverWidth = 256
-  const popoverHeight = popoverRef.value?.offsetHeight ?? 208
+  const popoverHeight = popoverRef.value?.offsetHeight || 208
   const maxLeft = Math.max(
     viewportMargin,
     window.innerWidth - popoverWidth - viewportMargin
@@ -140,8 +140,11 @@ function updatePopoverPosition(): void {
     Math.max(rect.right - popoverWidth, viewportMargin),
     maxLeft
   )
+  const spaceBelow = window.innerHeight - rect.bottom
+  const spaceAbove = rect.top
+  const needed = popoverHeight + viewportMargin + 8
   const placement: PopoverPlacement =
-    rect.top >= popoverHeight + viewportMargin ? 'above' : 'below'
+    spaceBelow >= needed || spaceBelow >= spaceAbove ? 'below' : 'above'
 
   popoverPosition.value = {
     left,

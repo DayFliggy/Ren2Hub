@@ -600,6 +600,7 @@ defineExpose({ reload: load })
         : t('deleteMany', { count: deleteRows?.length ?? 0 })
     "
     :confirm-text="t('delete')"
+    destructive
     :loading="busy"
     @confirm="mutate(deleteRows ?? [], 'delete')"
     @cancel="deleteRows = null"

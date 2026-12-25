@@ -60,13 +60,70 @@ func encryptUpstreamPassword(password, kid, publicKey string) (string, error) {
 	b64 := base64.StdEncoding.EncodeToString
 	return "v2." + b64(wrapped) + "." + b64(nonce) + "." + b64(ct), nil
 }
-func (a *upstreamAdapter) newAPILogin(ctx context.Context, user, password, uid string, oldID int, save func(UpstreamCredential) error) (string, error) {
-	var key struct {
-		Enabled   *bool
-		KID       string
-		PublicKey string `json:"public_key"`
+
+var errNewAPIPasswordKeyMissing = remoteError("newapi_password_key_missing")
+
+type newAPIPasswordKey struct {
+	Enabled   *bool
+	KID       string
+	PublicKey string `json:"public_key"`
+}
+
+func (a *upstreamAdapter) newAPIPasswordKey(ctx context.Context) (newAPIPasswordKey, error) {
+	var key newAPIPasswordKey
+	public := *a
+	public.cred = UpstreamCredential{}
+	err := public.call(ctx, "GET", "/api/user/login/encryption-key", nil, &key, nil)
+	if err != nil && err.Error() == "upstream_http_404" {
+		return key, errNewAPIPasswordKeyMissing
 	}
-	if e := a.call(ctx, "GET", "/api/user/login/encryption-key", nil, &key, nil); e != nil {
+	return key, err
+}
+
+// Older NewAPI sites replace the user's existing key on GET /api/user/token.
+// Use a separate, short-lived login only to look up the ID for key import.
+func (a *upstreamAdapter) legacyNewAPILogin(ctx context.Context, user, password string) (int, bool, error) {
+	caps, err := a.Probe(ctx)
+	if err != nil {
+		return 0, false, err
+	}
+	if !caps.LegacyNewAPI || !caps.PasswordLoginAvailable {
+		return 0, false, remoteError("legacy_login_unavailable")
+	}
+	var login struct {
+		ID         int
+		Require2FA bool `json:"require_2fa"`
+	}
+	if err := a.call(ctx, "POST", "/api/user/login", map[string]string{"username": user, "password": password}, &login, nil); err != nil {
+		return 0, false, err
+	}
+	if login.Require2FA {
+		return 0, true, nil
+	}
+	return login.ID, false, a.finishLegacyLogin(ctx, login.ID)
+}
+
+func (a *upstreamAdapter) completeLegacyNewAPILogin(ctx context.Context, code string) (int, error) {
+	var login struct{ ID int }
+	if err := a.call(ctx, "POST", "/api/user/login/2fa", map[string]string{"code": code}, &login, nil); err != nil {
+		return 0, err
+	}
+	return login.ID, a.finishLegacyLogin(ctx, login.ID)
+}
+
+func (a *upstreamAdapter) finishLegacyLogin(ctx context.Context, id int) error {
+	if err := a.call(context.WithoutCancel(ctx), "GET", "/api/user/logout", nil, nil, nil); err != nil {
+		return err
+	}
+	if id <= 0 {
+		return remoteError("upstream_invalid_response")
+	}
+	return nil
+}
+
+func (a *upstreamAdapter) newAPILogin(ctx context.Context, user, password, uid string, oldID int, save func(UpstreamCredential) error) (string, error) {
+	key, e := a.newAPIPasswordKey(ctx)
+	if e != nil {
 		return "", e
 	}
 	fields := map[string]any{}
@@ -165,11 +222,15 @@ func (a *upstreamAdapter) newAPISnapshot(ctx context.Context) (UpstreamSnapshot,
 	s.SiteName = strings.TrimSpace(status.SystemName)
 	s.SiteLogo = sanitizeUpstreamSiteLogo(a.baseURL, status.Logo)
 	var me struct {
+		ID              int
 		Username, Group string
 		Quota           common.RawMessage
 	}
 	if e := a.call(ctx, "GET", "/api/user/self", nil, &me, nil); e != nil {
 		return s, e
+	}
+	if a.cred.LegacyUserID > 0 && me.ID != a.cred.LegacyUserID {
+		return s, remoteError("legacy_user_mismatch")
 	}
 	s.Username = me.Username
 	s.UserGroup = me.Group

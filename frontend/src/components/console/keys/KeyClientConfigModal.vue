@@ -169,6 +169,7 @@ function download() {
     :title="t('title')"
     :subtitle="t('hint')"
     size="lg"
+    footer-border
     @close="emit('close')"
   >
     <div class="sibling-space-y-4">

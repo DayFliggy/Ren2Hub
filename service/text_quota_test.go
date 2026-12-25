@@ -1,6 +1,9 @@
 package service
 
 import (
+	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 	"net/http/httptest"
@@ -1705,4 +1708,213 @@ func TestPostTextConsumeQuotaLogsMissingUsageAsStructuredContent(t *testing.T) {
 	assert.Equal(t, []any{
 		map[string]any{"key": "Upstream returned no usage, so nothing was charged (possibly an upstream timeout)"},
 	}, other["content_parts"])
+}
+
+func setupTokenSettlementDB(t *testing.T) {
+	t.Helper()
+	truncate(t)
+	// Initialize the dialect-specific token key column on the in-memory DB.
+	t.Setenv("LOG_SQL_DSN", "")
+	master := common.IsMasterNode
+	common.IsMasterNode = false
+	t.Cleanup(func() { common.IsMasterNode = master })
+	require.NoError(t, model.InitLogDB())
+}
+
+func TestRealtimeSettlement(t *testing.T) {
+	setupTokenSettlementDB(t)
+	const id = 975
+	const initial = 100_000
+	seedUser(t, id, initial)
+	seedChannel(t, id)
+	seedToken(t, id, id, "realtime-settlement", initial)
+	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+	ctx.Request = httptest.NewRequest("GET", "/v1/realtime", nil)
+	info := &relaycommon.RelayInfo{
+		UserId: id, TokenId: id, TokenKey: "realtime-settlement", ChannelMeta: &relaycommon.ChannelMeta{ChannelId: id},
+		OriginModelName: "realtime-settlement", StartTime: time.Now(),
+		PriceData: hosttypes.PriceData{ModelRatio: 1, ChannelRatioInfo: hosttypes.ChannelRatioInfo{ChannelRatio: 1}},
+	}
+
+	info.UserSetting.QuotaWarningEnabled = common.GetPointer(false)
+	require.Nil(t, PreConsumeBilling(ctx, 5, info))
+	usage := &dto.RealtimeUsage{TotalTokens: 20, InputTokens: 20, InputTokenDetails: dto.InputTokenDetails{TextTokens: 20}}
+	for range 2 {
+		quota, err := PreWssConsumeQuota(ctx, info, usage)
+		require.NoError(t, err)
+		require.Equal(t, 20, quota)
+	}
+	require.Equal(t, 45, getTokenUsedQuota(t, id))
+	total := &dto.RealtimeUsage{TotalTokens: 40, InputTokens: 40, InputTokenDetails: dto.InputTokenDetails{TextTokens: 40}}
+	PostWssConsumeQuota(ctx, info, "upstream-alias", total, nil)
+	assert.Equal(t, initial-40, getUserQuota(t, id))
+	assert.Equal(t, 40, getTokenUsedQuota(t, id))
+	firstLog := getLastLog(t)
+	require.NotNil(t, firstLog)
+	assert.Equal(t, 40, firstLog.Quota)
+	assert.Equal(t, info.OriginModelName, firstLog.ModelName)
+
+}
+func TestAudioPerRequestSettlement(t *testing.T) {
+	truncate(t)
+	oldUnit := common.QuotaPerUnit
+	common.QuotaPerUnit = 500_000
+	t.Cleanup(func() { common.QuotaPerUnit = oldUnit })
+	const id = 977
+	const initial = 20_000
+	const charge = 7_500 // 0.02 USD per request × 500,000 quota/USD × 0.75 channel ratio
+	seedUser(t, id, initial)
+	seedToken(t, id, id, "audio-flat", initial)
+	seedChannel(t, id)
+	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+	ctx.Request = httptest.NewRequest("POST", "/v1/audio", nil)
+	info := &relaycommon.RelayInfo{
+		UserId: id, TokenId: id, TokenKey: "audio-flat", ChannelMeta: &relaycommon.ChannelMeta{ChannelId: id},
+		OriginModelName: "tts-1", StartTime: time.Now(),
+		PriceData: hosttypes.PriceData{UsePrice: true, ModelPrice: 0.02, ChannelRatioInfo: hosttypes.ChannelRatioInfo{ChannelRatio: 0.75}},
+	}
+
+	info.UserSetting.QuotaWarningEnabled = common.GetPointer(false)
+	require.Nil(t, PreConsumeBilling(ctx, charge, info))
+	usage := &dto.Usage{CompletionTokens: 17, TotalTokens: 17}
+	usage.CompletionTokenDetails.AudioTokens = 17
+	PostAudioConsumeQuota(ctx, info, usage, nil)
+	assert.Equal(t, initial-charge, getUserQuota(t, id))
+	assert.Equal(t, charge, getTokenUsedQuota(t, id))
+	assert.EqualValues(t, charge, getChannelUsedQuota(t, id))
+	log := getLastLog(t)
+	require.NotNil(t, log)
+	assert.Equal(t, charge, log.Quota)
+}
+
+func TestRealtimePerRequestSettlement(t *testing.T) {
+	truncate(t)
+	const id = 976
+	seedUser(t, id, 20_000)
+	seedToken(t, id, id, "realtime-flat", 20_000)
+	seedChannel(t, id)
+	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+	ctx.Request = httptest.NewRequest("POST", "/v1/audio", nil)
+	info := &relaycommon.RelayInfo{
+		UserId: id, TokenId: id, TokenKey: "realtime-flat", ChannelMeta: &relaycommon.ChannelMeta{ChannelId: id},
+		OriginModelName: "realtime-flat", StartTime: time.Now(),
+		PriceData: hosttypes.PriceData{UsePrice: true, ModelPrice: 0.01, ChannelRatioInfo: hosttypes.ChannelRatioInfo{ChannelRatio: 1}},
+	}
+
+	info.UserSetting.QuotaWarningEnabled = common.GetPointer(false)
+	require.Nil(t, PreConsumeBilling(ctx, 5_000, info))
+	usage := &dto.RealtimeUsage{TotalTokens: 20, InputTokens: 20, InputTokenDetails: dto.InputTokenDetails{TextTokens: 20}}
+	charged, err := PreWssConsumeQuota(ctx, info, usage)
+	require.NoError(t, err)
+	assert.Zero(t, charged)
+	PostWssConsumeQuota(ctx, info, info.OriginModelName, usage, nil)
+	assert.Equal(t, 15_000, getUserQuota(t, id))
+	assert.Equal(t, 5_000, getTokenUsedQuota(t, id))
+	log := getLastLog(t)
+	require.NotNil(t, log)
+	assert.Equal(t, 5_000, log.Quota)
+}
+
+// Inject the error after the SQL update but before the transaction commits.
+func failSettlementTokenWrites(t *testing.T, once bool) error {
+	t.Helper()
+	writeErr := errors.New("token write failed")
+	const callback = "fail_settlement_token"
+	updates := model.DB.Callback().Update()
+	failed := false
+	require.NoError(t, updates.After("gorm:update").Before("gorm:commit_or_rollback_transaction").Register(callback, func(tx *gorm.DB) {
+		if _, ok := tx.Statement.Model.(*model.Token); ok && (!once || !failed) {
+			failed = true
+			tx.AddError(writeErr)
+		}
+	}))
+	t.Cleanup(func() {
+		require.NoError(t, updates.Remove(callback))
+		assert.True(t, failed)
+	})
+	return writeErr
+}
+
+// Control cache reads on either side of the real commit.
+type settlementTestPool struct {
+	*sql.DB
+	beforeCommit func() error
+	afterCommit  func() error
+}
+
+type settlementTestTx struct {
+	*sql.Tx
+	beforeCommit func() error
+	afterCommit  func() error
+}
+
+func (p settlementTestPool) BeginTx(ctx context.Context, opts *sql.TxOptions) (gorm.ConnPool, error) {
+	tx, err := p.DB.BeginTx(ctx, opts)
+	if err != nil {
+		return nil, err
+	}
+	return &settlementTestTx{tx, p.beforeCommit, p.afterCommit}, nil
+}
+
+func (tx settlementTestTx) Commit() error {
+	if tx.beforeCommit != nil {
+		if err := tx.beforeCommit(); err != nil {
+			_ = tx.Tx.Rollback()
+			return err
+		}
+	}
+	if err := tx.Tx.Commit(); err != nil {
+		return err
+	}
+	if tx.afterCommit != nil {
+		return tx.afterCommit()
+	}
+	return nil
+}
+
+func hookSettlementCommit(t *testing.T, before, after func() error) {
+	t.Helper()
+	db := model.DB
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	original := db.Statement.ConnPool
+	t.Cleanup(func() { db.Statement.ConnPool = original })
+	db.Statement.ConnPool = &settlementTestPool{sqlDB, before, after}
+}
+
+func loseSettlementAcknowledgement() error {
+	return errors.New("lost commit acknowledgement")
+}
+
+func TestWalletSettlementAtomicity(t *testing.T) {
+	for _, mode := range []string{"rollback", "retry", "unknown"} {
+		t.Run(mode, func(t *testing.T) {
+			setupTokenSettlementDB(t)
+			const id = 978
+			seedUser(t, id, 1000)
+			seedToken(t, id, id, "atomic", 1000)
+			info := &relaycommon.RelayInfo{UserId: id, TokenId: id, TokenKey: "atomic"}
+			ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+			ctx.Request = httptest.NewRequest("POST", "/v1/chat/completions", nil)
+			require.Nil(t, PreConsumeBilling(ctx, 100, info))
+			want := 250
+			switch mode {
+			case "unknown":
+				hookSettlementCommit(t, nil, loseSettlementAcknowledgement)
+				require.ErrorIs(t, info.Billing.Settle(250), model.ErrSettlementCommitUnknown)
+				require.ErrorIs(t, info.Billing.Settle(250), model.ErrSettlementCommitUnknown)
+			case "rollback":
+				fail := failSettlementTokenWrites(t, false)
+				require.ErrorIs(t, info.Billing.Settle(250), fail)
+				require.Error(t, info.Billing.Settle(260))
+				want = 100
+			case "retry":
+				failSettlementTokenWrites(t, true)
+				require.NoError(t, info.Billing.Settle(250))
+				require.NoError(t, info.Billing.Settle(250))
+			}
+			assert.Equal(t, 1000-want, getUserQuota(t, id))
+			assert.Equal(t, want, getTokenUsedQuota(t, id))
+		})
+	}
 }

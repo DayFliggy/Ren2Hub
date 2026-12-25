@@ -126,6 +126,10 @@ func relayResponsesRequest(c *gin.Context, info *relaycommon.RelayInfo, adaptor 
 		info.RequestURLPath = savedRequestURLPath
 	}()
 
+	if _, ok := adaptor.(*openaichannel.Adaptor); ok && info.VendorToolUsage == nil {
+		info.VendorToolUsage = openaichannel.ConvertedWebSearchUsage(info)
+		defer func() { info.VendorToolUsage = nil }()
+	}
 	info.RelayMode = relayconstant.RelayModeResponses
 	info.RequestURLPath = "/v1/responses"
 

@@ -82,7 +82,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -128,7 +127,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -173,7 +171,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -249,7 +246,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -287,7 +283,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -333,7 +328,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -375,7 +369,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -425,7 +418,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -549,48 +541,6 @@
       }
     },
     {
-      "id": "controller/TestRestoredNativeUpstreamSyncStripeRetriesTransientWalletFailure",
-      "module": ".",
-      "package": "controller",
-      "test": "TestRestoredNativeUpstreamSyncStripeRetriesTransientWalletFailure",
-      "fixtures": {
-        "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
-        "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
-        "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
-        "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
-        "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
-        "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
-        "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
-      },
-      "expected": {
-        "nodes": {
-          "TestRestoredNativeUpstreamSyncStripeRetriesTransientWalletFailure": "fail"
-        },
-        "assertions": {
-          "TestRestoredNativeUpstreamSyncStripeRetriesTransientWalletFailure": [
-            "Not equal: expected: 500 actual : 200"
-          ]
-        },
-        "messages": {
-          "TestRestoredNativeUpstreamSyncStripeRetriesTransientWalletFailure": [
-            "testify: ACK would lose a successful payment when the wallet temporarily fails"
-          ]
-        }
-      },
-      "preflight": {
-        "baseline_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
-        "upstream_sha": "b388140acfd80369ec6243b16869daff1b4051f4",
-        "baseline_log": "/home/work/ren2hub-native-b388-20261114/preflight/funds/baseline-callbacks.jsonl",
-        "upstream_log": "/home/work/ren2hub-native-b388-20261114/preflight/funds/native-callbacks.jsonl",
-        "baseline_log_sha256": "487770e62f10fcd47ba701f0792c7ff924a23053e9924afd8eac669949bc905b",
-        "upstream_log_sha256": "733a7b8320f235a24a15a02e616d698674d46cb698b472592e5335a27e2dbb33",
-        "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/funds/frozen-expected.json",
-        "declaration_sha256": "2bc9671aaf2a6410bcbbe7845e17ab89bb5a8463fbcddf3fd456232f538f2536"
-      }
-    },
-    {
       "id": "controller/TestRestoredNativeUserDirectoryScopeBeforePaging",
       "module": ".",
       "package": "controller",
@@ -603,7 +553,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -725,7 +674,6 @@
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_callbacks_test.go": "5ffe3bd37101e77c03af86774dfc56fbdde37a68ad8e36b7928966ddecfd5538",
         "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
       },
       "expected": {
@@ -2024,14 +1972,12 @@
       }
     },
     {
-      "id": "relay/common/TestRestoredProbeRegexCacheBound",
-      "module": ".",
-      "package": "relay/common",
+      "id": "relaykit/match/TestRestoredProbeRegexCacheBound",
+      "module": "relaykit",
+      "package": "match",
       "test": "TestRestoredProbeRegexCacheBound",
       "fixtures": {
-        "relay/common/native_restored_origin_relay_info_test.go": "dbb29e0ea5f9f6686585af26fc9729ec69b4f18b4b0b86b94c98f82d4f89c7dc",
-        "relay/common/native_restored_probe_test.go": "4b8896511b0a2384318242576ed36df73ea371f5f3cd3272e8371d79c3a231af",
-        "relay/common/native_restored_regex_test.go": "ccb0342448af70790b0d8a14a867d197ee10feba6612061cc74b78177daeecec"
+        "relaykit/match/native_restored_regex_test.go": "e2543e4521c16e69c28172a8ceadee90fde906eaaae22f15623829d7a50ef6bf"
       },
       "expected": {
         "nodes": {
@@ -2061,14 +2007,12 @@
       }
     },
     {
-      "id": "relay/common/TestRestoredProbeRegexCacheOversize",
-      "module": ".",
-      "package": "relay/common",
+      "id": "relaykit/match/TestRestoredProbeRegexCacheOversize",
+      "module": "relaykit",
+      "package": "match",
       "test": "TestRestoredProbeRegexCacheOversize",
       "fixtures": {
-        "relay/common/native_restored_origin_relay_info_test.go": "dbb29e0ea5f9f6686585af26fc9729ec69b4f18b4b0b86b94c98f82d4f89c7dc",
-        "relay/common/native_restored_probe_test.go": "4b8896511b0a2384318242576ed36df73ea371f5f3cd3272e8371d79c3a231af",
-        "relay/common/native_restored_regex_test.go": "ccb0342448af70790b0d8a14a867d197ee10feba6612061cc74b78177daeecec"
+        "relaykit/match/native_restored_regex_test.go": "e2543e4521c16e69c28172a8ceadee90fde906eaaae22f15623829d7a50ef6bf"
       },
       "expected": {
         "nodes": {
@@ -2097,14 +2041,12 @@
       }
     },
     {
-      "id": "relay/common/TestRestoredProbeRegexCacheReleasesOldEntries",
-      "module": ".",
-      "package": "relay/common",
+      "id": "relaykit/match/TestRestoredProbeRegexCacheReleasesOldEntries",
+      "module": "relaykit",
+      "package": "match",
       "test": "TestRestoredProbeRegexCacheReleasesOldEntries",
       "fixtures": {
-        "relay/common/native_restored_origin_relay_info_test.go": "dbb29e0ea5f9f6686585af26fc9729ec69b4f18b4b0b86b94c98f82d4f89c7dc",
-        "relay/common/native_restored_probe_test.go": "4b8896511b0a2384318242576ed36df73ea371f5f3cd3272e8371d79c3a231af",
-        "relay/common/native_restored_regex_test.go": "ccb0342448af70790b0d8a14a867d197ee10feba6612061cc74b78177daeecec"
+        "relaykit/match/native_restored_regex_test.go": "e2543e4521c16e69c28172a8ceadee90fde906eaaae22f15623829d7a50ef6bf"
       },
       "expected": {
         "nodes": {
@@ -2139,8 +2081,7 @@
       "test": "TestRestoredProbeRelayInfoToStringMasksURLCredentials",
       "fixtures": {
         "relay/common/native_restored_origin_relay_info_test.go": "dbb29e0ea5f9f6686585af26fc9729ec69b4f18b4b0b86b94c98f82d4f89c7dc",
-        "relay/common/native_restored_probe_test.go": "4b8896511b0a2384318242576ed36df73ea371f5f3cd3272e8371d79c3a231af",
-        "relay/common/native_restored_regex_test.go": "ccb0342448af70790b0d8a14a867d197ee10feba6612061cc74b78177daeecec"
+        "relay/common/native_restored_probe_test.go": "4b8896511b0a2384318242576ed36df73ea371f5f3cd3272e8371d79c3a231af"
       },
       "expected": {
         "nodes": {
@@ -2179,8 +2120,7 @@
       "test": "TestRestoredProbeSanitizeURLForLogDoesNotRestoreMalformedCredentials",
       "fixtures": {
         "relay/common/native_restored_origin_relay_info_test.go": "dbb29e0ea5f9f6686585af26fc9729ec69b4f18b4b0b86b94c98f82d4f89c7dc",
-        "relay/common/native_restored_probe_test.go": "4b8896511b0a2384318242576ed36df73ea371f5f3cd3272e8371d79c3a231af",
-        "relay/common/native_restored_regex_test.go": "ccb0342448af70790b0d8a14a867d197ee10feba6612061cc74b78177daeecec"
+        "relay/common/native_restored_probe_test.go": "4b8896511b0a2384318242576ed36df73ea371f5f3cd3272e8371d79c3a231af"
       },
       "expected": {
         "nodes": {

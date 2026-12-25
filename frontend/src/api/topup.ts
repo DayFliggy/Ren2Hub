@@ -17,7 +17,7 @@ import { compareDecimal, isDecimal } from '@/utils/decimal'
 export interface PayMethod {
   type: string
   name: string
-  /** Method minimum in recharge units; 0 adds none to the provider minimum. */
+  /** Same units as the provider minimum. Waffo and Pancake use raw quota in TOKENS mode. */
   min_topup: number
   /** Optional https image or built-in icon identifier; empty when unset. */
   icon: string

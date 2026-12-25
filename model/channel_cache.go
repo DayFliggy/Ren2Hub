@@ -56,7 +56,8 @@ func reloadChannelSnapshot() error {
 	newChannel2advancedCustomConfig := make(map[int]*kitdto.AdvancedCustomConfig)
 	var channels []*Channel
 	if err := DB.Find(&channels).Error; err != nil {
-		common.SysError(common.LogText("failed to reload channel cache: %v", err))
+		// Publishing a cache built from no channels would drop every route.
+		common.SysError(common.LogText("channel cache: failed to load channels, keeping the previous cache: %v", err))
 		return err
 	}
 	for _, channel := range channels {

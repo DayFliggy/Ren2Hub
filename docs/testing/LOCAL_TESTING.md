@@ -95,7 +95,7 @@ SDK 运行时通过 `GATEWAY_SDK_PYTHON`、`GATEWAY_SDK_NODE`、`GATEWAY_SDK_NOD
 | `diagnostics`                | `routing_result.py` 的探针清单                       | 既有的 12 项上游诊断和 30 项阻断，不再扩大                                                                                                                                                |
 | `known_upstream_restored`    | `scripts/testing/known_upstream_restored.json`       | 每项绑定旧版与原生 b388 的完整身份、原始日志、正确断言、夹具哈希和完整的 Go 测试节点。每个包只编译一次 `-tags=known_upstream_restored` 的测试二进制，再逐项以独立进程运行。不使用 `-race` |
 | `known_upstream_race`        | `scripts/testing/known_upstream_race.json`           | 定价缓存的原生数据竞争：按原生函数体、读写源码行、调用栈和完整的 goroutine 创建链验收，竞争必须复现，未知栈或未复现都阻断                                                                 |
-| `known_upstream_logger_race` | `scripts/testing/known_upstream_logger_race.json`    | 与 b388 相同的 `logger/logger.go` 日志计数竞争：冻结并行流式测试和双渠道任务测试、访问点、调用帧和创建链，保持原并发度执行。没有竞争且断言全部通过时退出 0，只有精确的已知竞争时退出 2    |
+| `known_upstream_logger_race` | `scripts/testing/known_upstream_logger_race.json`    | 日志计数修复的回归。冻结 16 个并行流式与 3 个双渠道任务测试、源码和执行并发度，全部通过且无竞争时退出 0，其他情况阻断                                                                     |
 | `race`（普通）               | `race_selection.json` 与 `ordinary_race.py` 的固定值 | 固定的组和执行数；移交给日志计数档位的测试不在这里重复。任何数据竞争、缺项、跳过或断言失败都阻断                                                                                          |
 
 共同规则：执行器不能从本轮失败反推允许集合；超时、编译失败、skip、缺失或重复节点、意外通过、未知断言、源码变化都是失败；新增、缺失或行为变化阻断交付。改动冻结对象后，`registry` 会指出偏离的文件和要重跑的档位：先在固定的旧版与原生树上重新取得对照，再更新该清单的全部哈希，最后重跑对应档位确认冻结断言照原样复现。最终候选必须从已发布的提交重新执行，脏工作树上的准备证据不能代替。

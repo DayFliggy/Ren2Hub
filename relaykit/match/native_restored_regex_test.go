@@ -1,6 +1,6 @@
 //go:build known_upstream_restored
 
-package common
+package match
 
 import (
 	"fmt"
@@ -17,19 +17,19 @@ const restoredRegexCacheMaxPatternBytes = 4096
 func restoredRegexCacheState() (map[string]bool, int) {
 	values := make(map[string]bool)
 	bytes := 0
-	paramOverrideRegexCache.Range(func(key, _ any) bool {
-		pattern := key.(string)
+	regexCache.RLock()
+	defer regexCache.RUnlock()
+	for pattern := range regexCache.entries {
 		values[pattern] = true
 		bytes += len(pattern)
-		return true
-	})
+	}
 	return values, bytes
 }
 
 func TestRestoredProbeRegexCacheBound(t *testing.T) {
 	first := t.Name() + "-0"
 	for i := 0; i <= restoredRegexCacheLimit; i++ {
-		_, err := getParamOverrideRegex(t.Name() + "-" + fmt.Sprint(i))
+		_, err := CompileRegex(t.Name() + "-" + fmt.Sprint(i))
 		require.NoError(t, err)
 	}
 	values, bytes := restoredRegexCacheState()
@@ -41,7 +41,7 @@ func TestRestoredProbeRegexCacheBound(t *testing.T) {
 
 func TestRestoredProbeRegexCacheOversize(t *testing.T) {
 	pattern := "^" + strings.Repeat("a", restoredRegexCacheMaxPatternBytes) + "$"
-	_, err := getParamOverrideRegex(pattern)
+	_, err := CompileRegex(pattern)
 	require.NoError(t, err)
 	values, _ := restoredRegexCacheState()
 	_, present := values[pattern]
@@ -50,13 +50,13 @@ func TestRestoredProbeRegexCacheOversize(t *testing.T) {
 
 func TestRestoredProbeRegexCacheReleasesOldEntries(t *testing.T) {
 	pattern := t.Name() + "-first"
-	first, err := getParamOverrideRegex(pattern)
+	first, err := CompileRegex(pattern)
 	require.NoError(t, err)
 	for i := 0; i < 257; i++ {
-		_, err := getParamOverrideRegex(fmt.Sprintf("%s-%d", t.Name(), i))
+		_, err := CompileRegex(fmt.Sprintf("%s-%d", t.Name(), i))
 		require.NoError(t, err)
 	}
-	again, err := getParamOverrideRegex(pattern)
+	again, err := CompileRegex(pattern)
 	require.NoError(t, err)
 	require.True(t, first != again, "restored_regex_cache: old_administrator_patterns_must_be_released")
 }

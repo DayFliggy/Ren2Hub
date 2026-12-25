@@ -112,10 +112,8 @@ describe('advanced channel passthrough settings', () => {
       await flushPromises()
 
       expect(document.body.textContent).toContain('Applies to every route')
-      expect(document.body.textContent).toContain('before the first data event')
-      expect(document.body.textContent).toContain(
-        'converted to Responses by the global policy'
-      )
+      expect(document.body.textContent).toContain('streaming and non-streaming')
+      expect(document.body.textContent).toContain('no billable output')
       expect(document.body.textContent).toContain('Bedrock InvokeModel')
       expect(document.body.textContent).toContain(
         'routes that require format conversion will fail'
@@ -124,7 +122,7 @@ describe('advanced channel passthrough settings', () => {
         '[role="switch"][aria-label="Pass through request body"]'
       )!
       const refund = document.body.querySelector<HTMLButtonElement>(
-        '[role="switch"][aria-label="Waive charges for empty streams"]'
+        '[role="switch"][aria-label="Waive charges for failures without output"]'
       )!
       expect(refund.getAttribute('aria-checked')).toBe(String(enabled))
       if (toggle) refund.click()

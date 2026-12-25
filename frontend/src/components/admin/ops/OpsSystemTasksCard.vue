@@ -259,6 +259,7 @@ async function cleanLogs() {
     :open="taskDetail !== null"
     :title="t('taskDetails')"
     size="lg"
+    footer-border
     @close="taskDetail = null"
   >
     <template v-if="taskDetail"
@@ -356,6 +357,7 @@ async function cleanLogs() {
       t('cleanupMessage', { date: logTarget ? cleanupDate(logTarget) : '--' })
     "
     :confirm-text="t('remove')"
+    destructive
     :loading="creating"
     @confirm="cleanLogs"
     @cancel="logTarget = null"
@@ -368,6 +370,7 @@ async function cleanLogs() {
     :title="t('deleteHistory')"
     :message="historyDeleteMessage"
     :confirm-text="t('remove')"
+    destructive
     :loading="clearingHistory"
     @confirm="deleteHistory"
     @cancel="historyTarget = null"

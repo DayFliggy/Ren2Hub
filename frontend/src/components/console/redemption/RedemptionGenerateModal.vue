@@ -178,17 +178,17 @@ function submit() {
     </div>
 
     <template #footer>
-      <div class="flex gap-2">
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end">
         <ConsoleButton
           variant="secondary"
-          class="flex-1"
+          size="md"
           :disabled="loading"
           @click="emit('close')"
         >
           {{ t('redemption.cancel') }}
         </ConsoleButton>
         <ConsoleButton
-          class="flex-1"
+          size="md"
           :disabled="!canSubmit || loading"
           @click="submit"
         >

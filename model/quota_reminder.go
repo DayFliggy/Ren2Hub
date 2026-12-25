@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -19,17 +20,23 @@ func quotaReminderKey(userId int) string {
 	return fmt.Sprintf("quota_reminded:%d", userId)
 }
 
+var ErrQuotaReminderBusy = errors.New("wallet is being flushed")
+
 // GetSettledUserQuota returns the wallet balance after settlement. When Redis
 // is enabled the cache is updated synchronously by quota mutations; when Redis
 // is disabled and batch updates are enabled, pending unflushed deltas are added
 // to the database balance so the reminder check sees the settled amount.
 func GetSettledUserQuota(userId int) (int, error) {
-	if common.RedisEnabled {
+	if common.RedisEnabled || !common.BatchUpdateEnabled {
 		return GetUserQuota(userId, false)
 	}
-	// Keep the database snapshot and its pending delta on the same side of a batch flush.
-	unlock := lockQuotaReservation(BatchUpdateTypeUserQuota, userId)
-	defer unlock()
+	// Optional reminders may skip a busy balance, but must never see both a
+	// flushed delta and its queued copy, or block a completed credit on SQL.
+	lock := quotaReservationLock(BatchUpdateTypeUserQuota, userId)
+	if !lock.TryLock() {
+		return 0, ErrQuotaReminderBusy
+	}
+	defer lock.Unlock()
 	quota, err := GetUserQuota(userId, true)
 	if err != nil {
 		return 0, err
@@ -79,6 +86,9 @@ func rearmWalletQuotaReminderIfRecovered(userId int) {
 		}
 	}
 	balance, err := GetSettledUserQuota(userId)
+	if errors.Is(err, ErrQuotaReminderBusy) {
+		return
+	}
 	if err != nil {
 		return
 	}

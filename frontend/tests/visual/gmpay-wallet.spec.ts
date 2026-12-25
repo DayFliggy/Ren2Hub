@@ -360,14 +360,11 @@ for (const [theme, mobile] of [
   })
 }
 
-// Stripe's upstream amount is a native quantity that TOKENS display cannot
-// express, so the wallet withholds Stripe there and says why. The native
-// fixture enables Stripe beside the other providers.
 for (const [theme, mobile] of [
   ['light', false],
   ['dark', true],
 ] as const) {
-  test(`wallet explains hidden Stripe in TOKENS display ${theme} ${mobile ? 'mobile' : 'desktop'}`, async ({
+  test(`wallet quotes exact Stripe quota in TOKENS display ${theme} ${mobile ? 'mobile' : 'desktop'}`, async ({
     page,
   }) => {
     await page.setViewportSize(
@@ -378,10 +375,24 @@ for (const [theme, mobile] of [
       status: { quota_display_type: 'TOKENS' },
     })
     await page.goto('/wallet')
-    const note = page.locator('[data-stripe-tokens-unavailable]')
-    await expect(note).toContainText('不兼容 TOKENS 显示，已停用此充值方式')
-    await expect(page.getByRole('button', { name: 'Stripe' })).toHaveCount(0)
-    await expect(page.getByText('暂未启用在线支付')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Stripe', exact: true }).click()
+    const input = page.locator('#topup-amount')
+    await input.fill('499999')
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    const quote = page.waitForRequest(
+      (req) =>
+        req.url().endsWith('/api/user/stripe/amount') &&
+        req.postDataJSON().amount === 500001
+    )
+    await input.fill('500001')
+    expect((await quote).postDataJSON()).toEqual({
+      amount: 500001,
+      payment_method: 'stripe',
+    })
+    await expect(input).toHaveValue('500001')
+    await expect(
+      page.getByRole('button', { name: '立即充值', exact: true })
+    ).toBeEnabled()
     await assertNoHorizontalOverflow(page)
   })
 }

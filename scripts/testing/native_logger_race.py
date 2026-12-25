@@ -1,4 +1,4 @@
-"""单独验收固定上游 logger 计数竞争；业务失败和其他竞争仍阻断。"""
+"""保持原有并发度验证日志计数修复，任何竞争或断言失败均阻断。"""
 from __future__ import annotations
 
 import argparse
@@ -15,13 +15,9 @@ from native_restored import RACE_IMAGE as IMAGE, InvalidEvidence, digest, regula
 
 STAGE = 'known_upstream_logger_race'
 MANIFEST = 'scripts/testing/known_upstream_logger_race.json'
-FROZEN_MANIFEST = '83889af05771a7ff75d6b146cfeee3901bbb9ab2ed718093cdbbb8307431574a'
+FROZEN_MANIFEST = '1d2ce21f80a8bdde288c3daadb98f4b4403984d5585fb8d4511258596332b268'
 DOCKER = ['sudo', '-n', 'docker', '--host', 'unix:///var/run/docker.sock']
 PREFIX = 'github.com/QuantumNous/new-api/'
-LOGGER = PREFIX + 'logger.logHelper'
-COUNTER_INCREMENT = "logCount++ // we don't need accurate count, so no lock here"
-COUNTER_THRESHOLD = 'if logCount > maxLogCount && !setupLogWorking {'
-RACE_PATTERN = r'^==================\n(WARNING: DATA RACE\n.*?)^==================\n'
 
 
 def function_body(path, name):
@@ -45,89 +41,12 @@ def load_manifest(root):
     return data, FROZEN_MANIFEST
 
 
-def frames(text):
-    lines = text.strip('\n').splitlines()
-    require(lines and len(lines) % 2 == 0, 'invalid_logger_stack')
-    result = []
-    for offset in range(0, len(lines), 2):
-        function = re.fullmatch(r'  (\S+)\(\)', lines[offset])
-        location = re.fullmatch(r'\s+(\S+\.go):([0-9]+)(?: \+0x[0-9a-f]+)?', lines[offset + 1])
-        require(function is not None and location is not None, 'invalid_logger_frame')
-        result.append({'function': function[1], 'path': location[1], 'line': int(location[2])})
-    return result
-
-
-def matches(actual, expected, root):
-    if len(actual) != len(expected):
-        return False
-    for got, want in zip(actual, expected):
-        if got['function'] != want['function'] or got['path'] != want['path']:
-            return False
-        if want.get('line') is not None and got['line'] != want['line']:
-            return False
-        if got['path'].startswith('/src/'):
-            source = regular_path(root, got['path'][5:]).read_text().splitlines()
-            if not 0 < got['line'] <= len(source) or source[got['line'] - 1].strip() != want['source_line']:
-                return False
-            # A matching line in another function is not a matching call site.
-            declaration = next((line for line in reversed(source[:got['line']]) if line.startswith('func ')), '')
-            function = want['function'].removeprefix(PREFIX).rsplit('/', 1)[-1].split('.', 1)[1].split('.func', 1)[0]
-            if not declaration.startswith('func ' + function + '('):
-                return False
-    return True
-
-
-def race_block(block, root, manifest, group):
-    require(block.startswith('WARNING: DATA RACE\n'), 'invalid_logger_race_block')
-    accesses = list(re.finditer(r'^(?:Previous )?(Read|Write|read|write) at (0x[0-9a-f]+) by goroutine ([0-9]+):\n', block, re.M))
-    require(len(accesses) == 2 and accesses[0][2] == accesses[1][2]
-            and accesses[0][3] != accesses[1][3]
-            and any(item[1].lower() == 'write' for item in accesses), 'invalid_logger_access_pair')
-    bindings, observed = {}, []
-    for index, access in enumerate(accesses):
-        end = accesses[index + 1].start() if index == 0 else len(block)
-        stack = frames(block[access.end():end].split('\nGoroutine ', 1)[0])
-        require(stack[0]['function'] == LOGGER and stack[0]['path'] == '/src/logger/logger.go', 'unknown_logger_race')
-        source = regular_path(root, 'logger/logger.go').read_text().splitlines()
-        line = stack[0]['line']
-        require(0 < line <= len(source), 'invalid_logger_access_line')
-        text = source[line - 1].strip()
-        require(text == COUNTER_INCREMENT or (text == COUNTER_THRESHOLD and access[1].lower() == 'read'),
-                'unknown_logger_counter_access')
-        paths = manifest['paths'][group['id'] + '_access']
-        selected = [path for path in paths if matches(stack[1:], path, root)]
-        require(len(selected) == 1, 'unknown_logger_access_stack')
-        if group['id'] == 'stream':
-            test_function = stack[3]['function']
-            bindings[access[3]] = [manifest['paths']['stream_creation'][test_function]]
-        else:
-            bindings[access[3]] = manifest['paths']['task_creation']
-        observed.append({'kind': access[1].lower(), 'source_line': text,
-                         'stack': selected[0]})
-    creations = list(re.finditer(r'^Goroutine ([0-9]+) \((?:running|finished)\) created at:\n', block, re.M))
-    require(len(creations) == 2 and {item[1] for item in creations} == set(bindings),
-            'missing_or_unknown_logger_creation_goroutine')
-    creation_paths = []
-    for index, created in enumerate(creations):
-        end = creations[index + 1].start() if index == 0 else len(block)
-        stack = frames(block[created.end():end])
-        selected = [path for path in bindings[created[1]] if matches(stack, path, root)]
-        require(len(selected) == 1, 'unknown_logger_creation_stack')
-        creation_paths.append(selected[0])
-    if group['id'] == 'task':
-        creators = [next(frame['function'].split('.func', 1)[0] for frame in path
-                         if frame['function'].startswith(PREFIX + 'service.Test')) for path in creation_paths]
-        require(len(set(creators)) == 1, 'logger_task_creation_tests_differ')
-    return {'accesses': observed, 'creations': creation_paths}
-
-
 def allowed_output(line, group):
     package = PREFIX + group['package']
     names = '|'.join(re.escape(name) for name in group['nodes'])
     common = [r'=== (?:RUN   |PAUSE |CONT  )(' + names + ')',
-              r'\s*--- (?:PASS|FAIL): (' + names + r') \([0-9.]+s\)',
-              r'\s+testing\.go:[0-9]+: race detected during execution of test',
-              r'(?:PASS|FAIL)', r'(?:ok  |FAIL)\t' + re.escape(package) + r'\t[0-9.]+s']
+              r'\s*--- PASS: (' + names + r') \([0-9.]+s\)',
+              'PASS', r'ok  \t' + re.escape(package) + r'\t[0-9.]+s']
     timestamp = r'\[(?:INFO|ERR)\] [0-9]{4}/[0-9]{2}/[0-9]{2} - [0-9:]{8} \| SYSTEM \| '
     if group['id'] == 'stream':
         common.append(timestamp + r'stream ended: reason=(?:done|eof|handler_stop)(?: end_error="(?:fatal|stop at 10|fatal at 50)")?(?: soft_errors=[0-9]+)?(?:, received=[0-9]+)? ')
@@ -136,9 +55,9 @@ def allowed_output(line, group):
     return any(re.fullmatch(pattern, line) for pattern in common)
 
 
-def execution(log, returncode, root, manifest, group):
-    require(returncode in (0, 1), 'logger_runtime_exit')
-    starts, ends, pauses, continues, reasons = Counter(), {}, Counter(), Counter(), Counter()
+def execution(log, returncode, group):
+    require(returncode == 0, 'logger_runtime_exit')
+    starts, ends, pauses, continues = Counter(), {}, Counter(), Counter()
     package_starts, package_ends, output = 0, [], []
     for line in log.read_text().splitlines():
         require(bool(line.strip()), 'empty_logger_log_line')
@@ -159,8 +78,6 @@ def execution(log, returncode, root, manifest, group):
                 pauses[name] += 1
             if action == 'cont':
                 continues[name] += 1
-            if re.fullmatch(r'\s+testing\.go:[0-9]+: race detected during execution of test\n', text):
-                reasons[name] += 1
         else:
             package_starts += action == 'start'
             if action in ('pass', 'fail'):
@@ -174,22 +91,11 @@ def execution(log, returncode, root, manifest, group):
     parallel = Counter({name: 1 for name in group['names']}) if group['id'] == 'stream' else Counter()
     require(pauses == parallel and continues == parallel, 'logger_test_parallelism_changed')
     plain = ''.join(output)
-    blocks = re.findall(RACE_PATTERN, plain, re.M | re.S)
-    require(len(blocks) == plain.count('WARNING: DATA RACE'), 'unparsed_logger_race')
-    races = [race_block(block, root, manifest, group) for block in blocks]
-    remaining = re.sub(RACE_PATTERN, '', plain, flags=re.M | re.S)
-    require(all(allowed_output(line, group) for line in remaining.splitlines()), 'unexpected_logger_output_or_assertion')
-    failures = [name for name, actions in ends.items() if actions == ['fail']]
-    require(all(reasons[name] <= 1 for name in reasons), 'duplicate_logger_failure_reason')
-    require(all(any(reasons[child] for child in ends if child == name or child.startswith(name + '/')) for name in failures),
-            'non_race_logger_test_failure')
-    require(all(ends[name] == ['fail'] for name in reasons), 'inconsistent_logger_failure_reason')
-    if races:
-        require(returncode == 1 and package_ends == ['fail'] and failures and reasons, 'logger_race_exit_mismatch')
-    else:
-        require(returncode == 0 and package_ends == ['pass'] and not failures and not reasons, 'logger_clean_exit_mismatch')
-    return {'nodes': {name: actions[0] for name, actions in sorted(ends.items())}, 'race_reports': len(races),
-            'races': races, 'business_assertions_failed': False}, plain
+    require('WARNING: DATA RACE' not in plain, 'logger_data_race')
+    require(all(allowed_output(line, group) for line in plain.splitlines()), 'unexpected_logger_output_or_assertion')
+    require(package_ends == ['pass'] and all(actions == ['pass'] for actions in ends.values()), 'logger_clean_exit_mismatch')
+    return {'nodes': {name: actions[0] for name, actions in sorted(ends.items())}, 'race_reports': 0,
+            'races': [], 'business_assertions_failed': False}, plain
 
 
 def argv(root, runtime, group):
@@ -226,22 +132,20 @@ def verify_report(report, output, root, expected_source=None):
         require(digest(regular_path(Path(runtime['module_cache']), name)) == expected, 'logger_module_source_changed')
     suites = report.get('suites')
     require(isinstance(suites, list) and len(suites) == len(manifest['groups']), 'logger_suite_inventory_mismatch')
-    races = 0
     for row, group in zip(suites, manifest['groups']):
         require(row.get('id') == group['id'] and row.get('command') == argv(execution_root, runtime, group)
                 and row.get('timed_out') is False and row.get('error') is None, 'logger_command_changed_or_failed')
         log = regular_path(output, row.get('log'))
         require(digest(log) == row.get('log_sha256'), 'logger_log_hash_mismatch')
-        observed, plain = execution(log, row.get('returncode'), root, manifest, group)
+        observed, plain = execution(log, row.get('returncode'), group)
         raw = regular_path(output, row.get('plain_log'))
         require(digest(raw) == row.get('plain_log_sha256') and raw.read_bytes() == plain.encode('utf-8'), 'logger_plain_log_mismatch')
         require(row.get('observed') == observed, 'logger_observed_mismatch')
-        races += observed['race_reports']
-    require(report.get('success') is (races == 0) and report.get('contracts_success') is True
-            and report.get('exit_code') == (2 if races else 0)
-            and report.get('counts') == ({STAGE: 19} if races else {'pass': 19}), 'logger_summary_mismatch')
+    require(report.get('success') is True and report.get('contracts_success') is True
+            and report.get('exit_code') == 0
+            and report.get('counts') == {'pass': 19}, 'logger_summary_mismatch')
     return {'stage': STAGE, 'manifest_sha256': checksum, 'cases': [name for group in manifest['groups'] for name in group['names']],
-            'race_reports': races, 'clean': races == 0}
+            'race_reports': 0, 'clean': True}
 
 
 def run(root, output, supplied_env=None):
@@ -266,7 +170,6 @@ def run(root, output, supplied_env=None):
               'suites': [], 'success': False, 'contracts_success': False, 'exit_code': 1,
               'counts': {'fail': 1}, 'error': None, 'started_at': started}
     try:
-        races = 0
         for group in manifest['groups']:
             log, plain = output / (group['id'] + '.jsonl'), output / (group['id'] + '.log')
             invocation = argv(root, runtime, group)
@@ -281,13 +184,11 @@ def run(root, output, supplied_env=None):
             plain.write_text(text)
             row.update(plain_log=plain.name, plain_log_sha256=digest(plain))
             require(not result.timed_out and result.error is None, 'logger_command_failed')
-            observed, _ = execution(log, result.returncode, root, manifest, group)
+            observed, _ = execution(log, result.returncode, group)
             row.update(observed=observed)
-            races += observed['race_reports']
         report['source_after'] = source_identity(root)
         require(source == report['source_after'], 'logger_source_changed')
-        report.update(success=races == 0, contracts_success=True, exit_code=2 if races else 0,
-                      counts={STAGE: 19} if races else {'pass': 19})
+        report.update(success=True, contracts_success=True, exit_code=0, counts={'pass': 19})
         verify_report(report, output, root, source)
     except (InvalidEvidence, ValueError, TypeError, KeyError, IndexError) as error:
         report.update(success=False, contracts_success=False, exit_code=1, counts={'fail': 1},

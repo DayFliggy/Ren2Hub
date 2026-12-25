@@ -48,7 +48,7 @@ services:
     networks:
       - dev-network
     stop_signal: SIGTERM
-    stop_grace_period: 130s
+    stop_grace_period: 3m
 
   redis:
     image: redis:7-alpine

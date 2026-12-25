@@ -422,6 +422,7 @@ function done() {
         t('upstreams.keys.deleteMessage', { name: dialog?.key?.name ?? '' })
       "
       :confirm-text="t('upstreams.keys.actions.delete')"
+      destructive
       :loading="busyKey !== null"
       @confirm="remove"
       @cancel="dialog = null"

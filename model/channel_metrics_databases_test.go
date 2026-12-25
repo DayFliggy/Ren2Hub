@@ -72,8 +72,23 @@ func TestChannelMetricsDatabases(t *testing.T) {
 			}
 			require.NoError(t, db.Create(&logs).Error)
 			hour := now.Unix() - now.Unix()%3600
+			// Exercise both insert and increment through the actual dashboard writer.
+			previousExport, previousCache := common.DataExportEnabled, CacheQuotaData
+			common.DataExportEnabled, CacheQuotaData = true, make(map[string]*QuotaData)
+			t.Cleanup(func() { common.DataExportEnabled, CacheQuotaData = previousExport, previousCache })
+			for _, params := range []QuotaDataLogParams{
+				{Quota: 7, TokenUsed: 7, CacheReadTokens: 2, CacheCreationTokens: 4},
+				{Quota: 11, TokenUsed: 10, CacheReadTokens: 3, CacheCreationTokens: 5},
+			} {
+				params.UserID, params.ModelName, params.CreatedAt, params.ChannelID = 11, "model-one", hour-3600, 1
+				LogQuotaData(params)
+				saveQuotaDataCache(t.Context())
+			}
+			var stored []QuotaData
+			require.NoError(t, db.Find(&stored).Error)
+			require.Len(t, stored, 1)
+			require.Equal(t, 2, stored[0].Count)
 			quota := []QuotaData{
-				{UserID: 11, ModelName: "model-one", CreatedAt: hour - 3600, Count: 2, Quota: 18, TokenUsed: 17, CacheReadTokens: 5, CacheCreationTokens: 9, ChannelID: 1},
 				{UserID: 11, ModelName: "model-one", CreatedAt: hour - 3600, Count: 1, Quota: 3, TokenUsed: 4, CacheReadTokens: 1, ChannelID: 2},
 				{UserID: 11, ModelName: "model-two", CreatedAt: hour, Count: 1, Quota: 13, TokenUsed: 20},
 				{UserID: 12, ModelName: "model-one", CreatedAt: hour, Count: 9, Quota: 900, TokenUsed: 900},

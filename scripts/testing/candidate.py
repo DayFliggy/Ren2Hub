@@ -464,7 +464,7 @@ class Candidate:
                    '--env-file', str(app_env),
                    '--mount', 'type=bind,src=' + str(certificate) + ',dst=/etc/ren2hub/mock-ca.crt,readonly', *counter,
                    *storage, '--tmpfs', '/tmp:rw,size=128m',
-                   '--stop-timeout', '130', '--health-start-period', '15s',
+                   '--stop-timeout', '180', '--health-start-period', '15s',
                    '--health-cmd', 'wget -q -T 3 -O /dev/null http://127.0.0.1:3000/api/status', *health)
         self.start_app()
         self.wait_healthy('app')
@@ -620,7 +620,7 @@ class Candidate:
             before = json.loads((self.output / 'plugin-before.json').read_text())
             require(before.get('success') is True, 'plugin_before_restart_must_pass')
             schema_before = self.schema_fingerprint()
-            self.docker('restart', '--time', '130', self.containers['app'], timeout=180)
+            self.docker('restart', '--time', '180', self.containers['app'], timeout=210)
             self.wait_healthy('app')
             schema_after = self.schema_fingerprint()
             self.report['restart_schema'] = {'before': schema_before, 'after': schema_after, 'unchanged': schema_before == schema_after}

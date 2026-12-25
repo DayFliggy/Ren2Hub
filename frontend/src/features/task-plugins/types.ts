@@ -147,6 +147,7 @@ export type PluginRelayRoute = {
 
 /** Bind options from GET /api/task_plugin_options (admin with task_plugin.bind). */
 export type TaskPluginOption = TaskPluginParts & {
+  media_read_hash?: string
   channelConfig?: RequestPluginConfigSchema
   keyHint?: LocalizedTextValue
   relayPaths?: string[]
@@ -328,6 +329,7 @@ export type RequestPluginScope = {
  * `plugin_scope` runs where its plugin's scope says instead.
  */
 export type RequestPluginInstance = {
+  media_read_hash?: string
   id: string
   name: string
   plugin: string

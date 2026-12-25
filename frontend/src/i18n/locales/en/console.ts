@@ -1355,9 +1355,9 @@ export default {
     syncModelsNone: 'No changes',
     syncModelsRefresh: 'Detect again',
     syncModelsApply: 'Apply selected updates',
-    noChargeEmptyFailure: 'Waive charges for empty streams',
+    noChargeEmptyFailure: 'Waive charges for failures without output',
     noChargeEmptyFailureHint:
-      'Enable only if the provider waives charges for empty streams. On supported SSE routes, the reservation is refunded if the stream ends before the first data event and the request ultimately fails. Charges may still apply to Chat or Claude requests converted to Responses by the global policy and to Bedrock InvokeModel requests.',
+      'Enable only if the provider also waives these charges. For streaming and non-streaming Chat, Messages, Responses and Gemini requests, the reservation is refunded if generation fails or is interrupted with no billable output. Normal empty completions, client disconnects, business rule rejections and requests with billable output are not automatically exempt. Empty Bedrock InvokeModel streams may still incur charges.',
     passThroughBody: 'Pass through request body',
     passThroughBodyHint:
       'Applies to every route and bypasses model mapping, parameter overrides and protocol conversion. Advanced Custom routes that require format conversion will fail; use the route-level switch to limit passthrough to selected native routes.',
@@ -1654,7 +1654,7 @@ export default {
     apiAddress: 'API address',
     apiAddressPlaceholder: 'Leave blank for default',
     apiAddressDesc:
-      'Custom API base URL. For official channels, New API has a built-in address. Only fill in for third-party proxies or special endpoints. Do not add /v1 or trailing slashes.',
+      'Custom API base URL. For official channels, the gateway has a built-in address. Only fill in for third-party proxies or special endpoints. Do not add /v1 or trailing slashes.',
     apiAddressRequired: 'API address *',
     apiAddressRequiredPlaceholder: 'Enter the plugin upstream API base URL',
     apiAddressRequiredDesc:
@@ -2766,8 +2766,7 @@ export default {
   },
 
   wallet: {
-    nativeTokenUnit:
-      'Recharge quantities use quota units and must be multiples of {units}.',
+    nativeTokenUnit: 'Enter the exact number of quota units to credit.',
     creationUncertain:
       'Check the existing order before creating another payment.',
     paymentStatus: 'Payment status',

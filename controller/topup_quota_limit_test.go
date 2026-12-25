@@ -9,6 +9,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -47,7 +48,7 @@ func TestTopUpQuotaValidation(t *testing.T) {
 			wantQuota:   2_147_500_000,
 		},
 		{
-			name:        "token amount preserves settlement truncation",
+			name:        "token amount preserves whole price units",
 			displayType: operation_setting.QuotaDisplayTypeTokens,
 			amount:      2_147_500_000,
 			wantQuota:   2_147_500_000,
@@ -181,19 +182,48 @@ func TestValidateCreditedQuotaRejectsOverflow(t *testing.T) {
 	)
 }
 
-func TestStripeCreditedQuotaUsesNativeAmount(t *testing.T) {
-	oldQuotaPerUnit := common.QuotaPerUnit
-	common.QuotaPerUnit = 500000
+func TestStripeQuoteDisplayUnits(t *testing.T) {
+	oldRate, oldDisplay, price, minimum := common.QuotaPerUnit, operation_setting.GetGeneralSetting().QuotaDisplayType, setting.StripeUnitPrice, setting.StripeMinTopUp
 	t.Cleanup(func() {
-		common.QuotaPerUnit = oldQuotaPerUnit
+		common.QuotaPerUnit, operation_setting.GetGeneralSetting().QuotaDisplayType, setting.StripeUnitPrice, setting.StripeMinTopUp = oldRate, oldDisplay, price, minimum
 	})
-
-	_, err := validateCreditedQuota(getStripeCreditedQuota(2147))
-	require.NoError(t, err)
-	_, err = validateCreditedQuota(getStripeCreditedQuota(2148))
-	require.NoError(t, err)
-	_, err = validateCreditedQuota(getStripeCreditedQuota(int64(common.MaxWalletQuota)))
+	common.QuotaPerUnit, setting.StripeUnitPrice, setting.StripeMinTopUp = 500000, 2, 1
+	for _, tc := range []struct {
+		display string
+		amount  int64
+		quota   int
+		total   string
+		whole   bool
+	}{{"USD", 2, 1000000, "4.00", true}, {"TOKENS", 750000, 750000, "3.00", false}, {"TOKENS", 500000, 500000, "2.00", true}} {
+		operation_setting.GetGeneralSetting().QuotaDisplayType = tc.display
+		q, err := quoteStripeTopUp(tc.amount)
+		require.NoError(t, err)
+		assert.Equal(t, tc.quota, q.quota)
+		assert.Equal(t, tc.total, q.total.StringFixed(2))
+		assert.Equal(t, tc.whole, q.usesConfiguredPrice())
+		assert.Equal(t, tc.whole, q.amount > 0)
+	}
+	for _, n := range []int64{499999, 5000000001, common.MaxWalletQuota} {
+		_, err := quoteStripeTopUp(n)
+		require.Error(t, err)
+	}
+	_, err := stripeMinorAmount(decimal.NewFromFloat(1.50), "jpy")
 	require.Error(t, err)
+}
 
-	assert.True(t, decimal.NewFromInt(500000).Equal(getStripeCreditedQuota(1)))
+func TestTokenTopUpPrincipal(t *testing.T) {
+	oldRate, oldDisplay := common.QuotaPerUnit, operation_setting.GetGeneralSetting().QuotaDisplayType
+	t.Cleanup(func() {
+		common.QuotaPerUnit = oldRate
+		operation_setting.GetGeneralSetting().QuotaDisplayType = oldDisplay
+	})
+	common.QuotaPerUnit = 500000
+	operation_setting.GetGeneralSetting().QuotaDisplayType = operation_setting.QuotaDisplayTypeTokens
+	require.EqualValues(t, 2, wholeTopUpUnits(topUpUnits(1000000)))
+	for _, amount := range []int64{1, 750000, common.MaxWalletQuota} {
+		assert.Zero(t, wholeTopUpUnits(topUpUnits(amount)))
+		q, err := getTopUpQuota(amount)
+		require.NoError(t, err)
+		assert.EqualValues(t, amount, q)
+	}
 }

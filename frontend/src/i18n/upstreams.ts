@@ -112,11 +112,24 @@ const zhCN = {
     methods: {
       password: '账号密码',
       pat: '导入 PAT',
+      legacy: '旧版密钥',
       refresh_token: '导入 Refresh Token',
     },
     username: '用户名或邮箱',
     password: '密码',
     pat: 'NewAPI PAT（nap_ 开头）',
+    legacyDetected: '检测到旧版 NewAPI，请选择“旧版密钥”。',
+    legacyHint:
+      '使用上游个人设置中的访问密钥和数字用户 ID。接入不会重新生成密钥。',
+    legacyUserId: '上游用户 ID',
+    invalidUserId: '请输入有效的正整数用户 ID',
+    legacyToken: '个人访问密钥',
+    lookupLogin: '用账号密码获取 ID',
+    manualId: '手动填写 ID',
+    lookupId: '获取用户 ID',
+    lookupSuccess: '已填入用户 ID，请确认后提交密钥。',
+    lookupHint:
+      '将通过 HTTPS 向 {site} 发送账号和密码。获取 ID 后会退出登录，仍需填写现有访问密钥。',
     refreshToken: 'Sub2API Refresh Token（rt_ 开头）',
     authorize: '授权并连接',
     twoFactorTitle: '两步验证',
@@ -423,6 +436,11 @@ const zhCN = {
     upstream_timeout: '上游响应超时',
     upstream_unreachable: '无法连接上游',
     upstream_auth_failed: '上游认证失败',
+    newapi_password_key_missing:
+      '该站点缺少登录加密接口。旧版 NewAPI 请选“旧版密钥”。',
+    legacy_login_unavailable:
+      '仅支持通过 HTTPS 在允许密码登录且无人机验证的旧版 NewAPI 获取 ID。请手动填写 ID。',
+    legacy_user_mismatch: '上游返回的用户 ID 不匹配，请核对 ID 和访问密钥。',
     upstream_request_rejected: '上游拒绝请求',
     upstream_refresh_unavailable: '令牌暂时无法续期',
     token_expired: '上游令牌已过期',
@@ -545,11 +563,24 @@ const en: typeof zhCN = {
     methods: {
       password: 'Password',
       pat: 'Import PAT',
+      legacy: 'Legacy key',
       refresh_token: 'Import refresh token',
     },
     username: 'Username or email',
     password: 'Password',
     pat: 'NewAPI PAT (nap_...)',
+    legacyDetected: 'Legacy NewAPI detected. Select “Legacy key”.',
+    legacyHint:
+      'Enter the numeric user ID and access key from your upstream profile. Connecting keeps your existing key.',
+    legacyUserId: 'Upstream user ID',
+    invalidUserId: 'Enter a positive integer for the user ID',
+    legacyToken: 'Personal access key',
+    lookupLogin: 'Find ID with password',
+    manualId: 'Enter ID manually',
+    lookupId: 'Get user ID',
+    lookupSuccess: 'User ID filled in. Check it before submitting the key.',
+    lookupHint:
+      'Your username and password will be sent to {site} over HTTPS. After fetching your ID, we sign out. You still need your existing access key.',
     refreshToken: 'Sub2API refresh token (rt_...)',
     authorize: 'Authorize',
     twoFactorTitle: 'Two-factor verification',
@@ -865,6 +896,12 @@ const en: typeof zhCN = {
     upstream_timeout: 'Upstream timed out',
     upstream_unreachable: 'Cannot reach upstream',
     upstream_auth_failed: 'Upstream auth failed',
+    newapi_password_key_missing:
+      'The login encryption endpoint is missing. For older NewAPI sites, select “Legacy key”.',
+    legacy_login_unavailable:
+      'Enter your ID manually. Lookup requires legacy NewAPI with HTTPS, password login enabled and no CAPTCHA.',
+    legacy_user_mismatch:
+      'The upstream returned a different user ID. Check your ID and access key.',
     upstream_request_rejected: 'Upstream rejected request',
     upstream_refresh_unavailable: 'Token renewal unavailable',
     token_expired: 'Upstream token expired',

@@ -43,6 +43,8 @@ func writeUpstreamResult(c *gin.Context, data any, err error) {
 		status = http.StatusNotFound
 	case "channel_key_mismatch", "invalid_base_url", "invalid_proxy_url", "invalid_upstream_request", "unsupported_platform", "challenge_invalid", "invalid_ratio_sync_factor", "invalid_recharge_price_cny", "invalid_key_name", "invalid_account_name", "invalid_credentials", "invalid_expires_at", "invalid_expired_time", "invalid_verification_code", "upstream_channel_base_url_required":
 		status = http.StatusBadRequest
+	case "legacy_user_mismatch", "newapi_password_key_missing", "legacy_login_unavailable":
+		status = http.StatusBadRequest
 	case "challenge_limit", "upstream_rate_limited":
 		status = http.StatusTooManyRequests
 		var remote *service.UpstreamRemoteError

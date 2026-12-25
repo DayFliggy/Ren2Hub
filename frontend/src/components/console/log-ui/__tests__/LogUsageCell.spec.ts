@@ -279,4 +279,61 @@ describe('LogUsageCell', () => {
     expect(wrapper.find('[data-log-usage-empty]').exists()).toBe(true)
     expect(wrapper.find('[data-log-usage-trigger]').exists()).toBe(false)
   })
+
+  it('opens usage popover below when enough room exists below and flips above near viewport bottom', async () => {
+    const originalInnerHeight = window.innerHeight
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: 900,
+    })
+    const wrapper = mount(LogUsageCell, {
+      props: { log: baseLog },
+      global: { plugins: [i18n], stubs: { Teleport: true } },
+    })
+    try {
+      const trigger = wrapper.get('[data-log-usage-trigger]')
+      trigger.element.getBoundingClientRect = () =>
+        ({
+          top: 320,
+          bottom: 340,
+          left: 600,
+          right: 620,
+          width: 20,
+          height: 20,
+          x: 600,
+          y: 320,
+          toJSON: () => ({}),
+        }) as DOMRect
+      await trigger.trigger('click')
+      await nextTick()
+      expect(wrapper.get('[data-log-usage-popover]').classes()).not.toContain(
+        '-translate-y-full'
+      )
+
+      await trigger.trigger('click')
+      trigger.element.getBoundingClientRect = () =>
+        ({
+          top: 820,
+          bottom: 840,
+          left: 600,
+          right: 620,
+          width: 20,
+          height: 20,
+          x: 600,
+          y: 820,
+          toJSON: () => ({}),
+        }) as DOMRect
+      await trigger.trigger('click')
+      await nextTick()
+      expect(wrapper.get('[data-log-usage-popover]').classes()).toContain(
+        '-translate-y-full'
+      )
+    } finally {
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: originalInnerHeight,
+      })
+      wrapper.unmount()
+    }
+  })
 })

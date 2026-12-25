@@ -4,15 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/QuantumNous/new-api/middleware"
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/MoeForge/moego/regexp"
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/i18n"
@@ -25,8 +26,10 @@ import (
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/relaykit/match"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/service/authz"
 
 	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
@@ -215,12 +218,12 @@ func collectPendingUpstreamModelChangesFromModels(
 		if _, ok := coveredUpstreamSet[modelName]; ok {
 			return false
 		}
-		if lo.ContainsBy(normalizedIgnoredModels, func(ignoredModel string) bool {
+		if slices.ContainsFunc(normalizedIgnoredModels, func(ignoredModel string) bool {
+			// Older ignore lists spell the marker regex: and trim its body.
 			if regexBody, ok := strings.CutPrefix(ignoredModel, "regex:"); ok {
-				matched, err := regexp.MatchString(strings.TrimSpace(regexBody), modelName)
-				return err == nil && matched
+				return match.Regex.Match(modelName, strings.TrimSpace(regexBody))
 			}
-			return ignoredModel == modelName
+			return match.ModelRule.Match(modelName, ignoredModel)
 		}) {
 			return false
 		}
@@ -967,6 +970,10 @@ func ApplyChannelUpstreamModelUpdates(c *gin.Context) {
 	recordManageAudit(c, "channel.upstream_apply", map[string]any{
 		"id": channel.Id,
 	})
+	settings := channel.OtherSettings
+	if !middleware.CanWithAccessToken(c, authz.ChannelSensitiveWrite) {
+		settings = modelUpdateSettings(settings)
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
@@ -978,7 +985,7 @@ func ApplyChannelUpstreamModelUpdates(c *gin.Context) {
 			"remaining_models":        remainingModels,
 			"remaining_remove_models": remainingRemoveModels,
 			"models":                  channel.Models,
-			"settings":                channel.OtherSettings,
+			"settings":                settings,
 		},
 	})
 }
@@ -1027,6 +1034,17 @@ func DetectChannelUpstreamModelUpdates(c *gin.Context) {
 	})
 }
 
+// The picker sends concrete upstream names, even when a name starts with
+// one of the two rule markers. Keep manually configured patterns intact.
+func ignoredModelRulesForNames(names []string) []string {
+	return lo.Map(names, func(name string, _ int) string {
+		if strings.HasPrefix(name, "regex:") {
+			return "re:^" + regexp.QuoteMeta(name) + "$"
+		}
+		return match.LiteralModelRule(name)
+	})
+}
+
 func applyChannelUpstreamModelUpdates(
 	channel *model.Channel,
 	addModelsInput []string,
@@ -1055,9 +1073,9 @@ func applyChannelUpstreamModelUpdates(
 		channel.Models = strings.Join(nextModels, ",")
 	}
 
-	settings.UpstreamModelUpdateIgnoredModels = mergeModelNames(settings.UpstreamModelUpdateIgnoredModels, ignoreModels)
+	settings.UpstreamModelUpdateIgnoredModels = mergeModelNames(settings.UpstreamModelUpdateIgnoredModels, ignoredModelRulesForNames(ignoreModels))
 	if len(addModels) > 0 {
-		settings.UpstreamModelUpdateIgnoredModels = subtractModelNames(settings.UpstreamModelUpdateIgnoredModels, addModels)
+		settings.UpstreamModelUpdateIgnoredModels = subtractModelNames(settings.UpstreamModelUpdateIgnoredModels, ignoredModelRulesForNames(addModels))
 	}
 	remainingModels = subtractModelNames(pendingAddModels, append(addModels, ignoreModels...))
 	remainingRemoveModels = subtractModelNames(pendingRemoveModels, removeModels)
@@ -1217,4 +1235,23 @@ func DetectAllChannelUpstreamModelUpdates(c *gin.Context) {
 			"status":  task.Status,
 		},
 	})
+}
+
+func modelUpdateSettings(raw string) string {
+	var updates struct {
+		Check     bool     `json:"upstream_model_update_check_enabled,omitempty"`
+		Sync      bool     `json:"upstream_model_update_auto_sync_enabled,omitempty"`
+		CheckedAt int64    `json:"upstream_model_update_last_check_time,omitempty"`
+		Added     []string `json:"upstream_model_update_last_detected_models,omitempty"`
+		Removed   []string `json:"upstream_model_update_last_removed_models,omitempty"`
+		Ignored   []string `json:"upstream_model_update_ignored_models,omitempty"`
+	}
+	if raw == "" || common.UnmarshalJsonStr(raw, &updates) != nil {
+		return ""
+	}
+	data, err := common.Marshal(updates)
+	if err != nil {
+		return ""
+	}
+	return string(data)
 }

@@ -2,10 +2,7 @@ import { paymentProvider, type TopupInfo } from '@/api/topup'
 
 export interface TopupInputAmounts {
   minimum: number
-  step: number
   presets: number[]
-  tokens: boolean
-  scale: number
 }
 
 /** Presets are configured in recharge units; token-mode requests use quota units. */
@@ -34,22 +31,18 @@ export function topupInputAmounts(
   const methodMinimum =
     info.pay_methods.find((item) => item.type === method)?.min_topup ?? 0
   const rawMinimum = Math.max(providerMinimum, methodMinimum)
-  const serverMinimum = Math.max(
+  const minimum = Math.max(
     1,
     rawMinimum *
       (provider === 'waffo' || provider === 'waffo_pancake' ? 1 : scale)
   )
-  // EPay/GMPay, Waffo and Pancake validate through getTopUpQuota, which
-  // truncates token quantities to whole recharge units. Keep UI inputs exact.
-  const step = scale
-  const minimum = Math.ceil(serverMinimum / step) * step
   const presets = info.amount_options.map((value) => value * scale)
   if (
     !Number.isSafeInteger(minimum) ||
     presets.some((value) => !Number.isSafeInteger(value) || value <= 0)
   )
     return null
-  return { minimum, step, presets, tokens, scale }
+  return { minimum, presets }
 }
 
 export function validTopupAmount(
@@ -57,9 +50,6 @@ export function validTopupAmount(
   amounts: TopupInputAmounts | null
 ): boolean {
   return (
-    amounts !== null &&
-    Number.isSafeInteger(value) &&
-    value >= amounts.minimum &&
-    value % amounts.step === 0
+    amounts !== null && Number.isSafeInteger(value) && value >= amounts.minimum
   )
 }

@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"errors"
 	"math"
 	"sync"
@@ -31,13 +32,44 @@ func init() {
 	}
 }
 
-func InitBatchUpdater() {
+func InitBatchUpdater() func(context.Context) error {
+	periodic, cancel := context.WithCancel(context.Background())
+	stop := make(chan context.Context, 1)
+	done := make(chan error, 1)
+	ticker := time.NewTicker(time.Duration(max(1, common.BatchUpdateInterval)) * time.Second)
 	gopool.Go(func() {
+		defer ticker.Stop()
+		var interruptedCommit error
 		for {
-			time.Sleep(time.Duration(common.BatchUpdateInterval) * time.Second)
-			batchUpdate()
+			select {
+			case <-ticker.C:
+				retryErr, commitErr := flushBatch(periodic)
+				if periodic.Err() != nil {
+					// Failed writes are queued for shutdown. Unknown commits are not.
+					if commitErr != nil {
+						interruptedCommit = commitErr
+					}
+					continue
+				}
+				if err := errors.Join(retryErr, commitErr); err != nil {
+					common.SysError(common.LogText("batch update failed: %v", err))
+				}
+			case ctx := <-stop:
+				done <- errors.Join(interruptedCommit, drainBatch(ctx))
+				return
+			}
 		}
 	})
+	return func(ctx context.Context) error {
+		stop <- ctx
+		cancel()
+		select {
+		case err := <-done:
+			return err
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 }
 
 func addNewRecord(type_ int, id int, value int) {
@@ -71,62 +103,69 @@ func pendingBatchUpdateDelta(type_ int, id int) int {
 	return delta
 }
 
-func batchUpdate() {
-	flushQuotaBatches()
-	// check if there's any data to update
-	hasData := false
-	for i := range BatchUpdateTypeCount {
-		batchUpdateLocks[i].Lock()
-		if len(batchUpdateStores[i]) > 0 {
-			hasData = true
-			batchUpdateLocks[i].Unlock()
-			break
+// Only rolled-back rows rejoin the queue. Keep an uncertain commit visible
+// even when every retryable row eventually succeeds.
+func drainBatch(ctx context.Context) error {
+	var uncertain error
+	backoff := 200 * time.Millisecond
+	for {
+		retryErr, commitErr := flushBatch(ctx)
+		if commitErr != nil {
+			uncertain = commitErr
 		}
-		batchUpdateLocks[i].Unlock()
-	}
-
-	if !hasData {
-		return
-	}
-
-	common.SysLog(common.LogText("batch update started"))
-	stores := make([]map[int]int, BatchUpdateTypeCount)
-	for i := range BatchUpdateTypeCount {
-		if i == BatchUpdateTypeUserQuota || i == BatchUpdateTypeTokenQuota {
-			continue
+		if retryErr == nil {
+			return uncertain
 		}
-		batchUpdateLocks[i].Lock()
-		stores[i] = batchUpdateStores[i]
-		batchUpdateStores[i] = make(map[int]int)
-		batchUpdateLocks[i].Unlock()
-	}
-
-	for i, store := range stores {
-		if i == BatchUpdateTypeUserQuota || i == BatchUpdateTypeUsedQuota || i == BatchUpdateTypeRequestCount {
-			continue
+		select {
+		case <-ctx.Done():
+			return errors.Join(ctx.Err(), retryErr, uncertain)
+		case <-time.After(backoff):
+			backoff = min(2*backoff, time.Second)
 		}
-		for key, value := range store {
-			switch i {
-			case BatchUpdateTypeChannelUsedQuota:
-				updateChannelUsedQuota(key, value)
+	}
+}
+
+func flushBatch(ctx context.Context) (retryErr, commitErr error) {
+	for kind := range BatchUpdateTypeCount {
+		batchUpdateLocks[kind].Lock()
+		ids := make([]int, 0, len(batchUpdateStores[kind]))
+		for id := range batchUpdateStores[kind] {
+			ids = append(ids, id)
+		}
+		batchUpdateLocks[kind].Unlock()
+		for _, id := range ids {
+			if err := ctx.Err(); err != nil {
+				return errors.Join(retryErr, err), commitErr
+			}
+			var err error
+			if kind <= BatchUpdateTypeTokenQuota {
+				unlock := lockQuotaReservation(kind, id)
+				err = flushPendingQuotaDB(DB.WithContext(ctx), kind, id)
+				unlock()
+			} else {
+				delta := takeBatchDelta(kind, id)
+				err = settlementTransactionDB(DB.WithContext(ctx), func(tx *gorm.DB) error {
+					switch kind {
+					case BatchUpdateTypeChannelUsedQuota:
+						return updateChannelUsedQuota(tx, id, delta)
+					case BatchUpdateTypeUsedQuota:
+						return updateUserQuotaUsedQuotaAndRequestCount(tx, id, 0, delta, 0)
+					default:
+						return updateUserQuotaUsedQuotaAndRequestCount(tx, id, 0, 0, delta)
+					}
+				})
+				if err != nil && !errors.Is(err, ErrSettlementCommitUnknown) {
+					addNewRecord(kind, id, delta)
+				}
+			}
+			if errors.Is(err, ErrSettlementCommitUnknown) {
+				commitErr = errors.Join(commitErr, err)
+			} else if err != nil {
+				retryErr = errors.Join(retryErr, err)
 			}
 		}
 	}
-
-	usedQuotaStore := stores[BatchUpdateTypeUsedQuota]
-	requestCountStore := stores[BatchUpdateTypeRequestCount]
-
-	userIDs := make(map[int]struct{}, len(usedQuotaStore)+len(requestCountStore))
-	for key := range usedQuotaStore {
-		userIDs[key] = struct{}{}
-	}
-	for key := range requestCountStore {
-		userIDs[key] = struct{}{}
-	}
-	for key := range userIDs {
-		updateUserQuotaUsedQuotaAndRequestCount(key, 0, usedQuotaStore[key], requestCountStore[key])
-	}
-	common.SysLog(common.LogText("batch update finished"))
+	return
 }
 
 func RecordExist(err error) (bool, error) {

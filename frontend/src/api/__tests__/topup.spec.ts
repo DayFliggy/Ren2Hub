@@ -312,7 +312,7 @@ describe('native payment contracts', () => {
       })
     ).toThrow()
   })
-  it('keeps token input quantities in whole native recharge units', () => {
+  it('accepts exact quota above the scaled minimum in token mode', () => {
     const inputs = topupInputAmounts(
       parseTopupInfo(nativeTopupInfo),
       'gmpay:usdt.tron',
@@ -320,7 +320,9 @@ describe('native payment contracts', () => {
     )
     expect(inputs?.minimum).toBe(500000)
     expect(inputs?.presets).toEqual([5000000, 10000000])
-    expect(validTopupAmount(750001, inputs)).toBe(false)
+    expect(validTopupAmount(499999, inputs)).toBe(false)
+    expect(validTopupAmount(750001, inputs)).toBe(true)
+    expect(validTopupAmount(750001.5, inputs)).toBe(false)
     expect(validTopupAmount(1000000, inputs)).toBe(true)
   })
   it('requires HTTPS for crypto cashier redirects and string-only EPay form fields', () => {

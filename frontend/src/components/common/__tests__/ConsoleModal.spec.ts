@@ -384,4 +384,23 @@ describe('ConsoleModal', () => {
       wrapper.unmount()
     }
   })
+
+  it('omits modal scale animation on drawers and applies overscroll-contain to body', async () => {
+    const drawer = mount(ConsoleModal, {
+      ...mountOptions,
+      props: { open: true, title: 'Edit channel', presentation: 'drawer' },
+      slots: { default: '<p>Body</p>' },
+    })
+    try {
+      await nextTick()
+      const panel = document.body.querySelector('[data-handdrawn="modal"]')
+      expect(panel?.className).toContain('console-drawer-panel')
+      expect(panel?.className).not.toContain('animate-scale-in')
+      expect(
+        document.body.querySelector('.subtle-scroll')?.className
+      ).toContain('overscroll-contain')
+    } finally {
+      drawer.unmount()
+    }
+  })
 })

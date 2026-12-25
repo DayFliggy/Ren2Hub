@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import {
@@ -31,7 +31,7 @@ import UpstreamSiteLogo from './UpstreamSiteLogo.vue'
 
 export type UpstreamAccountModalMode =
   'create' | 'reauth' | 'settings' | 'endpoint'
-type AuthMethod = 'password' | 'pat' | 'refresh_token'
+type AuthMethod = 'password' | 'pat' | 'legacy' | 'refresh_token'
 type ProxyMode = 'keep' | 'set' | 'clear'
 
 const props = defineProps<{
@@ -57,6 +57,9 @@ const marginConfirm = ref<{
   warnings: ProfitMarginWarning[]
 } | null>(null)
 const probeResult = ref<UpstreamCapabilities | null>(null)
+let probeController: AbortController | undefined
+let submitController: AbortController | undefined
+const lookingUpId = ref(false)
 const challenge = ref('')
 const code = ref('')
 const form = reactive({
@@ -70,7 +73,7 @@ const form = reactive({
   defaultRechargePrice: props.account?.default_recharge_price_cny ?? '',
 })
 // Secrets live only in this component and are cleared on every exit path.
-const secret = reactive({ username: '', password: '', token: '' })
+const secret = reactive({ username: '', password: '', token: '', userId: '' })
 
 const platform = computed(() => props.account?.platform ?? form.platform)
 const isAuth = computed(
@@ -90,11 +93,23 @@ const platformOptions = computed(() =>
 const tokenMethod = computed<AuthMethod>(() =>
   platform.value === 'newapi' ? 'pat' : 'refresh_token'
 )
-const methodOptions = computed(() =>
-  (['password', tokenMethod.value] as AuthMethod[]).map((value) => ({
+const methodOptions = computed(() => {
+  const methods: AuthMethod[] = ['password', tokenMethod.value]
+  if (platform.value === 'newapi') methods.push('legacy')
+  return methods.map((value) => ({
     value,
     label: t(`upstreams.account.methods.${value}`),
   }))
+})
+const canLookUpId = computed(
+  () =>
+    form.baseUrl.trim().toLowerCase().startsWith('https://') &&
+    (!probeResult.value ||
+      (probeResult.value.legacy_newapi &&
+        probeResult.value.password_login_available))
+)
+const usesPassword = computed(
+  () => form.method === 'password' || lookingUpId.value
 )
 const proxyOptions = computed(() =>
   (['keep', 'set', 'clear'] as ProxyMode[]).map((value) => ({
@@ -105,39 +120,63 @@ const proxyOptions = computed(() =>
 const codeValid = computed(() => /^\d{6}$/.test(code.value))
 const endpointProxyChanges = computed(() => form.proxyMode !== 'keep')
 
-function clearSecrets() {
+function setLookup(enabled: boolean) {
+  lookingUpId.value = enabled
+  error.value = ''
   secret.username = ''
   secret.password = ''
-  secret.token = ''
   code.value = ''
   challenge.value = ''
 }
 
-function close() {
+function clearSecrets() {
+  setLookup(false)
+  secret.token = ''
+  secret.userId = ''
+}
+
+function resetConnection() {
+  probeController?.abort()
+  submitController?.abort()
+  probing.value = false
+  probeResult.value = null
   clearSecrets()
+}
+
+watch(() => [form.platform, form.baseUrl, form.proxyUrl], resetConnection)
+watch(() => form.method, clearSecrets)
+
+function close() {
+  resetConnection()
   emit('close')
 }
 
-onBeforeUnmount(clearSecrets)
+onBeforeUnmount(resetConnection)
 
 function setPlatform(value: string) {
   form.platform = value as UpstreamPlatform
   if (form.method !== 'password') form.method = tokenMethod.value
-  probeResult.value = null
 }
 
 function fail(cause: unknown) {
   error.value = upstreamErrorText(cause, t, te)
 }
 
-async function guarded(task: () => Promise<void>) {
+async function guarded<T>(
+  task: (signal: AbortSignal) => Promise<T>,
+  complete: (result: T) => void
+) {
+  const controller = new AbortController()
+  submitController = controller
   busy.value = true
   error.value = ''
   try {
-    await task()
+    const result = await task(controller.signal)
+    if (!controller.signal.aborted) complete(result)
   } catch (cause) {
-    fail(cause)
+    if (!controller.signal.aborted) fail(cause)
   } finally {
+    submitController = undefined
     busy.value = false
   }
 }
@@ -160,24 +199,29 @@ function connectionError(): string {
 }
 
 async function probe() {
+  if (probing.value || busy.value) return
   error.value = connectionError()
   if (error.value) return
+  const controller = new AbortController()
+  probeController = controller
   probing.value = true
-  error.value = ''
   try {
-    const caps = await upstreamsApi.probe(connection())
+    const caps = await upstreamsApi.probe(connection(), controller.signal)
+    if (controller.signal.aborted) return
     probeResult.value = caps
-    // Auto-fill site name when empty and steer to token import if password login is unavailable.
     if (!form.name.trim() && caps.site_name.trim()) {
       form.name = caps.site_name.trim()
     }
-    if (!caps.password_login_available && form.method === 'password') {
+    if (caps.legacy_newapi && platform.value === 'newapi') {
+      if (form.method === 'password') form.method = 'legacy'
+    } else if (!caps.password_login_available && form.method === 'password') {
       form.method = tokenMethod.value
     }
+    if (lookingUpId.value && !canLookUpId.value) setLookup(false)
   } catch (cause) {
-    fail(cause)
+    if (!controller.signal.aborted) fail(cause)
   } finally {
-    probing.value = false
+    if (!controller.signal.aborted) probing.value = false
   }
 }
 
@@ -186,15 +230,26 @@ function authInput(): UpstreamAuthInput {
     props.mode === 'reauth' && props.account
       ? { account_id: props.account.id }
       : { ...connection(), name: form.name.trim() }
-  if (form.method === 'password') {
+  if (usesPassword.value) {
     input.username = secret.username.trim()
     input.password = secret.password
-  } else if (form.method === 'pat') input.pat = secret.token.trim()
-  else input.refresh_token = secret.token.trim()
+    if (lookingUpId.value) input.legacy_login = true
+  } else if (form.method === 'refresh_token') {
+    input.refresh_token = secret.token.trim()
+  } else {
+    input.pat = secret.token.trim()
+    if (form.method === 'legacy') input.legacy_user_id = Number(secret.userId)
+  }
   return input
 }
 
 function finishAuth(result: UpstreamAuthResult) {
+  if (result.kind === 'legacy_user_id') {
+    setLookup(false)
+    secret.userId = String(result.legacy_user_id)
+    toast.success(t('upstreams.account.lookupSuccess'))
+    return
+  }
   if (result.kind === 'challenge') {
     secret.password = ''
     challenge.value = result.challenge
@@ -218,15 +273,23 @@ async function authorize() {
       : t('upstreams.keyForm.nameRequired')
     if (error.value) return
   }
-  const missing =
-    form.method === 'password'
-      ? !secret.username.trim() || !secret.password
-      : !secret.token.trim()
+  if (
+    form.method === 'legacy' &&
+    !lookingUpId.value &&
+    (!/^[1-9][0-9]*$/.test(secret.userId.trim()) ||
+      !Number.isSafeInteger(Number(secret.userId)))
+  ) {
+    error.value = t('upstreams.account.invalidUserId')
+    return
+  }
+  const missing = usesPassword.value
+    ? !secret.username.trim() || !secret.password
+    : !secret.token.trim()
   if (missing) {
     error.value = t('upstreams.errors.invalid_credentials')
     return
   }
-  await guarded(async () => finishAuth(await upstreamsApi.auth(authInput())))
+  await guarded((signal) => upstreamsApi.auth(authInput(), signal), finishAuth)
 }
 
 async function verify() {
@@ -234,13 +297,13 @@ async function verify() {
     error.value = t('upstreams.account.codeInvalid')
     return
   }
-  await guarded(async () =>
-    finishAuth(
-      await upstreamsApi.verify({
-        challenge: challenge.value,
-        code: code.value,
-      })
-    )
+  await guarded(
+    (signal) =>
+      upstreamsApi.verify(
+        { challenge: challenge.value, code: code.value },
+        signal
+      ),
+    finishAuth
   )
 }
 
@@ -344,14 +407,17 @@ async function saveEndpoint() {
     error.value = input
     return
   }
-  await guarded(async () => {
-    await upstreamsApi.updateEndpoint(account.id, input)
-    toast.success(t('upstreams.account.endpointSavedReauth'))
-    emit('done', 'reauth')
-  })
+  await guarded(
+    (signal) => upstreamsApi.updateEndpoint(account.id, input, signal),
+    () => {
+      toast.success(t('upstreams.account.endpointSavedReauth'))
+      emit('done', 'reauth')
+    }
+  )
 }
 
 function submit() {
+  if (busy.value || probing.value) return
   if (props.mode === 'settings') return saveSettings()
   if (props.mode === 'endpoint') return saveEndpoint()
   return challenge.value ? verify() : authorize()
@@ -367,7 +433,7 @@ function submit() {
     :close-disabled="busy || probing"
     @close="close"
   >
-    <form class="space-y-4" novalidate @submit.prevent="submit">
+    <form class="space-y-4" :inert="busy" novalidate @submit.prevent="submit">
       <template v-if="challenge">
         <p class="text-sm font-semibold text-[var(--text-primary)]">
           {{ t('upstreams.account.twoFactorTitle') }}
@@ -402,7 +468,6 @@ function submit() {
               name="upstream-base-url"
               type="url"
               :placeholder="t('upstreams.account.baseUrlPlaceholder')"
-              @update:model-value="probeResult = null"
             />
           </FormField>
           <FormField :label="t('upstreams.account.proxyUrl')">
@@ -410,7 +475,6 @@ function submit() {
               v-model="form.proxyUrl"
               name="upstream-proxy-url"
               :placeholder="t('upstreams.account.proxyPlaceholder')"
-              @update:model-value="probeResult = null"
             />
           </FormField>
           <div class="flex flex-wrap items-center gap-2.5">
@@ -451,7 +515,13 @@ function submit() {
             </div>
           </div>
           <p
-            v-if="probeResult && !probeResult.password_login_available"
+            v-if="probeResult?.legacy_newapi"
+            class="text-xs text-[var(--text-secondary)]"
+          >
+            {{ t('upstreams.account.legacyDetected') }}
+          </p>
+          <p
+            v-else-if="probeResult && !probeResult.password_login_available"
             class="rounded-lg bg-[var(--status-warning-soft)] px-3 py-2 text-xs text-[var(--status-warning-text)]"
           >
             {{ t(`upstreams.account.passwordUnavailable.${form.platform}`) }}
@@ -483,11 +553,51 @@ function submit() {
         <FormField :label="t('upstreams.account.authMethod')" group>
           <SegmentedToggle
             v-model="form.method"
+            size="sm"
             :options="methodOptions"
             :label="t('upstreams.account.authMethod')"
           />
         </FormField>
-        <template v-if="form.method === 'password'">
+        <template v-if="form.method === 'legacy'">
+          <p
+            class="break-words text-xs leading-relaxed text-[var(--text-secondary)]"
+          >
+            {{
+              lookingUpId
+                ? t('upstreams.account.lookupHint', {
+                    site: form.baseUrl.trim(),
+                  })
+                : t('upstreams.account.legacyHint')
+            }}
+          </p>
+          <FormField
+            v-if="!lookingUpId"
+            :label="t('upstreams.account.legacyUserId')"
+          >
+            <TextInput
+              v-model="secret.userId"
+              name="upstream-user-id"
+              inputmode="numeric"
+              maxlength="16"
+            />
+          </FormField>
+          <ConsoleButton
+            v-if="canLookUpId"
+            variant="secondary"
+            size="sm"
+            data-upstream-lookup
+            @click="setLookup(!lookingUpId)"
+          >
+            {{
+              t(
+                lookingUpId
+                  ? 'upstreams.account.manualId'
+                  : 'upstreams.account.lookupLogin'
+              )
+            }}
+          </ConsoleButton>
+        </template>
+        <template v-if="usesPassword">
           <FormField :label="t('upstreams.account.username')">
             <TextInput
               v-model="secret.username"
@@ -507,9 +617,11 @@ function submit() {
         <FormField
           v-else
           :label="
-            form.method === 'pat'
-              ? t('upstreams.account.pat')
-              : t('upstreams.account.refreshToken')
+            form.method === 'legacy'
+              ? t('upstreams.account.legacyToken')
+              : form.method === 'pat'
+                ? t('upstreams.account.pat')
+                : t('upstreams.account.refreshToken')
           "
         >
           <TextInput
@@ -634,9 +746,11 @@ function submit() {
           {{
             challenge
               ? t('upstreams.account.verify')
-              : isAuth
-                ? t('upstreams.account.authorize')
-                : t('common.save')
+              : lookingUpId
+                ? t('upstreams.account.lookupId')
+                : isAuth
+                  ? t('upstreams.account.authorize')
+                  : t('common.save')
           }}
         </ConsoleButton>
       </div>

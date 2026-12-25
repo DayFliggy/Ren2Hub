@@ -3,13 +3,15 @@ package service
 import (
 	"context"
 	"errors"
-	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/google/uuid"
+	"net/http"
 	"net/url"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/google/uuid"
 )
 
 type UpstreamAuthRequest struct {
@@ -21,16 +23,20 @@ type UpstreamAuthRequest struct {
 	Username     string `json:"username"`
 	Password     string `json:"password"`
 	PAT          string `json:"pat"`
+	LegacyUserID *int   `json:"legacy_user_id"`
+	LegacyLogin  bool   `json:"legacy_login"`
 	RefreshToken string `json:"refresh_token"`
 }
 type UpstreamAuthResult struct {
-	AccountID int    `json:"account_id,omitempty"`
-	Challenge string `json:"challenge,omitempty"`
+	AccountID    int    `json:"account_id,omitempty"`
+	Challenge    string `json:"challenge,omitempty"`
+	LegacyUserID int    `json:"legacy_user_id,omitempty"`
 }
 
-// The challenge contains only the remote flow token and the account revision
-// that started the login. Credentials stay on the stack of the HTTP request.
+// The single-use challenge holds a remote flow token or a pending legacy 2FA
+// cookie jar. Passwords and imported keys never enter the challenge store.
 type upstreamChallenge struct {
+	legacyJar                               http.CookieJar
 	admin, id, oldPAT                       int
 	version                                 int64
 	until                                   time.Time
@@ -109,20 +115,38 @@ func StartUpstreamAuth(ctx context.Context, admin int, in UpstreamAuthRequest) (
 	if err = validateUpstreamEndpoint(c.platform, c.base, c.proxy); err != nil {
 		return
 	}
-	if (in.PAT != "" && (c.platform != "newapi" || in.Password != "" || in.RefreshToken != "")) || (in.RefreshToken != "" && (c.platform != "sub2api" || in.Password != "")) {
+	login := in.Username != "" || in.Password != "" || in.LegacyLogin
+	if login && (in.Username == "" || in.Password == "" || in.PAT != "" || in.RefreshToken != "") {
+		return out, errors.New("invalid_credentials")
+	}
+	if (in.PAT != "" || in.LegacyLogin) && c.platform != "newapi" || in.RefreshToken != "" && c.platform != "sub2api" {
 		return out, errors.New("invalid_credentials")
 	}
 	cred := UpstreamCredential{PAT: in.PAT, RefreshToken: in.RefreshToken}
+	if in.LegacyUserID != nil {
+		if *in.LegacyUserID <= 0 || strings.TrimSpace(in.PAT) == "" {
+			return out, errors.New("invalid_credentials")
+		}
+		cred.LegacyUserID = *in.LegacyUserID
+	}
 	ad, err := newUpstreamAdapter(c.platform, c.base, c.proxy, cred)
 	if err != nil {
 		return
 	}
 	switch {
+	case in.LegacyLogin:
+		var needsCode bool
+		out.LegacyUserID, needsCode, err = ad.legacyNewAPILogin(ctx, in.Username, in.Password)
+		if needsCode {
+			c.legacyJar = ad.client.Jar
+			return storeUpstreamChallenge(c)
+		}
+		return
 	case in.PAT != "":
 		_, err = ad.Snapshot(ctx)
 	case in.RefreshToken != "":
 		cred, err = ad.Refresh(ctx)
-	case in.Username != "" && in.Password != "":
+	case login:
 		c.token, err = ad.Login(ctx, in.Username, in.Password, c.uid, c.oldPAT, c.persist(&out))
 		if err == nil && c.token != "" {
 			return storeUpstreamChallenge(c)
@@ -171,6 +195,11 @@ func CompleteUpstreamAuth(ctx context.Context, admin int, id, code string) (out 
 	}
 	ad, err := newUpstreamAdapter(c.platform, c.base, c.proxy, UpstreamCredential{})
 	if err != nil {
+		return
+	}
+	if c.legacyJar != nil {
+		ad.client.Jar = c.legacyJar
+		out.LegacyUserID, err = ad.completeLegacyNewAPILogin(ctx, code)
 		return
 	}
 	err = ad.Complete(ctx, c.token, code, c.uid, c.oldPAT, c.persist(&out))

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
+import RiskAcknowledgementDialog from '@/components/common/RiskAcknowledgementDialog.vue'
 import { api } from '@/api/console'
 import { useSystemSettings } from '@/composables/useSystemSettings'
 import { useToast } from '@/composables/useToast'
@@ -63,10 +63,11 @@ async function confirm() {
       t('systemSettings.paymentCompliance.confirmed')
     }}</span>
   </section>
-  <ConfirmDialog
+  <RiskAcknowledgementDialog
     :open="open"
     :title="t('systemSettings.paymentCompliance.dialogTitle')"
-    :message="t('systemSettings.paymentCompliance.dialogMessage')"
+    :description="t('systemSettings.paymentCompliance.required')"
+    :acknowledgements="[t('systemSettings.paymentCompliance.dialogMessage')]"
     :confirm-text="t('systemSettings.paymentCompliance.dialogConfirm')"
     :loading="loading"
     @cancel="open = false"

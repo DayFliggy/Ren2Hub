@@ -554,6 +554,7 @@ onBeforeUnmount(() => {
         })
       "
       :confirm-text="t('pat.revoke')"
+      destructive
       :loading="busy"
       @cancel="revokeTarget = null"
       @confirm="revoke"

@@ -1,0 +1,3445 @@
+{
+  "upstream": "QuantumNous/new-api",
+  "role": "唯一上游",
+  "upstream_base_sha": "0143253591179419b6a1a374ee8e350018dd6c66",
+  "upstream_target_sha": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
+  "implementation_base_sha": "3ecad27408b93cd977de43c38b1c254f9730fa8f",
+  "candidate_sha": null,
+  "verification": "按工作树逐路径核对。源码处置不代表发布或生产验收。",
+  "counts": {
+    "skipped": 30,
+    "partially_absorbed": 95,
+    "absorbed": 64,
+    "adapted_to_vue": 32
+  },
+  "files": [
+    {
+      "path": ".github/release/plugin_sync_test.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "820c4e6bca6cf0418627a114f1bf3b268f71d1b0"
+      ],
+      "upstream_sha256": "c7a5aedba24e7fc3b03941b3a2fd96ad619cfade7240be357a1722132b645c49",
+      "local_sha256": null,
+      "category": "distribution",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "遵守 Ren2Hub 发布与产品边界。"
+    },
+    {
+      "path": ".github/workflows/docker-build.yml",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "820c4e6bca6cf0418627a114f1bf3b268f71d1b0"
+      ],
+      "upstream_sha256": "f08cb0e1aba731a80ac9943c32fbe01b3117cc601e051190bfd6540f7a729bb1",
+      "local_sha256": null,
+      "category": "distribution",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "遵守 Ren2Hub 发布与产品边界。"
+    },
+    {
+      "path": ".github/workflows/electron-build.yml",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "820c4e6bca6cf0418627a114f1bf3b268f71d1b0"
+      ],
+      "upstream_sha256": "8cb6b98fdb094949dcaf219cbf7644b6179d44243379c0d7a766dcdf8020b59a",
+      "local_sha256": null,
+      "category": "distribution",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "遵守 Ren2Hub 发布与产品边界。"
+    },
+    {
+      "path": ".github/workflows/plugin-sync.yml",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "820c4e6bca6cf0418627a114f1bf3b268f71d1b0"
+      ],
+      "upstream_sha256": "5590f141c90634f780aaedf9f8d8059e66175460ec39f18ea57cf37f1f5346b7",
+      "local_sha256": null,
+      "category": "distribution",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "遵守 Ren2Hub 发布与产品边界。"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "0fb8bc0336a1b4cf98d40c590344d311e7daffd1",
+        "820c4e6bca6cf0418627a114f1bf3b268f71d1b0"
+      ],
+      "upstream_sha256": "5ca496f71ba92755e79c2bffa5e423565988d15f635fd7716f42d8caa9c0d5c5",
+      "local_sha256": "a90e352df3f10a92ad707ec8111a59b426e84f29fc6c0c90655dbd98e76b1b87",
+      "category": "distribution",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "遵守 Ren2Hub 发布与产品边界。"
+    },
+    {
+      "path": "README.en.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "eeed74f5f06ab150c11d6b69f034a904b857b692"
+      ],
+      "upstream_sha256": "1878f97eea0717758927037d04e5e61ad28a357d219e1fb1cfee604b6ba88391",
+      "local_sha256": null,
+      "category": "shutdown",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "若提高 HTTP 超时，容器时限也需同步调大。"
+    },
+    {
+      "path": "README.fr.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "eeed74f5f06ab150c11d6b69f034a904b857b692"
+      ],
+      "upstream_sha256": "4a87ad28230d5066de758538a1a39627034f6b3361a7eb5d920049d5d1a46ce7",
+      "local_sha256": "459a5ee1c1ec20c105a3285c51bbe8a5719ab42c4bcdf5675014880cd9b36d59",
+      "category": "shutdown",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "若提高 HTTP 超时，容器时限也需同步调大。"
+    },
+    {
+      "path": "README.ja.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "eeed74f5f06ab150c11d6b69f034a904b857b692"
+      ],
+      "upstream_sha256": "f73ba80e9c384934d717ebc3c57eab66af5931c961bf548f6ec54dfb916e002a",
+      "local_sha256": "9334ef22ae183c7c08d6c63b02aefaef0679cab74c13569056b7c94ed33689ea",
+      "category": "shutdown",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "若提高 HTTP 超时，容器时限也需同步调大。"
+    },
+    {
+      "path": "README.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "eeed74f5f06ab150c11d6b69f034a904b857b692"
+      ],
+      "upstream_sha256": "a1ae4e8abf92d606a43b3203d3b8948e5a90642c08b3e7cbdeac9d06d26e5988",
+      "local_sha256": "6ed0fc6b272f6ba20a17259f5da073f9fde5036e1325484fb5ee3a1c4cbc4a0b",
+      "category": "shutdown",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "若提高 HTTP 超时，容器时限也需同步调大。"
+    },
+    {
+      "path": "README.zh_CN.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "eeed74f5f06ab150c11d6b69f034a904b857b692"
+      ],
+      "upstream_sha256": "0a8911a70cf582b17be03bc5187520ee81211aae60856bb43309586b6842c2aa",
+      "local_sha256": "6a56ed341fc7c00af11c00002c5f6636f9585fc5ba3be4a06fc49cceb35d0abc",
+      "category": "shutdown",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "若提高 HTTP 超时，容器时限也需同步调大。"
+    },
+    {
+      "path": "README.zh_TW.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "eeed74f5f06ab150c11d6b69f034a904b857b692"
+      ],
+      "upstream_sha256": "c3c96ef19710f6c896e8e76082df6ce48f4a5498f61c9cce584757a1ff5462cd",
+      "local_sha256": "b4e601a0eb030902e9100f1d3dcbb1f6e65a2ea9cc118019aaa541586225f79e",
+      "category": "shutdown",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "若提高 HTTP 超时，容器时限也需同步调大。"
+    },
+    {
+      "path": "common/api_type.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "4f3c21cb97e2bf2e5074b00d817ba721799b098390a2c3bb690fd7c3c35459ec",
+      "local_sha256": "d20eca6a10d32c7df666eb01fecf111e44b876f0f38e143fa86169da584f82f9",
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "common/endpoint_type.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "91381f84f62b5b4047de714a535107998d8da0d8b3776e129814e22d3bc6f8a9",
+      "local_sha256": "27d256c94109583e069a3cdb6248397858664ea49cfbb36ae07fcf428cbbe6ed",
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "common/init.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "ba0b5425df1013ffdb613e106515e81f137bf46d44e9c32b8ee9a11a1eafc034",
+      "local_sha256": "825099d39335ee0f42fb2418738f35a2522a286632bed80ae91f2c8607028f66",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "common/log_text.zh-CN.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "cf85b18b46a8a1316c51649bc331fa8ec76d8700",
+        "3ed5604e31c6f1275f904b11a0fb4f4cf76a9024",
+        "ad1988f70283bc7893d3d69147a789177ac8a55a",
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509",
+        "e1f6cc414f2c70d138d646f9028116e491ada1d9"
+      ],
+      "upstream_sha256": "2b0e2c988cb64d3dc561ef0e719e4c00831071b70ffad12b5621558cd35b32ea",
+      "local_sha256": "1a7eba3e157ef44c4f838d73396bf1982f7d94660337d3617cf89c3006218ecd",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "隔离失败行，区分确定回滚和提交未知，停机前排空待写增量。Stripe 临时结算失败要求重投，保留最多一次入账。停机等待已提交任务、退款及余额落库。渠道缓存按本地无分组合同装载，查询失败不替换原表。看板定期与收尾写入共用一个写入器，停机额外等待最多 5 秒。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "common/model.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "f011e2e80d23d1f6c2914f45fc9da1f31dd6e26ec711e9ec74be7351f3e9b9f6",
+      "local_sha256": "f011e2e80d23d1f6c2914f45fc9da1f31dd6e26ec711e9ec74be7351f3e9b9f6",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "common/utils.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "f0d6be9f29fc9287dee6be93448a2196e0b21ecb786c029956f10aa922b9cb1b",
+      "local_sha256": "f0d6be9f29fc9287dee6be93448a2196e0b21ecb786c029956f10aa922b9cb1b",
+      "category": "settlement",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "constant/api_type.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "1e0ea83bd311e9447aa5b1a2fa6b89ff0e2ffc6f90c702891d074796c019eec4",
+      "local_sha256": "1e0ea83bd311e9447aa5b1a2fa6b89ff0e2ffc6f90c702891d074796c019eec4",
+      "category": "channel",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "constant/channel.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "8e3c450f3cc61f5ea88df896cc63d91d53f0ce0748bf6f4031efd055b63161dc",
+      "local_sha256": "a3076f3913a8bd9b54e35d7cf187deda08c2821b4cfebd82c1d7e2ef48f9ab55",
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "controller/channel.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1"
+      ],
+      "upstream_sha256": "40bc33338194b50215744c0f155517b659f734cef3f396c21fd659273aea38ac",
+      "local_sha256": "ed9ed879f2a3a783819be1f9c31ec5aa608f4ca416ddddcebe27d88b011e1d62",
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按字段权限读取渠道配置，隐藏凭据，限制只读字段回写。",
+      "compatibility_risk": "平台管理员按渠道字段权限读取与提交。保留单 Key、路由独立编辑、凭据占位校验与渠道倍率，移除业务组、多 Key 和退役渠道路径。"
+    },
+    {
+      "path": "controller/channel_authz_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1"
+      ],
+      "upstream_sha256": "e325bebabc4561ae2d4486f0643058600b3e8ec23fdaffd5e78d27f092a809e0",
+      "local_sha256": "a2ac8ee616d0dc26a188517714274f6d6b0cb02704b5868ad5586395ba536732",
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按字段权限读取渠道配置，隐藏凭据，限制只读字段回写。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "controller/channel_multi_key_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1"
+      ],
+      "upstream_sha256": "56129a823384fdfadc1ad49bc8c787fb790cabd65bf69fc3617bff527e4578f6",
+      "local_sha256": null,
+      "category": "retired",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "业务组缓存、多 Key、订阅及默认计费表达式不属于当前产品。",
+      "compatibility_risk": "禁止恢复已删除的数据模型与默认价格。"
+    },
+    {
+      "path": "controller/channel_test_internal_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "0923edf706992e68d034d4d00315860bbece50a48df698a3f18202d4b40bb569",
+      "local_sha256": "25d78a85106fd1135eb2d727cf90890c62272880df054d182878aeab3b263d56",
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "controller/channel_upstream_update.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1"
+      ],
+      "upstream_sha256": "0bdaefbecf6060f8b7710765c6b7fbf1d7a397b71eb1e0f73c75887e2968fe33",
+      "local_sha256": "1742a8e4c7c9f5f94e3741607ee14a349717984467d15ed9cf992d33e6c641b7",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。按字段权限读取渠道配置，隐藏凭据，限制只读字段回写。忽略或重新加入发现列表中的具体模型时只操作其精确规则，保留管理员手写的模式。",
+      "compatibility_risk": "模型发现与变更沿用单凭据、管理员授权和路由缓存发布。只改动有权限的模型设置，不替换其余渠道配置。"
+    },
+    {
+      "path": "controller/channel_upstream_update_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "820d8dc6b7083d360155877d9a29fa16a79edc8802daeae3b3d00cd29b778142",
+      "local_sha256": "73886deeb6daf890312fab36c41f7f3417acb51d040167ecba8ae31f67b037e8",
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。复用模型匹配器，支持 re:，按元素出现次数确认作用域。忽略或重新加入发现列表中的具体模型时只操作其精确规则，保留管理员手写的模式。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "controller/payment_webhook_availability_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ad1988f70283bc7893d3d69147a789177ac8a55a"
+      ],
+      "upstream_sha256": "684a962dbc56de6847ea9b0d3a20994c13654f3516bf0d9bf3130521d0d08763",
+      "local_sha256": "6b0962452cab429b5e710bf6b3df47d340cc59969d3b81e31168f6b4acffe0f3",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Stripe 临时结算失败要求重投，保留最多一次入账。",
+      "compatibility_risk": "保留签名、商户、会话及金额校验，加赠与返利分开计算。"
+    },
+    {
+      "path": "controller/relay.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "3246aafb8006d7305d885c7ca925f25dfaba3ca142ee25784f6900eed433beaa",
+      "local_sha256": "cfb5199ffa66dc0fbc1c2575a2e320bf9dd13f9ce1cd7d318b8f253e61a53651",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "计数端点只转发原生请求，不走估算和预扣。实际生成保持渠道选择、并发与用量观测。"
+    },
+    {
+      "path": "controller/relay_count_tokens_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "01a234c71c4b6476cdb833b5736b239ed8906712d93bb2e7300b3127dbe4494a",
+      "local_sha256": "392987b89e987419c42b05937dc3573dca421d2e34793014d7bd73674baa9f1b",
+      "category": "media",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "原生计数只转发。媒体变体和坏载荷在实际非透传规范化入口验证。",
+      "compatibility_risk": "原生透传和计数的请求体合同不变。"
+    },
+    {
+      "path": "controller/relay_stream_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "4c24e177349c617e94962d29c402358df4e86a75eb0a586fd3f6b87946dc2a85",
+      "local_sha256": "1dc60c1608823cc5912142584c4f6631d1a3cf68500abd73d63fce5ff88de7e7",
+      "category": "media",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "原生透传和计数的请求体合同不变。"
+    },
+    {
+      "path": "controller/request_plugin.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "efa2c455b4923849568e41f76ae5c93fa86ef236e00d3eacb0fc53e7cc2bea0f",
+      "local_sha256": "98e0ece852d5728f2f4c029dfa6b34afaf86314cf9b9b778304d34668292abfe",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "controller/responses_websocket_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "ef2ef399ebca4d04e9923ab98d32daab596999af009a93466dd29df230a9cde2",
+      "local_sha256": "d80db13cc115800036b8f7ebd61743750e4b5b26c2c9982bb392d7704091c415",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "controller/task_plugin.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "499c59241fba80f182abb614198c65003cf561513e894816dc923738e885ff29",
+      "local_sha256": "499c59241fba80f182abb614198c65003cf561513e894816dc923738e885ff29",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "controller/task_plugin_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "9205e5be050d5ea8c572159b226d1ea8a8b855fd25cf6c761f4e27262d27a963",
+      "local_sha256": "59911697566acc20fde1aa5a5447fd0cd9cc1a7ce46a1711996073fbd24ad0b9",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "controller/topup.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "ba83a025c253a3d213ff355591094857a140983d",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "63f09815213f1da39270a3b9c96be67c591a8a8ad206e3728b05ddb1dde1a732",
+      "local_sha256": "49659f846259e774488c89350e43e74721bf9a80b77d2a46baead3a14b717094",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "报价与建单统一在舍入前检查最低实付，按币种精度舍入后必须为正。共用人民币报价接口按支付方式区分易支付和 GMPay，后者以分为单位核对网关下限。Stripe 核对单价、小计和 TOKENS 数量，保留本地无分组报价。保留原始整数额度，支付回调和补单按冻结额度入账。",
+      "compatibility_risk": "Vue 按支付渠道展示输入下限，服务端按展示模式换算，本金保留原始额度。采用 GMPay 和易支付统一实付报价与冻结加赠，不启用业务组和金额折扣。"
+    },
+    {
+      "path": "controller/topup_quota_limit_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "ba83a025c253a3d213ff355591094857a140983d",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "639060c9e3ecf29511df1bc104b23b54a688cf3081258a74818cf2ba89600523",
+      "local_sha256": "ea96932a4a9427fbc33ceac3bec52f60fc4ecb7253bd225c2771d7de5fd785f9",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "报价与建单按同一币种精度处理，保持冻结实付和本金。Stripe 核对单价、小计和 TOKENS 数量，保留本地无分组报价。保留原始整数额度，支付回调和补单按冻结额度入账。",
+      "compatibility_risk": "保留签名、商户、会话及金额校验，加赠与返利分开计算。"
+    },
+    {
+      "path": "controller/topup_stripe.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ba83a025c253a3d213ff355591094857a140983d",
+        "ad1988f70283bc7893d3d69147a789177ac8a55a"
+      ],
+      "upstream_sha256": "8fda1647551b29b73d93128292a0b71d9422aaf42ac74a0c8bd5c7c5100a89c8",
+      "local_sha256": "e4adea2db5964487cc6de8ed3eb94b02ededf4a51bd23c4e3630765ae2084b58",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Stripe 核对单价、小计和 TOKENS 数量，保留本地无分组报价。Stripe 临时结算失败要求重投，保留最多一次入账。",
+      "compatibility_risk": "Checkout 会话绑定、税前报价和支付核验沿用本地单笔入账合同。Money 为数量，实付独立冻结，含加赠的额度由 ExpectedQuota 保存。仅钱包支付，不走订阅与业务组折扣。"
+    },
+    {
+      "path": "controller/topup_waffo.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "1c270272a437ba8b6e89a465fc03d7ac57094961c7639baff53a270e8f8e8fbf",
+      "local_sha256": "81994b94c3ec0860b0f3ff73c8e563a45aab6f5a0ea120f2ebf8b997912c3478",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "报价与建单统一在舍入前检查最低实付，按币种精度舍入后必须为正。保留原始整数额度，支付回调和补单按冻结额度入账。",
+      "compatibility_risk": "付款币种精度与实付由 quoteTopUp 统一处理，回调按商户、终态和冻结金额核验。保留加赠与本金返利，不引入业务组或订阅。"
+    },
+    {
+      "path": "controller/topup_waffo_pancake.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "e608ed091293e2a3871a91fafc05de06fe127527",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "574fbef76dcf640383283e49b6396a6565a6d113cf2be5264f7139a3ee38fc6e",
+      "local_sha256": "f317ff2ce403e052d1d482f91670ad3a1af6012c59d9df5a36e561f8bd3d9d92",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "报价与建单统一在舍入前检查最低实付，按币种精度舍入后必须为正。Pancake 已验签付款遇到临时查单错误时请求重投。保留原始整数额度，支付回调和补单按冻结额度入账。",
+      "compatibility_risk": "使用钱包统一报价和加赠快照，保留店铺、环境、金额和币种校验。临时查单错误需重试，永久拒绝不入账，无订阅分支。"
+    },
+    {
+      "path": "controller/topup_waffo_pancake_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "e608ed091293e2a3871a91fafc05de06fe127527",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "a391285e0e0a95fe269e5f4f7d97f58cccbe0bbc0ab3dfdc6588520ec1e406ef",
+      "local_sha256": "f939cc81dd0264cecc9adb5cea920188c6d15da19f98c54122d5d8d860f0efba",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "报价与建单按同一币种精度处理，保持冻结实付和本金。Pancake 已验签付款遇到临时查单错误时请求重投。保留原始整数额度，支付回调和补单按冻结额度入账。",
+      "compatibility_risk": "保留签名、商户、会话及金额校验，加赠与返利分开计算。"
+    },
+    {
+      "path": "docker-compose.dev.yml",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "eeed74f5f06ab150c11d6b69f034a904b857b692"
+      ],
+      "upstream_sha256": "f637ce764d877546ee784c113f97dbfee6351e8b62247b3a3d198b6cbcba5b51",
+      "local_sha256": "a299b907a64fbc349cb597540044dc1f57623eb98b79b477e66357a527176e81",
+      "category": "shutdown",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "容器停机宽限 3 分钟，覆盖默认请求与账务收尾。",
+      "compatibility_risk": "若提高 HTTP 超时，容器时限也需同步调大。"
+    },
+    {
+      "path": "docker-compose.yml",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "eeed74f5f06ab150c11d6b69f034a904b857b692"
+      ],
+      "upstream_sha256": "1c4bab44db87606e45e9ad152d9508a7fa61e6f41f2ff2f82076da615218dfa6",
+      "local_sha256": "fed29dc5fce5653cfc1e4b6b5cd6a29cc39063509eb37fb0bb897c0cecd90aaa",
+      "category": "shutdown",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "容器停机宽限 3 分钟，覆盖默认请求与账务收尾。",
+      "compatibility_risk": "若提高 HTTP 超时，容器时限也需同步调大。"
+    },
+    {
+      "path": "docs/installation/BT.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "eeed74f5f06ab150c11d6b69f034a904b857b692"
+      ],
+      "upstream_sha256": "fc3223a4fa7511e2ed279d140f5b511bd8da9dfa2ac75f9d103e0c1b33787597",
+      "local_sha256": "ec53cc6454688ea9ad27ab646da5dd0a8431183ddc1107cab1a5f7764ffe3944",
+      "category": "shutdown",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游发布流水线、电子桌面端、市场同步或安装文档不替换本地交付流程。Linux amd64 沿用 Go 默认 v1。",
+      "compatibility_risk": "若提高 HTTP 超时，容器时限也需同步调大。"
+    },
+    {
+      "path": "logger/logger.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "94432e3e1c36b7fa6edf0765fed792f56535a90aef37c29c69252cd2a4658d12",
+      "local_sha256": "94432e3e1c36b7fa6edf0765fed792f56535a90aef37c29c69252cd2a4658d12",
+      "category": "logger",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "原子日志计数。保留原并发验收，任何竞争均失败。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "main.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "cf85b18b46a8a1316c51649bc331fa8ec76d8700",
+        "3ed5604e31c6f1275f904b11a0fb4f4cf76a9024",
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "28e3fb8194e1ab5281c545b3e86e186cbd170f78b933e851718110c30294ad58",
+      "local_sha256": "090c78a011542808b89bbe4702e0bbbe21709a59bf86fe7799754194833f6fcd",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "隔离失败行，区分确定回滚和提交未知，停机前排空待写增量。停机等待已提交任务、退款及余额落库。看板定期与收尾写入共用一个写入器，停机额外等待最多 5 秒。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "main_test.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "3ed5604e31c6f1275f904b11a0fb4f4cf76a9024",
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "381228492e49eb98c77620b9ab88db5847f8a63dfccf918d3b1aa6aee1899232",
+      "local_sha256": "381228492e49eb98c77620b9ab88db5847f8a63dfccf918d3b1aa6aee1899232",
+      "category": "settlement",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "隔离失败行，区分确定回滚和提交未知，停机前排空待写增量。停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "model/channel.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "32900a281aee0592bfedeb6c3165f38a89697d319c015bfe40a278ee2848c50a",
+      "local_sha256": "1f429aacb65cbff89f4dc0fc65ad5038fc924e061068cc1526b16efe11bba940",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "model/channel_cache.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e1f6cc414f2c70d138d646f9028116e491ada1d9"
+      ],
+      "upstream_sha256": "50a1b6c2f883a9dd4a871cbd72ca792c8ad5fd4e33bcc8a91ebd109809275f92",
+      "local_sha256": "a6405d03e574f25860e4280d6663113f476d4f37b589211d26d964ea6f17ec00",
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "渠道缓存按本地无分组合同装载，查询失败不替换原表。",
+      "compatibility_risk": "按单 Key、去分组和令牌路由合同构造渠道缓存，加载失败保留原快照，避免以空表替换可用渠道。"
+    },
+    {
+      "path": "model/channel_cache_missing_group_test.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "e1f6cc414f2c70d138d646f9028116e491ada1d9"
+      ],
+      "upstream_sha256": "fada32f42ba7d1d29003351dd0c610cf99356ef32d6406cbd3d91f422f33c7dc",
+      "local_sha256": null,
+      "category": "retired",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "业务组缓存、多 Key、订阅及默认计费表达式不属于当前产品。",
+      "compatibility_risk": "禁止恢复已删除的数据模型与默认价格。"
+    },
+    {
+      "path": "model/model_meta.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "6bfb754da575889cb4309c8d93d92b9450db35d30a87838c10fc51d9c11f9b6b",
+      "local_sha256": "db0b8be22b96b3f11b3091dfd1e6b479e256a39e431cd10f52d7ea8a18edbc66",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "model/payment_method_guard_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "cfa2d8fc33430fc14babd5072d5d2e871ace283c"
+      ],
+      "upstream_sha256": "5281a4f6d5814dcb93ce68ff0d0ef4bcd0faa2515f37f6f0f7a59399e64ccf86",
+      "local_sha256": "1f7e0eced6b89730fe1c85889f37eeda5097d79759936e41e5276e7a849632a8",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "历史 Creem 数量按原始额度解释，Stripe Money 保留数量语义。",
+      "compatibility_risk": "保留签名、商户、会话及金额校验，加赠与返利分开计算。"
+    },
+    {
+      "path": "model/quota_reminder.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "3ed5604e31c6f1275f904b11a0fb4f4cf76a9024",
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "8a1e4a35ae595c75a5681d0b0c402d82cc763e33521b95fcedce29b73af12cf8",
+      "local_sha256": "d3ae25cabfab35917b720549d241746a0a688fa9341c6d881bfa08c33d1638f9",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "余额锁忙则跳过可选提醒，避免读取落库中间状态。",
+      "compatibility_risk": "单机批量记账用余额分片锁同时读持久余额和排队增量。锁忙时跳过可选提醒，避免阻塞已完成的入账。"
+    },
+    {
+      "path": "model/quota_reserve.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "850ada42c0aca2285a00153a76ee152a87c2affc",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "b73deb947475bc710c1c233f77c337923f399425ba071b5fe3feb83d8caf0472",
+      "local_sha256": "29bae4403ec84eeb7b25d1b75507ac1bdbcf789378dd88fd8cde567f1f0357f2",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "缓存代际和数据库条件预扣防止陈旧余额被重复消费。钱包与令牌差额同事务提交。",
+      "compatibility_risk": "钱包与令牌共用单节点分片锁。先处理待刷增量，Redis 缓存按代际检查有效性，数据库条件预扣避免陈旧余额超扣。"
+    },
+    {
+      "path": "model/quota_reserve_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "3ed5604e31c6f1275f904b11a0fb4f4cf76a9024",
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509",
+        "850ada42c0aca2285a00153a76ee152a87c2affc",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "223eb7981b18340217d6679a09f3e9e9515dbcd286cf301bea265f1a05b15b11",
+      "local_sha256": "62e5f47135d015aff993c5cbca354d5034fcb8398cb71ac34f1145146195e1bb",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "隔离失败行，区分确定回滚和提交未知，停机前排空待写增量。停机等待已提交任务、退款及余额落库。缓存代际和数据库条件预扣防止陈旧余额被重复消费。钱包与令牌差额同事务提交。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "model/quota_settlement.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "850ada42c0aca2285a00153a76ee152a87c2affc",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "9dcf1909754a4398e0b5241ce6242511ca8f4234aff1ba30538e404a7077748f",
+      "local_sha256": "0ddba83b1f4760a2ed2af2742ecb35883dc8f977d78a371bc919ebc943d09782",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "缓存代际和数据库条件预扣防止陈旧余额被重复消费。钱包与令牌差额同事务提交。",
+      "compatibility_risk": "预扣、批量写回与同步结算共用单节点余额锁。先清待刷差额，再以同一事务变更钱包和令牌，按提交结果区分确定回滚和未知状态，同步刷新或失效缓存。"
+    },
+    {
+      "path": "model/request_policy.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "82f3c5081ae8c30f5437982e905fa626fef7bc713c636b4d32313d0f2303b5df",
+      "local_sha256": "82f3c5081ae8c30f5437982e905fa626fef7bc713c636b4d32313d0f2303b5df",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "model/subscription.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e608ed091293e2a3871a91fafc05de06fe127527",
+        "ad1988f70283bc7893d3d69147a789177ac8a55a",
+        "ecb04deef2f03522ab460b5032e616d54710f916",
+        "caedc72f93b9e2f1fd711b211d8c9215d8ad519d"
+      ],
+      "upstream_sha256": "c3193e33f348864a707893d28f0c23a56586fdf0a394cc7a4daaf078fc1deda3",
+      "local_sha256": null,
+      "category": "retired",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "业务组缓存、多 Key、订阅及默认计费表达式不属于当前产品。",
+      "compatibility_risk": "禁止恢复已删除的数据模型与默认价格。"
+    },
+    {
+      "path": "model/subscription_reset_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "caedc72f93b9e2f1fd711b211d8c9215d8ad519d"
+      ],
+      "upstream_sha256": "991f45f3c0b3bb7dfd3fb724003cc097ec882b1db7c08db7b920094d31ebe6eb",
+      "local_sha256": null,
+      "category": "retired",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "业务组缓存、多 Key、订阅及默认计费表达式不属于当前产品。",
+      "compatibility_risk": "禁止恢复已删除的数据模型与默认价格。"
+    },
+    {
+      "path": "model/token.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "ad4d5ed27be34ff6aff47f39395b2d53a9cc2a7daa7fcd07f6da044d8dd4cbbb",
+      "local_sha256": "47733d9bb5ccfb8fc0360828cd1c673ca7773017dcb3691e6584027cbf54411a",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "令牌额度沿用本地单节点同步写和缓存失效机制，在事务内使用共享的令牌差额更新。"
+    },
+    {
+      "path": "model/topup.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e608ed091293e2a3871a91fafc05de06fe127527",
+        "ba83a025c253a3d213ff355591094857a140983d",
+        "73d610e319117529c33c7f3c751cb878591183b3",
+        "ad1988f70283bc7893d3d69147a789177ac8a55a",
+        "cfa2d8fc33430fc14babd5072d5d2e871ace283c"
+      ],
+      "upstream_sha256": "21ee1f8bd472edd86463728922a2d1f508c89d4915542f5df61d93c85f7e72b9",
+      "local_sha256": "c22a50997d4d27fabbf41a7e3977f6ab10253a71bfe24d70da4402bce7130c8e",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Pancake 已验签付款遇到临时查单错误时请求重投。Stripe 核对单价、小计和 TOKENS 数量，保留本地无分组报价。保留原始整数额度，支付回调和补单按冻结额度入账。Stripe 临时结算失败要求重投，保留最多一次入账。历史 Creem 数量按原始额度解释，Stripe Money 保留数量语义。",
+      "compatibility_risk": "六种充值与 GMPay 的核验、返利及加赠通过本地统一结算完成。按订单快照入账，旧单按提供商还原本金。查询保持所有者与统计合同。"
+    },
+    {
+      "path": "model/twofa.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "7ff301fbe98042020ad0b8b62dee51c45b5eed38"
+      ],
+      "upstream_sha256": "ca1d218201d2357d4ddb69629fb2dc588f46f2d1cf3977208ebc7771c1261a14",
+      "local_sha256": "ca1d218201d2357d4ddb69629fb2dc588f46f2d1cf3977208ebc7771c1261a14",
+      "category": "auth",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "双因素绑定与登录共享一次性验证。",
+      "compatibility_risk": "保留本地一次性消费与并发守卫。"
+    },
+    {
+      "path": "model/twofa_enrollment.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "7ff301fbe98042020ad0b8b62dee51c45b5eed38"
+      ],
+      "upstream_sha256": "316f6c70279c92b6c76dcf6273bb4bb9fbe4d01763f2c981aa8005069272b012",
+      "local_sha256": "316f6c70279c92b6c76dcf6273bb4bb9fbe4d01763f2c981aa8005069272b012",
+      "category": "auth",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "双因素绑定与登录共享一次性验证。",
+      "compatibility_risk": "保留本地一次性消费与并发守卫。"
+    },
+    {
+      "path": "model/usedata.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "cf85b18b46a8a1316c51649bc331fa8ec76d8700"
+      ],
+      "upstream_sha256": "ab99bf9238cc580aeb5facb331976620c71bef1e6824fa2bf95ccb088297f032",
+      "local_sha256": "d35e43a893dfb0f567adf39c5454cc3049ad7dc1ddf9fa27220950a79ef734e2",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "看板定期与收尾写入共用一个写入器，停机额外等待最多 5 秒。",
+      "compatibility_risk": "不恢复业务组，看板保存超时不重放结算。"
+    },
+    {
+      "path": "model/usedata_flow_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "cf85b18b46a8a1316c51649bc331fa8ec76d8700"
+      ],
+      "upstream_sha256": "49509e40a08fb9fe2ae65eeda9b635e1e339588eb3dbf129039814783293e687",
+      "local_sha256": "d3db06e434c854c1c7b822da9b6eb04e8af0c0f90b112f96d9ead6f691cf92e8",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "看板定期与收尾写入共用一个写入器，停机额外等待最多 5 秒。",
+      "compatibility_risk": "不恢复业务组，看板保存超时不重放结算。"
+    },
+    {
+      "path": "model/user.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "34f2067500ec6819528253fd0bb0e762e60d52cbbfbb66de545ee9a4f37de376",
+      "local_sha256": "04bbef7c8f188db01542550f1e49d27ab2cf84575b043a30074dbe815b10aa4e",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。钱包与令牌差额同事务提交。",
+      "compatibility_risk": "本地批量和同步调额都在余额锁中处理缓存增量与入库状态，避免和结算、水合交错。"
+    },
+    {
+      "path": "model/user_authentication_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "7ff301fbe98042020ad0b8b62dee51c45b5eed38"
+      ],
+      "upstream_sha256": "d5e1e0c1050432a5006a3df9015fbd3e4d7c2227bedb3862617c1820d3af3c18",
+      "local_sha256": "64f266c548936c5748bb82e6ba7a7a561a234afd0d4345465a52c5653346de3a",
+      "category": "auth",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "双因素绑定与登录共享一次性验证。",
+      "compatibility_risk": "保留本地一次性消费与并发守卫。"
+    },
+    {
+      "path": "model/user_update_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "0e15a86294b66f04e9765cd5715f5005890a871a5b14af2bc494ee39647ca134",
+      "local_sha256": "269899fc43c1cbb46dcd94f079cf698c883575077498198452ec693d9fde79da",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "model/utils.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "3ed5604e31c6f1275f904b11a0fb4f4cf76a9024",
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "1df40b43da423dd2557649dfc3f7011340b1d1ab77d34b6def90289d634ec4be",
+      "local_sha256": "6055b82bbc7d64365e615c8be2e53fcc705a6f8f96d727e7727a9d3e15ff9992",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "隔离失败行，区分确定回滚和提交未知，停机前排空待写增量。停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留分类型的本地批量队列与锁，逐行落库并独立归队。关停时取消周期写入，限时排空，提交结果不明不得重放。"
+    },
+    {
+      "path": "pkg/billingexpr/expr.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "f2869fe09937eb126cd6e28814f0bcc07273a90492e2aa8724699c53aacc00c3",
+      "local_sha256": "f2869fe09937eb126cd6e28814f0bcc07273a90492e2aa8724699c53aacc00c3",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pkg/jsplugin/aliases.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "9c3f57698bf3e823773c114eafafb83a05bfba1f424b5c82c8ed4d20d274daed",
+      "local_sha256": "4fe3376dcaa2d0fd4f88e15107c8dacca4c254e482d2a57a6852343300b88cad",
+      "category": "plugins",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pkg/perf_metrics/metrics_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "20642371f8805bb3ae93c7a7b73f6f8a9c946bc80a1d64337fb70c7d5afd4e24",
+      "local_sha256": "30793548ea096b9f6fadaa70301cec1a61a6fd1034192802d2ead17afdbc04e2",
+      "category": "media",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "原生透传和计数的请求体合同不变。"
+    },
+    {
+      "path": "pkg/perf_metrics/outcome.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "fc0149e24296f798416e565bef2e78a91c0aa5fffad71717b9ba25f5deaa5981",
+      "local_sha256": "24e1b78ccb53f1ad2f41f0eeba53cb5a2350b4b3bcb32efd5643d068fb06f931",
+      "category": "media",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "原生透传和计数的请求体合同不变。"
+    },
+    {
+      "path": "pkg/requestpatch/patch.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "cc8316e9cb7520775a1983c70131097f0db05d796a455c8c138ab9ca8aa06f01",
+      "local_sha256": "cc8316e9cb7520775a1983c70131097f0db05d796a455c8c138ab9ca8aa06f01",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pluginkit/engine.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "22b53610da5613af1b9d0ead1466e9b3f658de9bb22b2cee9fb9449b6b7fdcec",
+      "local_sha256": "22b53610da5613af1b9d0ead1466e9b3f658de9bb22b2cee9fb9449b6b7fdcec",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pluginkit/fetch.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "c54f394283078a4f3253e2c347edb7d53dfb21023e239c50756794a7e26e303a",
+      "local_sha256": "c54f394283078a4f3253e2c347edb7d53dfb21023e239c50756794a7e26e303a",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pluginkit/host.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "85df65ccaa6fb292191375616d5eb69f407e29ec53e7d1403744140f6761403f",
+      "local_sha256": "58001874d076cd958693749a8cca3bf0253f21152c7183a37e8a757a91af0b8c",
+      "category": "plugins",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pluginkit/json_state.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "d88727650a60c68e1726510cb81425056106c2a35bee313f3354a4fae3237db1",
+      "local_sha256": "d88727650a60c68e1726510cb81425056106c2a35bee313f3354a4fae3237db1",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pluginkit/media.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "76efbb93c3bce06ae7217f09c4d953174062ccb1046d509ccb969d607af1eee7",
+      "local_sha256": "76efbb93c3bce06ae7217f09c4d953174062ccb1046d509ccb969d607af1eee7",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pluginkit/meta.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "6dbf61552a3c67df4a590099025ce7cafb0a598bdb469b0eece28555e0737f54",
+      "local_sha256": "ac1c94127503e4691c9259effffce8719251c48fbb7b0bdb5bee46012f3a1d08",
+      "category": "plugins",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pluginkit/meta_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "b8c794a5eee61501b35063bfa39cf4aaa77d69bca586d0db1cd782cb2c11fe9a",
+      "local_sha256": "b8c794a5eee61501b35063bfa39cf4aaa77d69bca586d0db1cd782cb2c11fe9a",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "pluginkit/transform.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "cd986853fa3a6737dbe47f1a778e368e778ff971f2acf74e15cb4c313592281e",
+      "local_sha256": "cd986853fa3a6737dbe47f1a778e368e778ff971f2acf74e15cb4c313592281e",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "pluginkit/utils.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "78ab8b239bcffb5cb80c25a5c64530874c56a2a6df438e0c965245b7cef142c7",
+      "local_sha256": "78ab8b239bcffb5cb80c25a5c64530874c56a2a6df438e0c965245b7cef142c7",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "pluginkit/v1.d.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "4842cf0259315ee5c2073e3d1d1e6450f9408ff46d343d117bddf40a583aa0af",
+      "local_sha256": "1bf68b1b3b94b0b6bfc580791011ff0c5023def471b7728412fc60ffa400829a",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。内联媒体规范化，按实例和源码指纹授权 Base64 读取。阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "pluginkit/v1.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "e802a62dba5f6d94b856b99778e379f2ddc49229cc87419825a5afa52ba363c6",
+      "local_sha256": "e3c636508823770411deb1a6954c8cf9921ba0a533697e35dec7e37c492e8e96",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。内联媒体规范化，按实例和源码指纹授权 Base64 读取。阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "请求插件文档仅保留本地支持的作用域，明确按版本授权的媒体读取和模型匹配；保留现有任务路由与早期错误处理合同。"
+    },
+    {
+      "path": "pluginkit/v1.schema.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "4977fff0df6dfd890d51b1dc6f6e9728bef9f24dca58cdd7d1696cffe18f0a84",
+      "local_sha256": "a43513fa78d298a20d608dea31280be8e446731cc6884a521fb6d0f8618826b1",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。内联媒体规范化，按实例和源码指纹授权 Base64 读取。阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "plugins/alibaba_responses_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "fb50c03d6f970f09edc3fe8d153250b72f3bfbf6f42fc00d63b4323ceb15c246",
+      "local_sha256": "b1637bbabe0e4c574842802999d11fdf2247ac37fe8622dcded447b5fad3e4a5",
+      "category": "plugins",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "plugins/builtin_plugins_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "d87d45547510e5217922a4bceb961d259d6f1ff7808cd85d92a7bb5b248544f9",
+      "local_sha256": "d87d45547510e5217922a4bceb961d259d6f1ff7808cd85d92a7bb5b248544f9",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "plugins/tasks/alibaba/plugin.js",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "f6b34b4f523c5f8f763d6ceb63e4f9388bfa92332bafcaae69f904e0d7ace339",
+      "local_sha256": "f6b34b4f523c5f8f763d6ceb63e4f9388bfa92332bafcaae69f904e0d7ace339",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "plugins/tasks/google/plugin.js",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "159636f1da5191f1ee8e2fea1f051d1557097555"
+      ],
+      "upstream_sha256": "bec683ebb55bc16a40511ab50cd59118414aa06744546ab52cc228d900566cd8",
+      "local_sha256": "bec683ebb55bc16a40511ab50cd59118414aa06744546ab52cc228d900566cd8",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Google Veo 使用 sampleCount。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "plugins/tasks/vidu/plugin.js",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "74c0c729fb9bd1998ea554d4f953ade3fac6b363"
+      ],
+      "upstream_sha256": "55aedaea747f4da1032fafd8f38d0dfca711f4aae52c83a90f6fddf827f30c28",
+      "local_sha256": "55aedaea747f4da1032fafd8f38d0dfca711f4aae52c83a90f6fddf827f30c28",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Vidu 同步水印处理和测试。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "plugins/vidu_responses_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "74c0c729fb9bd1998ea554d4f953ade3fac6b363"
+      ],
+      "upstream_sha256": "f84fb682b0207b9f256aa7c501b7973105051cb7c9d7623b984fb65234afac87",
+      "local_sha256": "f84fb682b0207b9f256aa7c501b7973105051cb7c9d7623b984fb65234afac87",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Vidu 同步水印处理和测试。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "relay/channel/ali/adaptor.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "298cef9743bebcb5f3f9d41f197693cbb5976aa97d685a965b83ace9c0141df1",
+      "local_sha256": "298cef9743bebcb5f3f9d41f197693cbb5976aa97d685a965b83ace9c0141df1",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "relay/channel/claude/adaptor_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "9e6e9e77ea40a2e61a12aab0e96ebd460d3a73cc"
+      ],
+      "upstream_sha256": "9d3536bb1f898eb0db28d312bbc6b2510dadda15e9633c84c8eaf36dd8478c48",
+      "local_sha256": "9d3536bb1f898eb0db28d312bbc6b2510dadda15e9633c84c8eaf36dd8478c48",
+      "category": "reasoning",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保留 Claude 5.6 思考能力映射。",
+      "compatibility_risk": "不引入默认模型价格。"
+    },
+    {
+      "path": "relay/channel/claude/relay-claude.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "be8a9b05237c5c5a7fe947fead03bf6ea1737551f526b0e3745e26467a9348a9",
+      "local_sha256": "cf520bcdb6914ec40a0be1807a4860dd06d22b5363cf099f1f8cff777984c0c5",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/claude/relay_responses.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "36aab8da7e18d41d749a645f16a491e44ab9bd962d98a2117315047625ec2e9b",
+      "local_sha256": "f814ac40e3ece6a72c33ee6db90d270117640ac5fa4919d974da1beaf9a9c85f",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/cloudflare/relay_cloudflare.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "e0e29119383c52206703a0f792fec07249fa1503941f14f6a845967f5617cb7d",
+      "local_sha256": "e0e29119383c52206703a0f792fec07249fa1503941f14f6a845967f5617cb7d",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/cohere/relay-cohere.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "ad863264cd81374332fc1e6965da02fe6c5a624e418348a01565be58ad20fda6",
+      "local_sha256": "eeb5afffcd30ab73d4ad36c08df323fb372b50d580ecbd7d07dbcbd100e62ff5",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/dify/relay-dify.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "cf9ccda8970482742267e0acf7b2395266478502ca857b8d40dd13c0f8502985",
+      "local_sha256": "cf9ccda8970482742267e0acf7b2395266478502ca857b8d40dd13c0f8502985",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/gemini/adaptor.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "03b72a2a50f3ff89540aa8118e8c1ffd511617475e7df44c89622ed585cfc234",
+      "local_sha256": "03b72a2a50f3ff89540aa8118e8c1ffd511617475e7df44c89622ed585cfc234",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/gemini/relay-gemini-native.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "4f9a6436335c08cfa4b76abc74c441b65df4b9c9da8e2a4c557fca50ca99ebea",
+      "local_sha256": "96f1ba10c31b6d10c0b43904f20df495235e634efa9b9e5ad31a3ef55f708ef8",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/gemini/relay-gemini.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "b373c5feed4867f920b82c325d2a5cbe8bea603e",
+        "fe1d2e19c1148e2d03d8e1f8855935895a770b56",
+        "81ccb574d0a4b2f2402e8a901564a855d1328d0d"
+      ],
+      "upstream_sha256": "d8b1b5bbcceee0131e7b8900fe9a99dec671998d9e78604d096c01c1956d2fa8",
+      "local_sha256": "93a7ed957ce81be332e558d82eff72d80572e115131e051fae62c0240867a9ac",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。按已交付成品图结算 Imagen 与即梦。Gemini 客户端断开时保留应结的图片预扣。Gemini 原生成品图数量参与结算。",
+      "compatibility_risk": "上游用量帧在转换前交给路由观测，保留原生累计合并和成品图计费。"
+    },
+    {
+      "path": "relay/channel/gemini/relay_gemini_usage_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "fe1d2e19c1148e2d03d8e1f8855935895a770b56",
+        "81ccb574d0a4b2f2402e8a901564a855d1328d0d"
+      ],
+      "upstream_sha256": "93228bb8f67d12de26617a7fcf9b5b79babacafa29fe9cdccacbb814fdc010e2",
+      "local_sha256": "4c7458f27fc0855c87d1df7e8f102252dda2cdb8eb3ae1c4d09a713e63c9a90b",
+      "category": "image",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Gemini 客户端断开时保留应结的图片预扣。Gemini 原生成品图数量参与结算。",
+      "compatibility_risk": "保留渠道倍率和预扣。"
+    },
+    {
+      "path": "relay/channel/gemini/relay_responses.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "907e4b72a6bcd2d399f25114768bc8a4d19ea0d9dafee327fef1b84ffb44d2d1",
+      "local_sha256": "a1a61cffc7455fac9a9500effca58bd8559735b69fe7df9b566232d048373f9c",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/jimeng/image.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "b373c5feed4867f920b82c325d2a5cbe8bea603e"
+      ],
+      "upstream_sha256": "d6c5b5d70894b0abb1e32f799c814046b8dc5f9cc91994c96ca9a02aaea1a5a6",
+      "local_sha256": "d6c5b5d70894b0abb1e32f799c814046b8dc5f9cc91994c96ca9a02aaea1a5a6",
+      "category": "image",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按已交付成品图结算 Imagen 与即梦。",
+      "compatibility_risk": "保留渠道倍率和预扣。"
+    },
+    {
+      "path": "relay/channel/ollama/stream.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "fa5c3614fa4d540df68b03e401a92f474a189bf78051fd4ce28c6845157227b1",
+      "local_sha256": "fa5c3614fa4d540df68b03e401a92f474a189bf78051fd4ce28c6845157227b1",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/openai/adaptor.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "bce0802e6b02de1c062065ae7a0284d184977898",
+        "97eef98d8faba96203a11c0f8ac6be4bb1ac5c51"
+      ],
+      "upstream_sha256": "3e1a973d7c5424066511c464626a66292b5d758f06d836c4aba348a03a206bb4",
+      "local_sha256": "3e1a973d7c5424066511c464626a66292b5d758f06d836c4aba348a03a206bb4",
+      "category": "channel",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。JSON 与 SSE 共用网页搜索用量归并，避免终态快照重复计费。解析 Responses 终态 tool_usage 搜索次数。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "relay/channel/openai/chat_via_responses.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "f0b38c71f6d29f61ac851f9510b1015f9f866e630329626164742d98a29b727c",
+      "local_sha256": "f24aeb18bada70770b2a5ff78d015dd70c6b208fc103b7e921adfd1fac03be23",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/openai/helper.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "bb23434bf0fe07cd57a3790a133a5a01de71a523a3de31c6e1d97d104ba9c5d7",
+      "local_sha256": "3d26547d3a0d3387342a4654e36d70f32e89d7d9419be12cb5b9e3b152f770ff",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。Claude 流首帧与末帧共用解码计数，只发送一次 message_start。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/openai/opencode_test.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "9e81e51c414cd1401fca0deefd5cd52330d0413b92f217c5f69d0dfe9c29f1f9",
+      "local_sha256": "9e81e51c414cd1401fca0deefd5cd52330d0413b92f217c5f69d0dfe9c29f1f9",
+      "category": "channel",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "relay/channel/openai/relay-openai.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "fed09e40e644638e963de40073ecb8eb301974204e5cad2d8a1b9ba9820bd82d",
+      "local_sha256": "66b74676d4d372e5ad87bc079da00019e01c565ad9f4dbbfaadd8a48da2fb4ac",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/openai/relay_realtime.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "a3c9637628507c55ded439344fa7d1998dd894498956260ee642c600d864c1a1",
+      "local_sha256": "01761a795ad49af8e6fc83f88d7b2fd104a263a6966adccf00777dfc58acce53",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "钱包与令牌差额同事务提交。",
+      "compatibility_risk": "保留连接读写期限、事件同步、断开后等待两端退出及路由观测，逐轮计费后仅结算剩余差额。"
+    },
+    {
+      "path": "relay/channel/openai/relay_responses.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "bce0802e6b02de1c062065ae7a0284d184977898",
+        "97eef98d8faba96203a11c0f8ac6be4bb1ac5c51"
+      ],
+      "upstream_sha256": "e1f64f2c2b22556ae7f9dbe437d83773618d4711c81644cc2cd6aa81c633fa24",
+      "local_sha256": "fcbc5e2a091524df0aa5cea305723c2d890fe3274fbdd9eab1ae6bc5913192ae",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。JSON 与 SSE 共用网页搜索用量归并，避免终态快照重复计费。解析 Responses 终态 tool_usage 搜索次数。",
+      "compatibility_risk": "流式与非流式保留路由观测、输出保护和错误摘要，工具用量由共享解析器归并。"
+    },
+    {
+      "path": "relay/channel/openai/relay_responses_billing_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "97eef98d8faba96203a11c0f8ac6be4bb1ac5c51"
+      ],
+      "upstream_sha256": "f724702b89f236ef642ab5d7d5123ff549e20a3de4a1c61e6864d55d35959dbd",
+      "local_sha256": "666654020becc5e7315167b6124da3452fc0196725d00cd44de044cb3238fb4f",
+      "category": "responses",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "解析 Responses 终态 tool_usage 搜索次数。",
+      "compatibility_risk": "按工具身份去重，保留路由观测。"
+    },
+    {
+      "path": "relay/channel/openai/responses_via_chat.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "83f920e9f2e2941a3c4f5e0fe9374bd5a18b03728c23fee5d66b50df66707ed2",
+      "local_sha256": "6a21200ec93ce8bc607d1e639d29f33ab0d5c165ea24ff5eace889059af36497",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/channel/openai/stream_first_response_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5"
+      ],
+      "upstream_sha256": "f6fa834be6765ffac1add255319371d1afc54577a62bd7dda37ca07cbc51139b",
+      "local_sha256": "f6fa834be6765ffac1add255319371d1afc54577a62bd7dda37ca07cbc51139b",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Claude 流首帧与末帧共用解码计数，只发送一次 message_start。",
+      "compatibility_risk": "保留 Claude 终态用量和路由观测。"
+    },
+    {
+      "path": "relay/channel/openai/web_search.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bce0802e6b02de1c062065ae7a0284d184977898",
+        "97eef98d8faba96203a11c0f8ac6be4bb1ac5c51"
+      ],
+      "upstream_sha256": "ee10d33e40eab2c7c1ff3bd261c188edc2c60d1c012bc0d01b48b43572742d26",
+      "local_sha256": "ee10d33e40eab2c7c1ff3bd261c188edc2c60d1c012bc0d01b48b43572742d26",
+      "category": "responses",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "JSON 与 SSE 共用网页搜索用量归并，避免终态快照重复计费。解析 Responses 终态 tool_usage 搜索次数。",
+      "compatibility_risk": "按工具身份去重，保留路由观测。"
+    },
+    {
+      "path": "relay/channel/opencode/constant.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "0fa6a93948c3cf15156204645878a73cf83138c328bc04da0738ea219cf36bb3",
+      "local_sha256": "0fa6a93948c3cf15156204645878a73cf83138c328bc04da0738ea219cf36bb3",
+      "category": "channel",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "relay/channel/task/jsplugin/adaptor.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "bcc8b8d3f3c25264196a8221eec03e087cd7576dcec35006e330a3c9ffe05b0f",
+      "local_sha256": "67f4484f492810aba64dc33144557ceebd49dd0648be5c1cf95ec55515d5a9a1",
+      "category": "plugins",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "relay/channel/xai/text.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "b870038eb030a610860ab1c62044fcbee18ca152fe3153cb5e95ec193b2cc7d1",
+      "local_sha256": "b870038eb030a610860ab1c62044fcbee18ca152fe3153cb5e95ec193b2cc7d1",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/claude_handler.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "0ea1f2817862cc0b0465af33f768552820452c948570baa2c2800eb425060209",
+      "local_sha256": "a20ea3c47ee4d585002d39d2746b6fedfa642bb2af9fdd4f9ba122d5786165ae",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/common/override.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "1a757fa047fbf1e335bdd1f7d26a55584e9ea6a289115b4584b9310bf9848417",
+      "local_sha256": "6fa7daac95672c08efceedb3bc46a3b5e4cd234c2706974b42566a99ded1ac92",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "relay/common/relay_info.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "bce0802e6b02de1c062065ae7a0284d184977898",
+        "97eef98d8faba96203a11c0f8ac6be4bb1ac5c51",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "c7dde453b07fd45e3d55d93364bd0f6067323acaa1bfd5069bd5875512cb9ea8",
+      "local_sha256": "a387619549050f53158b1385db492b90c1605127f1a8815a682530749adb4ec7",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。JSON 与 SSE 共用网页搜索用量归并，避免终态快照重复计费。解析 Responses 终态 tool_usage 搜索次数。钱包与令牌差额同事务提交。",
+      "compatibility_risk": "保留严格预扣、渠道倍率与路由状态，移除业务组、订阅、Playground 的预扣旁路。"
+    },
+    {
+      "path": "relay/common/stream_status.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "74a8acdca291765bc502b13d0ebf101ac5a43eb78a5a7e55b09cd23a8e22696d",
+      "local_sha256": "651a546e63516181b0654853767dfaae0d9b7466f4079910d9613c2137dc3d24",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/common/tool_usage.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "bce0802e6b02de1c062065ae7a0284d184977898",
+        "97eef98d8faba96203a11c0f8ac6be4bb1ac5c51"
+      ],
+      "upstream_sha256": "c5360cb47c5ff8ade915bdc9274b1982c4baf360f1a1afaaa99df2da3e3fbdab",
+      "local_sha256": "c5360cb47c5ff8ade915bdc9274b1982c4baf360f1a1afaaa99df2da3e3fbdab",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。JSON 与 SSE 共用网页搜索用量归并，避免终态快照重复计费。解析 Responses 终态 tool_usage 搜索次数。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/compatible_handler.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "c49c022b4857941863e04665f1666afff97aab93bde95a9b5eb1070b329c221f",
+      "local_sha256": "9e40eab3ab8585001d0dcdcc9a0e51199a4179d38de4ef43b6c7a59deb7936ae",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "仅对 OpenAI 非流式成功响应执行本地载荷检查，保留状态映射及输出后的重试边界。"
+    },
+    {
+      "path": "relay/convert_request_error.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "a7b9b6bde6de2efc7be9b211f09ca5cd08a261314f44e3ef58b563b7bd627b97",
+      "local_sha256": "a7b9b6bde6de2efc7be9b211f09ca5cd08a261314f44e3ef58b563b7bd627b97",
+      "category": "media",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "原生透传和计数的请求体合同不变。"
+    },
+    {
+      "path": "relay/convert_request_error_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "b373c5feed4867f920b82c325d2a5cbe8bea603e",
+        "48b80d5d8f5b2e35078aeed47ab73275863b48d0",
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "d9f3369cabc6ed69263e4b729133fd4bebad8b240a341172c6e7cd9e504dc5a8",
+      "local_sha256": "dbb3f333de3177a935eea48d7bc43c35e791f6287af1f9149c65e6c0a4254e24",
+      "category": "image",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按已交付成品图结算 Imagen 与即梦。Gemini 非透传路径转发前规范化内联 Base64。接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "保留渠道倍率和预扣。"
+    },
+    {
+      "path": "relay/gemini_handler.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "48b80d5d8f5b2e35078aeed47ab73275863b48d0"
+      ],
+      "upstream_sha256": "a3d76ef999f4b1eecc4d8a94da87dad37d3bbb054652fb3db69e43327603f3b5",
+      "local_sha256": "a3d76ef999f4b1eecc4d8a94da87dad37d3bbb054652fb3db69e43327603f3b5",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。Gemini 非透传路径转发前规范化内联 Base64。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/helper/stream_scanner.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "90089af55e1c540e35e6403b743d3628fe380268452ee986573759d11d064c02",
+      "local_sha256": "0c087929558c8a4f7e0dcf7b3e98675984ca92ec4393658efc812cb57c760732",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/relay_adaptor.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "03c19283317a99fd6fd06798468be3177df36eed565a80c33023f243241c1c3b",
+      "local_sha256": "0a3899034673938b7fe24f2902a34cff8f0e1577e17408496409fb1ebc6615f1",
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "注册 OpenCode 类型 64，适配请求地址、推理参数和会话头。",
+      "compatibility_risk": "不恢复业务组、专用旧渠道或多 Key。"
+    },
+    {
+      "path": "relay/request_billing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "aeadc139997a98e72e8c82101688f717e56aa032e386fc00f3672d7bd70acf69",
+      "local_sha256": "aeadc139997a98e72e8c82101688f717e56aa032e386fc00f3672d7bd70acf69",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relay/requestplugin/attachments.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "55c684982f20bb4ebb0e6f73b915c5c825685867f1042a44f1b039f087fabed4",
+      "local_sha256": "55c684982f20bb4ebb0e6f73b915c5c825685867f1042a44f1b039f087fabed4",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "relay/requestplugin/media.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "52629543ce612181c4fb01eb6f63dfb6c6c3a37a8e942c78c580bf51401ce3b8",
+      "local_sha256": "52629543ce612181c4fb01eb6f63dfb6c6c3a37a8e942c78c580bf51401ce3b8",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "relay/requestplugin/plan.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "6cd3a59b680712159d6fb234797b859fd09404b91cc84d3a528d0e04992d3c74",
+      "local_sha256": "ce310420cfe4c2846d34d10aa31bfff9c162bea3f57ad7962951c14e9ef9d0ac",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "relay/requestplugin/record.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "1107fda3e3cd79c8530e859b8ee18c74bb5428211554393dcde401fd2eb19a99",
+      "local_sha256": "1107fda3e3cd79c8530e859b8ee18c74bb5428211554393dcde401fd2eb19a99",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "relay/requestplugin/requestplugin_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "055354d118f32c7d0fa3201b824c803d09be34f5806817ea9e2d9b53e32cc87f",
+      "local_sha256": "8b9838d3b5e18342789cb13703b1642b468d3f1e9a992adb126d107b9087a8d4",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "relay/responses_handler.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "ca81e8210eaa6d4f6d4ad7c936cd6e2eb0a54beea636dd3e9202c41cd5dfcbf8",
+      "local_sha256": "ca81e8210eaa6d4f6d4ad7c936cd6e2eb0a54beea636dd3e9202c41cd5dfcbf8",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relaykit/README.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "b432efe4fd8c34af99572c50ca3abc839894d4b11d21acd2c6eadcf55c8fceca",
+      "local_sha256": "b432efe4fd8c34af99572c50ca3abc839894d4b11d21acd2c6eadcf55c8fceca",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "relaykit/dto/channel_settings.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "feac6deeb67c602a674df6266e87455c55a2908bbc3144eefa19e95e2bb1aae7",
+      "local_sha256": "feac6deeb67c602a674df6266e87455c55a2908bbc3144eefa19e95e2bb1aae7",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relaykit/dto/channel_settings_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "ef8223f5aefd653312cc0daf3dd577e2e88bfc3f41f450640cd867d251bda7e3",
+      "local_sha256": "ef8223f5aefd653312cc0daf3dd577e2e88bfc3f41f450640cd867d251bda7e3",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "relaykit/match/model.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "dec540c49f9f501b9808b273bf16751a88608a167f9440b01d33482f14d87a7f",
+      "local_sha256": "dec540c49f9f501b9808b273bf16751a88608a167f9440b01d33482f14d87a7f",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "relaykit/match/model_test.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "8988bf422a2430039117db581afe77ba9415784781aa636e7d071fe8e321b941",
+      "local_sha256": "8988bf422a2430039117db581afe77ba9415784781aa636e7d071fe8e321b941",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "relaykit/relayconvert/reasoning/claude.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "9e6e9e77ea40a2e61a12aab0e96ebd460d3a73cc"
+      ],
+      "upstream_sha256": "032709d6de8bfc2fbf780e3bd3aed1f1722379c418aacaae54b9417cde96626a",
+      "local_sha256": "032709d6de8bfc2fbf780e3bd3aed1f1722379c418aacaae54b9417cde96626a",
+      "category": "reasoning",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保留 Claude 5.6 思考能力映射。",
+      "compatibility_risk": "不引入默认模型价格。"
+    },
+    {
+      "path": "relaykit/relayconvert/reasoning/gemini.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd900c868ca578dbb1316288233fa86cacea929d"
+      ],
+      "upstream_sha256": "b436450049d13b638f819f576c5611ddde229e7192a50651801e42afdb72e04f",
+      "local_sha256": "b436450049d13b638f819f576c5611ddde229e7192a50651801e42afdb72e04f",
+      "category": "reasoning",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保留 Gemini Helium 思考级别映射。",
+      "compatibility_risk": "不引入默认模型价格。"
+    },
+    {
+      "path": "relaykit/relayconvert/reasoning/gemini_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd900c868ca578dbb1316288233fa86cacea929d"
+      ],
+      "upstream_sha256": "69d6ff8bbfc59841c928b1510fae55ad802a48ad3fc560bc4103ead1989d4732",
+      "local_sha256": "1d8bf84e703212d98380447e0caa8d2fc60b429b2a705b3abc24495cfea04b2a",
+      "category": "reasoning",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "保留 Gemini Helium 思考级别映射。",
+      "compatibility_risk": "不引入默认模型价格。"
+    },
+    {
+      "path": "relaykit/relayconvert/response_registry.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "ff71f01832cea20c35b0fda1ef38850f092631814b30d2986f71cdab02247311",
+      "local_sha256": "ff71f01832cea20c35b0fda1ef38850f092631814b30d2986f71cdab02247311",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relaykit/relayconvert/response_registry_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "b49f3d9557b0a510ae7e3d9a285407356173e5a8026e73f0f292f4f2af9fe9a1",
+      "local_sha256": "b49f3d9557b0a510ae7e3d9a285407356173e5a8026e73f0f292f4f2af9fe9a1",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "relaykit/relayconvert/testdata/golden/stream/openai_responses_to_gemini.golden.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "af2b218a6396f73c58c7dcee48fca7eca9232dc36a5f1154e7f064dae8cc194c",
+      "local_sha256": "af2b218a6396f73c58c7dcee48fca7eca9232dc36a5f1154e7f064dae8cc194c",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "service/auth_session_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1e4ca0b24e2972a2c53047923d12b58dcc2c0563"
+      ],
+      "upstream_sha256": "a9b9af28d500aef12835c663c53169c29afade6cc92a3e97c750dff0d596b0e0",
+      "local_sha256": "cfed5c2e89fff0b4659b1a6fa1fcd57a69404f456c8e60f03ec822e114d26264",
+      "category": "auth",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "过期测试时间按认证数据保留窗口设定。",
+      "compatibility_risk": "保留本地一次性消费与并发守卫。"
+    },
+    {
+      "path": "service/billing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "5ed4ada7ddc4ac15f637f6300bf7b5a1cd7c1c15ab9f75d6da3dd67318e59d7d",
+      "local_sha256": "26e2a1ae4e781eebfe179bd31853cb8a470033e21a0f6d0345c6671b2ac08be4",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。钱包与令牌差额同事务提交。",
+      "compatibility_risk": "无订阅、Playground 和信任旁路。统一判断空失败并结算钱包与令牌，计入本地同步消费统计及加赠窗口。"
+    },
+    {
+      "path": "service/billing_session.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "b185c2df1d6e1a7ec2a132a8531fa899da0675f7e34f2765adf8afdd417ae662",
+      "local_sha256": "8f63553d5096fd368a4cbd0e86631592daf836ca2b39c5786368191e40b04825",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。钱包与令牌差额同事务提交。",
+      "compatibility_risk": "使用严格预扣，按实际路由补足额度。仅保留钱包资金源，结算、退款和令牌增量共用事务。"
+    },
+    {
+      "path": "service/billing_usage.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "d3184606f9f0d5ce72eb144a35d0dbe3dddcecfe2bec4233c715a71a9865ed24",
+      "local_sha256": "d3184606f9f0d5ce72eb144a35d0dbe3dddcecfe2bec4233c715a71a9865ed24",
+      "category": "generation",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "service/channel_affinity.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "1a6963483d967c452cfb4e53f3a50e4277b86b9e25d7ea5209a4499501fb1f53",
+      "local_sha256": "4a99fca7567a5fc554b7c834bc731ba74ebbfbe9254261acb41617c2b81f064e",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "service/file_service.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "48b80d5d8f5b2e35078aeed47ab73275863b48d0",
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "ba1211121696743b0fdad0618b62875bed29cb80f818566c3c0cf81fcd97057d",
+      "local_sha256": "86f716714cedf756a7d16c826c9201846f4970dd479a6fbdd56521069072dc81",
+      "category": "media",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Gemini 非透传路径转发前规范化内联 Base64。接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "统一 Base64 解析保留 data URL 前缀大小写兼容，复用原生载荷校验。"
+    },
+    {
+      "path": "service/funding_source.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "8ba6e3f1b6dd2486a74110b7f521dd1e3b7e4dde5bdc936c5c41b9638ffc6284",
+      "local_sha256": "5835c29642aa1165343109d3cc168262dd02f91d372cfb64977ff505fd814569",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "钱包与令牌差额同事务提交。",
+      "compatibility_risk": "只保留钱包资金源，去除订阅预扣与补偿路径。"
+    },
+    {
+      "path": "service/image.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "6000ec4e3a4d715dea4b6292d1ee37b652a41d342f3f8081d6e01a50fbe42fbe",
+      "local_sha256": "6000ec4e3a4d715dea4b6292d1ee37b652a41d342f3f8081d6e01a50fbe42fbe",
+      "category": "media",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "原生透传和计数的请求体合同不变。"
+    },
+    {
+      "path": "service/log_info_generate.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "667291b9bbb2679e56f040228cb0c694efe751f6a057bfc8c3d89c463ac2bd34",
+      "local_sha256": "00d97507a8f2ace0d3b0930a71d2353c4c1cc9802b7a4e7b4e5e3862679a705c",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "service/midjourney.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "2e8f82e7127aea34ad77a6e8a84bca53eb314e8e0185280eec43675af71851a0",
+      "local_sha256": "2b30cbaa53839039d599b08a546284b722da16f5cc0ff0805c3e9933c1b69868",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "本地 Midjourney 保留渠道路由、预扣与分阶段补偿边界，不引入订阅和 Playground。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "service/openai_chat_responses_mode.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "9f07abfb2cbbb53f90f01151990b00a974787015bfd6f85216d8814d281eba4b",
+      "local_sha256": "9f07abfb2cbbb53f90f01151990b00a974787015bfd6f85216d8814d281eba4b",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "service/quota.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "3ed5604e31c6f1275f904b11a0fb4f4cf76a9024",
+        "eacc5ef508b531382dd467b252e5d58c45b81007",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "7e69bf286e6ddf885b1ce4c66a60b0b99b0b5cda5be7c57eadd847b96ad4cd75",
+      "local_sha256": "85c1591ec1a904197668ef3b2bbe06c0363c22f4d12306cb6fc4d1045c1f909c",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。隔离失败行，区分确定回滚和提交未知，停机前排空待写增量。音频和实时调用执行按次定价，逐轮结算只处理差额。钱包与令牌差额同事务提交。",
+      "compatibility_risk": "音频和实时使用渠道倍率与严格预扣，按实际差额记录同步消费及加赠窗口。去除业务组和订阅，沿用本地余额锁的提醒语义。"
+    },
+    {
+      "path": "service/responses_usage.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "bce0802e6b02de1c062065ae7a0284d184977898",
+        "97eef98d8faba96203a11c0f8ac6be4bb1ac5c51"
+      ],
+      "upstream_sha256": "490789c148e691b41b0f7f97369ca83f19e485d02c1ff1fd8c2ab3fe6bfc3162",
+      "local_sha256": "57aa6d73dfb8d65ed5e3ce7d0627d51453700c9430b85d4a68416e2f9d989b38",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。JSON 与 SSE 共用网页搜索用量归并，避免终态快照重复计费。解析 Responses 终态 tool_usage 搜索次数。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "service/responses_usage_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762"
+      ],
+      "upstream_sha256": "3f709adfe23850a36ae939d9287213bde77043cae2ef20c023593c3f52fa4347",
+      "local_sha256": "1f1e94c4fbabaa19e40fc396acc5187c4692881b7926ed6522b913db52b4fef3",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "service/system_task.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "509cbe616c6fe42c9ae922456939449d010c4b6d3b66dc66d23e87718c5d6c0f",
+      "local_sha256": "509cbe616c6fe42c9ae922456939449d010c4b6d3b66dc66d23e87718c5d6c0f",
+      "category": "settlement",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "service/system_task_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "d1b80acdc0a4e80bd34d6d8beeb43bbd876ed804f6d2cd2eed3e199bb6cbacf4",
+      "local_sha256": "d1b80acdc0a4e80bd34d6d8beeb43bbd876ed804f6d2cd2eed3e199bb6cbacf4",
+      "category": "settlement",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "service/task_billing_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "e0c1090f350ec3576c6db156271acb654d99a903905c2bf63f580d55a19c4f6a",
+      "local_sha256": "5cd82cfa74c45999b68ef2a100ff33536c32abf6ae1640e31e1c2de13b5b8f34",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "service/task_polling_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8f7a9d3f3ad32af906f6359849ffb1b58926e509"
+      ],
+      "upstream_sha256": "9c1c10aa9e7208ed8798e889d18f5d4ff369b54f55dd0385686e381c3c8ca5a9",
+      "local_sha256": "812bbbaffdbb429065133bbf73ee40ea0ddd7ecb7749c9bf7cfb2f5bfadcb4b8",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "停机等待已提交任务、退款及余额落库。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "service/text_quota.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "d59561fd6c62ca09f014fd2ac44639be5fe28762",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "093486f420d027f20d05a714528507d980c32dd85f32a8df9af7340a0061c0cc",
+      "local_sha256": "99f8555db7323b0b67e6942cd42e132db971e34907ca280e66af2022184d6d8b",
+      "category": "generation",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按协议终态、实际输出和上游用量结算生成失败，区分正常完成和客户端中断。钱包与令牌差额同事务提交。复用结算时 search-preview 模型自带一次搜索的判断，补差时计入这一次。",
+      "compatibility_risk": "已交付内容不得重放，免扣仍由渠道配置决定。"
+    },
+    {
+      "path": "service/text_quota_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "850ada42c0aca2285a00153a76ee152a87c2affc",
+        "eacc5ef508b531382dd467b252e5d58c45b81007",
+        "ecb04deef2f03522ab460b5032e616d54710f916"
+      ],
+      "upstream_sha256": "3fcd040d77b8f95ebd50f00af52cb6d05dced93da79393a8678e20efeb46bdcb",
+      "local_sha256": "b731ca36aae5d0c8ae17d96da9aa57702d2af2cd84d29a62093aca361547f791",
+      "category": "settlement",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "缓存代际和数据库条件预扣防止陈旧余额被重复消费。音频和实时调用执行按次定价，逐轮结算只处理差额。钱包与令牌差额同事务提交。",
+      "compatibility_risk": "保留严格预扣、单节点缓存同步、无订阅钱包与渠道倍率。"
+    },
+    {
+      "path": "service/token_counter.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "712452ffe007248016bf678228210b73af3f1204"
+      ],
+      "upstream_sha256": "333db12a2133e724c11d278fdb0a62b3735e9c690ad3ad5bc434d65f81f18e1a",
+      "local_sha256": "333db12a2133e724c11d278fdb0a62b3735e9c690ad3ad5bc434d65f81f18e1a",
+      "category": "media",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "接收 RFC 4648 变体，错误媒体沿用本地错误链。",
+      "compatibility_risk": "原生透传和计数的请求体合同不变。"
+    },
+    {
+      "path": "service/waffo_pancake.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e608ed091293e2a3871a91fafc05de06fe127527"
+      ],
+      "upstream_sha256": "3c2cd1d5b10b33e1e019b7570d1afd5a850422395f4afe55a90c01a93d4b7052",
+      "local_sha256": "c6eb2939dbd5392b0462a0fac6d6224475a94d116fcbbac149ad11419717bc09",
+      "category": "payment",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Pancake 已验签付款遇到临时查单错误时请求重投。",
+      "compatibility_risk": "解析查单保留底层错误供回调决定重试，不启用退役的订阅订单解析。"
+    },
+    {
+      "path": "setting/billing_setting/builtin_billing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "a35d48a91df59fe75ec1081d3b2fcafe182f325a19e98eceda175ca5d479f1af",
+      "local_sha256": null,
+      "category": "retired",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "业务组缓存、多 Key、订阅及默认计费表达式不属于当前产品。",
+      "compatibility_risk": "禁止恢复已删除的数据模型与默认价格。"
+    },
+    {
+      "path": "setting/billing_setting/tiered_billing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "d58368b0b746df9e1acc0d4eb736226ee7a04e6141b226ef5dfb061972c8e277",
+      "local_sha256": "77360b5600645bb0ba1a3597a9818845150c764549dcd54db132c6c794ef1be7",
+      "category": "plugins",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "setting/billing_setting/tiered_billing_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "541cdb4d797c28efa80b0c8f802aa28e9dca44dd4a041eabdeeb76afb1855161",
+      "local_sha256": "541cdb4d797c28efa80b0c8f802aa28e9dca44dd4a041eabdeeb76afb1855161",
+      "category": "plugins",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "阿里巴巴语音转录及字段级时长限制。",
+      "compatibility_risk": "保留本地任务路由、权限和错误处理边界。"
+    },
+    {
+      "path": "setting/model_setting/global.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "9271a09c6f79dadb20cc7c1fbf30571912508325949820e99e1c630902429971",
+      "local_sha256": "9271a09c6f79dadb20cc7c1fbf30571912508325949820e99e1c630902429971",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "setting/operation_setting/tools.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "b5c0f62442b8cf103c5cc6c633f8e4e0f32a0b2ddf836d3cace786f97e308315",
+      "local_sha256": "b5c0f62442b8cf103c5cc6c633f8e4e0f32a0b2ddf836d3cace786f97e308315",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "setting/request_plugin_setting/config.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "3f38148201b815ced1f2b57d089a645b74a0babf87d21ec64b7b01e54b390515",
+      "local_sha256": "ac902b3db477e4cd179342e8e8623d4034a9c239d3a223a4ee442711b17308b8",
+      "category": "scope",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。内联媒体规范化，按实例和源码指纹授权 Base64 读取。",
+      "compatibility_risk": "插件实例只包含全局、渠道、模型和声明范围，不引入业务组。模型规则按公共匹配器校验，范围确认比较重复项数量。"
+    },
+    {
+      "path": "setting/task_pricing_setting/config.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "7c0f73ba980af7fc75d1d06108e833cb87a6f58f25c012b82fd24fdd675c703a",
+      "local_sha256": "7c0f73ba980af7fc75d1d06108e833cb87a6f58f25c012b82fd24fdd675c703a",
+      "category": "scope",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "复用模型匹配器，支持 re:，按元素出现次数确认作用域。",
+      "compatibility_risk": "不接受业务组范围，旧授权不能自动扩张。"
+    },
+    {
+      "path": "web/scripts/sync-i18n.mjs",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "e62fc6074850bed7f9040f94ad4307758e5610d6cdfd9588ea67d8f9ce506a0b",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/components/multi-select.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "db3cc63bab8fd2cf8f11124cbd7af4715bde730a2091cb7837ed088074bc5587",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/components/ui/combobox-input.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "4ef7832b881197bc205947955af34ca10445b679746114d1b1d7ecf26f93603e",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "2d74351f52649f4919ca7197832c5da59e8a754a901b0638e972324fd00a590c",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/components/__tests__/channel-configuration.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "616d60825f69240593da28d9367c70c670e225ed0d00e1cbf554f658164e4f6e",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/components/__tests__/channels-columns-status-tooltip-content.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1"
+      ],
+      "upstream_sha256": "b8c21d39dc7a99141267b8d3140c12b5ec8d7a3130b41145c3f69e4fecfecae0",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/components/channels-columns.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1"
+      ],
+      "upstream_sha256": "8183f4a697030ab441daf1acbe1ab5117f0b352ea4c9424c101779e054249ab5",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/components/dialogs/advanced-custom-editor-dialog.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "57195ffc82da76f90070d1de7a16024e62b76835ec0c896d1a4094f5f34340ad",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/components/drawers/channel-mutate-drawer.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "6cccdb0dc02c9e856f04f47bb5ccaca9ff0824839792683aca759944317c6619",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/constants.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "3a1905adc2eecd9a2d04cf779ae8ea0b163216737f4d6f59ad01258ba0bcd74c",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/lib/__tests__/advanced-custom.test.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1"
+      ],
+      "upstream_sha256": "9c3392397f406a1fd9e041ac180eb58bcf7ba13580ad77ad0aa0ba37f997509a",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/lib/__tests__/new-api-channel.test.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "78d3d406440a60192222c1baa5effd20b24f0e49dd39966518bb4ce851c4c9f9",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/lib/advanced-custom.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "13b00682560ed7631c910a9b72a66110ddebca95605c1cea2ce324ab4e7da324",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/lib/channel-form.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1"
+      ],
+      "upstream_sha256": "10ff7d910dbbebacc66c415f5c0f5fcd66b5d93e1d0602e28e4866c5a1c6e789",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/lib/channel-type-config.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "69a4392b34e600a816e7decbdadf4d787ce352895647224043b689857c7f2994",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/lib/channel-utils.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "4c47432d2d409a15bdf13d18ddf7b92ff7dac8cdd9d8017061badb5e17179973",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/channels/types.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "69b6fd004ef6e0c797f743c9f1bd46fd31763fa1"
+      ],
+      "upstream_sha256": "eb676d47eee13bfddc62000b5f5a17ddfa4efef74d37581a7a9048e9515af34c",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道界面支持 OpenCode、原有字段权限和模型规则。单 Key，路由编辑不回填隐藏凭据。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/keys/components/__tests__/api-keys-mutate-drawer.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e45011db171a61ca6e83926cb47c88f86016d36f"
+      ],
+      "upstream_sha256": "3ad3724d9c9f8700bfc6d2e708b0d50d6db8ad8afcb67706741049fd4d5862e8",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/keys/components/api-keys-mutate-drawer.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e45011db171a61ca6e83926cb47c88f86016d36f"
+      ],
+      "upstream_sha256": "c4f26b72acf17211258d187f6378cf810e0c57ee3f1f9e33af95c2b413004b56",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/pricing/types.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "369ded48d951198609412f4afa01c2a3a5411c237a35bea157739b712ac7f558",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/request-processing/__tests__/request-processing.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "8d975b2edcf7960510fa01dd0b7b9c098f1afbbbe573bb677712b46ce0c36a05",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求插件编辑器及作用域比较支持源码授权、re: 和重复项核对。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/request-processing/index.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "16986818762da49d471ed44f79eec9b88e91abd1d00d06638ebc61feb4136b2c",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求插件编辑器及作用域比较支持源码授权、re: 和重复项核对。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/subscriptions/components/dialogs/user-subscriptions-dialog.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "7a6baa0cba5becf8c76ab0352ee3ade0086570d0"
+      ],
+      "upstream_sha256": "9b727fc2952f8dd892ae670a21a0354a5bf7b54a8c8c540668a90cb5755e0330",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/task-plugins/components/plugin-scope-summary.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "a20269831554c2010f844b3d49e67094c7e312b403218b6da7cdcce8c16ae8b1",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求插件编辑器及作用域比较支持源码授权、re: 和重复项核对。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/task-plugins/components/request-plugin-instance-editor.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "f38dff510712d7414909560cdad36c467c687026f52ec8969a520481d837ef7c",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求插件编辑器及作用域比较支持源码授权、re: 和重复项核对。阻止空正则，保存无关修改时保留已失效的媒体授权。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/task-plugins/lib/plugin-scope.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "08d2451516279244c187c26d0b866b337329df6abeae38dc8069657f6de0d9e4",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求插件编辑器及作用域比较支持源码授权、re: 和重复项核对。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/task-plugins/types.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130"
+      ],
+      "upstream_sha256": "90f6ebbe95216ff6536cb4f9412c551bcfe64e8c764fe1c15d49c625b13b2aa6",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求插件编辑器及作用域比较支持源码授权、re: 和重复项核对。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/wallet/__tests__/copy.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "f7a79a4e97ab7374d48871e4d7bc2d0b3e296ab7a503e8745998e145854b761e",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue TopupPanel 和 topupAmount 按渠道最低金额、整数额度、冻结实付和 Stripe 报价处理。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/wallet/__tests__/recharge-minimum.test.tsx",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "8aaceb9629dead47c54caabdbcfc383089f51488812c8cf3cb3e28ac7e4ac934",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue TopupPanel 和 topupAmount 按渠道最低金额、整数额度、冻结实付和 Stripe 报价处理。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/wallet/components/dialogs/billing-history-dialog.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "434a8c60e55100d7ae59d6477792f31daebe76e386ea083cf9419bb84945cfa2",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue TopupPanel 和 topupAmount 按渠道最低金额、整数额度、冻结实付和 Stripe 报价处理。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/wallet/components/recharge-form-card.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "3bc54df2ca7de7fc6da6748f8546127f2e9dfa120b1f52d10d8e08cc18c8cd92",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue TopupPanel 和 topupAmount 按渠道最低金额、整数额度、冻结实付和 Stripe 报价处理。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/wallet/hooks/use-payment.test.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "7507350f93a68ee418afda072873ce48719dda190dfa9c0c6807d3a2293d96a6",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue TopupPanel 和 topupAmount 按渠道最低金额、整数额度、冻结实付和 Stripe 报价处理。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/wallet/hooks/use-payment.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "5cbbfa27794ad0ff30bb9e694d335e7433807197c472bd5e85cb9b3412d4984f",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue TopupPanel 和 topupAmount 按渠道最低金额、整数额度、冻结实付和 Stripe 报价处理。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/wallet/index.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "604a77a968c7fae650be614f2912210b70cc4e5e116d9cc62485656b03cd9ab3",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue TopupPanel 和 topupAmount 按渠道最低金额、整数额度、冻结实付和 Stripe 报价处理。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/wallet/lib/payment.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "11976406b1851d6738819a501d01deb458555499",
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "ca46bb9b952cbe8840cad2eb47af91c109268c13e2693b64bd1bdfd82a9d5426",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue TopupPanel 和 topupAmount 按渠道最低金额、整数额度、冻结实付和 Stripe 报价处理。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/features/wallet/types.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "73d610e319117529c33c7f3c751cb878591183b3"
+      ],
+      "upstream_sha256": "949b37975e8fa25f6fed84b1a7c0a1afdd0ce7d9f7e5899df43bbea2eeec68f4",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue TopupPanel 和 topupAmount 按渠道最低金额、整数额度、冻结实付和 Stripe 报价处理。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/i18n/locales/en.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "94c711144fc383689b80a803e1c33930e6413e4b7590f94fe1d796bfbf921928",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue 钱包与请求插件使用本地中英文词条。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/i18n/locales/fr.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "4589278de2f805de846d0c21ce40bd9644f12a5f03390158a26550f49d802689",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/i18n/locales/ja.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "1df77634f0167e939c80ea49243c9b2cf8a3d171e4392f249ffbfc9a58483bf7",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/i18n/locales/ru.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "0e785a688fbcc5749abd62caa10d92c037dbd41cad9a7b9de041abcbdb463fc6",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/i18n/locales/vi.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "652ba6b0b928a02bd6890aac345ba4a32802b540649cce782217497701c1d1d1",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/i18n/locales/zh-TW.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "599fcca7e1c69eb5071e51d2064a279d28f1de69b3b3df1cf283400e33a66bcf",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/i18n/locales/zh.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5",
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8",
+        "8ee27c64a8dcabe08f591b20249bdb7ad4874130",
+        "a301bc17decaecce6a2277b7c9a2f793849d5ee0"
+      ],
+      "upstream_sha256": "351784b7bc0b6e14b9ed01d4d6beb6068f40fcf626961a466be73d862ac16a49",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "Vue 钱包与请求插件使用本地中英文词条。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/i18n/static-keys.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "bd43861af9771240c5a09d288f9306a276a152d5"
+      ],
+      "upstream_sha256": "fe8e6b497d5c755e2eddcd4e58ac27a87e031089541f6811518a776695f6539d",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属组件、工具、非交付语言或业务分组、订阅界面无独立 Vue 变更。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    },
+    {
+      "path": "web/src/lib/model-rule.ts",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "96fbc6bb1aac76bfc5677e59088afd33668bdbf8"
+      ],
+      "upstream_sha256": "efeed401d766de807f23f35a6185bfc253fc78254bb94d94b463eccb12bdbe61",
+      "local_sha256": null,
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求插件编辑器及作用域比较支持源码授权、re: 和重复项核对。",
+      "compatibility_risk": "只维护 Vue 和中英文资源，不引入 React。"
+    }
+  ]
+}

@@ -80,4 +80,32 @@ describe('ConfirmDialog', () => {
       rich.unmount()
     }
   })
+
+  it('supports extra actions slot and hideConfirm for multi-action dialogs', async () => {
+    const wrapper = mount(ConfirmDialog, {
+      attachTo: document.body,
+      props: {
+        open: true,
+        title: 'Remove plugin',
+        confirmText: 'Delete',
+        hideConfirm: true,
+      },
+      slots: {
+        actions: '<button type="button" data-alt-action>Keep data</button>',
+      },
+      global: { plugins: [makeI18n()] },
+    })
+    try {
+      await nextTick()
+      const buttons = Array.from(
+        document.body.querySelectorAll<HTMLButtonElement>('footer button')
+      )
+      expect(buttons.map((btn) => btn.textContent?.trim())).toEqual([
+        'Cancel',
+        'Keep data',
+      ])
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })

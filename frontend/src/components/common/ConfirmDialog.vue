@@ -15,8 +15,10 @@ withDefaults(
     loading?: boolean
     /** Highlights the confirm button with destructive styling (upstream ConfirmDialog). */
     destructive?: boolean
+    /** Hides the primary confirm button when alternative actions are provided. */
+    hideConfirm?: boolean
     /** Wider dialogs list their content, such as the price change review. */
-    size?: 'sm' | 'lg'
+    size?: 'sm' | 'md' | 'lg'
   }>(),
   {
     message: '',
@@ -24,6 +26,7 @@ withDefaults(
     cancelText: '',
     loading: false,
     destructive: false,
+    hideConfirm: false,
     size: 'sm',
   }
 )
@@ -70,7 +73,9 @@ const slots = useSlots()
         >
           {{ cancelText || t('common.cancel') }}
         </ConsoleButton>
+        <slot name="actions" />
         <ConsoleButton
+          v-if="!hideConfirm"
           :variant="destructive ? 'danger' : 'primary'"
           size="md"
           :loading="loading"

@@ -25,7 +25,10 @@ import PluginIcon from './components/PluginIcon.vue'
 import RequestPluginDryRunDialog from './components/RequestPluginDryRunDialog.vue'
 import PluginScopeSummary from './components/PluginScopeSummary.vue'
 import RequestPluginInstanceEditor from './components/RequestPluginInstanceEditor.vue'
-import { pluginScopeNeedsReview } from './lib/plugin-scope'
+import {
+  mediaApprovalExpired,
+  pluginScopeNeedsReview,
+} from './lib/plugin-scope'
 import type { RequestPluginInstance, TaskPluginOption } from './types'
 
 const { t, locale } = useI18n()
@@ -321,6 +324,21 @@ void loadModels()
                     >{{ t('pluginExtensions.rp.pluginDisabled') }}</span
                   >
                 </div>
+                <button
+                  v-if="
+                    mediaApprovalExpired(
+                      instance.media_read_hash,
+                      findPlugin(instance.plugin)
+                    )
+                  "
+                  type="button"
+                  class="mt-1 text-xs text-[var(--status-warning-text)] hover:underline"
+                  :disabled="busy"
+                  @click="openEditor(instance)"
+                >
+                  {{ t('pluginExtensions.rp.mediaExpired') }} ·
+                  {{ t('pluginExtensions.rp.review') }}
+                </button>
               </td>
               <td
                 v-if="instance.plugin_scope"
@@ -431,6 +449,7 @@ void loadModels()
         })
       "
       :confirm-text="t('pluginExtensions.rp.delete')"
+      destructive
       :loading="listSaving"
       @confirm="confirmDelete"
       @cancel="cancelDelete"

@@ -1,6 +1,7 @@
 package model
 
 import (
+	"errors"
 	"sync"
 
 	"github.com/QuantumNous/new-api/common"
@@ -12,8 +13,12 @@ import (
 var quotaReserveBatchLocks [2][256]sync.Mutex
 var quotaCacheNeedsReload [2]sync.Map
 
+func quotaReservationLock(kind, id int) *sync.Mutex {
+	return &quotaReserveBatchLocks[kind][uint(id)%256]
+}
+
 func lockQuotaReservation(kind, id int) func() {
-	lock := &quotaReserveBatchLocks[kind][uint(id)%256]
+	lock := quotaReservationLock(kind, id)
 	lock.Lock()
 	return lock.Unlock
 }
@@ -21,26 +26,36 @@ func lockQuotaReservation(kind, id int) func() {
 // The caller holds the reservation lock for this balance. Database work must
 // not hold the shared batch lock; a failed detached delta is merged back.
 func flushPendingQuota(kind, id int) error {
+	return flushPendingQuotaDB(DB, kind, id)
+}
+
+func takeBatchDelta(kind, id int) int {
 	batchUpdateLocks[kind].Lock()
+	defer batchUpdateLocks[kind].Unlock()
 	delta := batchUpdateStores[kind][id]
 	delete(batchUpdateStores[kind], id)
-	batchUpdateLocks[kind].Unlock()
+	return delta
+}
+
+func flushPendingQuotaDB(db *gorm.DB, kind, id int) error {
+	delta := takeBatchDelta(kind, id)
 	if delta == 0 {
 		return nil
 	}
-	result := writeQuotaBatch(DB, kind, id, delta)
-	if result.Error == nil && result.RowsAffected == 0 {
+	err := settlementTransactionDB(db, func(tx *gorm.DB) error {
 		// Soft deletion does not cancel charges or refunds already accepted.
-		result = writeQuotaBatch(DB.Unscoped(), kind, id, delta)
-	}
-	if result.Error != nil {
-		addNewRecord(kind, id, delta)
+		result := writeQuotaBatch(tx.Unscoped(), kind, id, delta)
+		if result.Error == nil && result.RowsAffected == 0 {
+			common.SysError(common.LogText("discarding quota batch for deleted record: type=%d id=%d delta=%d", kind, id, delta))
+		}
 		return result.Error
+	})
+	if errors.Is(err, ErrSettlementCommitUnknown) {
+		quotaCacheNeedsReload[kind].Store(id, true)
+	} else if err != nil {
+		addNewRecord(kind, id, delta)
 	}
-	if result.RowsAffected == 0 {
-		common.SysError(common.LogText("discarding quota batch for deleted record: type=%d id=%d delta=%d", kind, id, delta))
-	}
-	return nil
+	return err
 }
 
 func writeQuotaBatch(db *gorm.DB, kind, id, delta int) *gorm.DB {
@@ -52,24 +67,6 @@ func writeQuotaBatch(db *gorm.DB, kind, id, delta int) *gorm.DB {
 		"used_quota":    gorm.Expr("used_quota - ?", delta),
 		"accessed_time": common.GetTimestamp(),
 	})
-}
-
-func flushQuotaBatches() {
-	for _, kind := range []int{BatchUpdateTypeUserQuota, BatchUpdateTypeTokenQuota} {
-		batchUpdateLocks[kind].Lock()
-		ids := make([]int, 0, len(batchUpdateStores[kind]))
-		for id := range batchUpdateStores[kind] {
-			ids = append(ids, id)
-		}
-		batchUpdateLocks[kind].Unlock()
-		for _, id := range ids {
-			unlock := lockQuotaReservation(kind, id)
-			if err := flushPendingQuota(kind, id); err != nil {
-				common.SysError(common.LogText("failed to flush quota batch: type=%d id=%d error=%v", kind, id, err))
-			}
-			unlock()
-		}
-	}
 }
 
 func prepareQuotaCache(kind, id int, key string) error {

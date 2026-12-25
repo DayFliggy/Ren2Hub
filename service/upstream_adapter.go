@@ -24,6 +24,7 @@ type UpstreamCredential struct {
 	AccessToken      string `json:"access_token,omitempty"`
 	RefreshToken     string `json:"refresh_token,omitempty"`
 	PAT              string `json:"pat,omitempty"`
+	LegacyUserID     int    `json:"legacy_user_id,omitempty"`
 	AccessExpiresAt  int64  `json:"access_expires_at,omitempty"`
 	RefreshExpiresAt int64  `json:"refresh_expires_at,omitempty"`
 	RemotePATID      int    `json:"remote_pat_id,omitempty"`
@@ -143,6 +144,9 @@ func (a *upstreamAdapter) callWithBudget(ctx context.Context, method, path strin
 	token := a.cred.AccessToken
 	if a.platform == "newapi" {
 		token = a.cred.PAT
+		if token != "" && a.cred.LegacyUserID > 0 {
+			req.Header.Set("New-Api-User", strconv.Itoa(a.cred.LegacyUserID))
+		}
 	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -264,6 +268,7 @@ type UpstreamCapabilities struct {
 	TurnstileEnabled       bool   `json:"turnstile_enabled"`
 	CaptchaEnabled         bool   `json:"captcha_enabled"`
 	PasswordLoginAvailable bool   `json:"password_login_available"`
+	LegacyNewAPI           bool   `json:"legacy_newapi,omitempty"`
 }
 
 const (
@@ -440,6 +445,14 @@ func (a *upstreamAdapter) Probe(ctx context.Context) (UpstreamCapabilities, erro
 		result.TurnstileEnabled = *status.TurnstileEnabled
 		result.CaptchaEnabled = result.TurnstileEnabled
 		result.PasswordLoginAvailable = *status.PasswordLoginEnabled && !result.TurnstileEnabled
+		if status.PasswordLoginEncryptionEnabled == nil {
+			_, err = a.newAPIPasswordKey(ctx)
+			if !errors.Is(err, errNewAPIPasswordKeyMissing) {
+				return result, err
+			}
+			result.LegacyNewAPI = true
+			result.PasswordLoginAvailable = result.PasswordLoginAvailable && strings.HasPrefix(a.origin, "https://")
+		}
 		return result, nil
 	}
 	var settings struct {

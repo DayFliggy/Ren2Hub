@@ -127,7 +127,7 @@ for (const [theme, width] of [
       const paramInput = dialog.getByLabel('参数覆盖 JSON', { exact: true })
       await headerInput.scrollIntoViewIfNeeded()
 
-      const waiver = dialog.getByRole('switch', { name: '空流失败免扣费' })
+      const waiver = dialog.getByRole('switch', { name: '无输出失败免扣费' })
       if (role === 100) {
         await expect(waiver).toHaveAttribute('aria-checked', 'true')
         await expect(headerInput).toHaveValue(header)

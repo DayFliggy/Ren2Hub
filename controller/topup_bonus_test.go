@@ -158,6 +158,73 @@ func TestTopUpBonusBodyLimitRejectsTrailingDataPastLimit(t *testing.T) {
 	assert.Zero(t, versions)
 }
 
+func setTopUpTestValue[T any](t *testing.T, field *T, value T) {
+	t.Helper()
+	previous := *field
+	*field = value
+	t.Cleanup(func() { *field = previous })
+}
+
+func TestLocalTopUpPaymentMinimum(t *testing.T) {
+	db := setupTopUpBonusControllerTest(t)
+	user := model.User{Username: "minimum-payer", AffCode: "minimum-payer"}
+	require.NoError(t, db.Create(&user).Error)
+	confirmPaymentComplianceForTest(t)
+	setTopUpTestValue(t, &common.QuotaPerUnit, 500000)
+	setTopUpTestValue(t, &operation_setting.GetGeneralSetting().QuotaDisplayType, operation_setting.QuotaDisplayTypeTokens)
+	setTopUpTestValue(t, &operation_setting.MinTopUp, 1)
+	setTopUpTestValue(t, &operation_setting.Price, 0.01)
+	setTopUpTestValue(t, &setting.WaffoEnabled, true)
+	setTopUpTestValue(t, &setting.WaffoCurrency, "USD")
+	setTopUpTestValue(t, &setting.WaffoMinTopUp, 5)
+	setTopUpTestValue(t, &setting.WaffoUnitPrice, 1)
+	setTopUpTestValue(t, &setting.WaffoPancakeMinTopUp, 5)
+	setTopUpTestValue(t, &setting.WaffoPancakeUnitPrice, 1)
+	setTopUpTestValue(t, &setting.WaffoPancakeMerchantID, "test")
+	setTopUpTestValue(t, &setting.WaffoPancakePrivateKey, "test")
+	setTopUpTestValue(t, &setting.WaffoPancakeProductID, "test")
+
+	engine := contractEngine(user.Id, common.RoleCommonUser)
+	engine.POST("/waffo/amount", RequestWaffoAmount)
+	engine.POST("/waffo/pay", RequestWaffoPay)
+	engine.POST("/pancake/amount", RequestWaffoPancakeAmount)
+	engine.POST("/pancake/pay", RequestWaffoPancakePay)
+	engine.POST("/amount", RequestAmount)
+	engine.POST("/pay", RequestEpay)
+	// A stale confirmation exercises the actual pay handler without creating an order.
+	post := func(path, method string, amount int) map[string]any {
+		t.Helper()
+		payload, err := common.Marshal(map[string]any{
+			"amount": amount, "payment_method": method,
+			"expected_currency": "USD", "expected_pay_amount": "99.00",
+		})
+		require.NoError(t, err)
+		return decodeContractBody(t, contractRequest(t, engine, http.MethodPost, path, payload))
+	}
+	for _, prefix := range []string{"/waffo", "/pancake"} {
+		t.Run(prefix[1:], func(t *testing.T) {
+			for _, action := range []string{"/amount", "/pay"} {
+				// 0.009998 would round up to 0.01, but is below the native minimum.
+				assert.Equal(t, "Payment amount is too low", post(prefix+action, "", 4999)["message_key"])
+			}
+			assert.Equal(t, "0.01", post(prefix+"/amount", "", 5000)["data"])
+			assert.Equal(t, "topup_quote_changed", post(prefix+"/pay", "", 5000)["code"])
+		})
+	}
+	setting.WaffoCurrency = "JPY"
+	for _, action := range []string{"/amount", "/pay"} {
+		assert.Equal(t, "Payment amount is too low", post("/waffo"+action, "", 5000)["message_key"])
+	}
+	assert.Equal(t, "1", post("/waffo/amount", "", 250000)["data"])
+	assert.Equal(t, "0.01", post("/amount", "alipay", 500000)["data"])
+	assert.Equal(t, "topup_quote_changed", post("/pay", "alipay", 500000)["code"])
+	assert.Equal(t, "Payment amount is too low", post("/amount", "gmpay:usdt.tron", 500000)["message_key"])
+	assert.Equal(t, "0.02", post("/amount", "gmpay:usdt.tron", 1000000)["data"])
+	var orders int64
+	require.NoError(t, db.Model(&model.TopUp{}).Count(&orders).Error)
+	assert.Zero(t, orders)
+}
+
 // The amount endpoint returns the unchanged payable string plus the bonus
 // breakdown; a pay request that confirms an outdated bonus is answered with
 // the new quote before any order exists.
@@ -237,6 +304,7 @@ func TestFrontendContractTopUpQuote(t *testing.T) {
 // Stripe and Creem charge the provider's price, so their confirmation carries
 // only the bonus; a changed bonus is answered before any session or order.
 func TestRemotelyPricedTopUpRejectsChangedBonus(t *testing.T) {
+	enableStripeForTest(t)
 	db := setupTopUpBonusControllerTest(t)
 	user := model.User{Username: "remote-payer", AffCode: "remote-payer"}
 	require.NoError(t, db.Create(&user).Error)
@@ -258,7 +326,7 @@ func TestRemotelyPricedTopUpRejectsChangedBonus(t *testing.T) {
 		"/api/user/creem/pay":  `{"product_id":"prod_bonus","payment_method":"creem","expected_bonus_quota":0}`,
 	} {
 		body := decodeContractBody(t, contractRequest(t, engine, http.MethodPost, path, []byte(payload)))
-		assert.Equal(t, "topup_bonus_changed", body["code"], path)
+		require.Equal(t, "topup_bonus_changed", body["code"], path)
 		assert.Equal(t, "The top-up bonus changed, please confirm the new bonus", body["message_key"], path)
 		bonus := body["bonus"].(map[string]any)
 		assert.Equal(t, 20_000.0, bonus["bonus_quota"], path)

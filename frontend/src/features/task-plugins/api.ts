@@ -254,6 +254,8 @@ function parseRequestPluginInstances(
       typeof row.plugin !== 'string' ||
       typeof row.enabled !== 'boolean' ||
       typeof row.global !== 'boolean' ||
+      (row.media_read_hash != null &&
+        typeof row.media_read_hash !== 'string') ||
       (row.models != null &&
         (!Array.isArray(row.models) ||
           row.models.some((model) => typeof model !== 'string'))) ||
@@ -271,6 +273,8 @@ function parseRequestPluginInstances(
       models: (row.models ?? []) as string[],
       config: (row.config ?? {}) as Record<string, unknown>,
     }
+    if (typeof row.media_read_hash === 'string' && row.media_read_hash)
+      parsed.media_read_hash = row.media_read_hash
     // A save sends the whole list back: dropping plugin_scope here would turn
     // a plugin scope instance into one that runs nowhere.
     if (row.plugin_scope != null)

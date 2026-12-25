@@ -1,5 +1,3 @@
-//go:build known_upstream_restored
-
 package controller
 
 import (
@@ -14,7 +12,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestRestoredNativeUpstreamSyncStripeRetriesTransientWalletFailure(t *testing.T) {
+func TestStripePaidWebhookRetries(t *testing.T) {
 	db := restoredFundsDB(t)
 	deliver := restoredStripeWebhook(t)
 	user := model.User{Username: "stripe-outage", AffCode: "stripe-outage", Status: common.UserStatusEnabled}

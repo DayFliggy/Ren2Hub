@@ -207,6 +207,7 @@ function paymentRailLabel(method: string): string {
     :title="t('orders.detailTitle')"
     :subtitle="order?.order_no"
     size="lg"
+    footer-border
     @close="emit('close')"
   >
     <dl v-if="displayOrder" class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
@@ -490,6 +491,7 @@ function paymentRailLabel(method: string): string {
     :open="confirmReverse"
     :title="t('orders.affiliate.reverse')"
     :message="t('orders.affiliate.confirm')"
+    destructive
     :loading="reversing"
     @confirm="reverseReward"
     @cancel="confirmReverse = false"

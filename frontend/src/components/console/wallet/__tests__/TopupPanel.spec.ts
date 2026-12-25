@@ -688,7 +688,7 @@ describe('native wallet checkout', () => {
     wrapper.unmount()
   })
 
-  it('uses scaled token quantities and rejects partial native units', async () => {
+  it('uses scaled presets and quotes exact token quantities', async () => {
     app.status.quota_display_type = 'TOKENS'
     const request = vi
       .spyOn(httpTransport, 'request')
@@ -701,36 +701,37 @@ describe('native wallet checkout', () => {
         data: { amount: 5000000, payment_method: 'gmpay:usdt.tron' },
       })
     )
-    await wrapper.get('input').setValue('750001')
+    await wrapper.get('input').setValue('5750001')
     await flushPromises()
-    expect(submit(wrapper).attributes('disabled')).toBeDefined()
+    expect(request).toHaveBeenLastCalledWith(
+      'POST',
+      '/api/user/amount',
+      expect.objectContaining({
+        data: { amount: 5750001, payment_method: 'gmpay:usdt.tron' },
+      })
+    )
     wrapper.unmount()
   })
 
   it.each([
     ['with other methods', [{ type: 'alipay', name: 'Alipay' }]],
     ['as the only method', []],
-  ])(
-    'explains why Stripe is hidden in TOKENS display %s',
-    async (_case, others) => {
-      app.status.quota_display_type = 'TOKENS'
-      vi.spyOn(api, 'get').mockResolvedValue({
-        ...nativeTopupInfo,
-        enable_stripe_topup: true,
-        pay_methods: [{ type: 'stripe', name: 'Stripe' }, ...others],
-      })
-      const wrapper = mount(TopupPanel, {
-        props: { paymentMethod: '', balanceQuota: '500000' },
-        global: { plugins: [i18n] },
-      })
-      await flushPromises()
-      const note = wrapper.get('[data-stripe-tokens-unavailable]').text()
-      expect(note).toContain('Stripe top-up is disabled in this mode')
-      expect(wrapper.text().replace(note, '')).not.toContain('Stripe')
-      expect(wrapper.text()).not.toContain('Online payments are not enabled')
-      wrapper.unmount()
-    }
-  )
+  ])('offers Stripe in TOKENS display %s', async (_case, others) => {
+    app.status.quota_display_type = 'TOKENS'
+    vi.spyOn(api, 'get').mockResolvedValue({
+      ...nativeTopupInfo,
+      enable_stripe_topup: true,
+      pay_methods: [{ type: 'stripe', name: 'Stripe' }, ...others],
+    })
+    const wrapper = mount(TopupPanel, {
+      props: { paymentMethod: '', balanceQuota: '500000' },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Stripe')
+    expect(wrapper.text()).not.toContain('Online payments are not enabled')
+    wrapper.unmount()
+  })
 
   it('does not mention Stripe when it is not enabled in TOKENS display', async () => {
     app.status.quota_display_type = 'TOKENS'

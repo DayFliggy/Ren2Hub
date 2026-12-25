@@ -149,6 +149,15 @@ func TestRestoredNativeUpstreamSyncWaffoAcknowledgesOnlyPermanentFailures(t *tes
 }
 
 func TestRestoredNativeUpstreamSyncPancakeAcknowledgesPermanentVerifiedFailure(t *testing.T) {
+	pancakeCallback(t, false)
+}
+
+func TestPancakeOrderLookupRetry(t *testing.T) {
+	pancakeCallback(t, true)
+}
+
+func pancakeCallback(t *testing.T, outage bool) {
+	t.Helper()
 	db := restoredFundsDB(t)
 	restoredCompliance(t)
 	oldMerchant, oldKey, oldProduct, oldStore := setting.WaffoPancakeMerchantID, setting.WaffoPancakePrivateKey, setting.WaffoPancakeProductID, setting.WaffoPancakeStoreID
@@ -174,10 +183,31 @@ func TestRestoredNativeUpstreamSyncPancakeAcknowledgesPermanentVerifiedFailure(t
 	header := "t=" + timestamp + ",v1=" + base64.StdEncoding.EncodeToString(signature)
 	router := gin.New()
 	router.POST("/pancake/:env", WaffoPancakeWebhook)
-	request := httptest.NewRequest(http.MethodPost, "/pancake/test", bytes.NewReader(body))
-	request.Header.Set("X-Waffo-Signature", header)
-	response := httptest.NewRecorder()
-	router.ServeHTTP(response, request)
+	deliver := func() *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPost, "/pancake/test", bytes.NewReader(body))
+		request.Header.Set("X-Waffo-Signature", header)
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+		return response
+	}
+	if outage {
+		require.NoError(t, db.Model(&order).Updates(map[string]any{"status": common.TopUpStatusPending, "expected_quota": 1000}).Error)
+		const hook = "pancake:lookup_timeout"
+		require.NoError(t, db.Callback().Query().Before("gorm:query").Register(hook, func(tx *gorm.DB) {
+			if tx.Statement.Table == "top_ups" {
+				tx.AddError(errors.New("lookup timeout"))
+			}
+		}))
+		status := deliver().Code
+		require.NoError(t, db.Callback().Query().Remove(hook))
+		assert.Equal(t, http.StatusServiceUnavailable, status)
+		assert.Equal(t, http.StatusOK, deliver().Code)
+		assert.Equal(t, http.StatusOK, deliver().Code)
+		require.NoError(t, db.First(&user, user.Id).Error)
+		assert.Equal(t, 1000, user.Quota)
+		return
+	}
+	response := deliver()
 	assert.Equal(t, http.StatusOK, response.Code, "an expired verified order can never succeed on retry")
 	assert.Equal(t, "OK", response.Body.String())
 	require.NoError(t, db.First(&user, user.Id).Error)

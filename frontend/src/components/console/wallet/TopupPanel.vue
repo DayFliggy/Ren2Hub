@@ -71,19 +71,7 @@ const method = computed({
 })
 const tokens = computed(() => app.status.quota_display_type === 'TOKENS')
 const paymentMethods = computed(() =>
-  info.value
-    ? enabledPayMethods(info.value).filter(
-        (item) => !(tokens.value && item.type === 'stripe')
-      )
-    : []
-)
-// The upstream Stripe amount is a native quantity that TOKENS display cannot
-// express, so Stripe is withheld there and the reason is shown instead.
-const stripeHiddenForTokens = computed(
-  () =>
-    tokens.value &&
-    !!info.value &&
-    enabledPayMethods(info.value).some((item) => item.type === 'stripe')
+  info.value ? enabledPayMethods(info.value) : []
 )
 const selectableMethods = computed(() =>
   paymentMethods.value.map((item) => ({
@@ -503,14 +491,7 @@ onUnmounted(() => {
         </p>
         <template v-else>
           <p
-            v-if="stripeHiddenForTokens"
-            class="mt-2 text-xs text-[var(--text-tertiary)]"
-            data-stripe-tokens-unavailable
-          >
-            {{ paymentT('nativePayment.stripeTokensUnavailable') }}
-          </p>
-          <p
-            v-else-if="!paymentMethods.length"
+            v-if="!paymentMethods.length"
             class="mt-2 text-xs text-[var(--text-tertiary)]"
           >
             {{ paymentT('nativePayment.none') }}
@@ -648,9 +629,7 @@ onUnmounted(() => {
               integer
             />
             <p v-if="tokens" class="mt-2 text-xs text-[var(--text-tertiary)]">
-              {{
-                t('wallet.nativeTokenUnit', { units: amounts?.scale ?? '—' })
-              }}
+              {{ t('wallet.nativeTokenUnit') }}
             </p>
             <p
               v-if="invalidAmount || balanceOverflow"

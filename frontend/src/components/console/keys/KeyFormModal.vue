@@ -921,17 +921,17 @@ async function save() {
     </div>
 
     <template #footer>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end">
         <ConsoleButton
           variant="secondary"
-          size="lg"
+          size="md"
           :disabled="saving"
           @click="emit('close')"
         >
           {{ t('common.cancel') }}
         </ConsoleButton>
         <ConsoleButton
-          size="lg"
+          size="md"
           :loading="saving"
           :disabled="confirmDisabled"
           @click="save"

@@ -263,6 +263,9 @@ describe('classifyQuotaLog', () => {
 describe('call subkinds, task links, and platform labels', () => {
   it('distinguishes an empty response from an interrupted stream regardless of charge', () => {
     for (const type of [2, 5]) {
+      expect(
+        logCallSubkind(parseOne({ type, other: '{"empty_failure":true}' }))
+      ).toBe('empty_failure')
       const other = JSON.stringify({
         empty_failure: true,
         stream_status: { status: 'error' },

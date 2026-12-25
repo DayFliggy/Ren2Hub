@@ -1,6 +1,12 @@
 package controller
 
 import (
+	"bytes"
+	stdbase64 "encoding/base64"
+	"github.com/QuantumNous/new-api/service"
+	"image"
+	"image/color"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -69,4 +75,30 @@ func TestCountClaudeTokensRejectsMissingMessages(t *testing.T) {
 	assert.Equal(t, "error", response.Type)
 	assert.Equal(t, "invalid_request_error", response.Error.Type)
 	assert.Contains(t, response.Error.Message, "messages")
+}
+
+// 本地计数端点只转发原生请求，媒体规范化发生在网关的非透传转换链路。
+func TestRelayBase64ImageNormalization(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 5, 4))
+	for y := range 4 {
+		for x := range 5 {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: byte(255 - x*17),
+				G: byte(250 - y*23),
+				B: byte(248 - (x+y)*19),
+				A: 255,
+			})
+		}
+	}
+	var pngBuf bytes.Buffer
+	require.NoError(t, png.Encode(&pngBuf, img))
+	urlSafeUnpadded := stdbase64.RawURLEncoding.EncodeToString(pngBuf.Bytes())
+	require.Contains(t, urlSafeUnpadded, "-")
+	require.Contains(t, urlSafeUnpadded, "_")
+
+	normalized, err := service.NormalizeBase64Data(urlSafeUnpadded)
+	require.NoError(t, err)
+	require.Equal(t, stdbase64.StdEncoding.EncodeToString(pngBuf.Bytes()), normalized)
+	_, err = service.NormalizeBase64Data(urlSafeUnpadded + "!")
+	require.Error(t, err)
 }

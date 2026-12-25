@@ -522,8 +522,8 @@ func TestCollectPendingUpstreamModelChangesFromModels_WithModelMapping(t *testin
 func TestCollectPendingUpstreamModelChangesFromModels_WithIgnoredRegexPatterns(t *testing.T) {
 	pendingAddModels, pendingRemoveModels := collectPendingUpstreamModelChangesFromModels(
 		[]string{"gpt-4o"},
-		[]string{"gpt-4o", "claude-3-5-sonnet", "sora-video", "gpt-4.1"},
-		[]string{"regex:^sora-.*$", "gpt-4.1"},
+		[]string{"gpt-4o", "claude-3-5-sonnet", "sora-video", "gpt-4.1", "gemini-next"},
+		[]string{"regex: ^sora-.*$", "gpt-4.1", "re:^gemini-", "re:("},
 		nil,
 	)
 
@@ -682,4 +682,68 @@ func TestFetchModelsRejectsRetiredCodexChannelBeforeRequest(t *testing.T) {
 	assert.Contains(t, recorder.Body.String(), retired.Error())
 
 	assert.Zero(t, hits, "the administrator key must never reach a retired channel's upstream")
+}
+
+func TestOpenCodeModelDiscovery(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var gotMethod, gotPath, gotAuth string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotPath = r.URL.Path
+		gotAuth = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"object":"list","data":[{"id":"deepseek-v4.1-flash"},{"id":"bge-m3"}]}`))
+	}))
+	t.Cleanup(upstream.Close)
+
+	requestBody, err := common.Marshal(map[string]any{
+		"type":     constant.ChannelTypeOpenCode,
+		"base_url": upstream.URL,
+		"key":      "test-opencode-key",
+	})
+	require.NoError(t, err)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/channel/fetch_models", bytes.NewReader(requestBody))
+	c.Request.Header.Set("Content-Type", "application/json")
+
+	FetchModels(c)
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	var response struct {
+		Success bool     `json:"success"`
+		Message string   `json:"message"`
+		Data    []string `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+	require.True(t, response.Success, response.Message)
+	assert.Equal(t, []string{"deepseek-v4.1-flash", "bge-m3"}, response.Data)
+	assert.Equal(t, http.MethodGet, gotMethod)
+	assert.Equal(t, "/v1/models", gotPath)
+	assert.Equal(t, "Bearer test-opencode-key", gotAuth)
+}
+
+func TestIgnoreDetectedModelsAsLiterals(t *testing.T) {
+	db := setupModelListControllerTestDB(t)
+	ch := model.Channel{Type: constant.ChannelTypeOpenAI, Name: "sync", Key: "fixture", Models: "base", Status: common.ChannelStatusEnabled}
+	names := []string{"re:alpha", "regex:beta.*", "re:[", "beta-alpha", "other"}
+	manual := []string{"re:^manual-", "regex:^legacy-"}
+	ch.SetOtherSettings(dto.ChannelOtherSettings{UpstreamModelUpdateLastDetectedModels: names, UpstreamModelUpdateIgnoredModels: manual})
+	require.NoError(t, ch.Insert())
+	_, _, next, _, _, err := applyChannelUpstreamModelUpdates(&ch, nil, names[:3], nil)
+	require.NoError(t, err)
+	require.Equal(t, names[3:], next)
+	var saved model.Channel
+	require.NoError(t, db.First(&saved, ch.Id).Error)
+	settings := saved.GetOtherSettings()
+	upstream := append([]string{"base", "manual-x", "legacy-x"}, names...)
+	now, _ := collectPendingUpstreamModelChangesFromModels([]string{"base"}, upstream, settings.UpstreamModelUpdateIgnoredModels, nil)
+	assert.Equal(t, next, now)
+	// Applying a pending name again must remove its exact ignore rule only.
+	settings.UpstreamModelUpdateLastDetectedModels = names
+	saved.SetOtherSettings(settings)
+	_, _, _, _, _, err = applyChannelUpstreamModelUpdates(&saved, names[:3], nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, db.First(&saved, ch.Id).Error)
+	assert.Equal(t, manual, saved.GetOtherSettings().UpstreamModelUpdateIgnoredModels)
 }

@@ -436,6 +436,7 @@ defineExpose({ openCreate, reload: load })
       :title="t('deleteVendorTitle')"
       :message="t('deleteVendorMessage', { name: deleting?.name ?? '' })"
       :confirm-text="t('remove')"
+      destructive
       :loading="deleteBusy"
       @confirm="confirmDelete"
       @cancel="cancelDelete"

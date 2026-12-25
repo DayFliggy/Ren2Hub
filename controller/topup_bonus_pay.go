@@ -32,6 +32,12 @@ func quoteTopUp(c *gin.Context, amount int64, pay decimal.Decimal, currency stri
 	if !acceptTopUpCapacity(c, quote.TopUpBonusQuote) {
 		return nil
 	}
+	// Check the native price before rounding. Whole-unit currencies can
+	// still round a valid price down to zero at checkout.
+	if pay.LessThan(decimal.New(1, -2)) || !quote.PayDecimal().IsPositive() {
+		paymentError(c, common.NewMessage("Payment amount is too low"))
+		return nil
+	}
 	return quote
 }
 

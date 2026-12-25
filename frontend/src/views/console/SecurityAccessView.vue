@@ -1279,6 +1279,7 @@ onBeforeUnmount(() => {
       :open="passkeyRemoveOpen"
       :title="t('settings.removePasskey')"
       :message="t('settings.removePasskeyConfirm')"
+      destructive
       @confirm="removePasskey"
       @cancel="passkeyRemoveOpen = false"
     />
@@ -1482,6 +1483,7 @@ onBeforeUnmount(() => {
       :open="unbindTarget !== null"
       :title="t('settings.unbindProvider', { provider: currentUnbindLabel })"
       :message="t('settings.unbindConfirm')"
+      destructive
       @confirm="confirmUnbind"
       @cancel="unbindTarget = null"
     />

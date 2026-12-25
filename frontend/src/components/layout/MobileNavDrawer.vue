@@ -222,7 +222,12 @@ import StatusDot from '@/components/common/StatusDot.vue'
 import ThemeSwitcher from '@/components/common/ThemeSwitcher.vue'
 import { useAppStore } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
-import { closeModalDialog, openModalDialog } from '@/utils/modalStack'
+import {
+  closeModalDialog,
+  lockBodyScroll,
+  openModalDialog,
+  unlockBodyScroll,
+} from '@/utils/modalStack'
 
 const props = defineProps<{
   open: boolean
@@ -320,15 +325,20 @@ watch(
   (isOpen) => {
     if (!isOpen) {
       closeModalDialog(stackEntry)
+      unlockBodyScroll(stackEntry)
       return
     }
+    lockBodyScroll(stackEntry)
     openModalDialog(stackEntry)
     nextTick(() => closeButton.value?.focus())
   },
   { immediate: true }
 )
 
-onBeforeUnmount(() => closeModalDialog(stackEntry))
+onBeforeUnmount(() => {
+  closeModalDialog(stackEntry)
+  unlockBodyScroll(stackEntry)
+})
 </script>
 
 <style scoped>

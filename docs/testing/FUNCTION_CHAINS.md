@@ -4,6 +4,7 @@
 
 ## 充值与加赠
 
+- 最低实付用 `--go 'controller:^(TestLocalTopUpPaymentMinimum|TestGmpayUsesNativeAmountQuotaAndCNY)$'` 覆盖原价不足一分、恰好一分、零小数位币种与 GMPay 的独立下限，并检查错价确认不会创建订单。
 - 入口与权限：只有结构检查 `--go 'router:^TestAccessTokenRouteRulesCoverEveryDashboardRoute$' 'middleware:^TestEveryScopedDashboardRouteHasAnIssuableScope$'`，它调用真实的 `SetApiRouter`，核对每条路由恰好有一条 PAT 规则。`RootAuth`、`UserAuth` 对加赠路由的拒绝只在 `run.py browser` 验证。
 - 合同两侧：生产侧 `--go 'controller:^(TestFrontendContractTopUpBonus|TestFrontendContractTopUpQuote)$'`；消费侧 `--vitest frontend/src/api/__tests__/topupBonus.spec.ts frontend/src/api/__tests__/topup.spec.ts frontend/src/components/console/wallet/__tests__/TopupPanel.spec.ts frontend/src/components/console/systemSettings/__tests__/TopupBonusPanel.spec.ts`，以及经 `readFileSync` 读夹具的 `--visual topup-bonus.spec.ts bonus-card.spec.ts dashboard.spec.ts mobile-controls.spec.ts`；`epay-wallet.spec.ts`、`gmpay-wallet.spec.ts` 读取 `topup-quote.post.json`。
 - 三库矩阵：`--db TestTopUpBonusDatabaseMatrix`，覆盖并发写入、订单与加赠决定同一事务提交、配置版本比较后写入、旧折扣数据只迁移一次且中断后可续、无效配置阻止启动。
@@ -16,7 +17,7 @@
 
 ## 支付回调与入账
 
-- Stripe 会话绑定与回执核验用 `--go 'controller:^(TestStripeReceiptUsesFrozenSubtotalBeforeTaxAndPromotion|TestRestoredNativeStripeReceiptCasesKeepWalletUnchanged|TestStripeWebhookCreditsFrozenQuotaAcrossSettlementCurrencies)$'` 验证。缺失或错配的会话不入账，重放不能重复加额。
+- Stripe 会话绑定与回执核验用 `--go 'controller:^(TestStripeFractionalCheckout|TestStripeQuoteDisplayUnits|TestStripePaidWebhookRetries|TestStripeReceiptUsesFrozenSubtotalBeforeTaxAndPromotion|TestRestoredNativeStripeReceiptCasesKeepWalletUnchanged|TestStripeWebhookCreditsFrozenQuotaAcrossSettlementCurrencies)$'` 验证。缺失或错配的会话不入账，重放不能重复加额。
 - 入口与权限：`--go 'router:^(TestAccessTokenRouteRulesCoverEveryDashboardRoute|TestExtensionsSessionOwnershipAndPATScopes)$' 'middleware:^TestTopUpReadRoutesAcceptOnlyGrantedBillingScope$'`。回调路由只断言已注册且免 PAT；GMPay 回调另有经真实 `registerExtensionRoutes` 的 `--go 'router:^TestGmpayNotifyRouteCreditsSwitchedPaymentOnce$'`（切换币种的父订单回调、空链上交易号、重复回调只入账一次）。
 - 合同两侧：缺口，没有生产侧夹具，回调、充值记录、GMPay 订单、兑换码和 `/api/user/manage` 都没有 `TestFrontendContract*`；前端的 Vitest 和视觉 spec 用内联模拟，不算合同证据。真实 HTTP 合同在候选的 `management` 部分：`contracts/extensions.py` 的 `run_gmpay`（非法签名、金额不符、回调与人工补单并发只入账一次、迟到回调、切换币种后空链上交易号的父订单回调只入账一次）和 `contracts/payment_runtime.py` 的 `run_epay_rsa`。
 - 三库矩阵：`--db TestVerifiedTopUpReceiptDatabaseMatrix TestNativeTopUpFacadeDatabaseMatrix TestGmpayAndTicketDatabaseContracts TestEpayRSAModeSignsOrdersAndVerifiesCallbacks TestUpdateOptionValidatesEpaySignSettings TestManageUserQuotaRecordsTopupAndAudit TestManageUserQuotaFailuresDoNotRecordTopup TestManageUserQuotaLogFailureKeepsSuccessfulAdjustment TestManageUserQuotaTargetsAndWalletBounds TestManageUserQuotaMiddlewareKeepsOneOperationPerRequest TestManageUserQuotaConcurrentSnapshots TestManageUserQuotaCacheUsesCommittedIntegerDifference TestTopUpQueryDatabases TestRedemptionSortingDatabases TestDeleteRedemptionBatch`。其中 `TestNativeTopUpFacadeDatabaseMatrix` 覆盖 5 个渠道的回调与人工补单并发只入账一次，以及回滚后重试正常入账。
@@ -25,9 +26,7 @@
 - 真实后端：`core.spec.ts` 只检查钱包读取 `/api/user/topup/info`，且空安装不创建支付订单。
 - 缺口：回调与人工补单的并发测试不在固定 race 选择里。
 
-- 四渠道官方回执：`--go 'router:^(TestPaymentReceiptRoutesVerifyOfficialContracts|TestPaymentReceiptRoutesPreserveRetryAndSignatureContracts|TestPaymentReceiptRoutesRetainRegisteredUpstreamFailures)$' 'controller:^(TestPaymentCallbacksRejectMismatchedReceipts|TestStripeReceiptUsesFrozenSubtotalBeforeTaxAndPromotion|TestCreemWebhookRequiresListedAmount|TestWaffoMerchantInquiryUsesAuthenticatedOfficialSDK|TestStripeWebhookCreditsFrozenQuotaAcrossSettlementCurrencies)$'`。固定输入位于 `router/testdata/payment-receipts/`，真实注册路由覆盖入账、拒绝、重复、恢复、跨店及原生保留失败；Waffo 本地签名查询桩覆盖官方错误分类。三库 `TestVerifiedTopUpReceiptDatabaseMatrix` 覆盖精确金额币种、冻结缺失、错误分类、回滚恢复、完成后不符回执与并发幂等。五项支付原冻结正确断言位于普通 `controller/topup_callback_regressions_test.go`。
-
-- 四渠道官方回执：`--go 'router:^(TestPaymentReceiptRoutesVerifyOfficialContracts|TestPaymentReceiptRoutesPreserveRetryAndSignatureContracts|TestPaymentReceiptRoutesRetainRegisteredUpstreamFailures)$' 'controller:^(TestPaymentCallbacksRejectMismatchedReceipts|TestStripeReceiptUsesFrozenSubtotalBeforeTaxAndPromotion|TestCreemWebhookRequiresListedAmount|TestWaffoMerchantInquiryUsesAuthenticatedOfficialSDK|TestStripeWebhookCreditsFrozenQuotaAcrossSettlementCurrencies)$'`。固定输入位于 `router/testdata/payment-receipts/`，真实注册路由覆盖入账、拒绝、重复、恢复、跨店及原生保留失败；Waffo 本地签名查询桩覆盖官方错误分类。三库 `TestVerifiedTopUpReceiptDatabaseMatrix` 覆盖精确金额币种、冻结缺失、错误分类、回滚恢复、完成后不符回执与并发幂等。五项支付原冻结正确断言位于普通 `controller/topup_callback_regressions_test.go`。
+- 四渠道官方回执：`--go 'router:^(TestPaymentReceiptRoutesVerifyOfficialContracts|TestPaymentReceiptRoutesPreserveRetryAndSignatureContracts|TestPaymentReceiptRoutesRetainRegisteredUpstreamFailures|TestPancakeReceiptRetriesAfterLookupOutage)$' 'controller:^(TestPaymentCallbacksRejectMismatchedReceipts|TestStripeFractionalCheckout|TestStripeQuoteDisplayUnits|TestStripePaidWebhookRetries|TestStripeReceiptUsesFrozenSubtotalBeforeTaxAndPromotion|TestCreemWebhookRequiresListedAmount|TestWaffoMerchantInquiryUsesAuthenticatedOfficialSDK|TestStripeWebhookCreditsFrozenQuotaAcrossSettlementCurrencies)$'`。固定输入位于 `router/testdata/payment-receipts/`，真实注册路由覆盖入账、拒绝、重复、恢复、跨店及原生保留失败；Waffo 本地签名查询桩覆盖官方错误分类。三库 `TestVerifiedTopUpReceiptDatabaseMatrix` 覆盖精确金额币种、冻结缺失、错误分类、回滚恢复、完成后不符回执与并发幂等。Stripe 和 Pancake 的临时故障需重投，已入账的回执重放后余额保持不变。
 
 ## 邀请返利回收与划转
 
@@ -38,6 +37,8 @@
 - 缺口：按订单回收没有 race 组，也没有经过 `AdminAuth` 的 Go 请求测试。
 
 ## 钱包预扣与结算
+
+- 事务与关停用 `--go 'service:^(TestWalletSettlementAtomicity|TestWaitBillingRefundsJoinsBalanceChanges|TestRealtimeSettlement)$' 'model:^(TestBatchRetriesOnlyConfirmedFailures|TestBatchShutdownPersistsFinalCharge|TestWalletReminderSkipsInFlightFlush)$' '.:^TestShutdownAccounting'` 验证。检查令牌回滚、提交结果未知、在途退款、周期落库和逐轮差额。
 
 - 低余额提醒用 `--go 'model:^TestWalletReminderUsesSettledQuotaOncePerDrop$' 'service:^TestQuotaReminderFiresOncePerDrop$'` 覆盖待刷余额、并发去重和充值恢复阈值。
 - 入口与权限：经真实 `SetRelayRouter` 和 `TokenAuth` 的 `--go 'router:^(TestRelayOnlyPluginMatchesAdvancedCustomChannel|TestPluginConverter|TestPluginConverterEndpointsBillLikeAdvancedCustom|TestConverterFailureIsRefunded|TestSecondRejectionTakesTheUsualErrorPath|TestPluginConverterMapsVendorErrors|TestPluginStreamErrors|TestNativeCountProtocolsUseProviderCountWithoutBilling|TestNativeCountUpstreamErrorsNeverEstimate)$'`，渠道只有插件和 advanced-custom 两类；手工挂载中间件的 `--go 'controller:^(TestHTTPRetryReservesExpensiveChannelBeforeDispatch|TestResponsesWSRequestRunnerRejectsRevokedCredentials|TestResponsesWebSocketInitialUpstreamRejectionRefundsReservation)$'`。
@@ -53,6 +54,9 @@
 
 ## 中继协议与计量
 
+- `--go 'controller:^TestResponsesSearchBillingAcrossFormats$' 'relay/channel/openai:^(TestConvertedWebSearchUsage|TestOpenAIResponsesWebSearchBilling|TestAzureHostedWebSearch|TestOaiStreamHandlerClaudeMessageFraming)$'` 核对直连 Responses 和 Chat、Messages 转换的 JSON、SSE 结算，以及转换时将 SSE 缓冲为 JSON 的结算。断言搜索漏计补差、上报零次或较低次数、打开页面、无效计数和重复输出项对应的钱包、令牌与消费日志。另测模型自带次数、计数上限及 Claude 起始事件和终态用量。
+- `--go 'model:^TestDashboardShutdownDuringPeriodicSave$'` 验证写入阻塞时按期取消、连接恢复后再落库收尾增量。`--db TestChannelMetricsDatabases` 验证三库首次插入与同一统计桶的累加。
+
 - 空流用 `--go 'relay:^TestWaiveEmptyStreamFailure$' 'controller:^TestClaudeEmptyStreamAccounting$' 'relay/channel/aws:^TestAwsStreamFailureAfterOutput$'` 覆盖开关、预扣退款、交付后中断和日志标记。Vue 对应 `ChannelFormModalPassthrough.spec.ts`、`logClassification.spec.ts`，浏览器验证 `channel-advanced.spec.ts`、`logs-classification.spec.ts`。
 - 自定义工具与视频任务用 `--go 'relaykit/relayconvert/internal/oai_chat:^TestCustomToolsPreserveFreeformHistoryAndChoice$' 'plugins:^(TestDoubaoVideoDraftDependencies|TestViduThroughNewAPIGateway|TestAlibabaWanModelCapabilities)$'` 验证历史、选择、草稿依赖、水印链接及模型能力。
 - DeepSeek 官方工具续接：`--go 'relay/channel/deepseek:^(TestDeepSeekToolHistoryReplay|TestResponsesReasoningReplay)$' 'relay:^TestDeepSeekEgressReplay$'` 覆盖官方端点、第三方端点、关闭思考、重复转换和参数覆盖。
@@ -66,6 +70,7 @@
 - 三库矩阵：缺口，WebSocket 请求计费的测试只用 SQLite。
 - 并发：`--race relay/helper`（stream-lifecycle 组，另一半委托给 `known_upstream_logger_race`）；`--race controller`（original-websocket 组）。缺口，relaykit、tokenkit 没有 race 组。
 - 负向与重复：`--go 'relay:^(TestTokenRouteWebSocketRechecksEachCreate|TestOptInSafeToolLossRejectedAsBadRequestWithAdminDiagnostics)$' 'controller:^(TestRelayStreamErrorAfterKeepAlive|TestStreamKeepAlivePreservesFastHTTPFailures|TestResponsesWebSocketIgnoresLateErrorForPreviousResponse|TestResponsesWebSocketRejectsSecondControlWhileOnePending|TestResponsesWebSocketCloseCodes)$' 'relay/channel/gemini:^TestGeminiResponsesHandlerClosesBodyOnReadError$' 'router:^(TestNativeCountUpstreamErrorsNeverEstimate|TestNativeCountUpstreamErrorsAreMaskedAndSkipRouteHealth)$' 'relaykit/relayconvert:^TestConvertRequestSafePolicyReturnsConversionLossError$'`；候选检查 `relay_replayed`、`compact_replayed`、`ws_accepted_request_replayed`、`ws_private_route_revalidated_each_create`。
+- 固定单价的转换流用 `--go 'controller:^TestConvertedFailureFixedPrice$'` 验证。开启空失败免扣时，Chat 和 Claude 经 Responses 的零事件或首帧错误、Chat 经 Gemini 的首帧错误只请求一次，消费为零，钱包和令牌退回预扣。
 - 流式结果、计费与健康计数：Responses 的 SSE 与 WebSocket 把流式结果判定接到结算、消费日志和模型健康计数，改动空流或流式结果判定时必跑 `--go 'controller:^(TestResponsesStreamOutcomesPreserveAccounting|TestResponsesHTTPHealthCountsFinalResult|TestResponsesInterruptedStreamHealth|TestResponsesWebSocketAmbiguousControlErrorClosesAndSettlesOnce|TestResponsesWebSocketCloseCodes|TestResponsesWebSocketRejectsSecondControlWhileOnePending|TestResponsesWebSocketAcceptsCancelAfterControlError|TestResponsesWebSocketIgnoresLateErrorForPreviousResponse|TestResponsesWebSocketForwardsErrorForOtherResponseWithoutEndingRequest|TestResponsesWebSocketWarmUpIsNotEmptyStream|TestResponsesWebSocketWarmUpFollowsTheSentGenerate|TestResponsesWebSocketWarmUpDoesNotCloseHalfOpenBreaker)$' 'service:^TestRouteLatencyWaitsForEffectiveOutputAndResetsPerAttempt$'`。这些用例的续答夹具要带实际内容，才计为成功并清零此前的连续失败；只报告正输出用量而没有内容的完成记 ignored（`no_visible_output`），不新增失败也不清零，前面失败子用例的连续计数会累积到让复用的渠道熔断。
 - 真实后端：候选的 `websocket`、`compact`、`sdk` 部分；缺口，浏览器测试不调用 `/v1/*`。
 - 缺口：Claude、Gemini 协议没有候选合同；relaykit 的 golden 文件由转换器自己 `-update` 生成，不是录制的供应商载荷。
@@ -104,6 +109,8 @@
 
 ## 渠道选择与倍率
 
+- `--go 'controller:^(TestIgnoreDetectedModelsAsLiterals|TestCollectPendingUpstreamModelChangesFromModels_WithIgnoredRegexPatterns)$'` 验证按名称忽略、重新检测和再次加入模型，保留手写的新旧正则。
+
 - 调度变更必跑 `service:^TestAutomaticRoutingWorkload$`；快速熔断、并发探测（含流式探测在首输出结算、首输出与结束竞争时只计一次）、质量恢复和未知渠道固定位置分别由 `TestRouteProbeLeaseLifecycle`、`TestStreamProbeSettlesAtFirstOutput`、`TestStreamProbeSettlementCountsOnceWhenFinishRaces`（结算写入中途结束）与 `TestStreamProbeSettlesWhenStreamIsKnownAfterDispatch`（派发后才确认的 SSE）、`TestRouteQualityWindowAndRecovery`、`TestRouteRankCapacityPriceAndUnknownSeats` 保护。缓存字段存在性覆盖 `TestRouteCacheUsagePresence`；包装成 5xx 的上下文超长不计健康由 `TestRouteOutcomeIgnoresWrappedContextOverflow` 保护；无内容且有正常完成标记的流计失败由 `service:^TestEmptyCompletedStreamIsRouteFailure$` 和经真实处理器、断言客户端字节不变的 `relay/channel/openai:^TestRouteEvidenceMarksEmptyStream$` 保护，合法输出不误判由经真实处理器的 `relay/channel/openai:^TestRouteEvidence(CountsHostedToolResponses|IgnoresRealtimeConnectionLifecycle|ResponsesTerminals)$`（Responses 终态逐例对照直传和转 chat）、经真实 WebSocket 入口的 `controller:^TestResponsesWebSocketWarmUp(IsNotEmptyStream|FollowsTheSentGenerate|DoesNotCloseHalfOpenBreaker)$`（`generate: false` 的预热记 ignored 不熔断，参数覆盖注入的 false 同样判定、显式 true 优先，三条独立连接的预热不关闭半开熔断；同一入口要求生成的空完成仍是 empty_stream）、`relay/channel/gemini:^TestRouteEvidence(CountsGeminiCodeExecution|GeminiFileIsNotEmptyStream)$`（后者对照直传与转 chat 的同一文件帧）、`relay/channel/claude:^TestRouteEvidenceClaudeStopSequenceIsRequestTerminated$`（chat 转 Claude 命中停止串记 request_terminated，end_turn 空完成对照仍失败） 与 `relay/channel/cohere:^TestRouteEvidenceCohereCompletionWithoutTextIsNotEmptyStream$`（只给观察器转换后帧的处理器不判空流）保护；监控权限走真实入口 `router:^TestPerformanceObservationRemainsRootOnly$`；熔断快照的触发原因和冷却来源由 `TestRouteBreakerSnapshotExplainsTrigger` 保护，错误码表与原生分类器的名单和判定一致由 `TestRouteErrorCodes(AgreeWithNativeClassifier|ListEveryNativeName)` 保护，`scan.ranked` 的访问顺序、跳过原因和 8 项上限由 `TestAutomaticRouteScanSummaries` 保护，技术错误中止时记录中止候选由 `TestRouteScanRecordsTheAbortingCandidate` 保护，普通用户不可见由 `controller:^TestRelayScanSummaryIsAdminOnly$` 保护。
 
 - 自动选渠与上游限流：`--go 'service:^(TestAutomaticRouteScanSummaries|TestBoundAndManualRoutesDoNotEmitScan|TestHeaderless429CooldownExpiresAfterFiveSeconds|TestRouteQuotaFailureOpensBreaker)$' 'controller:^(TestRelayFullScanIsTraceableWithoutErrorLog|TestRelayScanSummaryIsAdminOnly|TestRelayHeaderless429DemotesChannelForNextRequest|TestRelayRetryWithoutCandidateKeepsUpstreamError)$'`。覆盖缺头降档、满载跳过、首轮拒绝的请求 ID 和日志角色边界。
@@ -135,6 +142,12 @@
 
 - 逻辑：`--go 'pkg/requestfield:^TestMultipartContentTypeAmbiguity$'`，含糊的 multipart 媒体类型、缺失或畸形 boundary 被拒，合法大小写声明继续扫描。
 - 入口与副作用：`--go 'router:^TestRelayMultipartContentTypeRejectedBeforeAdmission$'`，经真实 `/v1/images/edits` 注册和 Token 鉴权，重复请求均返回 400，余额与并发槽不变；普通 JSON 和其他中继入口由 `TestRelayRoutesRejectConflictingFields` 保护。
+
+## 上游账号授权与同步
+
+- `router:TestUpstreamRoutesAuthzPermissionsAndRetiredGroups` 验证敏感写入权限。`controller:TestLegacyNewAPIAuthErrors` 和 `TestFrontendContractUpstreams` 覆盖授权错误、探测和编辑响应。
+- `service:TestLegacyNewAPIImportAndSync` 覆盖旧版用户 ID 校验、密文保存、重新授权与后续同步。`TestLegacyNewAPILogin`、`TestLegacyNewAPIRejectsUnsafeLogin` 和 `TestLegacyNewAPIRejectsMixedCredentials` 用本地模拟站点或无效输入验证登录边界。`TestNewAPIAdapterPasswordV2PATExchangeAndOldPATCleanup` 和 `TestSub2APIAdapterLogin2FAAndRefresh` 覆盖其他协议。
+- `--db TestUpstreamManagementDatabaseMatrix` 验证账号版本冲突与渠道绑定。前端由 `frontend/src/api/__tests__/upstreams.spec.ts`、`frontend/src/features/upstreams/components/__tests__/UpstreamAccountModal.spec.ts` 以及 `--visual upstreams.spec.ts` 覆盖响应解析、表单、角色与视口。
 
 ## 上游倍率探测的代理连接
 

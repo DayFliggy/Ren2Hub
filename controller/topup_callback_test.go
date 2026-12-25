@@ -15,8 +15,7 @@ import (
 	"testing"
 )
 
-// useStripeWebhookForTest 启用 Stripe 回调，返回一个按签名投递事件的函数。
-func useStripeWebhookForTest(t *testing.T) func(payload string) int {
+func enableStripeForTest(t *testing.T) {
 	t.Helper()
 	confirmPaymentComplianceForTest(t)
 	oldAPI, oldWebhook, oldPrice := setting.StripeApiSecret, setting.StripeWebhookSecret, setting.StripePriceId
@@ -24,6 +23,12 @@ func useStripeWebhookForTest(t *testing.T) func(payload string) int {
 		setting.StripeApiSecret, setting.StripeWebhookSecret, setting.StripePriceId = oldAPI, oldWebhook, oldPrice
 	})
 	setting.StripeApiSecret, setting.StripeWebhookSecret, setting.StripePriceId = "sk_test_local", "whsec_local_test", "price_local"
+}
+
+// useStripeWebhookForTest 启用 Stripe 回调，返回一个按签名投递事件的函数。
+func useStripeWebhookForTest(t *testing.T) func(payload string) int {
+	t.Helper()
+	enableStripeForTest(t)
 	router := gin.New()
 	router.POST("/stripe", StripeWebhook)
 	return func(payload string) int {

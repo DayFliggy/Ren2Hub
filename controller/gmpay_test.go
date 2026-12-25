@@ -125,13 +125,12 @@ func TestGmpayUsesNativeAmountQuotaAndCNY(t *testing.T) {
 	}
 	require.NoError(t, common.Unmarshal(quoteResponse.Body.Bytes(), &quote))
 	require.Equal(t, "success", quote.Message, quoteResponse.Body.String())
-	// Native TOKENS pricing uses the untruncated 1.500002 units (upstream
-	// behavior); the credit is truncated to one whole unit.
+	// Price the exact 1.500002 units. Only the bonus is rounded down to whole quota.
 	assert.Equal(t, "10.95", quote.Data, "1.500002 × 7.3")
 	assert.Equal(t, "10.95", quote.Quote.PayAmount)
-	assert.Equal(t, 500000, quote.Quote.PrincipalQuota, "TOKENS input is truncated to whole units before pricing")
-	assert.Equal(t, 50000, quote.Quote.BonusQuota)
-	assert.Equal(t, 550000, quote.Quote.ExpectedQuota)
+	assert.Equal(t, 750001, quote.Quote.PrincipalQuota)
+	assert.Equal(t, 75000, quote.Quote.BonusQuota)
+	assert.Equal(t, 825001, quote.Quote.ExpectedQuota)
 	assert.Equal(t, "CNY", quote.Quote.Currency)
 
 	stale := httptest.NewRequest(http.MethodPost, "/api/user/gmpay/pay", strings.NewReader(`{"amount":750001,"payment_method":"gmpay:usdt.tron","expected_pay_amount":"10.95","expected_currency":"CNY","expected_bonus_quota":0}`))
@@ -139,13 +138,13 @@ func TestGmpayUsesNativeAmountQuotaAndCNY(t *testing.T) {
 	staleResponse := httptest.NewRecorder()
 	engine.ServeHTTP(staleResponse, stale)
 	assert.Contains(t, staleResponse.Body.String(), `"code":"topup_quote_changed"`)
-	assert.Contains(t, staleResponse.Body.String(), `"bonus_quota":50000`)
+	assert.Contains(t, staleResponse.Body.String(), `"bonus_quota":75000`)
 	assert.Nil(t, sent, "a changed bonus creates no gateway order")
 	var orders int64
 	require.NoError(t, db.Model(&model.TopUp{}).Count(&orders).Error)
 	assert.Zero(t, orders, "a changed bonus creates no local order")
 
-	request := httptest.NewRequest(http.MethodPost, "/api/user/gmpay/pay", strings.NewReader(`{"amount":750001,"payment_method":"gmpay:usdt.tron","expected_pay_amount":"10.950","expected_currency":"cny","expected_bonus_quota":50000}`))
+	request := httptest.NewRequest(http.MethodPost, "/api/user/gmpay/pay", strings.NewReader(`{"amount":750001,"payment_method":"gmpay:usdt.tron","expected_pay_amount":"10.950","expected_currency":"cny","expected_bonus_quota":75000}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	engine.ServeHTTP(response, request)
@@ -165,22 +164,22 @@ func TestGmpayUsesNativeAmountQuotaAndCNY(t *testing.T) {
 	assert.Equal(t, quote.Data, result.Data.PayAmount)
 	assert.Equal(t, "https://callback.example.test/api/user/gmpay/notify", sent["notify_url"])
 	assert.Equal(t, "https://console.example.test/wallet", sent["redirect_url"])
-	assert.Equal(t, 550000, result.Data.ExpectedQuota, "the order credits principal and bonus")
+	assert.Equal(t, 825001, result.Data.ExpectedQuota, "the order credits principal and bonus")
 	order, payment, _, err := model.GetGmpayOrder(context.Background(), result.Data.TradeNo)
 	require.NoError(t, err)
-	assert.EqualValues(t, 1, order.Amount)
-	assert.Equal(t, 550000, payment.ExpectedQuota)
+	assert.Zero(t, order.Amount, "a legacy whole-unit field must not represent a partial order")
+	assert.Equal(t, 825001, payment.ExpectedQuota)
 	assert.Equal(t, "CNY", payment.Currency)
 	require.NoError(t, db.First(&user, user.Id).Error)
 	assert.Zero(t, user.Quota, "creating a checkout never credits a wallet")
 	decision, err := model.GetTopUpBonusDecision(model.TopUpBonusSourceTopUp, order.Id)
 	require.NoError(t, err)
 	require.NotNil(t, decision, "the decision is stored with the order")
-	assert.Contains(t, decision.Decision, `"bonus_quota":50000`)
+	assert.Contains(t, decision.Decision, `"bonus_quota":75000`)
 	var stored model.TopUp
 	require.NoError(t, db.First(&stored, order.Id).Error)
 	assert.Equal(t, quote.Quote.ExpectedQuota, stored.ExpectedQuota, "order, snapshot and quote credit the same quota")
-	assert.Equal(t, 50000, stored.BonusQuota)
+	assert.Equal(t, 75000, stored.BonusQuota)
 	assert.Equal(t, quote.Quote.PrincipalQuota, stored.AffiliateBaseQuota, "the bonus earns no referral reward")
 }
 

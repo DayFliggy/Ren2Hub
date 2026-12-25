@@ -128,6 +128,7 @@ function closePreview(): void {
       :title="dialogTitle"
       :subtitle="task.task_id"
       :size="mode === 'artifacts' ? 'xl' : 'md'"
+      footer-border
       @close="closePreview"
     >
       <div v-if="loading" aria-busy="true">

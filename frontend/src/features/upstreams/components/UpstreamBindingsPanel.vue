@@ -666,6 +666,7 @@ function onIdentitySaved() {
         })
       "
       :confirm-text="t('upstreams.bindings.unbind')"
+      destructive
       :loading="busyChannel !== null"
       @confirm="unbind"
       @cancel="unbinding = null"

@@ -50,12 +50,12 @@ describe('top-up minimum per payment method', () => {
     ).toBe(20)
   })
 
-  it('keeps Waffo and Pancake minimums unscaled and rounds token input to whole units', () => {
+  it('keeps Waffo and Pancake minimums unscaled and accepts individual quota units', () => {
     expect(topupInputAmounts(info, 'waffo', usd)?.minimum).toBe(5)
     expect(topupInputAmounts(info, 'waffo_pancake', usd)?.minimum).toBe(3)
-    expect(topupInputAmounts(info, 'waffo', tokens)?.minimum).toBe(500000)
+    expect(topupInputAmounts(info, 'waffo', tokens)?.minimum).toBe(5)
     const raised = { ...info, waffo_min_topup: 600000 }
-    expect(topupInputAmounts(raised, 'waffo', tokens)?.minimum).toBe(1000000)
+    expect(topupInputAmounts(raised, 'waffo', tokens)?.minimum).toBe(600000)
   })
 
   it.each(['1e2', '-1', '10.5', 'ten', 10, null])(

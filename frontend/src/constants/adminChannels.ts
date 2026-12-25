@@ -128,6 +128,7 @@ export const ADMIN_CHANNEL_TYPE_META: Record<number, AdminChannelTypeMeta> = {
   61: { label: 'Task Plugin', supplier: 'Plugin', creatable: true },
   62: { label: 'vLLM', supplier: 'vLLM', creatable: true },
   63: { label: 'SGLang', supplier: 'SGLang', creatable: true },
+  64: { label: 'OpenCode', supplier: 'OpenAI', creatable: true },
 }
 
 export const ADMIN_CHANNEL_SORT_FIELDS: AdminChannelSortBy[] = [

@@ -3,14 +3,23 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
+import { useAppStore } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { formatQuota } from '@/utils/format'
 
 const { t } = useI18n()
 const router = useRouter()
+const app = useAppStore()
 const auth = useAuthStore()
 const toast = useToast()
+
+const showWallet = computed(() =>
+  app.isSidebarModuleEnabled('personal', 'topup')
+)
+const showSecurity = computed(() =>
+  app.isSidebarModuleEnabled('personal', 'security')
+)
 
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
@@ -72,6 +81,7 @@ onBeforeUnmount(() => {
       data-handdrawn="menu"
     >
       <button
+        v-if="showWallet"
         type="button"
         class="group flex min-h-11 w-full items-center justify-between rounded-none px-4 py-2.5 text-left text-sm font-normal transition-colors hover:bg-[var(--accent-soft)]"
         data-user-menu-item
@@ -99,6 +109,7 @@ onBeforeUnmount(() => {
         {{ t('profile.title') }}
       </button>
       <button
+        v-if="showSecurity"
         type="button"
         class="block min-h-11 w-full rounded-none px-4 py-2 text-left text-sm text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
         data-user-menu-item

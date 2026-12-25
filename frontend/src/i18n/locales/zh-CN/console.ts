@@ -1309,9 +1309,9 @@ export default {
     syncModelsNone: '无变化',
     syncModelsRefresh: '重新检测',
     syncModelsApply: '应用所选更新',
-    noChargeEmptyFailure: '空流失败免扣费',
+    noChargeEmptyFailure: '无输出失败免扣费',
     noChargeEmptyFailureHint:
-      '仅在供应商对空流免收费时开启。支持此开关的 SSE 请求在首个数据事件前结束且最终失败时，系统退还预扣。Chat 或 Claude 经全局策略转为 Responses 时，以及使用 Bedrock InvokeModel 时，仍可能计费。',
+      '仅在供应商也免收此类费用时开启。Chat、Messages、Responses 和 Gemini 的流式与非流式请求在生成失败或中断且没有可计费输出时退还预扣。正常空结束、客户端主动断开、业务拒绝或已有可计费输出时不自动免扣。Bedrock InvokeModel 空流仍可能计费。',
     passThroughBody: '透传请求体',
     passThroughBodyHint:
       '开启后对所有路由生效，会绕过模型映射、参数覆盖与协议转换。高级自定义渠道中需要格式转换的路由会失败；若只需在部分原生路由透传，请使用路由级开关。',
@@ -1596,7 +1596,7 @@ export default {
     apiAddress: 'API 地址',
     apiAddressPlaceholder: '留空使用默认',
     apiAddressDesc:
-      '自定义 API 基础 URL。对于官方渠道，New API 具有内置地址。仅针对第三方代理站点或特殊端点填写此项。请勿添加 /v1 或尾部斜杠。',
+      '自定义 API 基础 URL。对于官方渠道，系统具有内置地址。仅针对第三方代理站点或特殊端点填写此项。请勿添加 /v1 或尾部斜杠。',
     apiAddressRequired: 'API 地址 *',
     apiAddressRequiredPlaceholder: '填写插件上游 API 基础 URL',
     apiAddressRequiredDesc:
@@ -2674,7 +2674,7 @@ export default {
   },
 
   wallet: {
-    nativeTokenUnit: '充值数量使用配额单位，需为 {units} 的整数倍。',
+    nativeTokenUnit: '输入要充值的配额数量，精确到 1 配额。',
     creationUncertain: '请先查看现有订单状态，确认结果前不要重复创建订单。',
     paymentStatus: '支付状态',
     paymentStatusUnavailable: '暂时无法读取订单，请刷新订单记录后确认。',

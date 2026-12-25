@@ -245,10 +245,10 @@ for (const [theme, width] of [
     expect(saved).toBeUndefined()
     await modelPicker.locator('[data-apply-fetched-models]').click()
     await dialog.getByRole('button', { name: '高级设置', exact: false }).click()
-    const refund = dialog.getByRole('switch', { name: '空流失败免扣费' })
+    const refund = dialog.getByRole('switch', { name: '无输出失败免扣费' })
     await expect(
       dialog.getByText(
-        /首个数据事件前结束且最终失败.*Responses.*Bedrock InvokeModel.*仍可能计费/
+        /Responses.*流式与非流式.*没有可计费输出.*退还预扣.*Bedrock InvokeModel.*仍可能计费/
       )
     ).toBeVisible()
     await expect(refund).toHaveAttribute('aria-checked', 'false')

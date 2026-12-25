@@ -1,15 +1,11 @@
 export const nativePaymentMessages = {
   'zh-CN': {
     nativePayment: {
-      wholeUnits:
-        'Token 数量必须是 {units} 的整数倍，以保证付款与入账数量一致。',
       tokenAmount: '充值数量（Token）',
       tokenUnit: '每个充值单位对应 {units} Token；当前输入为 Token 数量。',
       minimum: '最低数量：{amount}。',
       invalidUnit: '站点充值单位配置无效，无法计算充值数量。',
       unavailable: '当前不可用',
-      stripeTokensUnavailable:
-        '当前上游 Stripe 数量合同不兼容 TOKENS 显示，已停用此充值方式。切换为 USD、CNY 或自定义货币显示后可用。',
       title: '在线充值',
       method: '支付方式',
       amount: '充值数量',
@@ -38,16 +34,12 @@ export const nativePaymentMessages = {
   },
   en: {
     nativePayment: {
-      wholeUnits:
-        'Enter a multiple of {units} tokens so payment and credited quantities match.',
       tokenAmount: 'Top-up quantity (tokens)',
       tokenUnit:
         'One recharge unit equals {units} tokens. Enter the token quantity.',
       minimum: 'Minimum quantity: {amount}.',
       invalidUnit: 'The site recharge unit configuration is invalid.',
       unavailable: 'Unavailable',
-      stripeTokensUnavailable:
-        'The current upstream Stripe quantity contract does not support TOKENS display. Stripe top-up is disabled in this mode; USD, CNY and custom currency display remain supported.',
       title: 'Online top-up',
       method: 'Payment method',
       amount: 'Top-up quantity',

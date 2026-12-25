@@ -428,6 +428,7 @@ onMounted(loadProviders)
     "
     :loading="saving"
     :confirm-text="t('systemSettings.customOAuth.confirmDelete')"
+    destructive
     @cancel="deleteTarget = null"
     @confirm="deleteProvider"
   />

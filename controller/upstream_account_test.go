@@ -42,10 +42,7 @@ func TestFrontendContractUpstreams(t *testing.T) {
 	frontendFixture(t, "upstreams.get.json", fixture)
 }
 
-// Exercise the editor contract against both remote protocols. List and update
-// use the real account credential flow, so redaction and platform units are
-// visible in the same envelopes consumed by the client.
-func addUpstreamEditorFixtures(t *testing.T, fixture gin.H) {
+func allowUpstreamTestServer(t *testing.T) {
 	t.Helper()
 	fetch := system_setting.GetFetchSetting()
 	prev := *fetch
@@ -53,6 +50,14 @@ func addUpstreamEditorFixtures(t *testing.T, fixture gin.H) {
 	fetch.AllowedPorts = []string{"1-65535"}
 	t.Cleanup(func() { *fetch = prev })
 	t.Setenv("CRYPTO_SECRET", "upstream-contract-test")
+}
+
+// Exercise the editor contract against both remote protocols. List and update
+// use the real account credential flow, so redaction and platform units are
+// visible in the same envelopes consumed by the client.
+func addUpstreamEditorFixtures(t *testing.T, fixture gin.H) {
+	t.Helper()
+	allowUpstreamTestServer(t)
 	const newKey = `{"id":1,"name":"limited","key":"synthetic-private-key-for-tests","status":1,"expired_time":-1,"remain_quota":9000,"used_quota":1000,"unlimited_quota":false,"group":"standard","allow_ips":"","model_limits":"","model_limits_enabled":false,"cross_group_retry":false}`
 	const subKey = `{"id":1,"name":"metered","key":"synthetic-private-key-for-tests","status":"active","group_id":7,"quota":30.5,"quota_used":4.75,"expires_at":"2099-01-01T00:00:00Z"}`
 	const prefix = "/api/admin/upstreams"
@@ -168,4 +173,36 @@ func TestUpstreamControllerAuditRedactionAndDualPermissions(t *testing.T) {
 	writeUpstreamResult(ctx, nil, errors.New("private-test-value"))
 	require.Equal(t, 500, w.Code)
 	require.NotContains(t, w.Body.String(), "private-test-value")
+}
+
+func TestLegacyNewAPIAuthErrors(t *testing.T) {
+	allowUpstreamTestServer(t)
+	engine := contractEngine(1, common.RoleRootUser)
+	engine.POST("/auth", StartUpstreamAuth)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "GET /api/status":
+			fmt.Fprint(w, `{"success":true,"data":{"version":"v0.0.0","turnstile_check":false,"password_login_enabled":true}}`)
+		case "GET /api/user/login/encryption-key":
+			http.NotFound(w, r)
+		case "GET /api/user/self":
+			fmt.Fprint(w, `{"success":true,"data":{"id":43}}`)
+		default:
+			t.Error("unexpected endpoint", r.URL.Path)
+		}
+	}))
+	t.Cleanup(server.Close)
+	for code, input := range map[string]gin.H{
+		"newapi_password_key_missing": {"username": "demo", "password": "fixture"},
+		"legacy_login_unavailable":    {"legacy_login": true, "username": "demo", "password": "fixture"},
+		"legacy_user_mismatch":        {"legacy_user_id": 42, "pat": "fixture"},
+	} {
+		input["base_url"], input["platform"], input["name"] = server.URL, "newapi", "test"
+		b, err := common.Marshal(input)
+		require.NoError(t, err)
+		res := contractRequest(t, engine, "POST", "/auth", b)
+		require.Equal(t, 400, res.Code)
+		require.Contains(t, res.Body.String(), code)
+		require.NotContains(t, res.Body.String(), "fixture")
+	}
 }

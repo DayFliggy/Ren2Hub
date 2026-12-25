@@ -46,6 +46,7 @@ MATRIX_TESTS = {
         "TestExactAccountEmailLookup",
     ),
     "controller": (
+        "TestRequestPluginInstancesConfirmThePluginScope",
         "TestModelPricingConversionDatabaseMatrix", "TestProviderChannelManagementDatabaseMatrix", "TestModelManagementDatabaseMatrix",
         "TestModelSquareOrderFollowsSavedSetting",
         "TestVendorManagementDatabaseMatrix", "TestModelDeletionDatabaseMatrix",

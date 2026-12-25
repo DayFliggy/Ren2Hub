@@ -14,8 +14,26 @@ import (
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
-	"github.com/shopspring/decimal"
 )
+
+// The gateway requires more than one fen after rounding, including on the
+// shared amount endpoint used by the wallet before checkout.
+func quoteGmpayTopUp(c *gin.Context, amount int64) *service.TopUpQuote {
+	quote := quoteTopUp(c, amount, getPayMoney(amount), "CNY")
+	if quote == nil {
+		return nil
+	}
+	minor, err := gmpay.ParseFiatAmount(quote.PayAmount)
+	if err != nil {
+		paymentError(c, common.NewMessage("Invalid top-up amount"))
+		return nil
+	}
+	if minor <= 1 {
+		paymentError(c, common.NewMessage("Payment amount is too low"))
+		return nil
+	}
+	return quote
+}
 
 func GmpayPay(c *gin.Context) {
 	// 本扩展依赖有限正数换算；原生全局配置写入不保证该条件。
@@ -37,24 +55,14 @@ func GmpayPay(c *gin.Context) {
 		paymentError(c, common.NewMessage("Payment method is unavailable"))
 		return
 	}
-	// quoteTopUp also checks the wallet can take the full credit.
-	quote := quoteTopUp(c, request.Amount, getPayMoney(request.Amount), "CNY")
+	quote := quoteGmpayTopUp(c, request.Amount)
 	if quote == nil {
-		return
-	}
-	money := quote.PayDecimal().InexactFloat64()
-	if math.IsNaN(money) || math.IsInf(money, 0) || money <= 0.01 {
-		paymentError(c, common.NewMessage("Payment amount is too low"))
 		return
 	}
 	if !confirmTopUpQuote(c, request.TopUpQuoteExpectation, quote) {
 		return
 	}
-	amount := request.Amount
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-		amount = decimal.NewFromInt(amount).Div(decimal.NewFromFloat(common.QuotaPerUnit)).IntPart()
-	}
-	topUp := &model.TopUp{UserId: c.GetInt("id"), Amount: amount, PaymentMethod: request.PaymentMethod}
+	topUp := &model.TopUp{UserId: c.GetInt("id"), Amount: wholeTopUpUnits(topUpUnits(request.Amount)), PaymentMethod: request.PaymentMethod}
 	attachTopUpQuote(topUp, quote)
 	order, err := service.CreateGmpayTopUp(c.Request.Context(), service.GmpayOrderRequest{
 		Order:         topUp,
