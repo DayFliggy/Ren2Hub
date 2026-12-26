@@ -7,9 +7,12 @@
         "channel_name": "Claude 生产专线",
         "channel_status": 1,
         "channel_type": 60,
+        "custom_display_name": "雪豹专线",
+        "custom_display_name_en": "Snow Leopard Prime",
         "customized": true,
         "display_name": "雪豹专线",
         "display_name_en": "Snow Leopard Prime",
+        "source": "upstream",
         "updated_at": 1800000100,
         "upstream_account_id": 4
       },
@@ -19,9 +22,12 @@
         "channel_name": "VIP 备用通道",
         "channel_status": 3,
         "channel_type": 59,
+        "custom_display_name": "",
+        "custom_display_name_en": "",
         "customized": false,
         "display_name": "游隼",
         "display_name_en": "Peregrine Falcon",
+        "source": "default",
         "updated_at": 0,
         "upstream_account_id": 0
       }

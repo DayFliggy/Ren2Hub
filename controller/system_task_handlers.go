@@ -26,6 +26,8 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(channelUpstreamRatioHandler{})
 	service.RegisterSystemTaskHandler(upstreamAccountSyncHandler{})
 	service.RegisterSystemTaskHandler(systemTaskCleanupHandler{})
+	service.RegisterSystemTaskHandler(bonusUsageHandler{})
+	service.RegisterSystemTaskHandler(bonusCleanupHandler{})
 }
 
 // systemTaskCleanupHandler deletes, once a day, the finished system tasks
@@ -253,4 +255,35 @@ func finishSystemTaskHandler(task *model.SystemTask, runnerID string, status mod
 	if err := model.FinishSystemTask(task.TaskID, runnerID, status, result, errorMessage); err != nil {
 		common.SysLog(common.LogText("system task %s failed to persist result: %v", task.TaskID, err))
 	}
+}
+
+// Reconcile synchronous usage independently of optional provider polling.
+type bonusUsageHandler struct{}
+
+func (bonusUsageHandler) Type() string            { return model.SystemTaskTypeBonusUsage }
+func (bonusUsageHandler) Enabled() bool           { return true }
+func (bonusUsageHandler) Interval() time.Duration { return 15 * time.Second }
+func (bonusUsageHandler) NewPayload() any         { return nil }
+func (bonusUsageHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	n, err := service.ReconcileTopUpBonusUsage(ctx)
+	status := model.SystemTaskStatusSucceeded
+	if err != nil {
+		status = model.SystemTaskStatusFailed
+	}
+	finishSystemTaskHandler(task, runnerID, status, map[string]int{"aggregated": n}, err)
+}
+
+type bonusCleanupHandler struct{}
+
+func (bonusCleanupHandler) Type() string            { return "topup_bonus_cleanup" }
+func (bonusCleanupHandler) Enabled() bool           { return true }
+func (bonusCleanupHandler) Interval() time.Duration { return time.Hour }
+func (bonusCleanupHandler) NewPayload() any         { return nil }
+func (bonusCleanupHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	err := service.CleanupTopUpBonusUsage(ctx, time.Now())
+	status := model.SystemTaskStatusSucceeded
+	if err != nil {
+		status = model.SystemTaskStatusFailed
+	}
+	finishSystemTaskHandler(task, runnerID, status, nil, err)
 }

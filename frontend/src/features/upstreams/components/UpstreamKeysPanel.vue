@@ -3,7 +3,6 @@ import { Plus } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { ChannelIdentityItem } from '@/api/channelIdentities'
 import {
   upstreamsApi,
   type UpstreamAccount,
@@ -13,7 +12,6 @@ import {
 import ActionMenu, {
   type ActionMenuItem,
 } from '@/components/common/ActionMenu.vue'
-import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleCard from '@/components/common/ConsoleCard.vue'
@@ -22,10 +20,6 @@ import SearchInput from '@/components/common/SearchInput.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
 import { useToast } from '@/composables/useToast'
-import {
-  defaultChannelAnimal,
-  localizedAnimalName,
-} from '@/constants/animalIdentities'
 import { useAuthStore } from '@/stores/auth'
 import { formatTime } from '@/utils/format'
 import {
@@ -39,23 +33,19 @@ import UpstreamBindChannelModal from './UpstreamBindChannelModal.vue'
 import UpstreamCreateChannelModal from './UpstreamCreateChannelModal.vue'
 import UpstreamKeyFormModal from './UpstreamKeyFormModal.vue'
 
-const props = withDefaults(
-  defineProps<{
-    account: UpstreamAccount
-    keys: UpstreamRemoteKey[]
-    bindings: UpstreamBinding[]
-    identities?: Record<number, ChannelIdentityItem>
-    loading: boolean
-    error: string
-  }>(),
-  { identities: () => ({}) }
-)
+const props = defineProps<{
+  account: UpstreamAccount
+  keys: UpstreamRemoteKey[]
+  bindings: UpstreamBinding[]
+  loading: boolean
+  error: string
+}>()
 const emit = defineEmits<{
   reload: []
   retry: []
   showBinding: [channelId: number]
 }>()
-const { t, te, locale } = useI18n()
+const { t, te } = useI18n()
 const auth = useAuthStore()
 const toast = useToast()
 
@@ -105,27 +95,6 @@ function groupText(key: UpstreamRemoteKey) {
     return group?.name ?? `#${key.upstream_group_id}`
   }
   return t('upstreams.keys.defaultGroup')
-}
-
-function channelAnimal(channelId: number) {
-  const item = props.identities?.[channelId]
-  if (item) {
-    return {
-      animalKey: item.animal_key,
-      label: localizedAnimalName(
-        { name: item.display_name, displayNameEn: item.display_name_en },
-        locale.value
-      ),
-    }
-  }
-  const fallback = defaultChannelAnimal(channelId)
-  return {
-    animalKey: fallback.animalKey,
-    label: localizedAnimalName(
-      { name: fallback.displayName, displayNameEn: fallback.displayNameEn },
-      locale.value
-    ),
-  }
 }
 
 function items(key: UpstreamRemoteKey): ActionMenuItem[] {
@@ -393,25 +362,15 @@ function done() {
                 <button
                   v-if="boundChannel.has(key.id)"
                   type="button"
-                  class="inline-flex max-w-full items-center gap-1.5 font-medium text-[var(--accent-text)] hover:underline focus-ring"
+                  class="font-medium tabular-nums text-[var(--accent-text)] hover:underline focus-ring"
                   data-upstream-key-channel
                   @click="openBinding(key)"
                 >
-                  <ChannelAnimalLogo
-                    :animal-key="
-                      channelAnimal(boundChannel.get(key.id)!).animalKey
-                    "
-                    :channel-id="boundChannel.get(key.id)!"
-                    :size="18"
-                  />
-                  <span class="min-w-0 truncate">
-                    {{ channelAnimal(boundChannel.get(key.id)!).label }}
-                  </span>
-                  <span
-                    class="shrink-0 font-mono text-[0.6875rem] text-[var(--text-tertiary)]"
-                  >
-                    #{{ boundChannel.get(key.id) }}
-                  </span>
+                  {{
+                    t('upstreams.bindings.channel', {
+                      id: boundChannel.get(key.id),
+                    })
+                  }}
                 </button>
                 <span v-else class="text-[var(--text-tertiary)]">{{
                   t('upstreams.keys.unbound')

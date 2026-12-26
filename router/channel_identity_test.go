@@ -18,7 +18,7 @@ func TestChannelIdentityRoutesAuthz(t *testing.T) {
 	master := common.IsMasterNode
 	common.IsMasterNode = true
 	t.Cleanup(func() { common.IsMasterNode = master })
-	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.ChannelIdentity{}, &model.UpstreamChannelBinding{}, &model.CasbinRule{}, &model.AuthzRole{}))
+	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.ChannelIdentity{}, &model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}, &model.CasbinRule{}, &model.AuthzRole{}))
 	require.NoError(t, authz.Init(db))
 
 	root, rootSession := createSystemStatusSession(t, db, 92201, "ci-root", common.RoleRootUser)

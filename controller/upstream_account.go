@@ -105,7 +105,7 @@ func RequireUpstreamChannelWrite(c *gin.Context) {
 	c.Next()
 }
 
-func upstreamAccountView(a *model.UpstreamAccount) (gin.H, error) {
+func upstreamAccountView(a *model.ManagedUpstreamAccount) (gin.H, error) {
 	groups := []service.UpstreamGroup{}
 	subscriptions := []service.UpstreamSubscription{}
 	var meta service.UpstreamSiteMeta
@@ -125,7 +125,7 @@ func upstreamAccountView(a *model.UpstreamAccount) (gin.H, error) {
 	if subscriptions == nil {
 		subscriptions = []service.UpstreamSubscription{}
 	}
-	view := gin.H{"id": a.ID, "name": a.Name, "platform": a.Platform, "base_url": a.BaseURL, "has_proxy": a.ProxyURL != "", "status": a.Status, "last_error": a.LastError, "last_sync_at": a.LastSyncAt, "next_sync_at": a.NextSyncAt, "upstream_groups": groups, "subscriptions": subscriptions, "site_meta": meta}
+	view := gin.H{"identity": a.Identity(), "id": a.ID, "name": a.Name, "platform": a.Platform, "base_url": a.BaseURL, "has_proxy": a.ProxyURL != "", "status": a.Status, "last_error": a.LastError, "last_sync_at": a.LastSyncAt, "next_sync_at": a.NextSyncAt, "upstream_groups": groups, "subscriptions": subscriptions, "site_meta": meta}
 	if a.DefaultRechargePriceCNY != "" {
 		view["default_recharge_price_cny"] = a.DefaultRechargePriceCNY
 	}
@@ -133,26 +133,28 @@ func upstreamAccountView(a *model.UpstreamAccount) (gin.H, error) {
 }
 
 func ListManagedUpstreams(c *gin.Context) {
-	rows, err := model.ListUpstreamAccounts()
-	views := make([]gin.H, 0, len(rows))
-	if err == nil {
-		for i := range rows {
-			var v gin.H
-			v, err = upstreamAccountView(&rows[i])
-			if err != nil {
-				break
-			}
-			views = append(views, v)
-		}
+	rows, err := model.ListManagedUpstreamAccounts(c.Request.Context())
+	if err != nil {
+		writeUpstreamResult(c, nil, err)
+		return
 	}
-	writeUpstreamResult(c, views, err)
+	views := make([]gin.H, 0, len(rows))
+	for i := range rows {
+		v, err := upstreamAccountView(&rows[i])
+		if err != nil {
+			writeUpstreamResult(c, nil, err)
+			return
+		}
+		views = append(views, v)
+	}
+	writeUpstreamResult(c, views, nil)
 }
 func GetManagedUpstream(c *gin.Context) {
 	id, _, ok := upstreamIDs(c, "")
 	if !ok {
 		return
 	}
-	row, err := model.GetUpstreamAccount(id)
+	row, err := model.GetManagedUpstreamAccount(c.Request.Context(), id)
 	if err != nil {
 		writeUpstreamResult(c, nil, err)
 		return

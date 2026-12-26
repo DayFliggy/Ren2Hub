@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   PauseCircle,
+  Pencil,
   Plus,
   RefreshCw,
   ShieldAlert,
@@ -21,13 +22,14 @@ import {
 import ActionMenu, {
   type ActionMenuItem,
 } from '@/components/common/ActionMenu.vue'
+import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleTabs from '@/components/common/ConsoleTabs.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
-import { useChannelIdentities } from '@/composables/useChannelIdentities'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
+import { localizedAnimalName } from '@/constants/animalIdentities'
 import { useAuthStore } from '@/stores/auth'
 import { relativeTime } from '@/utils/format'
 import {
@@ -39,14 +41,16 @@ import {
   upstreamErrorText,
   type AccountAlertAction,
 } from '../lib/upstreamText'
+import ChannelAnimalEditModal from './ChannelAnimalEditModal.vue'
 import UpstreamAccountModal from './UpstreamAccountModal.vue'
+import UpstreamBillingPanel from './UpstreamBillingPanel.vue'
 import UpstreamBindingsPanel from './UpstreamBindingsPanel.vue'
 import UpstreamCreateChannelModal from './UpstreamCreateChannelModal.vue'
 import UpstreamGroupsPanel from './UpstreamGroupsPanel.vue'
 import UpstreamKeysPanel from './UpstreamKeysPanel.vue'
 import UpstreamSiteLogo from './UpstreamSiteLogo.vue'
 
-export type UpstreamWorkspaceTab = 'keys' | 'bindings' | 'groups'
+export type UpstreamWorkspaceTab = 'keys' | 'bindings' | 'groups' | 'billing'
 type AccountModalMode = 'settings' | 'reauth' | 'endpoint'
 
 const props = withDefaults(
@@ -87,6 +91,7 @@ const highlight = ref<number | null>(props.initialHighlight)
 const syncingId = ref<number | null>(null)
 const creatingWithNewKey = ref(false)
 const accountModal = ref<{ mode: AccountModalMode; id: number } | null>(null)
+const editingAnimalAccount = ref<UpstreamAccount | null>(null)
 const copiedUrl = ref(false)
 let copyTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -115,7 +120,6 @@ const canWrite = computed(() => auth.hasPermission('upstream', 'write'))
 const canSensitiveWrite = computed(() =>
   auth.hasPermission('upstream', 'sensitive_write')
 )
-const canReadChannel = computed(() => auth.hasPermission('channel', 'read'))
 const canCreateWithNewKey = computed(
   () =>
     canSensitiveWrite.value && auth.hasPermission('channel', 'sensitive_write')
@@ -155,18 +159,19 @@ const lastSync = computed(() =>
 const nextSync = computed(() =>
   nextSyncText(props.account, Math.floor(Date.now() / 1000), t, locale.value)
 )
-
-const boundChannelIds = computed(() =>
-  bindings.value.map((item) => item.channel_id)
-)
-const { identities: channelIdentities, reload: reloadIdentities } =
-  useChannelIdentities(boundChannelIds, canReadChannel)
+const animalName = computed(() => {
+  const identity = props.account.identity
+  return localizedAnimalName(
+    { name: identity.display_name, displayNameEn: identity.display_name_en },
+    locale.value
+  )
+})
 
 const keysCounted = computed(
   () => keysLoadedFor.value === props.account.id && !keysLoading.value
 )
 const tabs = computed(() =>
-  (['keys', 'bindings', 'groups'] as const).map((key) => {
+  (['keys', 'bindings', 'groups', 'billing'] as const).map((key) => {
     const label = t(`upstreams.detail.tabs.${key}`)
     const count =
       key === 'keys'
@@ -177,7 +182,9 @@ const tabs = computed(() =>
           ? bindingsLoaded.value && !bindingsLoading.value
             ? bindings.value.length
             : null
-          : props.account.upstream_groups.length
+          : key === 'groups'
+            ? props.account.upstream_groups.length
+            : null
     return {
       key,
       label:
@@ -219,7 +226,7 @@ const menuItems = computed<ActionMenuItem[]>(() => [
 
 async function ensureKeys() {
   const id = props.account.id
-  if (!active.value || props.tab === 'groups') return
+  if (!active.value || props.tab === 'groups' || props.tab === 'billing') return
   if (keysLoadedFor.value === id || keysRequestedFor === id) return
   keysRequestedFor = id
   keysLoading.value = true
@@ -266,7 +273,6 @@ function reload() {
   keysLoadedFor.value = null
   void loadBindings()
   void ensureKeys()
-  void reloadIdentities()
   emit('changed')
 }
 
@@ -319,6 +325,16 @@ function showBinding(channelId: number) {
   emit('update:tab', 'bindings')
 }
 
+function openAnimalEdit() {
+  if (!canWrite.value) return
+  editingAnimalAccount.value = props.account
+}
+
+function onAnimalSaved() {
+  editingAnimalAccount.value = null
+  emit('changed')
+}
+
 function onChannelCreated(channelId: number) {
   creatingWithNewKey.value = false
   showBinding(channelId)
@@ -348,11 +364,16 @@ watch(
     highlight.value = props.initialHighlight ?? null
     creatingWithNewKey.value = false
     accountModal.value = null
+    editingAnimalAccount.value = null
     void loadBindings()
     void ensureKeys()
   },
   { immediate: true }
 )
+
+watch(canWrite, (allowed) => {
+  if (!allowed) editingAnimalAccount.value = null
+})
 
 watch(
   () => [active.value, props.tab] as const,
@@ -403,6 +424,40 @@ watch(
               <StatusChip v-if="account.has_proxy" tone="neutral">
                 {{ t('upstreams.proxyBadge') }}
               </StatusChip>
+              <button
+                v-if="canWrite"
+                type="button"
+                class="inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-low)] py-1 pl-2 pr-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-default)] hover:bg-[var(--state-hover-layer)] focus-ring xl:min-h-0 xl:min-w-0 xl:py-0.5 xl:pl-1 xl:pr-2"
+                :title="t('upstreams.animalMap.editAccountAction')"
+                :aria-label="t('upstreams.animalMap.editAccountAction')"
+                data-upstream-animal-edit
+                @click="openAnimalEdit"
+              >
+                <ChannelAnimalLogo
+                  :animal-key="account.identity.animal_key"
+                  :size="18"
+                />
+                <span class="truncate" data-upstream-animal-name>
+                  {{ animalName }}
+                </span>
+                <Pencil
+                  :size="11"
+                  class="shrink-0 text-[var(--text-tertiary)]"
+                  aria-hidden="true"
+                />
+              </button>
+              <span
+                v-else
+                class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-low)] py-0.5 pl-1 pr-2 text-xs font-medium text-[var(--text-primary)]"
+              >
+                <ChannelAnimalLogo
+                  :animal-key="account.identity.animal_key"
+                  :size="18"
+                />
+                <span class="truncate" data-upstream-animal-name>
+                  {{ animalName }}
+                </span>
+              </span>
             </div>
             <div class="mt-0.5 flex min-w-0 items-center gap-1">
               <p
@@ -633,7 +688,6 @@ watch(
           :account="account"
           :keys="keys"
           :bindings="bindings"
-          :identities="channelIdentities"
           :loading="keysLoading"
           :error="keysError"
           @reload="reload"
@@ -647,14 +701,13 @@ watch(
         :account="account"
         :bindings="bindings"
         :keys="keys"
-        :identities="channelIdentities"
         :loading="bindingsLoading"
         :error="bindingsError"
         :highlight="highlight"
         @reload="reload"
         @retry="loadBindings"
-        @identity-changed="reloadIdentities"
       />
+      <UpstreamBillingPanel v-else-if="tab === 'billing'" :account="account" />
       <UpstreamGroupsPanel v-else :account="account" />
     </div>
 
@@ -672,6 +725,12 @@ watch(
       :account="account"
       @close="accountModal = null"
       @done="onAccountModalDone"
+    />
+    <ChannelAnimalEditModal
+      v-if="editingAnimalAccount && canWrite"
+      :account="editingAnimalAccount"
+      @close="editingAnimalAccount = null"
+      @saved="onAnimalSaved"
     />
   </div>
 </template>

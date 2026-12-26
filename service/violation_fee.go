@@ -1,6 +1,7 @@
 package service
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -119,12 +120,17 @@ func ChargeViolationFeeIfNeeded(ctx *gin.Context, relayInfo *relaycommon.RelayIn
 		return false
 	}
 
-	if err := PostConsumeQuota(relayInfo, feeQuota, 0, true); err != nil {
+	event := model.NewTopUpBonusUsage(syncUsageID(relayInfo, "violation"), relayInfo.UserId, feeQuota, time.Now())
+	if err := postConsumeQuota(relayInfo, feeQuota, 0, true, event); err != nil {
+		if errors.Is(err, model.ErrSettlementCommitUnknown) {
+			event.MarkUnknown()
+			event.Record()
+		}
 		logger.LogError(ctx, common.LogText("failed to charge violation fee: %s", err.Error()))
 		return false
 	}
 
-	updateSyncUsedQuotaAndTopUpBonusWindow(relayInfo.UserId, feeQuota)
+	model.UpdateUserUsedQuotaAndRequestCount(relayInfo.UserId, feeQuota)
 	model.UpdateChannelUsedQuota(relayInfo.ChannelId, feeQuota)
 
 	useTimeSeconds := time.Now().Unix() - relayInfo.StartTime.Unix()

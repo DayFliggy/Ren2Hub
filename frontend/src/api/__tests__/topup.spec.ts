@@ -110,6 +110,23 @@ describe('native payment contracts', () => {
       ...parsedQuote,
       winner_window: 'week',
     })
+    for (const reason of [
+      '',
+      'pending',
+      'settlement_unknown',
+      'storage_error',
+      'query_error',
+    ] as const) {
+      expect(
+        parseTopupQuote(
+          { ...quote, window_status: 'incomplete', window_reason: reason },
+          endpoint
+        )
+      ).toMatchObject({
+        window_status: 'incomplete',
+        window_reason: reason,
+      })
+    }
     for (const patch of [
       { expected_quota: '52500000' },
       { expected_quota: 0 },
@@ -125,6 +142,10 @@ describe('native payment contracts', () => {
       { applied_rate: 0.05 },
       { cap_applied: 'false' },
       { winner_window: 'year' },
+      { window_status: undefined },
+      { window_status: 'degraded' },
+      { window_reason: undefined },
+      { window_reason: 'timeout' },
     ])
       expect(() => parseTopupQuote({ ...quote, ...patch }, endpoint)).toThrow(
         `Invalid API response: ${endpoint}`

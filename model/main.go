@@ -185,7 +185,9 @@ func chooseDB(envName string, isLog bool) (*gorm.DB, common.DatabaseType, error)
 	return db, common.DatabaseTypeSQLite, err
 }
 
-func InitDB() (err error) {
+func InitDB() error { return initDB(nil) }
+
+func initDB(guard func(*gorm.DB) error) (err error) {
 	db, dbType, err := chooseDB("SQL_DSN", false)
 	if err == nil {
 		common.SetMainDatabaseType(dbType)
@@ -204,6 +206,11 @@ func InitDB() (err error) {
 		if common.UsingMainDatabase(common.DatabaseTypeMySQL) {
 			if err := checkMySQLChineseSupport(DB); err != nil {
 				panic(err)
+			}
+		}
+		if guard != nil {
+			if err := guard(DB); err != nil {
+				return err
 			}
 		}
 		if err := ensureUserQuotaColumns(DB, common.MainDatabaseType()); err != nil {
@@ -390,8 +397,14 @@ func migrateDB() error {
 		&ChannelUpstreamRatio{},
 		&ChannelIdentity{},
 		&UpstreamAccount{},
+		&UpstreamAccountIdentity{},
 		&UpstreamChannelBinding{},
 		&TopUpBonusUsageHourly{},
+		&TopUpBonusUsageEvent{},
+		&WalletUsageRecovery{},
+		&TopUpBonusProgress{},
+		&SyncUsageReceipt{},
+		&InstanceLease{},
 		&TopUpBonusConfigVersion{},
 		&TopUpBonusDecisionRecord{},
 		&ProfitControlConfigVersion{},
@@ -401,6 +414,9 @@ func migrateDB() error {
 	)
 	if err != nil {
 		return err
+	}
+	if err := migrateUpstreamAccountIdentities(DB); err != nil {
+		return fmt.Errorf("migrate upstream identities: %w", err)
 	}
 	if err := migrateTopUpBonusTables(DB); err != nil {
 		return err

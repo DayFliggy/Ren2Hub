@@ -34,7 +34,9 @@ const ConfirmStub = {
 }
 
 function site(id: number, patch: Partial<Row> = {}): Row {
-  return { ...structuredClone(fixture.list.data[0]!), id, ...patch }
+  const row = structuredClone(fixture.list.data[0]!)
+  row.identity.account_id = id
+  return { ...row, id, ...patch }
 }
 
 beforeAll(async () => {
@@ -118,13 +120,13 @@ function siteHrefs(view: VueWrapper) {
     .map((link) => link.attributes('href'))
 }
 
-it('lists the site with its raw NewAPI balance and lets root add accounts', async () => {
+it('shows the NewAPI quota with two decimals and lets root add accounts', async () => {
   signIn(100)
   const { wrapper } = await mountView()
   const item = wrapper.get('[data-upstream-site]')
   expect(item.text()).toContain('演示账号')
   expect(item.text()).toContain(
-    i18n.global.t('upstreams.balance.newapi', { value: '300' })
+    i18n.global.t('upstreams.balance.newapi', { value: '300.00' })
   )
   expect(item.text()).toContain('example.invalid')
   expect(wrapper.get('[data-upstream-add]').attributes('disabled')).toBe(
@@ -229,6 +231,13 @@ it('carries only a valid tab on site links', async () => {
   expect(siteHrefs(groups.wrapper)).toEqual([
     '/upstreams?account=4&tab=groups',
     '/upstreams?account=7&tab=groups',
+  ])
+  groups.wrapper.unmount()
+
+  const billing = await mountView('/upstreams?account=4&tab=billing')
+  expect(siteHrefs(billing.wrapper)).toEqual([
+    '/upstreams?account=4&tab=billing',
+    '/upstreams?account=7&tab=billing',
   ])
 })
 

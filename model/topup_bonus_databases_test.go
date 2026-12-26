@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"strconv"
 	"sync"
@@ -51,10 +52,10 @@ func openTopUpBonusTestDB(t *testing.T, dialect string) *gorm.DB {
 		DB = previousDB
 		topUpBonusSettings.Store(previousSettings)
 		common.SetMainDatabaseType(previousType)
-		require.NoError(t, db.Migrator().DropTable(&TopUpBonusUsageHourly{}, &TopUpBonusConfigVersion{}, &TopUpBonusDecisionRecord{}, &GmpayOrder{}, &GmpayMerchantVersion{}, &TopUp{}))
+		require.NoError(t, db.Migrator().DropTable(&TopUpBonusUsageHourly{}, &TopUpBonusUsageEvent{}, &WalletUsageRecovery{}, &TopUpBonusProgress{}, &SyncUsageReceipt{}, &User{}, &InstanceLease{}, &TopUpBonusConfigVersion{}, &TopUpBonusDecisionRecord{}, &GmpayOrder{}, &GmpayMerchantVersion{}, &TopUp{}))
 		require.NoError(t, sqlDB.Close())
 	})
-	tables := []any{&TopUpBonusUsageHourly{}, &TopUpBonusConfigVersion{}, &TopUpBonusDecisionRecord{}, &TopUp{}, &GmpayMerchantVersion{}, &GmpayOrder{}}
+	tables := []any{&TopUpBonusUsageHourly{}, &TopUpBonusUsageEvent{}, &WalletUsageRecovery{}, &TopUpBonusProgress{}, &SyncUsageReceipt{}, &User{}, &InstanceLease{}, &TopUpBonusConfigVersion{}, &TopUpBonusDecisionRecord{}, &TopUp{}, &GmpayMerchantVersion{}, &GmpayOrder{}}
 	require.NoError(t, db.AutoMigrate(tables...))
 	require.NoError(t, db.AutoMigrate(tables...), "migration must be repeatable")
 	return db
@@ -64,6 +65,31 @@ func TestTopUpBonusDatabaseMatrix(t *testing.T) {
 	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
 		t.Run(dialect, func(t *testing.T) {
 			db := openTopUpBonusTestDB(t, dialect)
+			if dialect != "sqlite" {
+				var version string
+				require.NoError(t, db.Raw("SELECT VERSION()").Scan(&version).Error)
+				require.NotEmpty(t, version)
+				t.Logf("%s server version: %s", dialect, version)
+			}
+			t.Run("outbox recovery", func(t *testing.T) { testUsageStorageFault(t, db) })
+			t.Run("single instance", func(t *testing.T) { testInstanceLease(t, db) })
+			t.Run("settlement replay", func(t *testing.T) { testUsageReplay(t, db) })
+			t.Run("receipt outage", func(t *testing.T) { testReceiptOutage(t, db) })
+			t.Run("root resolution", func(t *testing.T) { testUsageResolution(t, db) })
+			t.Run("storage gap survives restart", func(t *testing.T) {
+				const gap = 1793286000
+				require.NoError(t, db.Migrator().DropTable(&TopUpBonusUsageEvent{}, &WalletUsageRecovery{}))
+				NewTopUpBonusUsage("gap", 48, 1, time.Unix(gap, 0)).Record()
+				require.NoError(t, db.AutoMigrate(&TopUpBonusUsageEvent{}, &WalletUsageRecovery{}))
+				unrecordedHour.Store(nil)
+				for _, h := range []int64{gap - 3600, gap - 7200} {
+					require.NoError(t, saveUsageFailure(db, "storage_error", h))
+				}
+				v := ReadTopUpBonusProgress(gap, gap+3600)
+				require.Equal(t, "storage_error", v.WindowReason)
+				require.EqualValues(t, gap, v.GapHour)
+				require.Equal(t, "ok", ReadTopUpBonusProgress(gap+3600, gap+7200).WindowStatus)
+			})
 			base := time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
 			hour := base.Unix()
 
@@ -381,4 +407,188 @@ func assertLegacyTopUpDiscountTablesDropped(t *testing.T, db *gorm.DB) {
 	for _, table := range []string{legacyTopUpDiscountConfigTable, legacyTopUpDiscountUsageTable, "topup_discounts", "usage_discount_configs", "usage_discount_hourly"} {
 		assert.False(t, db.Migrator().HasTable(table), table)
 	}
+}
+
+func testInstanceLease(t *testing.T, db *gorm.DB) {
+	first, err := acquireInstanceLease(db)
+	require.NoError(t, err)
+	_, err = acquireInstanceLease(db)
+	require.ErrorIs(t, err, ErrInstanceLeaseHeld)
+	require.NoError(t, first.renew(db))
+	require.NoError(t, db.Model(&InstanceLease{}).Where("id = 1").Update("expires_at", 1).Error)
+	require.ErrorIs(t, first.renew(db), ErrInstanceLeaseLost)
+	second, err := acquireInstanceLease(db)
+	require.NoError(t, err)
+	guard := &serverLease{owner: first.Owner}
+	guard.extend(time.Now())
+	defer currentServerLease.Store(currentServerLease.Load())
+	currentServerLease.Store(guard)
+	_, err = AggregateTopUpBonusUsage(t.Context())
+	require.ErrorIs(t, err, ErrInstanceLeaseLost)
+	require.ErrorIs(t, CleanupBonusUsage(t.Context(), 1), ErrInstanceLeaseLost)
+	owned := &serverLease{owner: second.Owner}
+	owned.extend(time.Now())
+	currentServerLease.Store(owned)
+	require.NoError(t, CleanupBonusUsage(t.Context(), 1))
+	require.NoError(t, first.release(db))
+	require.ErrorIs(t, first.renew(db), ErrInstanceLeaseLost)
+	_, err = acquireInstanceLease(db)
+	require.ErrorIs(t, err, ErrInstanceLeaseHeld)
+	require.NoError(t, second.release(db))
+	third, err := acquireInstanceLease(db)
+	require.NoError(t, err)
+	require.NoError(t, third.release(db))
+}
+
+func testUsageReplay(t *testing.T, db *gorm.DB) {
+	const hour = 1793286000
+	row := TopUpBonusUsageHourly{UserID: 47, HourUTC: hour, Quota: 10}
+	require.NoError(t, db.Create(&row).Error)
+	event := NewTopUpBonusUsage("request-47", 47, 40, time.Unix(hour+3599, 0))
+	for range 2 {
+		event.Record()
+	}
+	status := ReadTopUpBonusProgress(hour-3600, hour+3600)
+	require.Equal(t, int64(1), status.PendingEvents)
+	require.Equal(t, "pending", status.WindowReason)
+	require.Equal(t, "ok", ReadTopUpBonusProgress(hour-3600, hour).WindowStatus)
+	for range 2 {
+		_, err := AggregateTopUpBonusUsage(t.Context())
+		require.NoError(t, err)
+	}
+	require.NoError(t, db.Take(&row).Error)
+	require.Equal(t, int64(50), row.Quota)
+	status = ReadTopUpBonusProgress(hour-3600, hour+3600)
+	require.Equal(t, "ok", status.WindowStatus)
+	require.Positive(t, status.LastAggregatedAt)
+	require.Zero(t, status.PendingEvents)
+	require.NoError(t, DeleteTopUpBonusUsageHourlyBefore(hour+3600))
+	var left int64
+	require.NoError(t, db.Model(&TopUpBonusUsageEvent{}).Count(&left).Error)
+	require.Zero(t, left)
+}
+
+func recordTopUpBonusUsageHourlyAt(userID int, quota int, at time.Time) {
+	if userID <= 0 || quota == 0 {
+		return
+	}
+	db, cancel := topUpBonusDB()
+	defer cancel()
+	err := addTopUpBonusUsageHourly(db, TopUpBonusUsageHourly{UserID: userID, HourUTC: at.Unix() / 3600 * 3600, Quota: int64(quota)})
+	if err != nil {
+		topUpBonusHealth.hourlyWrite.record()
+		common.SysError(common.LogText("failed to record top-up bonus usage: user_id=%d, quota=%d, error=%v", userID, quota, err))
+	}
+}
+
+func testUsageStorageFault(t *testing.T, db *gorm.DB) {
+	const hour = 1793286000
+	// Simulate an unavailable event table without touching existing usage.
+	require.NoError(t, db.Migrator().DropTable(&TopUpBonusUsageEvent{}))
+	event := NewTopUpBonusUsage("wallet-storage", 46, 75, time.Unix(hour, 0))
+	require.NoError(t, db.Transaction(func(tx *gorm.DB) error {
+		event.recordIn(tx)
+		// A failed PostgreSQL statement must not abort the surrounding transaction.
+		return tx.Create(&TopUpBonusUsageHourly{UserID: 46, HourUTC: hour, Quota: 25}).Error
+	}))
+	require.Equal(t, "storage_error", ReadTopUpBonusProgress(hour, hour+3600).WindowReason)
+	require.NoError(t, db.AutoMigrate(&TopUpBonusUsageEvent{}))
+	// The event table recovered before the caller recorded a lost COMMIT
+	// acknowledgement. Only the wallet copy proves that the debit committed.
+	marker := *event
+	marker.MarkUnknown()
+	marker.Record()
+	require.Equal(t, "storage_error", ReadTopUpBonusProgress(hour, hour+3600).WindowReason)
+	_, err := AggregateTopUpBonusUsage(t.Context())
+	require.NoError(t, err)
+	var row TopUpBonusUsageHourly
+	require.NoError(t, db.Take(&row, "user_id = ?", 46).Error)
+	require.EqualValues(t, 100, row.Quota)
+	require.Equal(t, "ok", ReadTopUpBonusProgress(hour, hour+3600).WindowStatus)
+	require.NoError(t, db.Delete(&row).Error)
+}
+
+func testUsageResolution(t *testing.T, db *gorm.DB) {
+	const h = 1793203200
+	u := User{Username: "resolution", Quota: 500}
+	require.NoError(t, db.Create(&u).Error)
+	e := NewTopUpBonusUsage("to-check", u.Id, 78, time.Unix(h, 0))
+	e.MarkUnknown()
+	e.Record()
+	rows, n, err := ListUsageReconciliation(t.Context(), UsageReconciliationFilter{Page: 1, Size: 20, State: usageUnknown})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, n)
+	require.Len(t, rows, 1)
+	id := rows[0].ID
+	_, err = ResolveUsageReconciliation(t.Context(), id, 22, 4, "copy", 1)
+	require.ErrorIs(t, err, ErrUsageConflict)
+	results := make(chan error, 2)
+	for _, v := range []int64{4, 9} {
+		go func() { _, err := ResolveUsageReconciliation(t.Context(), id, 1, v, "copy", 1); results <- err }()
+	}
+	a, b := <-results, <-results
+	if a != nil {
+		a, b = b, a
+	}
+	require.NoError(t, a)
+	require.ErrorIs(t, b, ErrUsageConflict)
+	rows, n, err = ListUsageReconciliation(t.Context(), UsageReconciliationFilter{Page: 1, Size: 20})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, n)
+	require.Len(t, rows, 1)
+	r := rows[0]
+	require.Equal(t, receiptResolved, r.State)
+	require.EqualValues(t, 78, r.OriginalQuota)
+	require.Equal(t, 1, r.ResolvedBy)
+	require.Positive(t, r.ResolvedAt)
+	require.Equal(t, "copy", r.Evidence)
+	for range 2 {
+		_, err = AggregateTopUpBonusUsage(t.Context())
+		require.NoError(t, err)
+	}
+	var hourly TopUpBonusUsageHourly
+	require.NoError(t, db.Where("user_id=?", u.Id).Take(&hourly).Error)
+	require.Equal(t, r.Quota, hourly.Quota)
+	require.NoError(t, db.First(&u, u.Id).Error)
+	require.Equal(t, 500, u.Quota)
+	require.NoError(t, CleanupBonusUsage(t.Context(), h+3600))
+	again, err := ResolveUsageReconciliation(t.Context(), id, 1, r.Quota, "copy", 1)
+	require.NoError(t, err)
+	require.Equal(t, r, again)
+}
+
+func testReceiptOutage(t *testing.T, db *gorm.DB) {
+	const h = 1793203200
+	u := User{Username: "receipt-outage", AffCode: "receipt1", Quota: 500}
+	require.NoError(t, db.Create(&u).Error)
+	before := ReadTopUpBonusProgress(h, h+3600)
+	require.True(t, before.MetricsAvailable)
+	require.Positive(t, before.LastMetricsAt)
+	for i, extra := range []bool{false, true} {
+		e := NewTopUpBonusUsage(fmt.Sprintf("receipt-down-%d", i), u.Id, 25, time.Unix(h, 0))
+		require.NoError(t, db.Migrator().DropTable(&SyncUsageReceipt{}))
+		if extra {
+			require.NoError(t, db.Migrator().DropTable(&TopUpBonusUsageEvent{}))
+		}
+		bad := ReadTopUpBonusProgress(h, h+3600)
+		require.False(t, bad.MetricsAvailable)
+		require.Equal(t, before.LastMetricsAt, bad.LastMetricsAt)
+		for range 2 {
+			require.NoError(t, SettleWalletQuotaWithUsage(u.Id, 25, nil, e))
+		}
+		require.NoError(t, db.AutoMigrate(&SyncUsageReceipt{}, &TopUpBonusUsageEvent{}))
+		require.NoError(t, SettleWalletQuotaWithUsage(u.Id, 25, nil, e))
+		wrong := *e
+		wrong.Quota++
+		require.ErrorIs(t, SettleWalletQuotaWithUsage(u.Id, 26, nil, &wrong), ErrUsageConflict)
+		_, err := AggregateTopUpBonusUsage(t.Context())
+		require.NoError(t, err)
+		require.NoError(t, SettleWalletQuotaWithUsage(u.Id, 25, nil, e))
+		require.NoError(t, db.First(&u, u.Id).Error)
+		require.Equal(t, 500-25*(i+1), u.Quota)
+	}
+	var hourly TopUpBonusUsageHourly
+	require.NoError(t, db.Where("user_id=?", u.Id).Take(&hourly).Error)
+	require.EqualValues(t, 50, hourly.Quota)
+	require.NoError(t, CleanupBonusUsage(t.Context(), h+3600))
 }

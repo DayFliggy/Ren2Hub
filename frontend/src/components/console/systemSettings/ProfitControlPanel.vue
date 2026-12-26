@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { getActivePinia } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import {
   ChevronDown,
@@ -38,13 +39,34 @@ import TextInput from '@/components/common/TextInput.vue'
 import ChannelProfitConfigPanel from '@/components/console/channels/ChannelProfitConfigPanel.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { profitControlMessages } from '@/i18n/profitControl'
+import { useAuthStore } from '@/stores/auth'
+import { addDecimal, compareDecimal } from '@/utils/decimal'
 import { registerSettingsDraft } from './settingsDraftGuard'
 import '@/components/admin/admin.css'
 
-const { t } = useI18n({ useScope: 'local', messages: profitControlMessages })
+const { t, te } = useI18n({
+  useScope: 'local',
+  messages: profitControlMessages,
+})
+
+const auth = getActivePinia() ? useAuthStore() : null
+const authActivated = ref(false)
+if (auth) {
+  watch(
+    () => [auth.checked, auth.user !== null] as const,
+    ([checked, hasUser]) => {
+      if (checked || hasUser) authActivated.value = true
+    },
+    { immediate: true }
+  )
+}
+const canAccess = computed(() => !auth || !authActivated.value || auth.isRoot)
 
 const configRequest = useLatestRequest()
 const matrixRequest = useLatestRequest()
+const conflictRequest = useLatestRequest()
+let saveEpoch = 0
+let disposed = false
 
 const baseline = ref<ProfitControlSettings | null>(null)
 const draft = reactive<ProfitControlConfig>({
@@ -76,6 +98,7 @@ const reloadConfirmOpen = ref(false)
 const marginConfirm = ref<{
   warnings: ProfitMarginWarning[]
   config: ProfitControlConfig
+  epoch: number
 } | null>(null)
 
 const matrix = ref<ProfitMatrixView | null>(null)
@@ -123,7 +146,10 @@ const fieldErrors = computed(() => {
   const errs: Record<string, string> = {}
   const checkPct = (key: string, val: string) => {
     const trimmed = val.trim()
-    if (!PROFIT_PERCENT_PATTERN.test(trimmed) || Number(trimmed) > 100) {
+    if (
+      !PROFIT_PERCENT_PATTERN.test(trimmed) ||
+      compareDecimal(trimmed, '100') > 0
+    ) {
       errs[key] = t('validation.percent')
     }
   }
@@ -133,7 +159,7 @@ const fieldErrors = computed(() => {
   checkPct('target_margin_percent', draft.target_margin_percent)
   checkPct('buffer_percent', draft.buffer_percent)
   const price = draft.default_recharge_price_cny.trim()
-  if (!PROFIT_PRICE_PATTERN.test(price) || Number(price) > 1000) {
+  if (!PROFIT_PRICE_PATTERN.test(price) || compareDecimal(price, '1000') > 0) {
     errs.default_recharge_price_cny = t('validation.price')
   }
   return errs
@@ -144,11 +170,18 @@ const marginOverflow = computed(
     draft.margin_compose === 'additive' &&
     !fieldErrors.value.target_margin_percent &&
     !fieldErrors.value.buffer_percent &&
-    Number(draft.target_margin_percent) + Number(draft.buffer_percent) >= 100
+    compareDecimal(
+      addDecimal(
+        draft.target_margin_percent.trim(),
+        draft.buffer_percent.trim()
+      ),
+      '100'
+    ) >= 0
 )
 
 const canSave = computed(
   () =>
+    canAccess.value &&
     baseline.value !== null &&
     !loading.value &&
     !saving.value &&
@@ -158,12 +191,14 @@ const canSave = computed(
 )
 
 async function loadConfig() {
+  if (!canAccess.value) return
+  conflictRequest.cancel()
   loading.value = true
   loadError.value = ''
   const run = await configRequest.run((signal) =>
     profitControlApi.loadConfig(signal)
   )
-  if (run.stale) return
+  if (disposed || run.stale || !canAccess.value) return
   loading.value = false
   if (run.ok) applyConfig(run.value)
   else
@@ -172,12 +207,13 @@ async function loadConfig() {
 }
 
 async function loadMatrix() {
+  if (!canAccess.value) return
   matrixLoading.value = true
   matrixError.value = ''
   const run = await matrixRequest.run((signal) =>
     profitControlApi.getMatrix(includeDisabled.value, signal)
   )
-  if (run.stale) return
+  if (disposed || run.stale || !canAccess.value) return
   matrixLoading.value = false
   if (run.ok) matrix.value = run.value
   else
@@ -185,9 +221,15 @@ async function loadMatrix() {
       run.error instanceof Error ? run.error.message : String(run.error)
 }
 
-async function save(force = false, preset?: ProfitControlConfig) {
-  if (!baseline.value) return
+async function save(
+  force = false,
+  preset?: ProfitControlConfig,
+  presetEpoch?: number
+) {
+  if (!canAccess.value || !baseline.value) return
   if (!force && !canSave.value) return
+  if (presetEpoch !== undefined && presetEpoch !== saveEpoch) return
+  const epoch = presetEpoch ?? ++saveEpoch
   const payload: ProfitControlConfig = preset ?? {
     ...draft,
     payment_fee_percent: draft.payment_fee_percent.trim(),
@@ -206,38 +248,47 @@ async function save(force = false, preset?: ProfitControlConfig) {
       payload,
       force
     )
+    if (disposed || epoch !== saveEpoch || !canAccess.value) return
     applyConfig(saved)
     savedMessage.value = t('saved', { version: saved.version })
     void loadMatrix()
   } catch (cause) {
+    if (disposed || epoch !== saveEpoch || !canAccess.value) return
     const warnings = extractMarginFloorWarnings(cause)
     if (warnings) {
-      marginConfirm.value = { warnings, config: payload }
+      marginConfirm.value = { warnings, config: payload, epoch }
       return
     }
     if (isProfitControlConflict(cause)) {
       hasConflict.value = true
       conflictVersion.value = null
-      void profitControlApi
-        .loadConfig()
+      void conflictRequest
+        .run((signal) => profitControlApi.loadConfig(signal))
         .then((latest) => {
-          if (hasConflict.value) conflictVersion.value = latest.version
-        })
-        .catch(() => {
-          /* conflict banner falls back to conflictUnknown */
+          if (
+            disposed ||
+            latest.stale ||
+            !latest.ok ||
+            epoch !== saveEpoch ||
+            !canAccess.value ||
+            !hasConflict.value
+          )
+            return
+          conflictVersion.value = latest.value.version
         })
       return
     }
     saveError.value = `${t('saveFailed')}${cause instanceof Error ? cause.message : String(cause)}`
   } finally {
-    saving.value = false
+    if (!disposed && epoch === saveEpoch) saving.value = false
   }
 }
 
 function confirmForceSave() {
   const pending = marginConfirm.value
   marginConfirm.value = null
-  if (pending) void save(true, pending.config)
+  if (pending && pending.epoch === saveEpoch && canAccess.value)
+    void save(true, pending.config, pending.epoch)
 }
 
 function requestReload() {
@@ -246,6 +297,10 @@ function requestReload() {
 }
 
 async function reloadAll() {
+  saveEpoch++
+  conflictRequest.cancel()
+  saving.value = false
+  marginConfirm.value = null
   reloadConfirmOpen.value = false
   savedMessage.value = ''
   saveError.value = ''
@@ -279,6 +334,31 @@ const filteredChannels = computed(() => {
   })
 })
 
+const runtimeStatus = computed(() => {
+  if (!baseline.value) return null
+  if (!baseline.value.exchange_rate_valid) {
+    return baseline.value.config.enabled
+      ? {
+          tone: 'danger' as const,
+          label: t('runtimeStatus.rateInvalidEnabled'),
+        }
+      : {
+          tone: 'warning' as const,
+          label: t('runtimeStatus.rateInvalidDisabled'),
+        }
+  }
+  if (!baseline.value.config.enabled) {
+    return {
+      tone: 'neutral' as const,
+      label: t('runtimeStatus.disabled'),
+    }
+  }
+  return {
+    tone: 'success' as const,
+    label: t('runtimeStatus.active'),
+  }
+})
+
 function statusLabel(row: ProfitChannelVerdict) {
   if (row.exempt) return t('matrix.statusExempt')
   if (row.status === 'ok') return t('matrix.statusOk')
@@ -291,6 +371,71 @@ function statusTone(row: ProfitChannelVerdict) {
   if (row.status === 'ok') return 'success' as const
   if (row.status === 'fail') return 'danger' as const
   return 'warning' as const
+}
+
+function statusSubtext(row: ProfitChannelVerdict) {
+  if (row.exempt) {
+    return row.status === 'fail'
+      ? t('matrix.statusExemptBelowFloorHint')
+      : t('matrix.statusExemptHint')
+  }
+  if (matrix.value && !matrix.value.exchange_rate_valid) {
+    return t('matrix.statusBypassedRateInvalid')
+  }
+  if (matrix.value && !matrix.value.enabled) {
+    return t('matrix.statusDisabledPreview')
+  }
+  if (matrix.value) {
+    if (row.status === 'ok') return t('matrix.verdictStatus.activePass')
+    if (row.status === 'fail') {
+      if (row.enforce_mode === 'exclude')
+        return t('matrix.verdictStatus.activeExclude')
+      if (row.enforce_mode === 'warn')
+        return t('matrix.verdictStatus.activeWarn')
+      return t('matrix.verdictStatus.activeDisplay')
+    }
+    if (matrix.value.unknown_cost_policy === 'treat_as_fail') {
+      if (row.enforce_mode === 'exclude')
+        return t('matrix.verdictStatus.unknownTreatExclude')
+      if (row.enforce_mode === 'warn')
+        return t('matrix.verdictStatus.unknownTreatWarn')
+      return t('matrix.verdictStatus.unknownTreatDisplay')
+    }
+    return t('matrix.verdictStatus.unknownPassWarn')
+  }
+  return ''
+}
+
+function statusSubtextClass(row: ProfitChannelVerdict) {
+  if (row.exempt) return 'text-[var(--text-tertiary)]'
+  if (matrix.value && !matrix.value.exchange_rate_valid)
+    return 'text-[var(--status-danger-text)]'
+  if (!matrix.value || !matrix.value.enabled)
+    return 'text-[var(--text-tertiary)]'
+  if (row.status === 'fail' && row.enforce_mode === 'exclude')
+    return 'text-[var(--status-danger-text)]'
+  if (
+    row.status === 'unknown' &&
+    matrix.value.unknown_cost_policy === 'treat_as_fail' &&
+    row.enforce_mode === 'exclude'
+  )
+    return 'text-[var(--status-danger-text)]'
+  if (row.status === 'fail' || row.status === 'unknown')
+    return 'text-[var(--status-warning-text)]'
+  return 'text-[var(--text-tertiary)]'
+}
+
+function marginToneClass(row: ProfitChannelVerdict) {
+  if (row.exempt) return 'text-[var(--text-secondary)]'
+  if (row.status === 'fail') return 'text-[var(--status-danger-text)]'
+  if (row.status === 'unknown') return 'text-[var(--status-warning-text)]'
+  return 'text-[var(--status-success-text)]'
+}
+
+function unknownReasonText(reason?: string) {
+  if (!reason) return '-'
+  const key = `matrix.unknownReasons.${reason}`
+  return te(key) ? t(key) : reason
 }
 
 function upstreamSourceText(src: string) {
@@ -311,14 +456,44 @@ function onChannelSaved() {
   void loadMatrix()
 }
 
+watch(canAccess, (allowed) => {
+  if (!allowed) {
+    saveEpoch++
+    configRequest.cancel()
+    matrixRequest.cancel()
+    conflictRequest.cancel()
+    loading.value = false
+    saving.value = false
+    matrixLoading.value = false
+    editingChannel.value = null
+    marginConfirm.value = null
+    reloadConfirmOpen.value = false
+    baseline.value = null
+    matrix.value = null
+  } else {
+    void loadConfig()
+    void loadMatrix()
+  }
+})
+
 onMounted(() => {
-  void loadConfig()
-  void loadMatrix()
+  if (canAccess.value) {
+    void loadConfig()
+    void loadMatrix()
+  }
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  saveEpoch++
+  configRequest.cancel()
+  matrixRequest.cancel()
+  conflictRequest.cancel()
 })
 </script>
 
 <template>
-  <div data-profit-control-panel class="space-y-6">
+  <div v-if="canAccess" data-profit-control-panel class="space-y-6">
     <!-- Global config card -->
     <section
       class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] p-5 shadow-xs"
@@ -332,6 +507,13 @@ onMounted(() => {
             <StatusChip v-if="baseline" tone="neutral">{{
               t('versionLabel', { version: baseline.version })
             }}</StatusChip>
+            <StatusChip
+              v-if="runtimeStatus"
+              data-profit-runtime-status
+              :tone="runtimeStatus.tone"
+            >
+              {{ runtimeStatus.label }}
+            </StatusChip>
           </div>
           <p class="mt-1 text-sm text-[var(--text-secondary)]">
             {{ t('description') }}
@@ -341,7 +523,7 @@ onMounted(() => {
           <ConsoleButton
             size="sm"
             variant="secondary"
-            :disabled="loading || saving"
+            :disabled="loading || saving || !canAccess"
             @click="requestReload"
           >
             <RefreshCw :size="14" aria-hidden="true" />
@@ -372,10 +554,37 @@ onMounted(() => {
       />
 
       <template v-else-if="baseline">
+        <div
+          v-if="!baseline.exchange_rate_valid"
+          data-profit-exchange-rate-alert
+          role="alert"
+          class="mt-4 rounded-xl border border-[var(--status-danger-text)]/35 bg-[var(--status-danger-soft)] px-4 py-3.5 text-sm text-[var(--status-danger-text)]"
+        >
+          <p class="font-semibold">
+            {{
+              baseline.config.enabled
+                ? t('rateInvalidBanner.titleEnabled')
+                : t('rateInvalidBanner.titleDisabled')
+            }}
+          </p>
+          <p class="mt-1 text-xs leading-relaxed">
+            {{
+              baseline.config.enabled
+                ? t('rateInvalidBanner.bodyEnabled')
+                : t('rateInvalidBanner.bodyDisabled')
+            }}
+          </p>
+        </div>
+
         <!-- Automatic native exchange rate & bonus summary -->
         <div
           data-profit-native-basis
-          class="mt-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--wallet-tile-surface)] p-4"
+          class="mt-4 rounded-xl border bg-[var(--wallet-tile-surface)] p-4"
+          :class="
+            baseline.exchange_rate_valid
+              ? 'border-[var(--outline-variant)]'
+              : 'border-[var(--status-danger-text)]/35'
+          "
         >
           <p
             class="text-xs font-semibold uppercase tracking-wide text-[var(--text-tertiary)]"
@@ -395,15 +604,20 @@ onMounted(() => {
               </p>
               <p
                 v-else
-                class="mt-0.5 text-sm font-medium text-[var(--status-danger-text)]"
+                class="mt-0.5 text-sm font-semibold text-[var(--status-danger-text)]"
               >
                 {{ t('nativeRateCard.rateInvalid') }}
               </p>
               <p class="mt-0.5 text-[11px] text-[var(--text-tertiary)]">
                 {{
-                  baseline.site_charge_price_source === 'epay_price'
-                    ? t('nativeRateCard.sourceEpay')
-                    : t('nativeRateCard.sourceUsd')
+                  !baseline.exchange_rate_valid
+                    ? t('nativeRateCard.rateInvalidHint')
+                    : baseline.site_charge_price_source === 'epay_price'
+                      ? t('nativeRateCard.sourceEpay')
+                      : baseline.site_charge_price_source ===
+                          'usd_exchange_rate'
+                        ? t('nativeRateCard.sourceUsd')
+                        : t('nativeRateCard.sourceUnknown')
                 }}
               </p>
             </div>
@@ -429,12 +643,23 @@ onMounted(() => {
                 {{ t('nativeRateCard.netRevenueFactor') }}
               </p>
               <p
+                v-if="baseline.exchange_rate_valid"
                 class="mt-0.5 font-mono text-base font-semibold tabular-nums text-[var(--accent-text)]"
               >
                 ¥{{ baseline.net_revenue_factor }}
               </p>
+              <p
+                v-else
+                class="mt-0.5 font-mono text-base font-semibold tabular-nums text-[var(--status-danger-text)]"
+              >
+                -
+              </p>
               <p class="mt-0.5 text-[11px] text-[var(--text-tertiary)]">
-                {{ t('nativeRateCard.formulaHint') }}
+                {{
+                  baseline.exchange_rate_valid
+                    ? t('nativeRateCard.formulaHint')
+                    : t('nativeRateCard.netRevenueUnavailable')
+                }}
               </p>
             </div>
           </div>
@@ -443,16 +668,27 @@ onMounted(() => {
         <div
           v-if="hasConflict"
           role="alert"
-          class="mt-4 rounded-xl bg-[var(--status-warning-soft)] px-4 py-3 text-sm text-[var(--status-warning-text)]"
+          data-profit-control-conflict
+          class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--status-warning-soft)] px-4 py-3 text-sm text-[var(--status-warning-text)]"
         >
-          <p class="font-semibold">{{ t('conflictTitle') }}</p>
-          <p class="mt-0.5 text-xs">
-            {{
-              conflictVersion !== null
-                ? t('conflictBody', { version: conflictVersion })
-                : t('conflictUnknown')
-            }}
-          </p>
+          <div class="min-w-0">
+            <p class="font-semibold">{{ t('conflictTitle') }}</p>
+            <p class="mt-0.5 text-xs">
+              {{
+                conflictVersion !== null
+                  ? t('conflictBody', { version: conflictVersion })
+                  : t('conflictUnknown')
+              }}
+            </p>
+          </div>
+          <ConsoleButton
+            size="sm"
+            variant="secondary"
+            data-profit-control-conflict-reload
+            @click="reloadAll"
+          >
+            {{ t('reload') }}
+          </ConsoleButton>
         </div>
 
         <div
@@ -496,8 +732,8 @@ onMounted(() => {
             </p>
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label class="block">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <label class="block min-w-0">
               <span
                 class="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
               >
@@ -819,8 +1055,21 @@ onMounted(() => {
         </div>
       </div>
 
+      <div
+        v-if="matrix && !matrix.exchange_rate_valid"
+        data-profit-matrix-rate-alert
+        role="alert"
+        class="mt-3 rounded-xl border border-[var(--status-danger-text)]/35 bg-[var(--status-danger-soft)] px-4 py-3 text-xs font-medium leading-relaxed text-[var(--status-danger-text)]"
+      >
+        {{
+          matrix.enabled
+            ? t('matrix.rateInvalidEnabledNotice')
+            : t('matrix.rateInvalidDisabledNotice')
+        }}
+      </div>
       <p
-        v-if="matrix && !matrix.enabled"
+        v-else-if="matrix && !matrix.enabled"
+        data-profit-matrix-disabled-notice
         role="note"
         class="mt-3 rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--text-secondary)]"
       >
@@ -1015,30 +1264,20 @@ onMounted(() => {
                   </div>
                 </td>
                 <td class="px-3 py-3 align-top font-mono tabular-nums">
-                  <template v-if="row.basis.known">
+                  <template v-if="row.basis.known && !row.basis.unknown_reason">
                     <div class="text-[var(--text-primary)]">
-                      ¥{{ row.worst_cost_cny }}
+                      {{ row.worst_cost_cny ? `¥${row.worst_cost_cny}` : '-' }}
                     </div>
                     <div
+                      v-if="row.worst_margin_percent"
                       class="mt-0.5"
-                      :class="
-                        row.status === 'fail'
-                          ? 'text-[var(--status-danger-text)]'
-                          : 'text-[var(--status-success-text)]'
-                      "
+                      :class="marginToneClass(row)"
                     >
                       {{ row.worst_margin_percent }}%
                     </div>
                   </template>
                   <span v-else class="font-sans text-[var(--text-tertiary)]">
-                    {{
-                      row.basis.unknown_reason
-                        ? t(
-                            `matrix.unknownReasons.${row.basis.unknown_reason}`,
-                            row.basis.unknown_reason
-                          )
-                        : '-'
-                    }}
+                    {{ unknownReasonText(row.basis.unknown_reason) }}
                   </span>
                 </td>
                 <td
@@ -1050,6 +1289,13 @@ onMounted(() => {
                   <StatusChip :tone="statusTone(row)">{{
                     statusLabel(row)
                   }}</StatusChip>
+                  <p
+                    v-if="statusSubtext(row)"
+                    class="mt-1 text-[11px] leading-snug"
+                    :class="statusSubtextClass(row)"
+                  >
+                    {{ statusSubtext(row) }}
+                  </p>
                 </td>
                 <td class="py-3 pl-3 text-right align-top">
                   <ConsoleButton
@@ -1091,7 +1337,9 @@ onMounted(() => {
                         :class="
                           mv.status === 'fail'
                             ? 'text-[var(--status-danger-text)]'
-                            : 'text-[var(--status-success-text)]'
+                            : mv.status === 'unknown'
+                              ? 'text-[var(--status-warning-text)]'
+                              : 'text-[var(--status-success-text)]'
                         "
                       >
                         {{ mv.cost_cny ? `¥${mv.cost_cny}` : '-' }}
@@ -1108,7 +1356,7 @@ onMounted(() => {
     </section>
 
     <ConsoleModal
-      :open="editingChannel !== null"
+      :open="editingChannel !== null && canAccess"
       :title="
         editingChannel
           ? `#${editingChannel.channel_id} ${editingChannel.channel_name}`
@@ -1120,7 +1368,7 @@ onMounted(() => {
       <ChannelProfitConfigPanel
         v-if="editingChannel"
         :channel-id="editingChannel.channel_id"
-        :can-write="true"
+        :can-write="canAccess"
         @saved="onChannelSaved"
       />
     </ConsoleModal>
@@ -1135,7 +1383,7 @@ onMounted(() => {
     />
 
     <ConfirmDialog
-      :open="marginConfirm !== null"
+      :open="marginConfirm !== null && canAccess"
       :title="t('marginConfirm.title')"
       :message="
         t('marginConfirm.body', {

@@ -1,5 +1,6 @@
 {
   "data": {
+    "affected_events": 0,
     "business_date": "2026-10-30",
     "cached_users": 0,
     "config_version": 1,
@@ -19,9 +20,17 @@
         "last_at": 0
       }
     },
+    "last_aggregated_at": 0,
+    "last_failure": "",
+    "last_failure_at": 0,
+    "last_metrics_at": 1793300000,
+    "metrics_available": true,
+    "pending_events": 0,
     "site_month_quota": 0,
     "site_tier_rate": "0",
-    "timezone": "Asia/Shanghai"
+    "timezone": "Asia/Shanghai",
+    "window_reason": "",
+    "window_status": "ok"
   },
   "message": "",
   "success": true

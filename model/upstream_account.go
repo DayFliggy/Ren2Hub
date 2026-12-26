@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"errors"
 	"maps"
 	"sync"
@@ -12,24 +13,24 @@ import (
 )
 
 type UpstreamAccount struct {
-	ID                   int    `json:"id" gorm:"primaryKey"`
-	Name                 string `json:"name" gorm:"size:255;not null"`
-	Platform             string `json:"platform" gorm:"size:16;not null;<-:create"`
-	BaseURL              string `json:"base_url" gorm:"type:text;not null"`
-	ProxyURL             string `json:"-" gorm:"type:text"`
-	CredentialUID        string `json:"-" gorm:"size:36;uniqueIndex;not null;<-:create"`
-	CredentialCiphertext string `json:"-" gorm:"type:text"`
-	Status               string `json:"status" gorm:"size:32;not null;index:,composite:due,priority:1"`
-	GroupsJSON           string `json:"-" gorm:"type:text"`
-	SubscriptionsJSON    string `json:"-" gorm:"type:text"`
-	SiteMetaJSON         string `json:"-" gorm:"type:text"`
+	ID                      int    `json:"id" gorm:"primaryKey"`
+	Name                    string `json:"name" gorm:"size:255;not null"`
+	Platform                string `json:"platform" gorm:"size:16;not null;<-:create"`
+	BaseURL                 string `json:"base_url" gorm:"type:text;not null"`
+	ProxyURL                string `json:"-" gorm:"type:text"`
+	CredentialUID           string `json:"-" gorm:"size:36;uniqueIndex;not null;<-:create"`
+	CredentialCiphertext    string `json:"-" gorm:"type:text"`
+	Status                  string `json:"status" gorm:"size:32;not null;index:,composite:due,priority:1"`
+	GroupsJSON              string `json:"-" gorm:"type:text"`
+	SubscriptionsJSON       string `json:"-" gorm:"type:text"`
+	SiteMetaJSON            string `json:"-" gorm:"type:text"`
 	LastError               string `json:"last_error" gorm:"size:96"`
 	DefaultRechargePriceCNY string `json:"default_recharge_price_cny" gorm:"column:default_recharge_price_cny;type:varchar(64);not null;default:''"`
 	NextSyncAt              int64  `json:"next_sync_at" gorm:"index:,composite:due,priority:2"`
-	LastSyncAt           int64  `json:"last_sync_at"`
-	Version              int64  `json:"version" gorm:"not null;default:1"`
-	CreatedAt            int64  `json:"created_at"`
-	UpdatedAt            int64  `json:"updated_at"`
+	LastSyncAt              int64  `json:"last_sync_at"`
+	Version                 int64  `json:"version" gorm:"not null;default:1"`
+	CreatedAt               int64  `json:"created_at"`
+	UpdatedAt               int64  `json:"updated_at"`
 }
 
 var ErrUpstreamAccountConflict = errors.New("upstream_account_changed")
@@ -80,7 +81,7 @@ func UpdateUpstreamAccountCAS(id int, version int64, updates map[string]any) err
 		fields["last_sync_at"] = 0
 		fields["last_error"] = ""
 	}
-	return upstreamDB().Transaction(func(tx *gorm.DB) error {
+	return fencedTransaction(upstreamDB(), func(tx *gorm.DB) error {
 		result := tx.Model(&UpstreamAccount{}).Where("id = ? AND version = ?", id, version).Omit("id", "credential_uid", "platform", "created_at").Updates(fields)
 		if result.Error != nil {
 			return result.Error
@@ -99,6 +100,10 @@ var upstreamSQLiteLocks [64]sync.Mutex
 
 // Account deletion and binding both lock the parent before touching its children.
 func withUpstreamAccountLocked(id int, fn func(*gorm.DB) error) error {
+	return withLockedAccount(context.Background(), id, func(tx *gorm.DB, _ *UpstreamAccount) error { return fn(tx) })
+}
+
+func withLockedAccount(ctx context.Context, id int, fn func(*gorm.DB, *UpstreamAccount) error) error {
 	if id <= 0 {
 		return gorm.ErrRecordNotFound
 	}
@@ -107,18 +112,21 @@ func withUpstreamAccountLocked(id int, fn func(*gorm.DB) error) error {
 		lock.Lock()
 		defer lock.Unlock()
 	}
-	return upstreamDB().Transaction(func(tx *gorm.DB) error {
+	return upstreamDB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var account UpstreamAccount
-		if err := lockForUpdate(tx).Select("id").First(&account, id).Error; err != nil {
+		if err := lockForUpdate(tx).Select("id", "credential_uid").First(&account, id).Error; err != nil {
 			return err
 		}
-		return fn(tx)
+		return fn(tx, &account)
 	})
 }
 
 func DeleteUpstreamAccount(id int) error {
 	return withUpstreamAccountLocked(id, func(tx *gorm.DB) error {
 		if err := tx.Where("account_id = ?", id).Delete(&UpstreamChannelBinding{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("account_id = ?", id).Delete(&UpstreamAccountIdentity{}).Error; err != nil {
 			return err
 		}
 		return tx.Delete(&UpstreamAccount{}, id).Error

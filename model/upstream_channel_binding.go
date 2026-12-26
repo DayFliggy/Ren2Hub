@@ -266,7 +266,7 @@ func (b UpstreamChannelBinding) Verify(ch *Channel) error {
 // error after commit. Database/commit failures always take precedence.
 func channelBindingTransaction(db *gorm.DB, fn func(*gorm.DB) error) error {
 	stale := false
-	err := db.Transaction(func(tx *gorm.DB) error {
+	err := fencedTransaction(db, func(tx *gorm.DB) error {
 		err := fn(tx)
 		mismatch, ok := err.(*upstreamBindingMismatch)
 		if !ok {

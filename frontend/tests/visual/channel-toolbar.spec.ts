@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import type { ChannelIdentityList } from '../../src/api/channelIdentities'
+import { nativeFixture } from '../contracts/native-core-fixture'
 
 import {
   assertNoHorizontalOverflow,
@@ -493,3 +495,56 @@ test('channel filter chips query the native list and reset together', async ({
     page.getByRole('button', { name: '重置', exact: true })
   ).toHaveCount(0)
 })
+
+for (const width of [1440, 390]) {
+  test(`only standalone channels allow animal edits at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await configureStablePage(page, {
+      theme: 'light',
+      authenticated: true,
+      user: { role: 100 },
+    })
+    await configureChannels(page, { withUpstreams: true })
+    const identities = nativeFixture<{ data: ChannelIdentityList }>(
+      'channel-identities.get.json'
+    )
+    const items = identities.data.items.map((item, index) => ({
+      ...item,
+      channel_id: channels[index]!.id,
+      channel_name: channels[index]!.name,
+    }))
+    await page.route('**/api/admin/channel-identities?*', (route) =>
+      route.fulfill({
+        json: { success: true, data: { ...identities.data, items } },
+      })
+    )
+    await page.route('**/api/admin/channel-identities/2', (route) => {
+      expect(route.request().method()).toBe('PUT')
+      const payload = route.request().postDataJSON()
+      Object.assign(items[1]!, payload, {
+        custom_display_name: payload.display_name,
+        custom_display_name_en: payload.display_name_en,
+        source: 'channel',
+        customized: true,
+        updated_at: 1800000123,
+      })
+      return route.fulfill({ json: { success: true, data: items[1] } })
+    })
+    await page.goto('/channels', { waitUntil: 'domcontentloaded' })
+    await waitForStablePage(page)
+    const badges = page.locator('[data-channel-animal-badge]:visible')
+    await expect(badges).toHaveCount(2)
+    await expect(badges.filter({ hasText: '雪豹专线' })).toHaveCount(1)
+    const edit = page.locator('[data-channel-animal-edit]:visible')
+    await expect(edit).toHaveCount(1)
+    await edit.click()
+    await page.locator('[name="animal-display-name-zh"]').fill('独立专线')
+    await page.locator('[name="animal-display-name-en"]').fill('Independent')
+    await page.locator('[data-animal-save]').click()
+    await expect(edit).toContainText('独立专线')
+    await expect(badges.filter({ hasText: '雪豹专线' })).toHaveCount(1)
+    await assertNoHorizontalOverflow(page)
+  })
+}

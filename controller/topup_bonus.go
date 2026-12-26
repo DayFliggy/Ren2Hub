@@ -5,7 +5,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -197,4 +199,43 @@ func respondTopUpBonusError(c *gin.Context, err error) {
 		}
 	}
 	common.ApiErrorStatus(c, http.StatusInternalServerError, err)
+}
+
+func ListBonusReconciliation(c *gin.Context) {
+	var f model.UsageReconciliationFilter
+	if err := c.ShouldBindQuery(&f); err != nil || f.End > 0 && f.Start >= f.End {
+		common.ApiErrorStatus(c, 400, errors.New("invalid_reconciliation_filter"))
+		return
+	}
+	rows, total, err := model.ListUsageReconciliation(c.Request.Context(), f)
+	if err != nil {
+		common.ApiErrorStatus(c, 503, errors.New("reconciliation_unavailable"))
+		return
+	}
+	common.ApiSuccess(c, gin.H{"items": rows, "total": total, "page": f.Page, "page_size": f.Size})
+}
+func ResolveBonusReconciliation(c *gin.Context) {
+	var req struct {
+		Version  int64  `json:"expected_version"`
+		Quota    *int64 `json:"quota"`
+		Evidence string `json:"evidence"`
+	}
+	if !decodeTopUpBonusBody(c, &req) {
+		return
+	}
+	req.Evidence = strings.TrimSpace(req.Evidence)
+	if req.Version < 1 || req.Quota == nil || *req.Quota < 0 || *req.Quota > 1<<53-1 || req.Evidence == "" || utf8.RuneCountInString(req.Evidence) > 500 {
+		common.ApiErrorStatus(c, 400, errors.New("invalid_reconciliation"))
+		return
+	}
+	item, err := model.ResolveUsageReconciliation(c.Request.Context(), c.Param("id"), req.Version, *req.Quota, req.Evidence, c.GetInt("id"))
+	if errors.Is(err, model.ErrUsageConflict) {
+		common.ApiErrorStatus(c, 409, err)
+		return
+	}
+	if err != nil {
+		common.ApiErrorStatus(c, 503, errors.New("reconciliation_unavailable"))
+		return
+	}
+	common.ApiSuccess(c, item)
 }

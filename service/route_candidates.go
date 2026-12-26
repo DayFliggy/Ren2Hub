@@ -171,11 +171,7 @@ func catalogRouteChannelsWithScope(ctx context.Context, limitsEnabled bool, limi
 }
 
 func catalogRouteChannelsWithScopeAndMappings(ctx context.Context, limitsEnabled bool, limits map[string]bool, route model.TokenRouting, applyList bool) ([]RouteChannel, map[int]string, error) {
-	rows, advertised, err := model.ReadRouteChannelsAndModels(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	identities, err := model.ResolveChannelIdentities(ctx, rows)
+	rows, advertised, identities, err := model.ReadPublicRouteSnapshot(ctx)
 	if err != nil {
 		return nil, nil, err
 	}

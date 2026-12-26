@@ -6,7 +6,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumNous/new-api/common"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -31,26 +30,6 @@ func topUpBonusDB() (*gorm.DB, context.CancelFunc) {
 	return DB.WithContext(ctx), cancel
 }
 
-// RecordTopUpBonusUsage mirrors one used_quota change. It writes directly,
-// even in batch-update mode, so window sums see it immediately. A failure is
-// logged and counted but never fails the already-charged request.
-func RecordTopUpBonusUsage(userID int, quota int) {
-	recordTopUpBonusUsageHourlyAt(userID, quota, time.Now())
-}
-
-func recordTopUpBonusUsageHourlyAt(userID int, quota int, at time.Time) {
-	if userID <= 0 || quota == 0 {
-		return
-	}
-	db, cancel := topUpBonusDB()
-	defer cancel()
-	err := addTopUpBonusUsageHourly(db, TopUpBonusUsageHourly{UserID: userID, HourUTC: at.Unix() / 3600 * 3600, Quota: int64(quota)})
-	if err != nil {
-		topUpBonusHealth.hourlyWrite.record()
-		common.SysError(common.LogText("failed to record top-up bonus usage: user_id=%d, quota=%d, error=%v", userID, quota, err))
-	}
-}
-
 // addTopUpBonusUsageHourly adds one row's quota to the stored hour, creating
 // it when absent. The migration reuses it to move legacy rows one by one.
 func addTopUpBonusUsageHourly(db *gorm.DB, row TopUpBonusUsageHourly) error {
@@ -71,10 +50,13 @@ type TopUpBonusWindowSums struct {
 
 // SumTopUpBonusWindows sums one user's rows in [monthStart, cutoff).
 func SumTopUpBonusWindows(userID int, dayStart, weekStart, monthStart, cutoff int64) (TopUpBonusWindowSums, error) {
-	var sums TopUpBonusWindowSums
-	db, cancel := topUpBonusDB()
+	ctx, cancel := context.WithTimeout(context.Background(), topUpBonusQueryTimeout)
 	defer cancel()
-	err := db.Model(&TopUpBonusUsageHourly{}).
+	return SumTopUpBonusWindowsContext(ctx, userID, dayStart, weekStart, monthStart, cutoff)
+}
+func SumTopUpBonusWindowsContext(ctx context.Context, userID int, dayStart, weekStart, monthStart, cutoff int64) (TopUpBonusWindowSums, error) {
+	var sums TopUpBonusWindowSums
+	err := DB.WithContext(ctx).Model(&TopUpBonusUsageHourly{}).
 		Select("COALESCE(SUM(CASE WHEN hour_utc >= ? THEN quota ELSE 0 END), 0) AS day_quota, "+
 			"COALESCE(SUM(CASE WHEN hour_utc >= ? THEN quota ELSE 0 END), 0) AS week_quota, "+
 			"COALESCE(SUM(quota), 0) AS month_quota", dayStart, weekStart).
@@ -93,10 +75,13 @@ type TopUpBonusUserQuota struct {
 
 // SumTopUpBonusByUser returns each user's net sum in [start, end).
 func SumTopUpBonusByUser(start, end int64) ([]TopUpBonusUserQuota, error) {
-	var rows []TopUpBonusUserQuota
-	db, cancel := topUpBonusDB()
+	ctx, cancel := context.WithTimeout(context.Background(), topUpBonusQueryTimeout)
 	defer cancel()
-	err := db.Model(&TopUpBonusUsageHourly{}).
+	return SumTopUpBonusByUserContext(ctx, start, end)
+}
+func SumTopUpBonusByUserContext(ctx context.Context, start, end int64) ([]TopUpBonusUserQuota, error) {
+	var rows []TopUpBonusUserQuota
+	err := DB.WithContext(ctx).Model(&TopUpBonusUsageHourly{}).
 		Select("user_id, COALESCE(SUM(quota), 0) AS quota").
 		Where("hour_utc >= ? AND hour_utc < ?", start, end).
 		Group("user_id").
@@ -109,19 +94,58 @@ func SumTopUpBonusByUser(start, end int64) ([]TopUpBonusUserQuota, error) {
 
 // DeleteTopUpBonusUsageHourlyBefore removes rows older than the retention cutoff.
 func DeleteTopUpBonusUsageHourlyBefore(hourUTC int64) error {
-	db, cancel := topUpBonusDB()
-	defer cancel()
-	err := db.Where("hour_utc < ?", hourUTC).Delete(&TopUpBonusUsageHourly{}).Error
-	if err != nil {
-		topUpBonusHealth.cleanup.record()
+	return CleanupBonusUsage(context.Background(), hourUTC)
+}
+
+// Keep unresolved events, untransferred receipts and all resolution evidence.
+func CleanupBonusUsage(ctx context.Context, before int64) error {
+	for {
+		var rows []TopUpBonusUsageHourly
+		var ids, done []string
+		err := fencedTransaction(DB.WithContext(ctx), func(tx *gorm.DB) error {
+			if err := tx.Where("hour_utc<?", before).Order("hour_utc").Limit(usageBatchSize).Find(&rows).Error; err != nil {
+				return err
+			}
+			for _, row := range rows {
+				if err := tx.Where("user_id=? AND hour_utc=?", row.UserID, row.HourUTC).Delete(&TopUpBonusUsageHourly{}).Error; err != nil {
+					return err
+				}
+			}
+			if err := tx.Model(&SyncUsageReceipt{}).Where("state=? AND hour_utc<? AND NOT EXISTS (SELECT 1 FROM topup_bonus_usage_events e WHERE e.settlement_id=sync_usage_receipts.settlement_id AND e.state<>?) AND NOT EXISTS (SELECT 1 FROM wallet_usage_recoveries w WHERE w.settlement_id=sync_usage_receipts.settlement_id)", receiptDelivered, before, usageApplied).Limit(usageBatchSize).Pluck("settlement_id", &done).Error; err != nil {
+				return err
+			}
+			if len(done) > 0 {
+				if err := tx.Where("state=? AND settlement_id IN ?", receiptDelivered, done).Delete(&SyncUsageReceipt{}).Error; err != nil {
+					return err
+				}
+			}
+			if err := tx.Model(&TopUpBonusUsageEvent{}).Where("hour_utc<? AND state=?", before, usageApplied).Limit(usageBatchSize).Pluck("settlement_id", &ids).Error; err != nil {
+				return err
+			}
+			if len(ids) > 0 {
+				return tx.Where("state=? AND settlement_id IN ?", usageApplied, ids).Delete(&TopUpBonusUsageEvent{}).Error
+			}
+			return nil
+		})
+		if err != nil {
+			topUpBonusHealth.cleanup.record()
+			return err
+		}
+		if max(len(rows), len(ids), len(done)) < usageBatchSize {
+			return nil
+		}
 	}
-	return err
 }
 
 // EarliestTopUpBonusHour reports the oldest retained hour, if any.
 func EarliestTopUpBonusHour() (int64, bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), topUpBonusQueryTimeout)
+	defer cancel()
+	return EarliestTopUpBonusHourContext(ctx)
+}
+func EarliestTopUpBonusHourContext(ctx context.Context) (int64, bool, error) {
 	var earliest sql.NullInt64
-	if err := DB.Model(&TopUpBonusUsageHourly{}).Select("MIN(hour_utc)").Row().Scan(&earliest); err != nil {
+	if err := DB.WithContext(ctx).Model(&TopUpBonusUsageHourly{}).Select("MIN(hour_utc)").Row().Scan(&earliest); err != nil {
 		return 0, false, err
 	}
 	return earliest.Int64, earliest.Valid, nil

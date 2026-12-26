@@ -426,9 +426,14 @@ export default {
       title: '充值加赠',
       global: '全局加赠',
       globalParts: '固定 {fixed}% · 全站 {site}%',
+      globalPartsPaused: '固定 {fixed}% · 全站暂停',
       personal: '个人阶梯',
       personalHint: '近期消费的日、周、月加赠取最高',
       noPersonal: '当前没有适用的个人阶梯加赠。',
+      windowPausedShort: '暂停',
+      windowIncompleteTitle: '全站与个人窗口暂停',
+      windowIncompleteHint:
+        '用量窗口尚未完整，暂不计算全站与个人阶梯；固定加赠与单笔入账阶梯照常生效。',
       windows: { day: '近 1 日', week: '近 7 日', month: '近 30 日' },
       windowUsage: '{amount} USD',
       nextTier: '差 {amount} USD 升 {rate}%',
@@ -2709,6 +2714,8 @@ export default {
     quoteFailed: '无法获取支付报价，请重试。',
     retryQuote: '重新获取报价',
     quoteChanged: '报价已变化，请确认更新后的金额与加赠，再次点击充值。',
+    windowBonusPaused:
+      '用量窗口暂不完整，全站与个人阶梯加赠已暂停；当前报价保留固定加赠与单笔入账阶梯。',
     redeemLimitOnce: '限用一次',
     payMethodLabel: '支付方式',
     backupTitle: '备用支付',

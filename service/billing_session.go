@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
@@ -53,7 +54,9 @@ type BillingSession struct {
 	funding          FundingSource
 	preConsumedQuota int // 实际预扣额度
 	tokenConsumed    int // 令牌额度实际扣减量
+	usageID          string
 	settlementDelta  int
+	usageRetry       *model.TopUpBonusUsageEvent
 	commitErr        error
 	settled          bool // Settle 全部完成（资金 + 令牌）
 	refunded         bool // Refund 已调用
@@ -62,7 +65,9 @@ type BillingSession struct {
 
 // Settle 根据实际消耗额度进行结算。
 // 事务回滚后可重试相同的差额。已交付的请求不能再按失败请求退款。
-func (s *BillingSession) Settle(actualQuota int) error {
+func (s *BillingSession) Settle(actualQuota int) error { return s.settle(actualQuota, nil) }
+
+func (s *BillingSession) settle(actualQuota int, usage *model.TopUpBonusUsageEvent) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.settled || s.refunded {
@@ -81,14 +86,31 @@ func (s *BillingSession) Settle(actualQuota int) error {
 	if s.settlementDelta != 0 && delta != s.settlementDelta {
 		return errors.New("cannot change quota during settlement retry")
 	}
-	if delta == 0 {
+	if usage == nil && s.usageID != "" {
+		usage = model.NewTopUpBonusUsage(s.usageID, s.relayInfo.UserId, actualQuota, time.Now())
+	}
+	if delta == 0 && usage == nil {
 		s.settled = true
 		return nil
 	}
 	s.settlementDelta = delta
-	if err := s.funding.Settle(delta, settlementToken(s.relayInfo)); err != nil {
+	if s.usageRetry != nil {
+		usage = s.usageRetry
+	}
+	if err := s.funding.Settle(delta, settlementToken(s.relayInfo), usage); err != nil {
 		if errors.Is(err, model.ErrSettlementCommitUnknown) {
 			s.commitErr = err
+			if s.usageRetry != nil {
+				s.usageRetry.MarkUnknown()
+				s.usageRetry.Record()
+			}
+		} else if usage != nil && s.usageRetry == nil {
+			// The caller records only the retained reservation on rollback.
+			// An explicit retry can therefore contribute only the difference.
+			adjustment := *usage
+			adjustment.SettlementID += ":retry"
+			adjustment.Quota = int64(delta)
+			s.usageRetry = &adjustment
 		}
 		return err
 	}
@@ -134,6 +156,15 @@ func (s *BillingSession) Refund(c *gin.Context) {
 			}
 			billingRefunds.mu.Unlock()
 		}()
+		if s.usageID != "" {
+			e := model.NewTopUpBonusUsage(s.usageID, s.relayInfo.UserId, s.relayInfo.RealtimeChargedQuota, time.Now())
+			if err := funding.Settle(-tokenConsumed, &model.SettlementToken{ID: tokenId, Key: tokenKey}, e); err != nil {
+				e.MarkUnknown()
+				e.Record()
+				common.SysError("sync refund failed: " + err.Error())
+			}
+			return
+		}
 		// 1) 退还资金来源
 		if err := funding.Refund(); err != nil {
 			common.SysLog(common.LogText("error refunding billing source: %s", err.Error()))
@@ -155,7 +186,7 @@ func (s *BillingSession) NeedsRefund() bool {
 }
 
 func (s *BillingSession) needsRefundLocked() bool {
-	if s.settled || s.refunded || s.settlementDelta != 0 || s.relayInfo.RealtimeCommitUnknown {
+	if s.settled || s.refunded || s.commitErr != nil || s.settlementDelta != 0 || s.relayInfo.RealtimeCommitUnknown {
 		return false
 	}
 	if s.tokenConsumed > 0 {
@@ -184,7 +215,13 @@ func (s *BillingSession) reserve(targetQuota int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.settled || s.refunded || s.settlementDelta != 0 || s.relayInfo.RealtimeCommitUnknown || targetQuota <= s.preConsumedQuota {
+	if s.commitErr != nil {
+		return s.commitErr
+	}
+	if s.relayInfo.RealtimeCommitUnknown {
+		return model.ErrSettlementCommitUnknown
+	}
+	if s.settled || s.refunded || s.settlementDelta != 0 || targetQuota <= s.preConsumedQuota {
 		return nil
 	}
 
@@ -193,6 +230,12 @@ func (s *BillingSession) reserve(targetQuota int) error {
 		return nil
 	}
 
+	if s.usageID != "" {
+		if err := s.reserveSync(delta, targetQuota); err != nil {
+			return err
+		}
+		return nil
+	}
 	if err := s.reserveFunding(delta); err != nil {
 		return err
 	}
@@ -220,6 +263,9 @@ func (s *BillingSession) preConsume(c *gin.Context, quota int) *types.NewAPIErro
 		logger.LogInfo(c, common.LogText("user %d needs pre-consume %s (funding=%s)", s.relayInfo.UserId, logger.FormatQuota(effectiveQuota), s.funding.Source()))
 	}
 
+	if s.usageID != "" && effectiveQuota > 0 {
+		return s.reserveSync(effectiveQuota, effectiveQuota)
+	}
 	// ---- 1) 预扣令牌额度 ----
 	if effectiveQuota > 0 {
 		if err := PreConsumeTokenQuota(s.relayInfo, effectiveQuota); err != nil {
@@ -304,6 +350,9 @@ func (s *BillingSession) syncRelayInfo() {
 
 // NewBillingSession 创建钱包 BillingSession。
 func NewBillingSession(c *gin.Context, relayInfo *relaycommon.RelayInfo, preConsumedQuota int) (*BillingSession, *types.NewAPIError) {
+	return newBillingSession(c, relayInfo, preConsumedQuota, true)
+}
+func newBillingSession(c *gin.Context, relayInfo *relaycommon.RelayInfo, preConsumedQuota int, synchronous bool) (*BillingSession, *types.NewAPIError) {
 	if relayInfo == nil {
 		return nil, types.NewError(fmt.Errorf("relayInfo is nil"), types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())
 	}
@@ -330,8 +379,34 @@ func NewBillingSession(c *gin.Context, relayInfo *relaycommon.RelayInfo, preCons
 		relayInfo: relayInfo,
 		funding:   &WalletFunding{userId: relayInfo.UserId},
 	}
+	if synchronous {
+		session.usageID = syncUsageID(relayInfo, "usage")
+	}
 	if apiErr := session.preConsume(c, preConsumedQuota); apiErr != nil {
 		return nil, apiErr
 	}
 	return session, nil
+}
+
+func (s *BillingSession) reserveSync(delta, target int) *types.NewAPIError {
+	info := s.relayInfo
+	err := model.ReserveSyncQuota(s.usageID, info.UserId, &model.SettlementToken{ID: info.TokenId, Key: info.TokenKey}, delta, target, 0)
+	if err != nil {
+		switch {
+		case errors.Is(err, model.ErrReserveWallet):
+			return types.NewErrorWithStatusCode(ErrInsufficientWalletQuota, types.ErrorCodeInsufficientUserQuota, http.StatusForbidden, types.ErrOptionWithSkipRetry(), types.ErrOptionWithNoRecordErrorLog())
+		case errors.Is(err, model.ErrReserveToken):
+			return types.NewErrorWithStatusCode(err, types.ErrorCodePreConsumeTokenQuotaFailed, http.StatusForbidden, types.ErrOptionWithSkipRetry(), types.ErrOptionWithNoRecordErrorLog())
+		case errors.Is(err, model.ErrSettlementCommitUnknown):
+			s.commitErr = err
+			e := model.NewTopUpBonusUsage(s.usageID, info.UserId, target, time.Now())
+			e.MarkUnknown()
+			e.Record()
+		}
+		return types.NewError(err, types.ErrorCodeUpdateDataError, types.ErrOptionWithSkipRetry())
+	}
+	s.preConsumedQuota = target
+	s.tokenConsumed = target
+	s.syncRelayInfo()
+	return nil
 }

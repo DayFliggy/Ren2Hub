@@ -1,10 +1,12 @@
 package service
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -939,4 +941,98 @@ func TestProfitControlOutageRejectsChangedChannels(t *testing.T) {
 		require.ErrorIs(t, err, errProfitControlUnavailable)
 		require.Empty(t, unavailable)
 	}
+}
+
+func TestProfitControlUnknownCostWarnings(t *testing.T) {
+	setupProfitControlServiceEnv(t)
+	var output bytes.Buffer
+	common.LogWriterMu.Lock()
+	old := gin.DefaultWriter
+	gin.DefaultWriter = &output
+	common.LogWriterMu.Unlock()
+	t.Cleanup(func() { common.LogWriterMu.Lock(); gin.DefaultWriter = old; common.LogWriterMu.Unlock() })
+	cfg := model.DefaultProfitControlConfig()
+	cfg.UnknownCostPolicy = model.ProfitUnknownCostPassWarn
+	ch := createProfitChannel(t, 71231, "warn", "gpt-5", "1", 1000)
+	saveManualUpstreamRatio(t, ch, "0.2")
+	rec := model.ChannelProfitConfig{ChannelId: ch.Id, ChannelCreatedTime: ch.CreatedTime, ModelPriceRatios: "null", RechargePriceCNY: "1"}
+	require.NoError(t, model.DB.Create(&rec).Error)
+	check := func() { kept, _ := mustFilterByProfit(t, []*model.Channel{ch}, "gpt-5"); require.Len(t, kept, 1) }
+	cfg.Enabled = false
+	saveProfitGlobalConfig(t, cfg)
+	check()
+	require.NotContains(t, output.String(), "profit control:")
+	cfg.Enabled = true
+	saveProfitGlobalConfig(t, cfg)
+	for _, bad := range []string{"null", "{", `{"a":"0"}`, `{"a":"1", " a":"2"}`, `{"a":3}`, `{"a":"1","a":"2"}`, `{"a":"1","\u0061":"2"}`, `{} {}`, `{"a":null}`} {
+		require.NoError(t, model.DB.Model(&rec).Update("model_price_ratios", bad).Error)
+		InvalidateProfitControlCache()
+		v, err := GetProfitMatrix(true)
+		require.NoError(t, err)
+		require.Len(t, v.Channels, 1)
+		require.Equal(t, "invalid_model_price_ratios", v.Channels[0].Basis.UnknownReason, bad)
+		require.Empty(t, v.Channels[0].MinSafeFactor)
+		require.Empty(t, v.Channels[0].WorstCostCNY)
+		check()
+	}
+	require.Equal(t, 1, strings.Count(output.String(), "invalid_model_price_ratios"))
+	require.NotContains(t, output.String(), "CNY/$1")
+	operation_setting.Price, operation_setting.USDExchangeRate = 0, 0
+	check()
+	check()
+	require.Equal(t, 1, strings.Count(output.String(), "exchange_rate_unavailable"))
+	require.NoError(t, model.DB.Model(&rec).Update("exempt", true).Error)
+	InvalidateProfitControlCache()
+	output.Reset()
+	mustFilterByProfit(t, []*model.Channel{ch}, "other")
+	require.NotContains(t, output.String(), "profit control:")
+}
+
+func TestProfitControlMalformedStoredDetail(t *testing.T) {
+	setupProfitControlServiceEnv(t)
+	cfg := model.DefaultProfitControlConfig()
+	cfg.Enabled = true
+	cfg.Sub2APIPeakPolicy = model.ProfitSub2APIPeakEffective
+	cfg.DefaultRechargePriceCNY = "1"
+	saveProfitGlobalConfig(t, cfg)
+	ch := createProfitChannel(t, 57, "detail", "gpt-5", "1", 1000)
+	rec := &model.ChannelUpstreamRatio{ChannelId: ch.Id, ChannelCreatedTime: ch.CreatedTime, Source: model.UpstreamRatioSourceSub2API, Mode: model.UpstreamRatioModeAuto, Ratio: "0.5", CredentialFP: upstreamRatioFingerprint(ch), FreshUntil: time.Now().Unix() + 100}
+	settings, err := model.CurrentProfitControlSettings()
+	require.NoError(t, err)
+	for _, detail := range []string{"{}", "", "[", `{"group_rate_multiplier":0.5,"resolved_rate_multiplier":0.5,"observed_at":1}`, `{"group_rate_multiplier":0,"resolved_rate_multiplier":0,"observed_at":1,"peak_rate_enabled":false}`} {
+		rec.Detail = detail
+		basis := resolveChannelUpstreamCostBasis(ch, nil, rec, nil, nil, settings, time.Now())
+		require.False(t, basis.Known, detail)
+		require.Empty(t, buildUpstreamRatioView(ch, rec, false, time.Now()).EffectiveRatio)
+	}
+}
+
+func TestProfitControlExactExpiry(t *testing.T) {
+	setupProfitControlServiceEnv(t)
+	operation_setting.Price = 1
+	cfg := model.DefaultProfitControlConfig()
+	cfg.Enabled = true
+	cfg.DefaultRechargePriceCNY = "1"
+	saveProfitGlobalConfig(t, cfg)
+	ch := createProfitChannel(t, 101, "expiry", "gpt-5", "1", 1000)
+	now := time.Now().Truncate(time.Minute).Add(5 * time.Second)
+	rec := &model.ChannelUpstreamRatio{ChannelId: ch.Id, ChannelCreatedTime: ch.CreatedTime, Source: model.UpstreamRatioSourceNewAPI, Mode: model.UpstreamRatioModeAuto, Status: model.UpstreamRatioStatusOK, Ratio: "0.5", CredentialFP: upstreamRatioFingerprint(ch), ObservedAt: now.Unix(), ReceivedAt: now.Unix(), FreshUntil: now.Unix() + 5}
+	require.NoError(t, model.SaveChannelUpstreamRatio(rec, 0, nil))
+	InvalidateProfitControlCache()
+	first := getOrRebuildProfitRoutingSnapshot(now, nil)
+	require.NotNil(t, first)
+	require.True(t, first.channels[ch.Id].baseKnown)
+	require.Equal(t, rec.FreshUntil+1, first.validUntil)
+	require.Same(t, first, getOrRebuildProfitRoutingSnapshot(now.Add(5*time.Second), nil))
+	require.False(t, getOrRebuildProfitRoutingSnapshot(now.Add(6*time.Second), nil).channels[ch.Id].baseKnown)
+	rec.FreshUntil += 10
+	require.NoError(t, model.SaveChannelUpstreamRatio(rec, rec.Version, nil))
+	InvalidateProfitControlCache()
+	renewed := getOrRebuildProfitRoutingSnapshot(now.Add(6*time.Second), nil)
+	require.True(t, renewed.channels[ch.Id].baseKnown)
+	require.NoError(t, model.DB.Migrator().DropTable(&model.ChannelUpstreamRatio{}))
+	InvalidateProfitControlCache()
+	failed := getOrRebuildProfitRoutingSnapshot(now.Add(16*time.Second), nil)
+	require.NotNil(t, failed)
+	require.False(t, failed.channels[ch.Id].baseKnown)
 }

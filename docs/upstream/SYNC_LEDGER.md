@@ -42,6 +42,10 @@ OpenAI 以首个有效输出记录首字时间，渠道观测独立记录实际�
 
 上游管理通过独立的 model、service、controller 与权限资源接入 Sub2API 和 NewAPI 两个远端账号协议。迁移和系统任务注册保留最小接点。渠道状态复用行锁更新，倍率写回只发布渠道缓存同步；托管倍率的表单只读与字段省略在前端执行，原生 `controller/channel.go` 保持不变，直接调原生 API 改写的倍率在下一轮上游同步时校正。倍率数据源与绑定语义见[渠道上游倍率](../channel/UPSTREAM_RATIO.md)。
 
+动物映射按上游账号管理。账号列表和详情随账号一起读取并返回 `identity`。管理端用 `custom_display_name` 和 `custom_display_name_en` 回填手动输入的名称，留空时由所选动物决定展示名，英文优先沿用手填中文名。账号身份接口 `/api/admin/upstreams/:id/identity` 的 GET 需要 `upstream:read`，PUT 和 DELETE 需要 `upstream:write`。同一账号当前绑定的所有渠道共享该账号的动物和双语名称，未定制时按账号 ID 稳定分配。独立渠道保留 `/api/admin/channel-identities` 及按渠道 ID 分配的默认值。绑定后直接修改或重置渠道映射返回 409，解绑或删除账号后恢复原渠道映射。模型目录和令牌路由在同一快照中读取渠道、能力与对外名称，保留各自的渠道 ID。
+
+首次升级为每个尚未定制的账号复制当前绑定中最近更新的有效渠道定制，时间相同取渠道 ID 较小者。原渠道记录保留。复制与完成标记同事务提交，恢复默认后重启不会再次导入。
+
 NewAPI 支持新版密码授权和 PAT 导入。旧版站点可导入已有个人访问密钥和用户 ID，校验 `/api/user/self` 返回的 ID 后一起加密保存，管理请求携带 `New-Api-User`。当站点状态未声明登录加密能力且加密配置接口返回 404 时，检测会提示使用旧版密钥。用户可在支持密码登录且未启用人机验证的 HTTPS 旧版站点显式登录获取 ID，必要时完成两步验证，取到 ID 后退出登录。此流程不生成或轮换密钥。
 
 后台更新参考 Sub2API `328db26f450edbdf9f8d4344a3ea903ac6396842` 的 update service 与 admin system handler。Ren2Hub 使用独立的 common、service、controller 扩展文件与 router/extensions.go，沿用 RootAuth，只有 release 构建可替换程序。归档与校验清单的初始地址须使用 HTTPS，主机为 `github.com` 或 `objects.githubusercontent.com`，且不含用户信息。HTTP 客户端跟随 CDN 重定向。20 分钟进程内缓存、强制 SHA-256 清单、linux/amd64 单资产及进程内互斥对应单节点部署。检查更新时 GitHub 对 `releases/latest` 返回 404（仓库尚未发布 Release）按 200 返回空 `latest_version`，并清掉已缓存的 Release，面板显示“尚未发布版本”；其他读取失败有缓存时附 `warning` 返回缓存，没有缓存时返回 502，不像 Sub2API 那样把所有失败都当作“已是最新”。Release 工作流仅发布 semver 二进制归档，移除 docker-build、docker-image-branch、sync-release-to-gitcode 工作流。候选镜像保留独立的源码与二进制身份检查。
@@ -87,14 +91,17 @@ NewAPI 支持新版密码授权和 PAT 导入。旧版站点可导入已有个�
 
 ### 充值加赠接点
 
-上游没有对应功能。`NATIVE_B388_REVIEW.json` 只记录 2026-11-14 的折扣版本，受影响文件的审查依据指向本节。逻辑在扩展文件 `model/topup_bonus_*.go`、`service/topup_bonus*.go`、`controller/topup_bonus*.go` 和 `model/redemption_update.go`，原生文件只做接入：
+- 在 `router/api-router.go` 通过 `handleSessionRoute` 登记加赠核对与核定，使用 Root 登录会话并禁止缓存。
+
+上游没有对应功能。`NATIVE_B388_REVIEW.json` 只记录 2026-11-14 的折扣版本，受影响文件的审查依据指向本节。逻辑在扩展文件 `model/sync_usage.go`、`model/topup_bonus_*.go`、`service/topup_bonus*.go`、`controller/topup_bonus*.go` 和 `model/redemption_update.go`，原生文件只做接入：
 
 - 四个本地定价渠道经 `QuoteTopUp` 取得不变的实付和加赠，确认字段含 `expected_bonus_quota`；Stripe 和 Creem 在 Checkout Session 和本地订单之前确认加赠。
 - `TopUp` 带 `BonusQuota`；`FreezeTopUpQuota` 校验加赠小于到账合计，返利基数为本金。
 - `Redeem` 和 `AdjustUserQuotaWithOperation` 接收预载的加赠求值器，分别在兑换 CAS 和操作号重放检查之后决定加赠。
 - `model/main.go` 在 AutoMigrate 之后调用一次性迁移，查旧表时直接读系统目录并传播错误；配置加载或迁移失败阻止启动。
 - 路由和 Access Token 目录登记 `/api/user/topup-bonus/preview`。
-- 加赠窗口只统计同步计费路径：`model/user.go` 的 `UpdateUserUsedQuotaAndRequestCount` 和 `UpdateUserUsedQuota` 保持上游原文；`service/text_quota.go` 的 `PostTextConsumeQuota`、`service/quota.go` 的 `PostWssConsumeQuota` 与 `PostAudioConsumeQuota`、`service/violation_fee.go` 的 `ChargeViolationFeeIfNeeded` 各把一个标识符换成 `service/topup_bonus_usage.go` 的 `updateSyncUsedQuotaAndTopUpBonusWindow`。任务计费路径继续调用原生函数，不计入。上游新增调用这两个原生函数的地方默认不计入，同步时逐个判断它是否属于同步计费路径。
+- 同步文本、音频、实时请求经 `settleUsageQuota` 传入用量事件，违规费经 `ChargeViolationFeeIfNeeded` 使用独立标识。`BillingSession`、钱包资金源和兼容结算入口把事件送入 `SettleWalletQuotaWithUsage`，系统任务 `topup_bonus_usage` 负责[按小时汇总和补记](../billing/TOPUP_BONUS.md#窗口)。同步预扣和实时分段走 `ReserveSyncQuota`，主库凭据和余额同事务更新。`model/user.go` 仅映射内部缺口小时和索引，普通用户写入不触碰。`topup_bonus_cleanup` 独立清理已交接数据，Root 核定只影响统计。任务计费与原生用量计数器继续排除。同步新增计费入口时按结算路径判断是否计入。
+- `main.go` 与 `model/main.go` 在服务业务迁移前接入[主库单实例租约](../routing/GATEWAY_RELEASE.md)，独立数据库工具不启动服务续租。
 
 ### 备用支付接点
 

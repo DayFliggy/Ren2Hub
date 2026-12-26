@@ -150,6 +150,7 @@ type RelayInfo struct {
 	// Billing 是计费会话，封装了预扣费/结算/退款的统一生命周期。
 	Billing                   BillingSettler
 	RealtimeCommitUnknown     bool
+	RealtimeChargeSequence    int64
 	RealtimeChargedQuota      int
 	BillingSource             string
 	RequestId                 string

@@ -85,7 +85,7 @@ func TestFixedPriceBillingDatabaseMatrix(t *testing.T) {
 			t.Cleanup(func() { model.DB, model.LOG_DB = oldDB, oldLogDB; common.SetDatabaseTypes(oldMainType, oldLogType) })
 			// The hourly table is migrated so a missing bonus-window write is not
 			// hidden by a failing one.
-			require.NoError(t, db.AutoMigrate(&model.User{}, &model.Token{}, &model.Channel{}, &model.TopUpBonusUsageHourly{}))
+			require.NoError(t, db.AutoMigrate(&model.User{}, &model.Token{}, &model.Channel{}, &model.TopUpBonusUsageHourly{}, &model.TopUpBonusUsageEvent{}, &model.WalletUsageRecovery{}, &model.SyncUsageReceipt{}, &model.TopUpBonusProgress{}))
 			require.NoError(t, logDB.AutoMigrate(&model.Log{}))
 			versionQuery := "select version()"
 			if dialect.name == common.DatabaseTypeSQLite {
@@ -95,6 +95,7 @@ func TestFixedPriceBillingDatabaseMatrix(t *testing.T) {
 			require.NoError(t, db.Raw(versionQuery).Scan(&version).Error)
 			t.Logf("database: %s", version)
 			runFixedPriceAccountingCases(t, db, logDB)
+			t.Run("wallet settlement survives statistics outage", testBonusStorageOutage)
 		})
 	}
 }
@@ -164,6 +165,7 @@ func runFixedPriceAccountingCases(t *testing.T, db, logDB *gorm.DB) {
 			require.NoError(t, db.Create(&channel).Error)
 			t.Cleanup(func() {
 				require.NoError(t, db.Where("user_id = ?", user.Id).Delete(&model.TopUpBonusUsageHourly{}).Error)
+				require.NoError(t, db.Where("user_id = ?", user.Id).Delete(&model.TopUpBonusUsageEvent{}).Error)
 				require.NoError(t, logDB.Where("user_id = ?", user.Id).Delete(&model.Log{}).Error)
 				require.NoError(t, db.Unscoped().Delete(&token).Error)
 				require.NoError(t, db.Unscoped().Delete(&user).Error)
@@ -314,6 +316,8 @@ func runFixedPriceAccountingCases(t *testing.T, db, logDB *gorm.DB) {
 			}
 			// Synchronous settlement (text, audio and realtime) enters the top-up
 			// bonus window once with the settled amount; nothing charged, nothing counted.
+			_, err = ReconcileTopUpBonusUsage(t.Context())
+			require.NoError(t, err)
 			var bonusRows []model.TopUpBonusUsageHourly
 			require.NoError(t, db.Where("user_id = ?", user.Id).Find(&bonusRows).Error)
 			if tc.want == 0 {
@@ -1713,6 +1717,7 @@ func TestPostTextConsumeQuotaLogsMissingUsageAsStructuredContent(t *testing.T) {
 func setupTokenSettlementDB(t *testing.T) {
 	t.Helper()
 	truncate(t)
+	useTopUpBonusUsageTable(t)
 	// Initialize the dialect-specific token key column on the in-memory DB.
 	t.Setenv("LOG_SQL_DSN", "")
 	master := common.IsMasterNode

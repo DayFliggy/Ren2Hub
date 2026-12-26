@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import type { ChannelIdentityList } from '../../src/api/channelIdentities'
+import { nativeFixture } from '../contracts/native-core-fixture'
 
 import {
   assertNoHorizontalOverflow,
@@ -10,17 +11,26 @@ import {
 } from './fixtures'
 
 // The same contract fixture the Go controller test writes and verifies.
-const fixture = JSON.parse(
-  readFileSync(
-    new URL('../fixtures/native/upstreams.get.json', import.meta.url),
-    'utf8'
-  )
-) as {
+const fixture = nativeFixture<{
   list: { data: Array<Record<string, unknown> & { name: string }> }
   newapi_keys: { data: Array<{ name: string }> }
   bindings: { data: Array<{ channel_id: number; remote_key_id: number }> }
-}
+}>('upstreams.get.json')
 const account = fixture.list.data[0]!
+const { species } = nativeFixture<{ data: ChannelIdentityList }>(
+  'channel-identities.get.json'
+).data
+const defaultIdentity = {
+  account_id: 7,
+  source: 'upstream',
+  animal_key: 'orca',
+  display_name: '虎鲸',
+  display_name_en: 'Orca',
+  custom_display_name: '',
+  custom_display_name_en: '',
+  customized: false,
+  updated_at: 0,
+}
 const remoteKey = fixture.newapi_keys.data[0]!
 const boundChannel = fixture.bindings.data[0]!.channel_id
 const boundKeyId = fixture.bindings.data[0]!.remote_key_id
@@ -29,6 +39,7 @@ const boundKeyId = fixture.bindings.data[0]!.remote_key_id
 const brokenSite = {
   ...structuredClone(account),
   id: 7,
+  identity: defaultIdentity,
   name: 'Sub2API 备用站',
   platform: 'sub2api',
   base_url: 'https://sub.example.invalid',
@@ -82,9 +93,32 @@ async function open(
     user: USERS[role],
   })
   // Registered after the shared fixture, so these answers take precedence.
+  const selected = { ...account }
+  await page.route('**/api/admin/upstreams/4/identity', async (route) => {
+    const request = route.request()
+    if (request.method() === 'PUT') {
+      const payload = request.postDataJSON()
+      const animal = species.find((item) => item.key === payload.animal_key)!
+      selected.identity = {
+        animal_key: animal.key,
+        custom_display_name: payload.display_name,
+        custom_display_name_en: payload.display_name_en,
+        display_name: payload.display_name || animal.name_zh,
+        display_name_en:
+          payload.display_name_en || payload.display_name || animal.name_en,
+        account_id: 4,
+        source: 'upstream',
+        customized: true,
+        updated_at: 1800000123,
+      }
+    } else if (request.method() === 'DELETE') {
+      selected.identity = { ...defaultIdentity, account_id: 4 }
+    }
+    await route.fulfill({ json: { success: true, data: selected.identity } })
+  })
   await page.route(/\/api\/admin\/upstreams(?:\?.*)?$/, (route) =>
     route.fulfill({
-      json: { success: true, message: '', data: [account, brokenSite] },
+      json: { success: true, message: '', data: [selected, brokenSite] },
     })
   )
   // The contract fixture's key is unbound; bind a copy so the key → channel
@@ -100,6 +134,81 @@ async function open(
   )
   await page.route(/\/api\/admin\/upstreams\/7\/bindings(?:\?.*)?$/, (route) =>
     route.fulfill({ json: { success: true, message: '', data: [] } })
+  )
+  await page.route(/\/api\/admin\/upstreams\/4\/billing(?:\?.*)?$/, (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        message: '',
+        data: {
+          account_id: 4,
+          currency: 'USD',
+          syncing: false,
+          last_sync_at: 1800000300,
+          sync_error: '',
+          balance: '128.4500',
+          balance_at: 1800000300,
+          days: [
+            {
+              day: '2026-12-25',
+              actual_cost: '12.3456',
+              expected_cost: '12.0000',
+              difference: '0.3456',
+              requests: 42,
+              status: 'abnormal',
+              billed: true,
+              final: false,
+              partial: true,
+              reasons: ['unfinalized', 'price_ratio_mismatch'],
+            },
+            {
+              day: '2026-12-24',
+              actual_cost: '4.50',
+              expected_cost: null,
+              difference: null,
+              requests: 12,
+              status: 'unknown',
+              billed: false,
+              final: true,
+              partial: false,
+              reasons: [],
+            },
+          ],
+        },
+      },
+    })
+  )
+  await page.route(
+    /\/api\/admin\/upstreams\/4\/billing\/detail(?:\?.*)?$/,
+    (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          message: '',
+          data: {
+            account_id: 4,
+            day: '2026-12-25',
+            currency: 'USD',
+            final: false,
+            partial: true,
+            models: [
+              {
+                channel_id: 9,
+                channel_name: 'NewAPI Relay',
+                upstream_model: 'gpt-4o',
+                site_model: 'gpt-4o-mini',
+                upstream_requests: 42,
+                site_requests: 40,
+                actual_cost: '12.3456',
+                expected_cost: '12.0000',
+                difference: '0.3456',
+                status: 'abnormal',
+                reasons: ['request_count_mismatch'],
+              },
+            ],
+          },
+        },
+      })
   )
   await page.goto(path, { waitUntil: 'domcontentloaded' })
   await waitForStablePage(page)
@@ -238,7 +347,7 @@ for (const theme of ['light', 'dark'] as const) {
       'page'
     )
     await expect(page.locator('[data-upstream-balance]')).toHaveText(
-      `${(account.site_meta as { balance: string }).balance} 额度`
+      '300.00 额度'
     )
     await expect(
       page.locator('[data-upstream-site-logo]').first()
@@ -277,6 +386,10 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page).toHaveURL(
       /account=7&tab=bindings|tab=bindings&account=7/
     )
+    await expect(page.locator('[data-upstream-animal-name]')).toHaveText('虎鲸')
+    await expect(page.locator('[data-upstream-balance]')).toHaveText(
+      '12.50 USD'
+    )
     const banner = page.locator('[data-upstream-banner]')
     await expect(banner).toContainText('上游凭据已失效，请重新授权')
     await expect(banner.locator('[data-upstream-alert-action]')).toBeEnabled()
@@ -294,17 +407,68 @@ for (const theme of ['light', 'dark'] as const) {
     )
     await assertFits(page)
 
-    // Switch to the channel animal identity mapping section and open the editor.
-    await page.getByRole('radio', { name: '动物映射' }).click()
-    await expect(page.locator('[data-upstream-animal-map]')).toBeVisible()
-    await expect(page.locator('[data-animal-map-row="9"]')).toContainText(
-      '雪豹专线'
+    await tab(page, '账单').click()
+    await expect(page).toHaveURL(/[?&]tab=billing/)
+    await expect(page.locator('[data-upstream-billing-balance]')).toHaveText(
+      '$128.45'
+    )
+    await expect(page.locator('[data-upstream-billing-days]')).toContainText(
+      '2026-12-25'
+    )
+    await page.locator('[data-upstream-billing-inspect="2026-12-25"]').click()
+    await expect(page.locator('[data-upstream-billing-detail]')).toContainText(
+      'NewAPI Relay'
     )
     await assertFits(page)
     await captureEvidence(page, {
-      path: info.outputPath(`upstreams-${theme}-animal-map.png`),
+      path: info.outputPath(`upstreams-${theme}-billing-desktop.png`),
     })
-    await page.getByRole('radio', { name: '站点管理' }).click()
+
+    const name = page.locator('[data-upstream-animal-name]')
+    const edit = page.locator('[data-upstream-animal-edit]')
+    await expect(page.locator('[data-upstream-animal-map]')).toHaveCount(0)
+    await expect(name).toHaveText('雪豹专线')
+    await edit.click()
+    await expect(page.locator('[data-animal-account-hint]')).toContainText(
+      '所有关联渠道共用'
+    )
+    await expect(page.locator('[data-animal-preview-name]')).toContainText(
+      '雪豹专线'
+    )
+    const zh = page.locator('[name="animal-display-name-zh"]')
+    const en = page.locator('[name="animal-display-name-en"]')
+    await expect(zh).toHaveValue('雪豹专线')
+    await expect(en).toHaveValue('Snow Leopard Prime')
+    await page.locator('[data-animal-option="orca"]').click()
+    await zh.clear()
+    await en.clear()
+    await page.locator('[data-animal-save]').click()
+    await expect(name).toHaveText('虎鲸')
+    await edit.click()
+    await expect(zh).toHaveValue('')
+    await expect(en).toHaveValue('')
+    await page.locator('[data-animal-option="red_fox"]').click()
+    await expect(page.locator('[data-animal-preview-name]')).toHaveText('赤狐')
+    await page.locator('[data-animal-save]').click()
+    await expect(name).toHaveText('赤狐')
+    await edit.click()
+    await zh.fill('赤狐专线')
+    await assertNoHorizontalOverflow(page)
+    await captureEvidence(page, {
+      path: info.outputPath(`upstreams-${theme}-animal-editor.png`),
+    })
+    await page.locator('[data-animal-save]').click()
+    await expect(name).toHaveText('赤狐专线')
+    await edit.click()
+    await expect(zh).toHaveValue('赤狐专线')
+    await expect(en).toHaveValue('')
+    await page.locator('[data-animal-reset]').click()
+    await expect(name).toHaveText('虎鲸')
+    await page.locator('[data-upstream-create-key-channel]:visible').click()
+    await expect(page.locator('[name="upstream-channel-models"]')).toBeVisible()
+    await expect(
+      page.locator('[name="upstream-channel-custom-animal"]')
+    ).toHaveCount(0)
   })
 
   test(`${theme} mobile shows the list first and opens one site at a time`, async ({
@@ -332,6 +496,19 @@ for (const theme of ['light', 'dark'] as const) {
       path: info.outputPath(`upstreams-${theme}-mobile-workspace.png`),
     })
 
+    await tab(page, '账单').click()
+    await expect(page.locator('[data-upstream-billing-balance]')).toHaveText(
+      '$128.45'
+    )
+    await page.locator('[data-upstream-billing-inspect="2026-12-25"]').click()
+    await expect(page.locator('[data-upstream-billing-detail]')).toContainText(
+      'NewAPI Relay'
+    )
+    await assertFits(page)
+    await captureEvidence(page, {
+      path: info.outputPath(`upstreams-${theme}-billing-mobile.png`),
+    })
+
     await page.locator('[data-upstream-back]').click()
     await expect(page).not.toHaveURL(/account=/)
     await expect(site(page, account.name)).toBeVisible()
@@ -347,7 +524,10 @@ for (const theme of ['light', 'dark'] as const) {
     ])
       await assertTouchTarget(page, selector)
     await tab(page, '已关联渠道').click()
-    await assertTouchTarget(page, '[data-upstream-binding-animal-edit]')
+    await expect(
+      page.locator('[data-upstream-binding-animal-edit]')
+    ).toHaveCount(0)
+    await assertTouchTarget(page, '[data-upstream-animal-edit]')
     await tab(page, '远端 Key').click()
     await assertFits(page)
     await captureEvidence(page, {
@@ -423,6 +603,8 @@ for (const [theme, label, size] of [
     await expect(
       page.locator('[data-upstream-sync]').filter({ visible: true })
     ).toBeEnabled()
+    await tab(page, '账单').click()
+    await expect(page.locator('[data-upstream-billing-sync]')).toBeEnabled()
     await assertFits(page)
   })
 
@@ -437,6 +619,10 @@ for (const [theme, label, size] of [
     await expect(
       page.locator('[data-upstream-sync]').filter({ visible: true })
     ).toBeDisabled()
+    await expect(page.locator('[data-upstream-animal-name]')).toHaveText(
+      '雪豹专线'
+    )
+    await expect(page.locator('[data-upstream-animal-edit]')).toHaveCount(0)
     const menu = await accountMenu(page)
     for (const name of ['站点设置', '重新授权', '地址与代理', '删除站点'])
       await expect(menu.getByRole('menuitem', { name })).toBeDisabled()
@@ -444,6 +630,11 @@ for (const [theme, label, size] of [
       menu.getByRole('menuitem', { name: '分组与 Key' })
     ).toHaveCount(0)
     await page.keyboard.press('Escape')
+    await tab(page, '账单').click()
+    await expect(page.locator('[data-upstream-billing-balance]')).toHaveText(
+      '$128.45'
+    )
+    await expect(page.locator('[data-upstream-billing-sync]')).toBeDisabled()
     await assertFits(page)
   })
 

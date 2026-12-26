@@ -17,22 +17,41 @@ export const profitControlMessages = {
     reloadConfirmTitle: '放弃未保存的修改？',
     reloadConfirmBody: '当前草稿尚未保存，重新加载会覆盖这些改动。',
     versionLabel: '版本 v{version}',
+    runtimeStatus: {
+      active: '已启用 · 生效中',
+      disabled: '已关闭 · 选路放行',
+      rateInvalidEnabled: '汇率无效 · 判决未生效',
+      rateInvalidDisabled: '已关闭 · 汇率无效',
+    },
+    rateInvalidBanner: {
+      titleEnabled: '站点汇率无效：利润判决未生效，选路已放行',
+      bodyEnabled:
+        '未检测到大于 0 的有效站点实收单价或美元汇率，无法核算净收入。尽管利润管控开关已开启，当前所有利润判决均未生效，选路直接放行（不执行排除或阻断），保存改价时也不会触发毛利底线拦截。请先在系统设置中配置有效正汇率。',
+      titleDisabled: '站点汇率无效且利润管控已关闭：当前选路放行',
+      bodyDisabled:
+        '利润管控当前处于关闭状态，且系统未配置大于 0 的有效站点汇率。当前选路不受利润管控影响；即使开启开关，在配置有效正汇率前利润判决仍不会生效，选路将继续放行。',
+    },
     nativeRateCard: {
       title: '自动读取的收入基准',
       exchangeRate: '站点原生实收单价',
       sourceEpay: '来自系统设置「实收单价 (Price)」',
       sourceUsd: '回退自系统设置「美元汇率 (USDExchangeRate)」',
-      rateInvalid: '未配置有效正汇率，当前无法计算净收入',
+      sourceUnknown: '未检测到有效汇率来源',
+      rateInvalid: '未配置有效正汇率',
+      rateInvalidHint:
+        '请在系统设置中配置大于 0 的「实收单价 (Price)」或「美元汇率 (USDExchangeRate)」',
       effectiveBonus: '当前联动加赠率',
       bonusAutoCap: '自动取当前启用的充值加赠最高可达上限',
       bonusManual: '手动填写的加赠率',
       netRevenueFactor: '净收入系数 (CNY / $1 / 1x)',
+      netRevenueUnavailable: '站点汇率无效，无法核算净收入',
       formulaHint:
         '单渠道每 $1 标牌净收入 = 渠道倍率 × 净收入系数；成本上限 = 净收入 × 成本占比。',
     },
     fields: {
       enabled: '启用利润管控',
-      enabledHint: '关闭时仍可预览下方利润矩阵，但不会在选路或保存时拦截。',
+      enabledHint:
+        '关闭时不介入选路（选路放行）且不触发保存前毛利拦截；下方利润矩阵仍按当前参数试算以供校准参考。',
       paymentFee: '支付手续费 (%)',
       paymentFeeHint: '支付网关或发卡渠道每笔抽成比例（0–100）。',
       bonusMode: '充值加赠口径',
@@ -72,12 +91,18 @@ export const profitControlMessages = {
         '相加模式下目标毛利与缓冲之和达到或超过 100%，所有渠道均无法达标。',
       duplicateModel: '模型名「{model}」重复',
       emptyModel: '请输入模型名称',
+      tooManyModels: '单模型标牌价差最多支持 {max} 条记录',
+      modelNameTooLong: '模型名称长度不能超过 {max} 字节',
     },
     matrix: {
       title: '渠道利润矩阵',
       refresh: '刷新矩阵',
       disabledNotice:
-        '利润管控当前未启用，下方判决结果仅供校准参考，不介入路由。',
+        '利润管控当前已关闭，不介入选路（选路放行）且不触发保存拦截；下方判决结果仅供校准参考。',
+      rateInvalidEnabledNotice:
+        '站点汇率无效：当前利润判决未生效，选路直接放行（非豁免渠道无法核算净收入，不执行排除或阻断；已豁免渠道始终保持豁免）。',
+      rateInvalidDisabledNotice:
+        '利润管控已关闭且站点汇率无效：当前选路直接放行，且无法核算净收入与毛利底线；需先配置有效正汇率，开启后利润判决才会生效。',
       includeDisabled: '包含已停用渠道',
       searchPlaceholder: '搜索渠道名称或模型...',
       filterAll: '全部 ({count})',
@@ -101,20 +126,38 @@ export const profitControlMessages = {
       statusFail: '低于底线',
       statusUnknown: '成本未知',
       statusExempt: '已豁免',
+      statusExemptHint: '豁免放行 · 永不拦截',
+      statusExemptBelowFloorHint: '低于底线 · 豁免放行',
+      statusBypassedRateInvalid: '判决未生效 · 选路放行',
+      statusDisabledPreview: '管控已关闭 · 仅预览',
       peakBadge: '高峰中',
       staleBadge: '已过期',
+      fallbackBadge: '备用来源',
       syncBadge: '同步 ×{factor}',
       sourceAuto: '自动',
       sourceManual: '手动',
-      sourceFallback: '兜底',
+      sourceFallback: '备用',
       rechargeChannel: '渠道',
       rechargeAccount: '上游账号',
       rechargeGlobal: '全局',
+      verdictStatus: {
+        activePass: '正常放行',
+        activeExclude: '路由排除',
+        activeWarn: '仅告警 · 放行',
+        activeDisplay: '仅展示 · 放行',
+        unknownPassWarn: '未知成本 · 放行并告警',
+        unknownTreatExclude: '未知视同超限 · 路由排除',
+        unknownTreatWarn: '未知视同超限 · 仅告警',
+        unknownTreatDisplay: '未知视同超限 · 仅展示',
+      },
       unknownReasons: {
         missing_upstream_ratio: '缺少有效上游倍率',
         missing_recharge_price: '缺少采购价',
         exchange_rate_unavailable: '站点汇率无效',
         invalid_channel_ratio: '渠道倍率无效',
+        invalid_model_price_ratios: '单模型标牌价差配置无效',
+        invalid_sub2api_detail: 'Sub2API 倍率详情无效',
+        invalid_peak_config: 'Sub2API 高峰倍率配置无效',
       },
     },
     channelCard: {
@@ -123,6 +166,7 @@ export const profitControlMessages = {
       rechargePrice: '渠道采购价 (CNY / $1，可选)',
       rechargeInheritAccount: '留空将继承上游账号默认采购价（{price} CNY/$1）',
       rechargeInheritGlobal: '留空将继承全局默认采购价（{price} CNY/$1）',
+      rechargeInheritDefault: '留空将继承上级默认采购价',
       fallbackRatio: '探活失效兜底上游倍率（可选）',
       fallbackHint: '上游倍率缺失、过期或凭据变动未刷新时启用。',
       exempt: '豁免利润管控',
@@ -146,6 +190,26 @@ export const profitControlMessages = {
       verdictCost: '最差成本 {cost} CNY/$1 · 毛利率 {margin}%',
       verdictSafeFactor: '建议最低保本同步系数：{factor}',
       verdictFailingModels: '低于底线模型：{models}',
+      corrupted: {
+        title: '单模型标牌价差配置已受损，普通保存已禁用',
+        body: "当前存储的 model_price_ratios 未通过严格校验（如 JSON 语法错误、重复模型键或非法数值），成本核算已降级为未知。请核对原始文本后显式纠正，或确认重置为 {'{}'}。",
+        readOnlyBody:
+          '当前存储的 model_price_ratios 未通过严格校验，需要具备渠道写权限的管理员执行显式纠正或重置。',
+        rawLabel: '数据库原始存储文本',
+        repairLabel: '待修复 JSON 文本（原文提交后端严格校验）',
+        repairHint:
+          '输入合法 JSON 对象（模型名 → 正数倍率字符串），例如 {\'{"claude-opus-4-6":"1.5"}\'}。将按原文提交，不在浏览器重序列化。',
+        repairAction: '显式纠正并保存',
+        resetAction: "重置为 {'{}'}",
+        resetConfirmTitle: '确认重置单模型标牌价差？',
+        resetConfirmBody:
+          "此操作将使用 {'{}'} 覆盖已受损的 model_price_ratios（清除该渠道全部单模型价差覆盖），其余字段与版本校验保持不变。确定继续？",
+        resetConfirmButton: '确认重置',
+        repaired: '已显式纠正单模型价差配置',
+        resetDone: "已重置单模型价差配置为 {'{}'}",
+        normalSaveDisabledHint:
+          "配置受损期间已禁止普通保存，请先使用上方“显式纠正并保存”或“重置为 {'{}'}”。",
+      },
     },
     marginConfirm: {
       title: '毛利低于底线，确认继续保存？',
@@ -179,24 +243,43 @@ export const profitControlMessages = {
     reloadConfirmTitle: 'Discard unsaved changes?',
     reloadConfirmBody: 'Reloading will replace your unsaved draft.',
     versionLabel: 'Version v{version}',
+    runtimeStatus: {
+      active: 'Enabled · Active',
+      disabled: 'Disabled · Routing pass-through',
+      rateInvalidEnabled: 'Invalid rate · Verdicts inactive',
+      rateInvalidDisabled: 'Disabled · Invalid rate',
+    },
+    rateInvalidBanner: {
+      titleEnabled:
+        'Invalid site exchange rate: profit verdicts inactive, routing bypassed',
+      bodyEnabled:
+        'No positive site top-up unit price or USD exchange rate is configured, so net revenue cannot be calculated. Even though profit control is enabled, profit verdicts are inactive, routing passes channels through without margin exclusion or blocking, and pre-save checks will not block. Configure a positive exchange rate in System Settings first.',
+      titleDisabled:
+        'Invalid site exchange rate & profit control disabled: routing bypassed',
+      bodyDisabled:
+        'Profit control is disabled and no positive site exchange rate is configured. Routing is unaffected; even if enabled, profit verdicts will remain inactive with routing passed through until a positive exchange rate is configured.',
+    },
     nativeRateCard: {
       title: 'Automatic revenue basis',
       exchangeRate: 'Native charge unit price',
       sourceEpay: 'From System Settings top-up unit price (Price)',
       sourceUsd: 'Fallback from USDExchangeRate',
-      rateInvalid:
-        'No positive exchange rate configured; net revenue cannot be calculated',
+      sourceUnknown: 'No valid exchange rate source',
+      rateInvalid: 'No positive exchange rate configured',
+      rateInvalidHint:
+        'Configure a positive top-up unit price (Price) or USDExchangeRate in System Settings.',
       effectiveBonus: 'Effective bonus rate',
       bonusAutoCap: 'Automatically derived from active top-up bonus ceiling',
       bonusManual: 'Manual bonus rate',
       netRevenueFactor: 'Net revenue factor (CNY / $1 / 1x)',
+      netRevenueUnavailable: 'Unavailable (invalid site exchange rate)',
       formulaHint:
         'Channel net revenue per $1 list usage = channel ratio × net revenue factor; cost cap = net revenue × cost share.',
     },
     fields: {
       enabled: 'Enable profit control',
       enabledHint:
-        'When off, the cost matrix stays available for reference without affecting routing or blocking saves.',
+        'When off, routing passes channels through and pre-save margin checks do not block; the matrix below still previews simulated verdicts for calibration.',
       paymentFee: 'Payment fee (%)',
       paymentFeeHint: 'Gateway or card-shop processing fee (0–100).',
       bonusMode: 'Top-up bonus basis',
@@ -237,12 +320,18 @@ export const profitControlMessages = {
         'Under additive composition, target margin plus buffer is 100% or more, so no channel can pass.',
       duplicateModel: 'Duplicate model name "{model}"',
       emptyModel: 'Enter a model name',
+      tooManyModels: 'At most {max} per-model price ratio entries are allowed',
+      modelNameTooLong: 'Model name must not exceed {max} bytes',
     },
     matrix: {
       title: 'Channel profit matrix',
       refresh: 'Refresh matrix',
       disabledNotice:
-        'Profit control is disabled. Verdicts below are for reference only and do not alter routing.',
+        'Profit control is currently disabled—routing passes all channels through and saves are not blocked. Verdicts below are for calibration reference only.',
+      rateInvalidEnabledNotice:
+        'Invalid site exchange rate: profit verdicts are inactive and routing passes channels through (non-exempt channels cannot calculate net revenue and are not excluded or blocked; exempt channels remain exempt).',
+      rateInvalidDisabledNotice:
+        'Profit control is disabled and the site exchange rate is invalid: routing passes channels through and net revenue or margin floors cannot be calculated until a positive exchange rate is configured and profit control is enabled.',
       includeDisabled: 'Include disabled channels',
       searchPlaceholder: 'Search channel or model...',
       filterAll: 'All ({count})',
@@ -266,8 +355,13 @@ export const profitControlMessages = {
       statusFail: 'Below floor',
       statusUnknown: 'Unknown',
       statusExempt: 'Exempt',
+      statusExemptHint: 'Exempt · Never blocked',
+      statusExemptBelowFloorHint: 'Below floor · Exempt',
+      statusBypassedRateInvalid: 'Inactive · Routing pass-through',
+      statusDisabledPreview: 'Disabled · Preview only',
       peakBadge: 'Peak',
       staleBadge: 'Stale',
+      fallbackBadge: 'Fallback source',
       syncBadge: 'Sync ×{factor}',
       sourceAuto: 'Auto',
       sourceManual: 'Manual',
@@ -275,11 +369,24 @@ export const profitControlMessages = {
       rechargeChannel: 'Channel',
       rechargeAccount: 'Account',
       rechargeGlobal: 'Global',
+      verdictStatus: {
+        activePass: 'Allowed in routing',
+        activeExclude: 'Excluded in routing',
+        activeWarn: 'Warn only · Allowed',
+        activeDisplay: 'Display only · Allowed',
+        unknownPassWarn: 'Unknown cost · Pass with warning',
+        unknownTreatExclude: 'Unknown as fail · Excluded',
+        unknownTreatWarn: 'Unknown as fail · Warn only',
+        unknownTreatDisplay: 'Unknown as fail · Display only',
+      },
       unknownReasons: {
         missing_upstream_ratio: 'No valid upstream ratio',
         missing_recharge_price: 'No recharge price',
         exchange_rate_unavailable: 'Invalid site exchange rate',
         invalid_channel_ratio: 'Invalid channel ratio',
+        invalid_model_price_ratios: 'Invalid per-model price ratios',
+        invalid_sub2api_detail: 'Invalid Sub2API rate detail',
+        invalid_peak_config: 'Invalid Sub2API peak configuration',
       },
     },
     channelCard: {
@@ -289,6 +396,7 @@ export const profitControlMessages = {
       rechargeInheritAccount:
         'Blank inherits bound account default ({price} CNY/$1)',
       rechargeInheritGlobal: 'Blank inherits global default ({price} CNY/$1)',
+      rechargeInheritDefault: 'Blank inherits account or global default',
       fallbackRatio: 'Fallback upstream ratio (optional)',
       fallbackHint:
         'Used when the upstream ratio is missing, stale, or invalidated by credential changes.',
@@ -314,6 +422,26 @@ export const profitControlMessages = {
       verdictCost: 'Worst cost {cost} CNY/$1 · Margin {margin}%',
       verdictSafeFactor: 'Minimum safe sync factor: {factor}',
       verdictFailingModels: 'Models below floor: {models}',
+      corrupted: {
+        title: 'Per-model price ratios are corrupted; normal save is disabled',
+        body: "The stored model_price_ratios failed strict validation (such as invalid JSON, duplicate model keys, or invalid numbers), so cost evaluation is unknown. Review the raw stored text and explicitly repair it, or confirm resetting to {'{}'}.",
+        readOnlyBody:
+          'The stored model_price_ratios failed strict validation. An administrator with channel write permission must repair or reset it.',
+        rawLabel: 'Stored raw text',
+        repairLabel: 'Repair JSON text (sent raw for strict server validation)',
+        repairHint:
+          'Enter a valid JSON object (model name to positive decimal string), e.g. {\'{"claude-opus-4-6":"1.5"}\'}. Submitted verbatim without browser re-serialization.',
+        repairAction: 'Repair & save',
+        resetAction: "Reset to {'{}'}",
+        resetConfirmTitle: 'Reset per-model price ratios?',
+        resetConfirmBody:
+          "This overwrites the corrupted model_price_ratios with {'{}'} (clearing all per-model overrides for this channel) while keeping other fields and version checks. Continue?",
+        resetConfirmButton: 'Confirm reset',
+        repaired: 'Per-model price ratios repaired',
+        resetDone: "Per-model price ratios reset to {'{}'}",
+        normalSaveDisabledHint:
+          'Normal save is disabled while corrupted. Use "Repair & save" or "Reset to {\'{}\'}" above.',
+      },
     },
     marginConfirm: {
       title: 'Below margin floor — save anyway?',
@@ -345,8 +473,14 @@ export function profitControlText(
     current = (current as Record<string, unknown>)[part]
   }
   if (typeof current !== 'string') return path
-  if (!params) return current
-  return current.replace(/\{(\w+)\}/g, (_, key: string) =>
-    key in params ? String(params[key]) : `{${key}}`
+  return current.replace(
+    /\{'([^']*)'\}|\{(\w+)\}/g,
+    (match, literal: string | undefined, key: string | undefined) => {
+      if (literal !== undefined) return literal
+      if (key !== undefined && params && key in params) {
+        return String(params[key])
+      }
+      return match
+    }
   )
 }

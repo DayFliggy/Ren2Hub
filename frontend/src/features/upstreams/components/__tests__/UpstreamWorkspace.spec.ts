@@ -14,7 +14,7 @@ import { useAuthStore } from '@/stores/auth'
 import UpstreamWorkspace from '../UpstreamWorkspace.vue'
 import fixture from '../../../../../tests/fixtures/native/upstreams.get.json'
 
-type Tab = 'keys' | 'bindings' | 'groups'
+type Tab = 'keys' | 'bindings' | 'groups' | 'billing'
 interface Call {
   url: string
   signal?: AbortSignal
@@ -97,6 +97,17 @@ function answer(url: string) {
         version: 1,
       },
     ]
+  if (url.endsWith('/billing'))
+    return {
+      account_id: Number(url.split('/')[4]),
+      currency: 'USD',
+      syncing: false,
+      last_sync_at: 1800000300,
+      sync_error: '',
+      balance: '12.50',
+      balance_at: 1800000300,
+      days: [],
+    }
   throw new Error(`Unexpected API request: ${url}`)
 }
 
@@ -188,7 +199,45 @@ function menuState(view: VueWrapper) {
   return Object.fromEntries(items.map((item) => [item.key, !!item.disabled]))
 }
 
+it('lets upstream writers edit without channel access and closes the editor on account switch', async () => {
+  signIn({ upstream: { read: true, write: true } })
+  const view = await mountWorkspace({ account: account(), tab: 'keys' })
+  expect(view.get('[data-upstream-animal-name]').text()).toBe('雪豹专线')
+  expect(view.get('[data-upstream-balance]').text()).toBe('300.00 额度')
+  await view.get('[data-upstream-animal-edit]').trigger('click')
+  expect(view.findComponent({ name: 'ChannelAnimalEditModal' }).exists()).toBe(
+    true
+  )
+  await view.setProps({
+    account: account({
+      id: 7,
+      identity: { ...base.identity, account_id: 7, display_name: '新站点' },
+    }),
+  })
+  await flushPromises()
+  expect(view.get('[data-upstream-animal-name]').text()).toBe('新站点')
+  expect(view.findComponent({ name: 'ChannelAnimalEditModal' }).exists()).toBe(
+    false
+  )
+  expect(calls.some(({ url }) => url.includes('channel-identities'))).toBe(
+    false
+  )
+})
+
 const keysUrl = (id: number) => `/api/admin/upstreams/${id}/keys`
+
+it('closes the animal editor if the operator loses upstream write access', async () => {
+  signIn({ upstream: { read: true, write: true } })
+  const view = await mountWorkspace({ account: account(), tab: 'groups' })
+  await view.get('[data-upstream-animal-edit]').trigger('click')
+  const editor = () => view.findComponent({ name: 'ChannelAnimalEditModal' })
+  expect(editor().exists()).toBe(true)
+  signIn({ upstream: { read: true } })
+  await flushPromises()
+  expect(editor().exists()).toBe(false)
+  expect(view.find('[data-upstream-animal-edit]').exists()).toBe(false)
+  expect(view.get('[data-upstream-animal-name]').text()).toBe('雪豹专线')
+})
 
 it('drops a slow key list from the previous site and shows loading at once', async () => {
   signIn(null)
@@ -461,4 +510,13 @@ it('shows an explicit warning with retry when binding channel metadata fails to 
   await flushPromises()
   expect(view.find('[data-upstream-bindings-meta-error]').exists()).toBe(false)
   expect(view.text()).toContain('NewAPI Relay')
+})
+
+it('renders the billing panel on the billing tab without fetching remote keys', async () => {
+  signIn({ upstream: { read: true } })
+  const view = await mountWorkspace({ account: account(), tab: 'billing' })
+  await flushPromises()
+  expect(count('/keys')).toBe(0)
+  expect(count('/billing')).toBe(1)
+  expect(view.find('[data-upstream-billing]').exists()).toBe(true)
 })

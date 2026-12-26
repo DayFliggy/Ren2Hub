@@ -70,7 +70,7 @@ func (channel *Channel) writeWithAbilities(write func(*gorm.DB) error) error {
 		lock.Lock()
 		defer lock.Unlock()
 	}
-	return DB.Transaction(func(tx *gorm.DB) error {
+	return fencedTransaction(DB, func(tx *gorm.DB) error {
 		if err := write(tx); err != nil {
 			return err
 		}

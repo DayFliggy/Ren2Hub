@@ -145,6 +145,9 @@ const bonus = computed(() => {
     rate: rateToPercent(value.applied_rate),
   }
 })
+const windowIncomplete = computed(
+  () => quote.value?.bonus?.window_status === 'incomplete'
+)
 function serverQuote(value: TopupQuote) {
   return {
     pay_amount: value.pay_amount,
@@ -714,6 +717,14 @@ onUnmounted(() => {
               {{ t('wallet.retryQuote') }}
             </ConsoleButton>
           </div>
+          <p
+            v-if="windowIncomplete"
+            role="status"
+            data-topup-window-incomplete
+            class="mt-3 rounded-xl border border-[var(--status-warning)] bg-[var(--status-warning-soft)] px-3 py-2 text-xs leading-relaxed text-[var(--status-warning-text)] [overflow-wrap:anywhere]"
+          >
+            {{ t('wallet.windowBonusPaused') }}
+          </p>
           <p
             v-if="quoteChanged"
             role="status"

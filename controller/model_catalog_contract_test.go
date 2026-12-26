@@ -27,6 +27,7 @@ func TestFrontendContractModelCatalogHealth(t *testing.T) {
 	initModelListColumnNames(t)
 	setupTaskPluginBindChannelTest(t)
 	require.NoError(t, model.DB.AutoMigrate(&model.User{}, &model.Model{}, &model.Vendor{}, &model.Option{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
+	require.NoError(t, model.DB.AutoMigrate(&model.ChannelIdentity{}, &model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
 	require.NoError(t, model.DB.Create(&model.User{Id: 17, Username: "catalog-health-user", AffCode: "CHU17"}).Error)
 
 	require.NoError(t, model.DB.Create(&model.Option{Key: "ModelRatio", Value: `{"gpt-4o":1.25,"claude-sonnet-4-5":1.5}`}).Error)

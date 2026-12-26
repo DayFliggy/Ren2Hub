@@ -101,7 +101,7 @@ for (const [screen, width, theme] of [
       await expect(page.locator('html')).toHaveClass(
         new RegExp(`\\b${theme}\\b`)
       )
-      await expect(page.locator('[data-bonus-status]')).toHaveCount(0)
+      await expect(page.locator('[data-bonus-status]')).toBeVisible()
       await expect(
         page.getByRole('heading', { name: text.title, exact: true })
       ).toBeVisible()
@@ -139,7 +139,7 @@ for (const [screen, width, theme] of [
         expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width + 1)
       }
       await assertInteractiveCentersVisible(page)
-      expect(statusReads).toEqual([])
+      expect(statusReads).toHaveLength(1)
       await captureEvidence(page, {
         path: testInfo.outputPath(
           `topup-bonus-${screen}-${theme}-${locale}.png`
@@ -338,3 +338,48 @@ for (const role of [10, 1])
     ).toHaveCount(0)
     expect(reads).toEqual([])
   })
+
+for (const [locale, theme, width] of [
+  ['zh-CN', 'light', 1440],
+  ['en', 'dark', 390],
+] as const) {
+  test(`reconciliation and incomplete usage ${locale}`, async ({
+    page,
+  }, testInfo) => {
+    await openPage(page, { locale, theme, width })
+    const body = nativeFixture<{ data: Record<string, unknown> }>(
+      'topup-bonus-status.get.json'
+    )
+    await page.route('**/api/option/topup_bonus/status', (route) =>
+      route.fulfill({
+        json: {
+          ...body,
+          data: {
+            ...body.data,
+            window_status: 'incomplete',
+            window_reason: 'pending',
+            pending_events: 9,
+            affected_events: 3,
+            last_failure: 'aggregation_error',
+            last_failure_at: 1793300000,
+          },
+        },
+      })
+    )
+    await page.goto('/system-settings/billing/topup-bonus')
+    await waitForStablePage(page)
+    await expect(page.locator('[data-bonus-status-incomplete]')).toBeVisible()
+    await expect(page.locator('[data-bonus-status-pending]')).toContainText('9')
+    await expect(page.locator('[data-bonus-affected]')).toHaveText('3')
+    await expect(page.locator('[data-bonus-status-failure]')).toBeVisible()
+    await expect(
+      page.locator('[data-reconciliation] input[type=date]')
+    ).toHaveCount(2)
+    await page.locator('[data-resolve]').click()
+    await expect(page.getByRole('dialog').locator('textarea')).toBeVisible()
+    await expectNoZoneOverflow(page)
+    await captureEvidence(page, {
+      path: testInfo.outputPath('reconciliation.png'),
+    })
+  })
+}

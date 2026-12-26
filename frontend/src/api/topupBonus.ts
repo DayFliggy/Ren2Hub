@@ -11,8 +11,11 @@ import { ApiError } from './types'
 import {
   TOPUP_BONUS_HEALTH_KEYS,
   TOPUP_BONUS_MODES,
+  TOPUP_BONUS_RECONCILIATION_STATES,
   TOPUP_BONUS_SELF_STATUSES,
   TOPUP_BONUS_SOURCES,
+  TOPUP_BONUS_WINDOW_REASONS,
+  TOPUP_BONUS_WINDOW_STATUSES,
   TOPUP_BONUS_WINDOWS,
   type TopupBonusConfig,
   type TopupBonusEstimate,
@@ -20,6 +23,8 @@ import {
   type TopupBonusFailureStat,
   type TopupBonusHealthKey,
   type TopupBonusQuote,
+  type TopupBonusReconciliationResponse,
+  type TopupBonusReconciliationRow,
   type TopupBonusSelf,
   type TopupBonusSelfWindow,
   type TopupBonusSettings,
@@ -27,6 +32,8 @@ import {
   type TopupBonusTable,
   type TopupBonusTier,
   type TopupBonusWindow,
+  type TopupBonusWindowReason,
+  type TopupBonusWindowStatus,
 } from '@/types/topupBonus'
 
 const CONFIG_ENDPOINT = '/api/option/topup_bonus'
@@ -34,6 +41,7 @@ const STATUS_ENDPOINT = '/api/option/topup_bonus/status'
 const ESTIMATE_ENDPOINT = '/api/option/topup_bonus/estimate'
 const SELF_ENDPOINT = '/api/user/topup-bonus'
 const PREVIEW_ENDPOINT = '/api/user/topup-bonus/preview'
+const RECONCILIATION_ENDPOINT = '/api/option/topup_bonus/reconciliation'
 
 // Formats from model/topup_bonus_config.go. The server stays authoritative;
 // the editor mirrors them so a draft fails before it is sent.
@@ -60,6 +68,33 @@ function oneOf<T extends string>(
 
 function nullableInteger(value: unknown, endpoint: string): number | null {
   return value === null ? null : requiredStrictInteger(value, endpoint)
+}
+
+function requiredNonNegativeInteger(value: unknown, endpoint: string): number {
+  const parsed = requiredStrictInteger(value, endpoint)
+  if (parsed < 0) invalidResponse(endpoint)
+  return parsed
+}
+
+function parseWindowState(
+  value: Record<string, unknown>,
+  endpoint: string
+): {
+  window_status: TopupBonusWindowStatus
+  window_reason: TopupBonusWindowReason
+} {
+  return {
+    window_status: oneOf(
+      value.window_status,
+      TOPUP_BONUS_WINDOW_STATUSES,
+      endpoint
+    ),
+    window_reason: oneOf(
+      value.window_reason,
+      TOPUP_BONUS_WINDOW_REASONS,
+      endpoint
+    ),
+  }
 }
 
 // The editor saves what it loaded, so a field it does not know would be lost
@@ -192,6 +227,77 @@ export function parseTopupBonusStatus(value: unknown): TopupBonusStatus {
         parseFailure(health[key], endpoint),
       ])
     ) as Record<TopupBonusHealthKey, TopupBonusFailureStat>,
+    ...parseWindowState(value, endpoint),
+    pending_events: requiredNonNegativeInteger(value.pending_events, endpoint),
+    last_aggregated_at: requiredNonNegativeInteger(
+      value.last_aggregated_at,
+      endpoint
+    ),
+    last_failure_at: requiredNonNegativeInteger(
+      value.last_failure_at,
+      endpoint
+    ),
+    last_failure: requiredString(value.last_failure, endpoint),
+    metrics_available: requiredBoolean(value.metrics_available, endpoint),
+    last_metrics_at: requiredNonNegativeInteger(
+      value.last_metrics_at,
+      endpoint
+    ),
+    affected_events: requiredNonNegativeInteger(
+      value.affected_events,
+      endpoint
+    ),
+  }
+}
+
+export function parseTopupBonusReconciliationRow(
+  value: unknown,
+  endpoint: string
+): TopupBonusReconciliationRow {
+  if (!isRecord(value)) invalidResponse(endpoint)
+  const row = {
+    id: requiredString(value.id, endpoint, false),
+    user_id: requiredNonNegativeInteger(value.user_id, endpoint),
+    hour_utc: requiredNonNegativeInteger(value.hour_utc, endpoint),
+    state: oneOf(value.state, TOPUP_BONUS_RECONCILIATION_STATES, endpoint),
+    quota: requiredStrictInteger(value.quota, endpoint),
+    version: requiredNonNegativeInteger(value.version, endpoint),
+    resolved_by: requiredNonNegativeInteger(value.resolved_by, endpoint),
+    resolved_at: requiredNonNegativeInteger(value.resolved_at, endpoint),
+    evidence: requiredString(value.evidence, endpoint),
+    original_quota: requiredStrictInteger(value.original_quota, endpoint),
+  }
+  if (row.state !== 'gap' && (!row.version || !row.user_id))
+    invalidResponse(endpoint)
+  if (
+    row.state === 'resolved' &&
+    (row.quota < 0 ||
+      !row.evidence.trim() ||
+      !row.resolved_by ||
+      !row.resolved_at)
+  )
+    invalidResponse(endpoint)
+  return row
+}
+
+export function parseTopupBonusReconciliation(
+  value: unknown
+): TopupBonusReconciliationResponse {
+  const endpoint = RECONCILIATION_ENDPOINT
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value.items) ||
+    !value.page ||
+    !value.page_size
+  )
+    invalidResponse(endpoint)
+  return {
+    items: value.items.map((row) =>
+      parseTopupBonusReconciliationRow(row, endpoint)
+    ),
+    total: requiredNonNegativeInteger(value.total, endpoint),
+    page: requiredNonNegativeInteger(value.page, endpoint),
+    page_size: requiredNonNegativeInteger(value.page_size, endpoint),
   }
 }
 
@@ -234,6 +340,20 @@ export function parseTopupBonusEstimate(value: unknown): TopupBonusEstimate {
     ),
     earliest_hour_utc: nullableInteger(value.earliest_hour_utc, endpoint),
     history_covers_start: requiredBoolean(value.history_covers_start, endpoint),
+    history_complete: requiredBoolean(value.history_complete, endpoint),
+    history_reason: oneOf(
+      value.history_reason,
+      TOPUP_BONUS_WINDOW_REASONS,
+      endpoint
+    ),
+    history_start_utc: requiredNonNegativeInteger(
+      value.history_start_utc,
+      endpoint
+    ),
+    history_end_utc: requiredNonNegativeInteger(
+      value.history_end_utc,
+      endpoint
+    ),
   }
 }
 
@@ -256,6 +376,7 @@ export function parseTopupBonusSelf(value: unknown): TopupBonusSelf {
     invalidResponse(endpoint)
   const result: TopupBonusSelf = {
     status: oneOf(value.status, TOPUP_BONUS_SELF_STATUSES, endpoint),
+    ...parseWindowState(value, endpoint),
     fixed_rate: rate(value.fixed_rate, endpoint),
     site_rate: rate(value.site_rate, endpoint),
     personal_rate: rate(value.personal_rate, endpoint),
@@ -306,6 +427,7 @@ export function parseTopupBonusQuote(
     site_rate: rate(value.site_rate, endpoint),
     personal_rate: rate(value.personal_rate, endpoint),
     cap_applied: requiredBoolean(value.cap_applied, endpoint),
+    ...parseWindowState(value, endpoint),
   }
   if (value.winner_window !== undefined)
     result.winner_window = oneOf<TopupBonusWindow>(
@@ -350,6 +472,50 @@ export const topupBonusApi = {
     return parseTopupBonusEstimate(
       await api.post(ESTIMATE_ENDPOINT, { config }, { signal })
     )
+  },
+  async listReconciliation(
+    params: {
+      page?: number
+      page_size?: number
+      state?: TopupBonusReconciliationRow['state']
+      start?: number
+      end?: number
+    },
+    signal?: AbortSignal
+  ) {
+    const query = new URLSearchParams()
+    if (params.page !== undefined) query.set('page', params.page.toString())
+    if (params.page_size !== undefined)
+      query.set('page_size', params.page_size.toString())
+    if (params.state !== undefined) query.set('state', params.state)
+    if (params.start !== undefined) query.set('start', params.start.toString())
+    if (params.end !== undefined) query.set('end', params.end.toString())
+    return parseTopupBonusReconciliation(
+      await api.get(
+        `${RECONCILIATION_ENDPOINT}?${query.toString()}`,
+        undefined,
+        {
+          signal,
+        }
+      )
+    )
+  },
+  async resolveReconciliation(
+    id: string,
+    data: { expected_version: number; quota: number; evidence: string },
+    signal?: AbortSignal
+  ) {
+    const row = parseTopupBonusReconciliationRow(
+      await api.post(
+        `${RECONCILIATION_ENDPOINT}/${encodeURIComponent(id)}/resolve`,
+        data,
+        { signal }
+      ),
+      RECONCILIATION_ENDPOINT
+    )
+    if (row.id !== id || row.state !== 'resolved' || row.quota !== data.quota)
+      invalidResponse(RECONCILIATION_ENDPOINT)
+    return row
   },
   async self(signal?: AbortSignal) {
     return parseTopupBonusSelf(

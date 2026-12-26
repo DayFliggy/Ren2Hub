@@ -613,3 +613,85 @@ for (const theme of ['light', 'dark'] as const)
     })
     await waitForStablePage(page)
   })
+
+const INTERNAL_WINDOW_REASON_PATTERN =
+  /pending|settlement_unknown|storage_error|query_error|aggregat|storage|queried|settlement|backlog|待聚合|结算状态|聚合存储|读取用量窗口|积压|未决/i
+
+for (const [width, theme, locale, reason] of [
+  [1440, 'light', 'zh-CN', 'storage_error'],
+  [1440, 'dark', 'en', 'query_error'],
+  [390, 'light', 'zh-CN', 'pending'],
+  [390, 'dark', 'zh-CN', 'settlement_unknown'],
+  [320, 'light', 'en', 'pending'],
+  [320, 'dark', 'en', 'storage_error'],
+] as const)
+  test(`bonus card incomplete windows ${width} ${theme} ${locale}`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await configureStablePage(page, { theme, locale, user: { role: 1 } })
+    await page.addInitScript(
+      (value) => localStorage.setItem('ren2hub_locale', value),
+      locale
+    )
+    await page.route('**/api/user/topup-bonus', (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: {
+            ...combined,
+            window_status: 'incomplete',
+            window_reason: reason,
+            fixed_rate: '0.01',
+            site_rate: '0',
+            personal_rate: '0',
+            raw_rate: '0.01',
+            applied_rate: '0.01',
+            cap_applied: false,
+            winner_window: undefined,
+            amount_tiers: [{ threshold_quota: '50000000', rate: '0.02' }],
+          },
+        },
+      })
+    )
+    await page.goto('/dashboard')
+    await waitForStablePage(page)
+    const card = page.locator('[data-bonus-card]')
+    await card.scrollIntoViewIfNeeded()
+    await expect(card.locator('[data-bonus-rate]')).toHaveText('+1%')
+    await expect(card.locator('[data-bonus-configure]')).toHaveCount(0)
+    const notice = card.locator('[data-bonus-window-incomplete]')
+    await expect(notice).toBeVisible()
+    await expect(notice).toContainText(
+      locale === 'zh-CN'
+        ? '全站与个人窗口暂停'
+        : 'Site and personal windows paused'
+    )
+    await expect(notice).toContainText(
+      locale === 'zh-CN'
+        ? '固定加赠与单笔入账阶梯照常生效。'
+        : 'Fixed and credit amount bonuses still apply.'
+    )
+    await expect(card.locator('[data-bonus-window-reason]')).toHaveCount(0)
+    await expect(card).not.toContainText(INTERNAL_WINDOW_REASON_PATTERN)
+    await expect(card.locator('[data-bonus-amount-tiers]')).toBeVisible()
+    await expect(card.locator('[data-bonus-window]')).toHaveCount(0)
+    await expect(card.locator('[data-selected="true"]')).toHaveCount(0)
+    await expectReadableCard(card)
+    expect(
+      await minTextContrast(
+        notice.locator('.window-incomplete-title, .window-incomplete-copy')
+      )
+    ).toBeGreaterThanOrEqual(4.5)
+    expect(
+      await page
+        .locator('[data-console-scroll-zone]')
+        .evaluate((el) => el.scrollWidth - el.clientWidth)
+    ).toBeLessThanOrEqual(1)
+    await captureEvidence(card, {
+      path: testInfo.outputPath(
+        `bonus-incomplete-${width}-${theme}-${locale}.png`
+      ),
+    })
+    await waitForStablePage(page)
+  })

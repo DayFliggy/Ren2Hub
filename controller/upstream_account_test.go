@@ -18,17 +18,22 @@ import (
 
 func TestFrontendContractUpstreams(t *testing.T) {
 	setupTaskPluginBindChannelTest(t)
-	require.NoError(t, model.DB.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamChannelBinding{}))
+	require.NoError(t, model.DB.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
 	a := model.UpstreamAccount{ID: 4, Name: "演示账号", Platform: "newapi", BaseURL: "https://example.invalid", ProxyURL: "http://user:password@proxy.invalid", Status: "active", CredentialCiphertext: "private-fixture-ciphertext", GroupsJSON: `[{"name":"standard","ratio":"1.25"}]`, SiteMetaJSON: `{"username":"demo","balance":"300","upstream_group":"standard"}`, NextSyncAt: 1800000120, LastSyncAt: 1800000000}
 	require.NoError(t, model.CreateUpstreamAccount(&a))
+	require.NoError(t, model.DB.Create(&model.UpstreamAccountIdentity{
+		AccountID: a.ID, AccountCredentialUID: a.CredentialUID, AnimalKey: "snow_leopard",
+		DisplayName: "雪豹专线", DisplayNameEn: "Snow Leopard Prime", UpdatedAt: 1800000100,
+	}).Error)
 	b := model.UpstreamChannelBinding{ID: 1, AccountID: a.ID, ChannelID: 9, RemoteKeyID: 14, ChannelCreatedTime: 1799999900, ChannelFP: "private-fingerprint", RemoteStatus: "active", RatioSyncFactor: "1.25"}
 	require.NoError(t, model.DB.Create(&b).Error)
 	engine := contractEngine(1, common.RoleRootUser)
 	engine.GET("/api/admin/upstreams", ListManagedUpstreams)
 	engine.GET("/api/admin/upstreams/:id", GetManagedUpstream)
 	engine.GET("/api/admin/upstreams/:id/bindings", ListManagedBindings)
+	engine.GET("/api/admin/upstreams/:id/identity", GetUpstreamAccountIdentity)
 	fixture := gin.H{}
-	for _, tc := range []struct{ name, path string }{{"list", ""}, {"detail", "/4"}, {"bindings", "/4/bindings"}} {
+	for _, tc := range []struct{ name, path string }{{"list", ""}, {"detail", "/4"}, {"identity", "/4/identity"}, {"bindings", "/4/bindings"}} {
 		w := contractRequest(t, engine, "GET", "/api/admin/upstreams"+tc.path, nil)
 		require.Equal(t, 200, w.Code)
 		body := decodeContractBody(t, w)
@@ -38,6 +43,28 @@ func TestFrontendContractUpstreams(t *testing.T) {
 		}
 		fixture[tc.name] = body
 	}
+	identity := fixture["identity"].(map[string]any)["data"].(map[string]any)
+	require.Equal(t, "upstream", identity["source"])
+	require.Equal(t, "snow_leopard", identity["animal_key"])
+	require.Equal(t, "雪豹专线", identity["custom_display_name"])
+	require.Equal(t, "Snow Leopard Prime", identity["custom_display_name_en"])
+	require.Equal(t, identity, fixture["detail"].(map[string]any)["data"].(map[string]any)["identity"])
+	require.Equal(t, identity, fixture["list"].(map[string]any)["data"].([]any)[0].(map[string]any)["identity"])
+	_, err := model.UpsertUpstreamAccountIdentity(t.Context(), a.ID, "orca", "", "")
+	require.NoError(t, err)
+	w := contractRequest(t, engine, "GET", "/api/admin/upstreams/4/identity", nil)
+	require.Equal(t, http.StatusOK, w.Code)
+	updated := decodeContractBody(t, w)["data"].(map[string]any)
+	require.Equal(t, "Orca", updated["display_name_en"])
+	require.Equal(t, "", updated["custom_display_name"])
+	require.Equal(t, "", updated["custom_display_name_en"])
+	require.NoError(t, model.DeleteUpstreamAccount(a.ID))
+	for _, path := range []string{"/4", "/4/identity"} {
+		w = contractRequest(t, engine, "GET", "/api/admin/upstreams"+path, nil)
+		require.Equal(t, http.StatusNotFound, w.Code)
+	}
+	w = contractRequest(t, engine, "GET", "/api/admin/upstreams", nil)
+	require.Equal(t, []any{}, decodeContractBody(t, w)["data"])
 	addUpstreamEditorFixtures(t, fixture)
 	frontendFixture(t, "upstreams.get.json", fixture)
 }

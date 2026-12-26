@@ -107,13 +107,20 @@ var afterReadRouteChannelsHook func()
 // reads do not take SQLite's BEGIN IMMEDIATE write lock) so catalog projections
 // never mix channel rows with abilities from a different commit.
 func ReadRouteChannelsAndModels(ctx context.Context) ([]*Channel, map[int][]string, error) {
+	rows, advertised, _, err := readRouteSnapshot(ctx, false)
+	return rows, advertised, err
+}
+
+// ReadPublicRouteSnapshot keeps names in the same snapshot as route availability.
+func ReadPublicRouteSnapshot(ctx context.Context) ([]*Channel, map[int][]string, map[int]ResolvedChannelIdentity, error) {
+	return readRouteSnapshot(ctx, true)
+}
+
+func readRouteSnapshot(ctx context.Context, withIdentities bool) ([]*Channel, map[int][]string, map[int]ResolvedChannelIdentity, error) {
+	var identities map[int]ResolvedChannelIdentity
 	rows := []*Channel{}
 	var advertised map[int][]string
-	txOpt := &sql.TxOptions{ReadOnly: true}
-	if DB.Dialector.Name() != string(common.DatabaseTypeSQLite) {
-		txOpt.Isolation = sql.LevelRepeatableRead
-	}
-	err := DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := withReadSnapshot(ctx, func(tx *gorm.DB) error {
 		if err := tx.Order("id asc").Find(&rows).Error; err != nil {
 			return err
 		}
@@ -126,10 +133,21 @@ func ReadRouteChannelsAndModels(ctx context.Context) ([]*Channel, map[int][]stri
 		}
 		var err error
 		advertised, err = enabledRouteModelsTx(tx, ids)
+		if err == nil && withIdentities {
+			identities, err = resolveChannelIdentitiesTx(tx, rows)
+		}
 		return err
-	}, txOpt)
+	})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return rows, advertised, nil
+	return rows, advertised, identities, nil
+}
+
+func withReadSnapshot(ctx context.Context, read func(*gorm.DB) error) error {
+	txOpt := &sql.TxOptions{ReadOnly: true}
+	if DB.Dialector.Name() != string(common.DatabaseTypeSQLite) {
+		txOpt.Isolation = sql.LevelRepeatableRead
+	}
+	return DB.WithContext(ctx).Transaction(read, txOpt)
 }

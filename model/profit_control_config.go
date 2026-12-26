@@ -318,7 +318,7 @@ func SaveProfitControlConfig(data []byte, expectedVersion int64, operatorID int,
 	profitControlSettingsMutex.Lock()
 	defer profitControlSettingsMutex.Unlock()
 	settings.Version, settings.CreatedAt, settings.CreatedBy = expectedVersion+1, now.Unix(), operatorID
-	err = DB.Transaction(func(tx *gorm.DB) error {
+	err = fencedTransaction(DB, func(tx *gorm.DB) error {
 		var current int64
 		if err := tx.Model(&ProfitControlConfigVersion{}).Select("COALESCE(MAX(version), 0)").Scan(&current).Error; err != nil {
 			return err

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ArrowRight, Shuffle } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 
@@ -8,6 +8,11 @@ import {
   type ChannelIdentityItem,
   type ResolvedChannelIdentity,
 } from '@/api/channelIdentities'
+import {
+  upstreamsApi,
+  type UpstreamAccount,
+  type UpstreamAccountIdentity,
+} from '@/api/upstreams'
 import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
@@ -24,12 +29,13 @@ import { useToast } from '@/composables/useToast'
 import { upstreamErrorText } from '../lib/upstreamText'
 
 const props = defineProps<{
-  item: ChannelIdentityItem
+  item?: ChannelIdentityItem
+  account?: UpstreamAccount
 }>()
 
 const emit = defineEmits<{
   close: []
-  saved: [resolved: ResolvedChannelIdentity]
+  saved: [resolved: ResolvedChannelIdentity | UpstreamAccountIdentity]
 }>()
 
 const { t, te, locale } = useI18n()
@@ -39,23 +45,55 @@ const busy = ref(false)
 const error = ref('')
 const speciesQuery = ref('')
 const speciesFilter = ref<'all' | 'common' | 'uncommon' | 'national'>('all')
+let activeRequestId = 0
+onBeforeUnmount(() => {
+  activeRequestId += 1
+})
+
+const currentIdentity = computed(() => props.account?.identity ?? props.item)
+const isEnglish = computed(() => locale.value.toLowerCase().startsWith('en'))
+
+const modalTitle = computed(() =>
+  props.account
+    ? t('upstreams.animalMap.accountModalTitle', { name: props.account.name })
+    : t('upstreams.animalMap.modalTitle', { id: props.item?.channel_id ?? '' })
+)
+
+const realNameLabel = computed(() =>
+  props.account
+    ? t('upstreams.animalMap.accountRealName')
+    : t('upstreams.animalMap.channelRealName')
+)
+
+const realNameText = computed(() =>
+  props.account ? props.account.name : (props.item?.channel_name ?? '')
+)
+
+const realIdText = computed(() =>
+  props.account ? props.account.id : (props.item?.channel_id ?? '')
+)
 
 const form = reactive({
-  animalKey: props.item.animal_key,
-  displayName: props.item.customized ? props.item.display_name : '',
-  displayNameEn: props.item.customized ? props.item.display_name_en : '',
+  animalKey: '',
+  displayName: '',
+  displayNameEn: '',
 })
 
 watch(
-  () => props.item,
-  (next) => {
-    form.animalKey = next.animal_key
-    form.displayName = next.customized ? next.display_name : ''
-    form.displayNameEn = next.customized ? next.display_name_en : ''
+  () =>
+    [props.account?.id, props.item?.channel_id, currentIdentity.value] as const,
+  () => {
+    activeRequestId += 1
+    busy.value = false
+    const next = currentIdentity.value
+    form.animalKey = next?.animal_key ?? ''
+    form.displayName = next?.custom_display_name ?? ''
+    form.displayNameEn = next?.custom_display_name_en ?? ''
     error.value = ''
     speciesQuery.value = ''
     speciesFilter.value = 'all'
-  }
+  },
+  { immediate: true }
 )
 
 const commonCount = ANIMAL_SPECIES.filter((s) => s.category === 'common').length
@@ -119,9 +157,7 @@ const previewEn = computed(
     selectedSpecies.value.nameEn
 )
 const previewPrimary = computed(() =>
-  locale.value.toLowerCase().startsWith('en')
-    ? previewEn.value
-    : previewZh.value
+  isEnglish.value ? previewEn.value : previewZh.value
 )
 
 function randomize() {
@@ -133,43 +169,68 @@ function randomize() {
   form.animalKey = pick.key
 }
 
-async function save() {
+type SubmitTarget =
+  { kind: 'account'; id: number } | { kind: 'channel'; id: number }
+
+async function submit(
+  action: (
+    target: SubmitTarget
+  ) => Promise<ResolvedChannelIdentity | UpstreamAccountIdentity>,
+  successKey: string
+) {
+  if (busy.value) return
+  const target: SubmitTarget | null = props.account
+    ? { kind: 'account', id: props.account.id }
+    : props.item
+      ? { kind: 'channel', id: props.item.channel_id }
+      : null
+  if (!target) return
+  const reqId = ++activeRequestId
   busy.value = true
   error.value = ''
   try {
-    const resolved = await channelIdentitiesApi.update(props.item.channel_id, {
-      animal_key: form.animalKey,
-      display_name: form.displayName.trim(),
-      display_name_en: form.displayNameEn.trim(),
-    })
-    toast.success(t('upstreams.animalMap.saved'))
+    const resolved = await action(target)
+    if (reqId !== activeRequestId) return
+    toast.success(t(successKey))
     emit('saved', resolved)
   } catch (cause) {
+    if (reqId !== activeRequestId) return
     error.value = upstreamErrorText(cause, t, te)
   } finally {
-    busy.value = false
+    if (reqId === activeRequestId) busy.value = false
   }
 }
 
-async function resetDefault() {
-  busy.value = true
-  error.value = ''
-  try {
-    const resolved = await channelIdentitiesApi.reset(props.item.channel_id)
-    toast.success(t('upstreams.animalMap.resetDone'))
-    emit('saved', resolved)
-  } catch (cause) {
-    error.value = upstreamErrorText(cause, t, te)
-  } finally {
-    busy.value = false
+function save() {
+  const payload = {
+    animal_key: form.animalKey,
+    display_name: form.displayName.trim(),
+    display_name_en: form.displayNameEn.trim(),
   }
+  return submit(
+    (target) =>
+      target.kind === 'account'
+        ? upstreamsApi.updateIdentity(target.id, payload)
+        : channelIdentitiesApi.update(target.id, payload),
+    'upstreams.animalMap.saved'
+  )
+}
+
+function resetDefault() {
+  return submit(
+    (target) =>
+      target.kind === 'account'
+        ? upstreamsApi.resetIdentity(target.id)
+        : channelIdentitiesApi.reset(target.id),
+    'upstreams.animalMap.resetDone'
+  )
 }
 </script>
 
 <template>
   <ConsoleModal
     open
-    :title="t('upstreams.animalMap.modalTitle', { id: item.channel_id })"
+    :title="modalTitle"
     size="xl"
     footer-border
     :close-disabled="busy"
@@ -181,16 +242,16 @@ async function resetDefault() {
       >
         <div class="min-w-0">
           <p class="text-xs text-[var(--text-tertiary)]">
-            {{ t('upstreams.animalMap.channelRealName') }}
+            {{ realNameLabel }}
           </p>
           <p
             class="mt-0.5 truncate text-sm font-semibold text-[var(--text-primary)]"
           >
-            {{ item.channel_name }}
+            {{ realNameText }}
             <span
               class="ml-1 font-mono text-xs font-normal text-[var(--text-tertiary)]"
             >
-              #{{ item.channel_id }}
+              #{{ realIdText }}
             </span>
           </p>
         </div>
@@ -202,7 +263,7 @@ async function resetDefault() {
         <div class="flex min-w-0 items-center gap-3">
           <ChannelAnimalLogo
             :animal-key="form.animalKey"
-            :channel-id="item.channel_id"
+            :channel-id="item?.channel_id"
             :size="48"
           />
           <div class="min-w-0">
@@ -228,6 +289,14 @@ async function resetDefault() {
           </div>
         </div>
       </div>
+
+      <p
+        v-if="account"
+        class="text-xs text-[var(--text-tertiary)]"
+        data-animal-account-hint
+      >
+        {{ t('upstreams.animalMap.accountScopeHint') }}
+      </p>
 
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -310,11 +379,7 @@ async function resetDefault() {
           >
             <ChannelAnimalLogo :animal-key="species.key" :size="44" />
             <span class="max-w-full truncate text-xs font-medium">
-              {{
-                locale.toLowerCase().startsWith('en')
-                  ? species.nameEn
-                  : species.nameZh
-              }}
+              {{ isEnglish ? species.nameEn : species.nameZh }}
             </span>
             <span
               v-if="localizedNationalLabel(species, locale)"
@@ -365,7 +430,7 @@ async function resetDefault() {
     <template #footer>
       <div class="flex flex-wrap items-center justify-end gap-2">
         <ConsoleButton
-          v-if="item.customized"
+          v-if="currentIdentity?.customized"
           variant="ghost"
           size="sm"
           class="mr-auto"

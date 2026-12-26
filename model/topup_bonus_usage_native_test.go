@@ -22,7 +22,7 @@ func TestNativeUsageCountersLeaveTheTopUpBonusWindowAlone(t *testing.T) {
 			setupUserUpdateTestState(t)
 			resetBatchUpdateTestState(t)
 			// Migrated, so a missing write is not hidden by a failing one.
-			require.NoError(t, DB.AutoMigrate(&TopUpBonusUsageHourly{}))
+			require.NoError(t, DB.AutoMigrate(&TopUpBonusUsageHourly{}, &TopUpBonusUsageEvent{}))
 			require.NoError(t, DB.Where("1 = 1").Delete(&TopUpBonusUsageHourly{}).Error)
 			t.Cleanup(func() { require.NoError(t, DB.Where("1 = 1").Delete(&TopUpBonusUsageHourly{}).Error) })
 			user := User{Id: 31, Username: "bonus-native-counters", Password: "password", Status: common.UserStatusEnabled, UsedQuota: 1000, RequestCount: 3}
@@ -41,6 +41,8 @@ func TestNativeUsageCountersLeaveTheTopUpBonusWindowAlone(t *testing.T) {
 			assert.Equal(t, 4, got.RequestCount)
 			var rows int64
 			require.NoError(t, DB.Model(&TopUpBonusUsageHourly{}).Count(&rows).Error)
+			assert.Zero(t, rows)
+			require.NoError(t, DB.Model(&TopUpBonusUsageEvent{}).Where("user_id = ?", user.Id).Count(&rows).Error)
 			assert.Zero(t, rows)
 		})
 	}

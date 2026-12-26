@@ -134,15 +134,22 @@ func PreWssConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, usag
 		return 0, fmt.Errorf("token quota is not enough, token remain quota: %s, need quota: %s", logger.FormatQuota(token.RemainQuota), logger.FormatQuota(quota))
 	}
 
-	err = PostConsumeQuota(relayInfo, quota, 0, false)
+	if quota == 0 {
+		return 0, nil
+	}
+	err = model.ReserveSyncQuota(syncUsageID(relayInfo, "usage"), relayInfo.UserId, settlementToken(relayInfo), quota, 0, relayInfo.RealtimeChargeSequence+1)
 	if err != nil {
 		if errors.Is(err, model.ErrSettlementCommitUnknown) {
 			relayInfo.RealtimeCommitUnknown = true
+			marker := model.NewTopUpBonusUsage(syncUsageID(relayInfo, "usage"), relayInfo.UserId, relayInfo.FinalPreConsumedQuota+quota, time.Now())
+			marker.MarkUnknown()
+			marker.Record()
 		}
 		return 0, err
 	}
 	// Final usage includes this response. Both the session and the fallback
 	// path must deduct only the remaining difference at disconnect.
+	relayInfo.RealtimeChargeSequence++
 	relayInfo.RealtimeChargedQuota += quota
 	relayInfo.FinalPreConsumedQuota += quota
 	logger.LogInfo(ctx, common.LogText("realtime streaming consume quota success, quota: %d", quota))
@@ -390,7 +397,11 @@ func PreConsumeTokenQuota(relayInfo *relaycommon.RelayInfo, quota int) error {
 // PostConsumeQuota 执行钱包或订阅的额度变动，quota 是差额，负值用于退回预扣。
 // 无输出失败的免扣费判断须在 settleUsageQuota 中完成，不能在这里把差额清零。
 func PostConsumeQuota(relayInfo *relaycommon.RelayInfo, quota int, preConsumedQuota int, sendEmail bool) error {
-	if err := model.SettleWalletQuota(relayInfo.UserId, quota, settlementToken(relayInfo)); err != nil {
+	return postConsumeQuota(relayInfo, quota, preConsumedQuota, sendEmail, nil)
+}
+
+func postConsumeQuota(relayInfo *relaycommon.RelayInfo, quota, preConsumedQuota int, sendEmail bool, usage *model.TopUpBonusUsageEvent) error {
+	if err := model.SettleWalletQuotaWithUsage(relayInfo.UserId, quota, settlementToken(relayInfo), usage); err != nil {
 		return err
 	}
 	if sendEmail && quota+preConsumedQuota != 0 {

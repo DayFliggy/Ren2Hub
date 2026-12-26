@@ -3,9 +3,9 @@
   "implementation_base_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
   "scope": "固定上游全后端目录并集，另含bin迁移SQL与恢复的e2e测试；Vue、根发布自动化与文档分别审阅。文件指纹不声明候选验收。",
   "counts": {
-    "upstream_equal": 826,
-    "adapted": 376,
-    "extension": 593,
+    "upstream_equal": 825,
+    "adapted": 377,
+    "extension": 599,
     "removed": 49
   },
   "files": [
@@ -1259,7 +1259,7 @@
       "path": "controller/channel_identity.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "d300f97403b9fc789f8663bbbad8a6357695cf165336c6c8ad76c9be673fcf01",
+      "local_sha256": "07647d8fa1b39e69f6d48ee8ced64119922215e0bcffda78edcc738892474a65",
       "reasons": [
         "upstream-management",
         "catalog-stats"
@@ -1267,14 +1267,14 @@
       "review": {
         "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
         "method": "extension_review",
-        "basis": "渠道动物映射管理接口（/api/admin/channel-identities）与审计记录。"
+        "basis": "上游账号和独立渠道动物映射管理接口与审计记录。"
       }
     },
     {
       "path": "controller/channel_identity_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "bc345c8ed6ffea20ef0dcd2ed3a112dc7f11c0ebe846d2fc79f1f180bfd2bc8c"
+      "local_sha256": "27ed95d5beb8ed1a0a5a673c0ad174d0aef9e3a323e9eec573b53b72ab14760f"
     },
     {
       "path": "controller/channel_inference.go",
@@ -1869,7 +1869,7 @@
       "path": "controller/model_catalog_contract_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "a28a52df84be6b03b6fe2470e1c7373c26fa4cad821ca20d9a7c597106545144"
+      "local_sha256": "367acffa7478e3d230283c7f9a59c4a8fa99453ed8dcd0885af128ce5c5b2503"
     },
     {
       "path": "controller/model_catalog_prices_test.go",
@@ -2365,7 +2365,7 @@
       "path": "controller/profit_control.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "76f1ea85f24a3c11869772c725a0036e6c2c3942d299a04b1e24f78a428a2ae5",
+      "local_sha256": "aef133d8792828cba5b0528f32cd57e2666b841cc8228b796b43b7242c9306a0",
       "reasons": [
         "profit-control"
       ],
@@ -2378,7 +2378,7 @@
       "path": "controller/profit_control_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "f23e0aa0c870764a27f45926908e82d3ca5bd59933117664510df274746c2fca"
+      "local_sha256": "0c6feb61ac81af7f752a68b5a7a50aaf79e8ba7f69cbeff5b7255fe7c91fb553"
     },
     {
       "path": "controller/provider_plugin.go",
@@ -2874,9 +2874,10 @@
       "path": "controller/system_task_handlers.go",
       "status": "adapted",
       "upstream_sha256": "449b018b236c4af1a88416d30685cc8485c938985ba5a203aa487aa1be4c3e57",
-      "local_sha256": "1242f26ff0ad276cea208f9c9ccea50e37482a76705c19e41ae51885a252230d",
+      "local_sha256": "f4c54283a08b9c7f12b8e6506d1c51b00cc67f2cbf174980c96baea0e76f5b5a",
       "reasons": [
         "ticket",
+        "topup-bonus",
         "upstream-management"
       ],
       "review": {
@@ -3256,7 +3257,7 @@
       "path": "controller/token_routing_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "a77a213ace72476e57bdf9def479127847f108221bbca350a121840ea20a8c09"
+      "local_sha256": "bd923342c97f2810e5883062414a85d31cb99a946dd40a4378f54e61f0e9cd5f"
     },
     {
       "path": "controller/token_test.go",
@@ -3335,7 +3336,7 @@
       "path": "controller/topup_bonus.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "b0e05a0ea4dbee4a71d533ccbf5447d327016bd06b850e2e0d5a3f9528243275",
+      "local_sha256": "25ff0589ad0268870a980176aa9fecd39165dd380aaa43c9b802f6562d127db5",
       "reasons": [
         "topup-bonus"
       ],
@@ -3369,7 +3370,7 @@
       "path": "controller/topup_bonus_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "9603aa928f1141a6d17e7cb64494c16d4ebcf53b656d9fe43eae660ec3de4673"
+      "local_sha256": "0f4912839e4303a8606a632a45b603dfcf03a5776acc723277c5340639fc08c9"
     },
     {
       "path": "controller/topup_callback_regressions_test.go",
@@ -3556,7 +3557,7 @@
       "path": "controller/upstream_account.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "47c81e3880085b2e665aa6fcf460ee4dc9f2bd5b146ee23d5f32e51334d4ead1",
+      "local_sha256": "c4cf3ae6697175506c890887bab509c4fa2609573ea92d7d3b9c424814025f67",
       "reasons": [
         "upstream-management"
       ],
@@ -3569,7 +3570,7 @@
       "path": "controller/upstream_account_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "98ee9feb5b5fa7abea1e0b7c5d99738c812208983328dd11bd877afed1c4902d"
+      "local_sha256": "8a6b8ae5916fb88bb1e565fa39f1192f72db103129bb62bf3dc52d190e3225cc"
     },
     {
       "path": "controller/uptime_kuma.go",
@@ -3965,7 +3966,7 @@
       "path": "main.go",
       "status": "adapted",
       "upstream_sha256": "28e3fb8194e1ab5281c545b3e86e186cbd170f78b933e851718110c30294ad58",
-      "local_sha256": "090c78a011542808b89bbe4702e0bbbe21709a59bf86fe7799754194833f6fcd",
+      "local_sha256": "333f410af182204b88ce60a55ccf113424bc569e6a91346429bbe1582f0259f4",
       "reasons": [
         "branding",
         "no-builtin-prices",
@@ -5000,7 +5001,7 @@
       "path": "model/channel_edit.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "188426e9682f31f260d0c78cc7f6cd818d67d14ab92d9033608ea6f0e9562348",
+      "local_sha256": "ed8efeef4d0d078109d9b8a8b62f15652483bde6576bb4723039a516d50d8063",
       "reasons": [
         "audit-local-safety",
         "channel-ratio",
@@ -5022,7 +5023,7 @@
       "path": "model/channel_identity.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "b11d501036ddc928eb85c1897ef6eaaa2c70e0c9ad7d0d65de96238a7f6e62af",
+      "local_sha256": "50354b037e2b9eb02d9127ef2cbaf750fcea59e3918f80e4a473d53e23462263",
       "reasons": [
         "upstream-management",
         "catalog-stats"
@@ -5030,14 +5031,14 @@
       "review": {
         "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
         "method": "extension_review",
-        "basis": "渠道动物映射持久化模型与 135 物种默认/自定义解析（upstream-management、catalog-stats），用户侧目录与令牌路由脱敏隐藏内部渠道原名。"
+        "basis": "上游账号和独立渠道动物映射持久化模型与 135 物种默认/自定义解析（upstream-management、catalog-stats），用户侧目录与令牌路由脱敏隐藏内部渠道原名。"
       }
     },
     {
       "path": "model/channel_identity_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "acbea6e0dfbba6037fad5c8dffac6ed9f8e2fbe96ec2cb992cb8af98bb513142"
+      "local_sha256": "5b2069eaf7a87c82d54f31adabc16df00d6ba7b5e49cc265522417780fafce24"
     },
     {
       "path": "model/channel_lab.go",
@@ -5147,7 +5148,7 @@
       "path": "model/channel_profit_config.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "a3e6be6689a01109dd5f664d28b500bdbf5c9bcbc38d27342e9cf3ec9172a836",
+      "local_sha256": "cac5da3485a61187b12cd9c23f6e5ba063b3a43c61865d63dac8ccfa9aa0b8cc",
       "reasons": [
         "profit-control"
       ],
@@ -5262,7 +5263,7 @@
       "path": "model/channel_upstream_ratio.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "a92079c2574e1d63eae13dfc71efcb6687df147cf1586f7a394c12558e8c4f48",
+      "local_sha256": "75dc9a7c6298e42c0145c0a100ecfc55f15ce5211425d4cfff7c51ae207de1b6",
       "reasons": [
         "upstream-management",
         "upstream-ratio"
@@ -5477,7 +5478,7 @@
       "path": "model/install_databases_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "a5f7e2233e7a201714dea1412c4132d9c1bb9fc316edfa9ec765473995a9c623"
+      "local_sha256": "26253cdbe1ac2836669cdc110b292a154250e6d26ab1590c4469458cfcfc0e27"
     },
     {
       "path": "model/install_guard.go",
@@ -5502,6 +5503,25 @@
       "status": "extension",
       "upstream_sha256": null,
       "local_sha256": "984a0dcec3f8945429776f75c4164c8fb500a9b5d2e59714d9ed8c9659172e53"
+    },
+    {
+      "path": "model/instance_lease.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "06cdd70784d1b3ea48d5f4b2274c7035b43dfe88d123ff5d5c09d071d2f101d6",
+      "reasons": [
+        "single-node"
+      ],
+      "review": {
+        "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
+        "basis": "主库租约在服务迁移前排斥重复进程，按数据库时钟续期和释放。"
+      }
+    },
+    {
+      "path": "model/instance_lease_linux_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "d2971779b369fcd6353c76466be96869ba906d48e373da2932753f2a9cad8271"
     },
     {
       "path": "model/json_column_test.go",
@@ -5619,7 +5639,7 @@
       "path": "model/main.go",
       "status": "adapted",
       "upstream_sha256": "6798f508abe22c526d2da6083a18969f78d7f62ffa6fa8faf41f8effd1dfd8b9",
-      "local_sha256": "d5175c07d6d4a68e034ea6a68262f1c80f51c7f312863e36cd777794a696a583",
+      "local_sha256": "8a31fe17e3eafe202be0603e0b883322b20e87c1f17c921ff6666f0d94804878",
       "reasons": [
         "affiliate",
         "announcements",
@@ -5627,6 +5647,7 @@
         "group-removal",
         "install-guard",
         "retired",
+        "single-node",
         "ticket",
         "token-routing",
         "topup-bonus",
@@ -6034,7 +6055,7 @@
       "path": "model/profit_control_config.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "cd6d528a046e6287ed9ade90731d387c30cf536979cf02a85ca8c93df8c1dc10",
+      "local_sha256": "b2279c5fc2dd8f310f8f363576f451326159af99e2cd0e3d443fd10e54ee431f",
       "reasons": [
         "profit-control"
       ],
@@ -6053,7 +6074,7 @@
       "path": "model/profit_control_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "ed6c83398852d8197ae330c5d13168c5f47b10f6cd61f504faa191678192b398"
+      "local_sha256": "0ac5b8e945d28d18d12646059a16cfab07ad23c6c16f30057f5760d56b2365de"
     },
     {
       "path": "model/quota_batch_atomicity_test.go",
@@ -6121,7 +6142,7 @@
       "path": "model/quota_reserve_recovery_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "106217b7f0d17af7b16e6dcabaaa4255a638bf9ba27b242000d682ab822793f1"
+      "local_sha256": "946358b14ed0e5c50a316c7414c02024b7ac4b5952d0781c24cd9c3e3add99a4"
     },
     {
       "path": "model/quota_reserve_sync.go",
@@ -6147,11 +6168,12 @@
       "path": "model/quota_settlement.go",
       "status": "adapted",
       "upstream_sha256": "9dcf1909754a4398e0b5241ce6242511ca8f4234aff1ba30538e404a7077748f",
-      "local_sha256": "0ddba83b1f4760a2ed2af2742ecb35883dc8f977d78a371bc919ebc943d09782",
+      "local_sha256": "0eec91d95b506907d25d702a845e80507b7192603674f260107d42e711105ebd",
       "reasons": [
         "audit-local-safety",
         "single-node",
-        "strict-preconsume"
+        "strict-preconsume",
+        "topup-bonus"
       ],
       "review": {
         "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
@@ -6240,7 +6262,7 @@
       "path": "model/route_candidates.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "59eb64dc05643d6f2dfb8500dc57f3e49a58de400bc7b39c43fc174b2b29e280",
+      "local_sha256": "1e8ee267557fa07f32a28d3923f387e183c1871ef28f1e3e1ea877b5b70b065e",
       "reasons": [
         "token-routing"
       ],
@@ -6258,7 +6280,7 @@
       "path": "model/route_candidates_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "708921ab6dd1501febaa2602e12f2e9c68819c9acaaff3907274a2228ae65bd3"
+      "local_sha256": "a5f3ca44c40f84d33ba01c3a4c7e38d81b206e1d4491d75c06147079f334de83"
     },
     {
       "path": "model/sensitive_word_migration.go",
@@ -6321,6 +6343,19 @@
       "local_sha256": null
     },
     {
+      "path": "model/sync_usage.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "ac7b3fc71eee6eb29cd41de1bda7f08ce943896c8fb2384aaaaeae9a831f891d",
+      "reasons": [
+        "topup-bonus"
+      ],
+      "review": {
+        "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
+        "basis": "同步结算凭据、预扣及终态原子提交与缺口保留。"
+      }
+    },
+    {
       "path": "model/system_instance.go",
       "status": "removed",
       "upstream_sha256": "524ccbeaf925a08ee8270ac1723c2665cae16e2e6b9399f5e5d020854dc459b2",
@@ -6360,9 +6395,10 @@
       "path": "model/system_task.go",
       "status": "adapted",
       "upstream_sha256": "bc0c40267a24dc063385597cf3208eee27dfcc51ee5efa10ad2fc2202869c100",
-      "local_sha256": "815387460559094f0c2cbf5a79366192306d3bef4d6fe87cc8402e4785f1d756",
+      "local_sha256": "5df5bbbd77b0a4e988810a50288b0524319f3054967d2ce6b6bc0cecf2cd8a62",
       "reasons": [
         "ticket",
+        "topup-bonus",
         "upstream-management"
       ],
       "review": {
@@ -6596,7 +6632,7 @@
       "path": "model/topup_bonus_config.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "ba4ef00636388e72b12a3c33f5f18ed20c112bb7a9c192be60da06f1de21fed7",
+      "local_sha256": "27e851737065a56cf5bee801c482fc8688d25bd4f20d9b05f8f0326fb726bd80",
       "reasons": [
         "topup-bonus"
       ],
@@ -6636,7 +6672,7 @@
       "path": "model/topup_bonus_databases_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "89e77f546600e812f3a4cb9349a9a6ed8410af3c4e20452ce0fcad409852de82"
+      "local_sha256": "f9cfc18f8436d98cbd8deb41213177ab2200708c8658c7b9a01f30af5bd8ef18"
     },
     {
       "path": "model/topup_bonus_decision.go",
@@ -6650,6 +6686,19 @@
         "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
         "basis": "2026-11-16 充值加赠扩展文件，见 SYNC_LEDGER.md#充值加赠接点；替换充值折扣扩展文件，不改上游文件行为",
         "method": "本轮实现逐文件审查；计划与实现经 Codex gpt-6-astra 交叉审计"
+      }
+    },
+    {
+      "path": "model/topup_bonus_events.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "885a56d507dff861d14bf57f3feb8e65217a9a0ac24d3d2fd726c9d2425bff64",
+      "reasons": [
+        "topup-bonus"
+      ],
+      "review": {
+        "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
+        "basis": "持久结算事件、补记、窗口完整性和原子小时汇总。"
       }
     },
     {
@@ -6673,10 +6722,23 @@
       "local_sha256": "3ffe0456d44085b8be353a35f3ed5af2e0f4031ac4fce663da2b40f98ddc7da7"
     },
     {
+      "path": "model/topup_bonus_reconciliation.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "5c52c72afeb666342fd790bfd577ba15d7ff329f490e6865a515fe6dc7133f90",
+      "reasons": [
+        "topup-bonus"
+      ],
+      "review": {
+        "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
+        "basis": "Root 分页核对、核定审计和区间完整性检查。"
+      }
+    },
+    {
       "path": "model/topup_bonus_usage.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "f264fc2d93f4ccc2ff4a7076826d05f3e8e3ecac4ebb84913fe5039bb63e7b79",
+      "local_sha256": "d6839525af940ceb8db3bcc52ce2f6660423e4f5dd8c6389fc3b74f710995fa6",
       "reasons": [
         "topup-bonus"
       ],
@@ -6690,7 +6752,7 @@
       "path": "model/topup_bonus_usage_native_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "17034b55d7dd524b2dcf6ad0e6e3c7ec42b81266581d3f86052c9f75f3e2ea4a"
+      "local_sha256": "ea486d336cc301e9ec87bdaaa66a93ae25bd00f2538c2b7a35047bd33331e7e6"
     },
     {
       "path": "model/topup_native_facade_databases_test.go",
@@ -6789,7 +6851,7 @@
       "path": "model/upstream_account.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "c61b7b14c1e2e57ea42cbad26af36334b7b3e80c5e5a0283c99201dc031b9847",
+      "local_sha256": "5c514aaf0bbfc124af5328ad395b16d5fa6b89caa4ecc8ab0d20b77ff1c8db39",
       "reasons": [
         "upstream-management"
       ],
@@ -6799,16 +6861,30 @@
       }
     },
     {
+      "path": "model/upstream_account_identity.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "78a9e5abdc6b0ff9c824b3076ccd8de1e09735a1bcfd69b8b6164a23005fb142",
+      "reasons": [
+        "upstream-management"
+      ],
+      "review": {
+        "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
+        "method": "extension_review",
+        "basis": "上游账号动物映射的批量读取、锁内保存与重置，以及既有渠道定制的一次性迁移。"
+      }
+    },
+    {
       "path": "model/upstream_account_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "75080b78d8fb1d1aa7454743946292cf5f1a0420c5a2e44bd0860fd4ea5085e9"
+      "local_sha256": "6b0bf5c0cbdda39a5cc166c482741710f1b3cceb66ba6d0d379ae5bf53e3c57b"
     },
     {
       "path": "model/upstream_channel_binding.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "ac422185d0b4a252921e2065d628ed6bcdae41c681f80f0ee82fd2b82ac92a07",
+      "local_sha256": "3aadc583ac836e118e3d7fc84f022e033dbdcea548d5173b32db2fe6b0a0abe5",
       "reasons": [
         "upstream-management"
       ],
@@ -6879,7 +6955,7 @@
       "path": "model/user.go",
       "status": "adapted",
       "upstream_sha256": "34f2067500ec6819528253fd0bb0e762e60d52cbbfbb66de545ee9a4f37de376",
-      "local_sha256": "04bbef7c8f188db01542550f1e49d27ab2cf84575b043a30074dbe815b10aa4e",
+      "local_sha256": "2174ccf4cb5db3c99702ddbfa4ecf5cd27b682b32796cb8467b1f9b6ba6711f5",
       "reasons": [
         "affiliate",
         "announcements",
@@ -10342,7 +10418,7 @@
       "path": "relay/common/relay_info.go",
       "status": "adapted",
       "upstream_sha256": "c7dde453b07fd45e3d55d93364bd0f6067323acaa1bfd5069bd5875512cb9ea8",
-      "local_sha256": "a387619549050f53158b1385db492b90c1605127f1a8815a682530749adb4ec7",
+      "local_sha256": "5bdbdbd1f186e89e05a88150fd69ca801b937c4e667aa107420d59d56556300e",
       "reasons": [
         "channel-ratio",
         "group-removal",
@@ -10806,7 +10882,7 @@
       "path": "relay/mjproxy_handler.go",
       "status": "adapted",
       "upstream_sha256": "b728bf754a90153ae46ee88150a9ed60328d4632f15e193f17a638d48834bc1c",
-      "local_sha256": "c5ba0055d9f0dd6ea76da43840533a383027d2843969974d679f0a6bc4f95e1f",
+      "local_sha256": "2d966e2aa8927fb47e17ce10c8d1bae20b4028058784c416dd522c4e541bf2c9",
       "reasons": [
         "channel-ratio",
         "concurrency",
@@ -10914,7 +10990,7 @@
       "path": "relay/relay_task.go",
       "status": "adapted",
       "upstream_sha256": "a6180996bdd1faf52101b7ca8ce09744d897482c34aee1f25643a43e231d7023",
-      "local_sha256": "7f076b19b87948f2b71dabacff1ceb7c10fda22ab0d1dc417f1657b75d64c9a8",
+      "local_sha256": "d31cbad67d74b34d1a6313bb07a58d596994f2f5ad3552a9230121914b9a8627",
       "reasons": [
         "task-route-compatibility"
       ],
@@ -12466,7 +12542,7 @@
       "path": "router/api-router.go",
       "status": "adapted",
       "upstream_sha256": "52a39efd2a1791dbcff0f71c97484acb2cdec10f33cf67283409cee7766d16e3",
-      "local_sha256": "e8c7d778df6621d53907231abe395e9da648b66577158813efe2edd433b0ad5a",
+      "local_sha256": "7c0a0c989b12cbf20581ee6db4df0ac0ebb6393b8550224f66b9f1a9fb431b80",
       "reasons": [
         "affiliate",
         "catalog-stats",
@@ -12546,7 +12622,7 @@
       "path": "router/channel_identity_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "acd88ee4966d91b501423496c4b2c22936e0058701f8147534c62fd3694f2302"
+      "local_sha256": "2d7c079eb1b334eee95f78dae85b093603d7390c9aeeb4e749f8210d24747961"
     },
     {
       "path": "router/channel_profit_gate_test.go",
@@ -12594,7 +12670,7 @@
       "path": "router/extensions.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "5494ef25c0e0fe85cc583605ee7f7d1413828ac921e18420c496788859539ab2",
+      "local_sha256": "5c4751fcd22d45d4d653875c2ce0401c8129c7d26f15d211edb246b329c84610",
       "reasons": [
         "affiliate",
         "announcements",
@@ -12680,7 +12756,7 @@
       "path": "router/model_catalog_scope_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "73e5294c5d5e050b7137168021fe476c21a1b185364a142f6daf8da1857fe98c"
+      "local_sha256": "9807ad5e604115b4de453fccaf528abc559968fb33d8cbc3b7d5f9ba654b03c8"
     },
     {
       "path": "router/model_pricing_reset_test.go",
@@ -12780,7 +12856,7 @@
       "path": "router/profit_control_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "1d396ed87e6ac5c200b137bd58806ee3987044c2a27445fe90640c4e0befd6f0"
+      "local_sha256": "a8ac27ab2cd3cb268c53d50c758b414641af4b49df9e78f8fd74a28c9c609597"
     },
     {
       "path": "router/provider_plugin_gaps_test.go",
@@ -12948,7 +13024,7 @@
       "path": "router/token_routing_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "13a540be3cb1a9c3bbb63404473c33dc3a8e5c94845df687dc2c2424313b6239"
+      "local_sha256": "0dbb47939fe3ca8d13f5d5737042c3fafecb9373f95ff6b198166b2507e66a7c"
     },
     {
       "path": "router/tool-pricing-routes.go",
@@ -12975,7 +13051,7 @@
       "path": "router/upstream_account_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "e890a06c797626b3edc57b3e1f32df0b15a2c603149fe95f1f5041ec019689cf"
+      "local_sha256": "117d4541af8190d0af60cef996c7f1d204e36ea9d3a3cd981759823daaf0410e"
     },
     {
       "path": "router/user_data_boundary_test.go",
@@ -13330,10 +13406,11 @@
       "path": "service/billing.go",
       "status": "adapted",
       "upstream_sha256": "5ed4ada7ddc4ac15f637f6300bf7b5a1cd7c1c15ab9f75d6da3dd67318e59d7d",
-      "local_sha256": "26e2a1ae4e781eebfe179bd31853cb8a470033e21a0f6d0345c6671b2ac08be4",
+      "local_sha256": "5daef4c48d2f74e492304f3f02f7f7b056c8aee9b7e6ae3f5dbc4009b21f9658",
       "reasons": [
         "retired",
-        "strict-preconsume"
+        "strict-preconsume",
+        "topup-bonus"
       ],
       "review": {
         "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
@@ -13381,11 +13458,12 @@
       "path": "service/billing_session.go",
       "status": "adapted",
       "upstream_sha256": "b185c2df1d6e1a7ec2a132a8531fa899da0675f7e34f2765adf8afdd417ae662",
-      "local_sha256": "8f63553d5096fd368a4cbd0e86631592daf836ca2b39c5786368191e40b04825",
+      "local_sha256": "754153a1b3db80dc51f773894610c9f9790e337e76abbd0e22a5995df873f461",
       "reasons": [
         "channel-ratio",
         "retired",
-        "strict-preconsume"
+        "strict-preconsume",
+        "topup-bonus"
       ],
       "review": {
         "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
@@ -13512,7 +13590,7 @@
       "path": "service/channel_identity.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "aa2c60ca7328a27667ca79050e70169ed8002ace4a134bf8988dfd170bd3938e",
+      "local_sha256": "a9864ff4e14f63d6248142ee643ca5bcd61bb795880527b1150bc8c0060568ae",
       "reasons": [
         "upstream-management",
         "catalog-stats"
@@ -13520,7 +13598,7 @@
       "review": {
         "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
         "method": "extension_review",
-        "basis": "渠道动物映射管理服务（列表、保存、重置并失效目录配置版本号）。"
+        "basis": "上游账号和独立渠道动物映射管理服务（列表、保存、重置并失效目录配置版本号）。"
       }
     },
     {
@@ -13657,7 +13735,7 @@
       "path": "service/channel_upstream_ratio_record.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "2f9047c742e474c3ce4d6c5d0589599e67c1b35d08ac9a9396a72651c21e62bb",
+      "local_sha256": "bfdfc7ab75adadf6492a3d6f3bee3de44ff21e348d914a7a83e03f8880c3c225",
       "reasons": [
         "upstream-management",
         "upstream-ratio"
@@ -13989,9 +14067,10 @@
       "path": "service/funding_source.go",
       "status": "adapted",
       "upstream_sha256": "8ba6e3f1b6dd2486a74110b7f521dd1e3b7e4dde5bdc936c5c41b9638ffc6284",
-      "local_sha256": "5835c29642aa1165343109d3cc168262dd02f91d372cfb64977ff505fd814569",
+      "local_sha256": "55f134d5340d24aa86358e159f2df364fc69238c1d14cc1d15565eb3a8173464",
       "reasons": [
-        "retired"
+        "retired",
+        "topup-bonus"
       ],
       "review": {
         "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
@@ -14567,7 +14646,7 @@
       "path": "service/profit_control.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "8a64602098d8f281a3047bb1e3a63c4391d4006740f4f9171f51a080d8ddd3a7",
+      "local_sha256": "01e79f3b5160155e6aa2bb5ca8322e2fdcd6e1fd354ef887b2885389aa822eac",
       "reasons": [
         "profit-control"
       ],
@@ -14580,7 +14659,7 @@
       "path": "service/profit_control_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "4d0677dce361df249d0a197f378bbe014e195bddec4fe5677237299a99295ede"
+      "local_sha256": "c1f3abf4052cab18279c1bf72ce21dc71bdf1779981eda1492c854bab554f3dc"
     },
     {
       "path": "service/protected_fetch_client.go",
@@ -14719,7 +14798,7 @@
       "path": "service/quota.go",
       "status": "adapted",
       "upstream_sha256": "7e69bf286e6ddf885b1ce4c66a60b0b99b0b5cda5be7c57eadd847b96ad4cd75",
-      "local_sha256": "85c1591ec1a904197668ef3b2bbe06c0363c22f4d12306cb6fc4d1045c1f909c",
+      "local_sha256": "701df260ee71142190658f73bcc310aa58f9f84baece51fcf5505744b5f5146d",
       "reasons": [
         "channel-ratio",
         "group-removal",
@@ -15062,7 +15141,7 @@
       "path": "service/route_candidates.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "d4e2c1dd9424cf16a1a81eec44321bc6a9fb2b426e59de4993031f40253fe740",
+      "local_sha256": "17efcc395ba8969a2a6601c68370519adf8e8b962053c88e88e2768bee8e48e6",
       "reasons": [
         "concurrency",
         "origin-task-continuation",
@@ -15325,7 +15404,7 @@
       "path": "service/route_test_helpers_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "3d5c85210b29a494cdf311b198525264ae188871e14ad66fa36a97caabc3b4d3"
+      "local_sha256": "a4b8bf3df275cbc2fe456a154fa3910122ffc925d75fd0bd6cee0349ed25595c"
     },
     {
       "path": "service/route_usage.go",
@@ -15351,7 +15430,7 @@
       "path": "service/route_user_view_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "daa51e28166fd92f82e0209d0a2fdb04537b936571e182284d4939a498be814c"
+      "local_sha256": "827d5fba1321a35bf4e75dd53e76cd37d408befea86f6e471ecbb6743016ab50"
     },
     {
       "path": "service/route_workload_test.go",
@@ -15428,9 +15507,16 @@
     },
     {
       "path": "service/system_task.go",
-      "status": "upstream_equal",
+      "status": "adapted",
       "upstream_sha256": "509cbe616c6fe42c9ae922456939449d010c4b6d3b66dc66d23e87718c5d6c0f",
-      "local_sha256": "509cbe616c6fe42c9ae922456939449d010c4b6d3b66dc66d23e87718c5d6c0f"
+      "local_sha256": "9156b5d76664591053864d65e0b3d1a6e50f6a7b79c340251d93d623917c833e",
+      "reasons": [
+        "single-node"
+      ],
+      "review": {
+        "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
+        "basis": "单实例租约失效时禁止调度与领取后台任务。"
+      }
     },
     {
       "path": "service/system_task_test.go",
@@ -15639,7 +15725,7 @@
       "path": "service/text_quota_test.go",
       "status": "adapted",
       "upstream_sha256": "3fcd040d77b8f95ebd50f00af52cb6d05dced93da79393a8678e20efeb46bdcb",
-      "local_sha256": "b731ca36aae5d0c8ae17d96da9aa57702d2af2cd84d29a62093aca361547f791"
+      "local_sha256": "8cffe60e88afbea6db8d0fdce05b9db031b8cd397b326bf7108c8c24801c88c2"
     },
     {
       "path": "service/ticket_notification_failure_test.go",
@@ -15745,7 +15831,7 @@
       "path": "service/topup_bonus.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "4267102dd35a0a0758e2dc54dae093285605a768e9b58b76f6f9f69bc41d6928",
+      "local_sha256": "da8eeb43d02bc35deefdbf87b727d52b2caec07a3ad7a642a30f3e4257772bd9",
       "reasons": [
         "topup-bonus"
       ],
@@ -15759,7 +15845,7 @@
       "path": "service/topup_bonus_estimate.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "5d20107259184d2c77b3ce82c71a1ec4c44ac3e05b6cbe2895eafd489cd5f331",
+      "local_sha256": "cb45968f6587d8a4eb7b633cced5b2b57f6747b4a7c7e08b3d19e33d3820b58e",
       "reasons": [
         "topup-bonus"
       ],
@@ -15773,13 +15859,13 @@
       "path": "service/topup_bonus_estimate_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "0955abd7bbf57120f1bc053706e0e2fce08241a95921fa158a4d1c265db27af5"
+      "local_sha256": "3c6bc8ab0118336e20a26c53c429a5cbc4ddea9b12e1127f1be0e1831e971ca6"
     },
     {
       "path": "service/topup_bonus_quote.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "c8b1fb616ab449153a33001a28e4adf11ae419cfa2bba780525f0d9d4a54f6fb",
+      "local_sha256": "9fae1c25d6e1b1870dbcb159c9f08f4a625e186e36e14b18f67b99e00fe14080",
       "reasons": [
         "topup-bonus"
       ],
@@ -15793,26 +15879,26 @@
       "path": "service/topup_bonus_task_usage_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "34d91a48ab55d5deff363c83438a146c7502e9302513a86a35979c8ca12905c8"
+      "local_sha256": "808d4da261a95a25522f252ab56dca58344fa089106eceb7dcd8ff225117cff0"
     },
     {
       "path": "service/topup_bonus_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "3cafcbdfddcf0c73105d3fafb76b844ae9d96d26073e3057e9d35a1da4c6160d"
+      "local_sha256": "702b9977827943aff8ffd642b4751c3a12015467ab65dc7399f1e899c7ea59b6"
     },
     {
       "path": "service/topup_bonus_usage.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "fe8fe71615e781ea57dfbd7154296e2c475a505600300659c68c47f5883d5100",
+      "local_sha256": "92220cd4edf3aa680a2d2720676dd4f12e05465a1e0e086b28bd04e40a22ae67",
       "reasons": [
         "topup-bonus"
       ],
       "review": {
         "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
-        "basis": "2026-11-17 加赠窗口只统计同步计费路径的写入包装，见 SYNC_LEDGER.md#充值加赠接点；model/user.go 两个函数恢复上游原文",
-        "method": "本轮实现逐文件审查；设计经主会话与 Codex gpt-6-astra 定稿"
+        "basis": "为同步结算生成稳定事件标识，批量汇总时同步失效业务日缓存，见 SYNC_LEDGER.md#充值加赠接点。",
+        "method": "按同步结算入口、任务排除和跨日缓存逐项核对。"
       }
     },
     {
@@ -15825,7 +15911,7 @@
       "path": "service/upstream_account.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "cfdbf199731cc4f4717bf70bffd919ab5fe21ac868678726cf279c94f6b0e3be",
+      "local_sha256": "18bad3e08c60cac5d992aef0b2a7bba221497a9f6bceb66a368e2fac2a0755d7",
       "reasons": [
         "upstream-management"
       ],
@@ -16023,7 +16109,7 @@
       "path": "service/violation_fee.go",
       "status": "adapted",
       "upstream_sha256": "ee38f6a2b2243f41f05f44bd81c0ef39250cafc1d3d5f2031715d90987014f88",
-      "local_sha256": "e6d81c96c56f427e5f8f04b910445407af38374403113e0e44401dff793fe727",
+      "local_sha256": "b3459f925519639d8eadf6b952b7f6764bd4781417e110095ae15dae13740f9e",
       "reasons": [
         "audit-local-safety",
         "channel-ratio",

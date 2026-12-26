@@ -6,7 +6,11 @@
     "days": 30,
     "earliest_hour_utc": null,
     "from_date": "2026-09-30",
+    "history_complete": true,
     "history_covers_start": false,
+    "history_end_utc": 1793289600,
+    "history_reason": "",
+    "history_start_utc": 1788105600,
     "principal_quota": 0,
     "records": 0,
     "sources": [

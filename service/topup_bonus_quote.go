@@ -16,13 +16,13 @@ import (
 // Top-up bonus decision states; see docs/billing/TOPUP_BONUS.md.
 const (
 	TopUpBonusInactive          = "inactive"           // nothing configured; no bonus
-	TopUpBonusOK                = "ok"                 // every configured component was read
+	TopUpBonusOK                = "ok"                 // live rates applied subject to window health
 	TopUpBonusShadowUnavailable = "shadow_unavailable" // a shadow-only source failed; live components applied
 )
 
 var (
-	// ErrTopUpBonusUnavailable means a table that grants a bonus could not be
-	// read, so no credit may be decided without it.
+	// ErrTopUpBonusUnavailable means configuration or business day boundaries
+	// could not be resolved. A statistics outage still permits a quote.
 	ErrTopUpBonusUnavailable = errors.New("topup_bonus_unavailable")
 	// ErrTopUpQuoteChanged means the price or bonus the user confirmed is no
 	// longer the server's quote; no order has been created.
@@ -36,6 +36,7 @@ var (
 
 // TopUpBonusDecision is computed once per credit and frozen with it.
 type TopUpBonusDecision struct {
+	model.BonusWindowState
 	Status         string            `json:"status"`
 	PrincipalQuota int64             `json:"principal_quota"`
 	BonusQuota     int64             `json:"bonus_quota"`
@@ -57,7 +58,7 @@ type TopUpBonusDecision struct {
 }
 
 func neutralTopUpBonus(status string) *TopUpBonusDecision {
-	return &TopUpBonusDecision{Status: status}
+	return &TopUpBonusDecision{Status: status, BonusWindowState: model.BonusWindowState{WindowStatus: "ok"}}
 }
 
 // TopUpBonusQuote is the bonus of one credit of PrincipalQuota, decided once
@@ -88,10 +89,12 @@ func QuoteTopUpBonus(userID int, principal int) (*TopUpBonusQuote, error) {
 	return &TopUpBonusQuote{PrincipalQuota: principal, Decision: decision, Grant: grant}, nil
 }
 
-// PublicView is what the crediting user sees: no shadow rates or reasons.
+// PublicView includes window health but omits shadow rates and internal details.
 func (q *TopUpBonusQuote) PublicView() map[string]any {
 	d := q.Decision
 	view := map[string]any{
+		"window_status":   d.WindowStatus,
+		"window_reason":   d.WindowReason,
 		"principal_quota": q.PrincipalQuota,
 		"bonus_quota":     q.BonusQuota(),
 		"expected_quota":  q.ExpectedQuota(),

@@ -110,3 +110,25 @@ func TestEstimateTopUpBonusBucketsOrdersByLocalMidnights(t *testing.T) {
 	assert.Equal(t, 1, estimate.Records, "the 23:30 order belongs to the last replayed day")
 	assert.Equal(t, int64(30), estimate.BonusQuota, "rated with the day window that ends at its own midnight")
 }
+
+func TestEstimateTopUpBonusHistoryGaps(t *testing.T) {
+	db := setupTopUpBonusTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.TopUp{}, &model.Redemption{}, &model.AdminQuotaOperation{}))
+	draft, err := common.Marshal(model.DefaultTopUpBonusConfig())
+	require.NoError(t, err)
+	now := topUpBonusTestNow
+	estimate, err := EstimateTopUpBonus(draft, now)
+	require.NoError(t, err)
+	require.True(t, estimate.HistoryComplete)
+	model.NewTopUpBonusUsage("inside", 7, 40, time.Unix(estimate.HistoryStartUTC, 0)).Record()
+	model.NewTopUpBonusUsage("today", 7, 5, time.Unix(estimate.HistoryEndUTC, 0)).Record()
+	estimate, err = EstimateTopUpBonus(draft, now)
+	require.NoError(t, err)
+	require.False(t, estimate.HistoryComplete)
+	require.Equal(t, "pending", estimate.HistoryReason)
+	_, err = ReconcileTopUpBonusUsage(t.Context())
+	require.NoError(t, err)
+	estimate, err = EstimateTopUpBonus(draft, now)
+	require.NoError(t, err)
+	require.True(t, estimate.HistoryComplete)
+}

@@ -449,9 +449,14 @@ export default {
       title: 'Top-up bonus',
       global: 'Global bonus',
       globalParts: 'Fixed {fixed}% · Site {site}%',
+      globalPartsPaused: 'Fixed {fixed}% · Site paused',
       personal: 'Personal tiers',
       personalHint: 'Best of recent 1, 7 and 30 days of usage',
       noPersonal: 'No personal tier bonus currently applies.',
+      windowPausedShort: 'Paused',
+      windowIncompleteTitle: 'Site and personal windows paused',
+      windowIncompleteHint:
+        'Usage windows are incomplete, so site and personal tiers are paused. Fixed and credit amount bonuses still apply.',
       windows: { day: '1 day', week: '7 days', month: '30 days' },
       windowUsage: '{amount} USD',
       nextTier: '{amount} USD to {rate}%',
@@ -2807,6 +2812,8 @@ export default {
     retryQuote: 'Retry quote',
     quoteChanged:
       'The quote changed. Review the updated amount and bonus, then click top up again.',
+    windowBonusPaused:
+      'Usage windows are incomplete, so site and personal tier bonuses are paused. This quote still includes fixed and credit amount bonuses.',
     redeemLimitOnce: 'Single use',
     payMethodLabel: 'Payment method',
     backupTitle: 'Backup payment',

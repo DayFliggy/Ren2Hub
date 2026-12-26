@@ -54,6 +54,49 @@ func TestQuotaReserveRedisLossDatabaseMatrix(t *testing.T) {
 			saved := getTokenFromDB(t, token.Id)
 			require.Equal(t, 1, saved.RemainQuota)
 			require.Equal(t, 9, saved.UsedQuota)
+			tables := []any{&TopUpBonusUsageHourly{}, &TopUpBonusUsageEvent{}, &TopUpBonusProgress{}, &SyncUsageReceipt{}, &WalletUsageRecovery{}}
+			require.NoError(t, db.AutoMigrate(tables...))
+			t.Cleanup(func() { require.NoError(t, db.Migrator().DropTable(tables...)) })
+			for _, batch := range []bool{true, false} {
+				common.BatchUpdateEnabled = batch
+				u := createReserveTestUser(t, 100)
+				tok := createReserveTestToken(t, 100)
+				require.NoError(t, db.Model(&tok).Update("user_id", u.Id).Error)
+				st := &SettlementToken{ID: tok.Id, Key: tok.Key}
+				key := "sync-" + u.Username
+				ok, err := TryReserveUserQuota(u.Id, 7)
+				require.NoError(t, err)
+				require.True(t, ok)
+				ok, err = TryReserveTokenQuota(tok.Id, tok.Key, 7, false)
+				require.NoError(t, err)
+				require.True(t, ok)
+				redis.FlushAll()
+				for range 2 {
+					require.NoError(t, ReserveSyncQuota(key, u.Id, st, 10, 10, 0))
+				}
+				require.Equal(t, 83, getUserQuotaFromDB(t, u.Id))
+				require.Equal(t, 83, getTokenFromDB(t, tok.Id).RemainQuota)
+				for range 2 {
+					require.NoError(t, ReserveSyncQuota(key, u.Id, st, 5, 0, 1))
+				}
+				require.NoError(t, ReserveSyncQuota(key, u.Id, st, 3, 0, 2))
+				for range 2 {
+					require.NoError(t, SettleWalletQuotaWithUsage(u.Id, 2, st, NewTopUpBonusUsage(key, u.Id, 20, time.Now())))
+				}
+				batchUpdate()
+				redis.FlushAll()
+				cached, err := GetUserCache(u.Id)
+				require.NoError(t, err)
+				require.Equal(t, 73, cached.Quota)
+				restored, err := GetTokenByKey(tok.Key, false)
+				require.NoError(t, err)
+				require.Equal(t, 73, restored.RemainQuota)
+				_, err = AggregateTopUpBonusUsage(t.Context())
+				require.NoError(t, err)
+				var hourly TopUpBonusUsageHourly
+				require.NoError(t, db.Where("user_id=?", u.Id).Take(&hourly).Error)
+				require.EqualValues(t, 20, hourly.Quota)
+			}
 		})
 	}
 }

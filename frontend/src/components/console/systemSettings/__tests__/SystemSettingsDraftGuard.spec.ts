@@ -12,9 +12,14 @@ import {
 import { useSystemSettings } from '@/composables/useSystemSettings'
 import i18n, { loadMessageDomain, setLocale } from '@/i18n'
 import SystemSettingsDomainView from '../SystemSettingsDomainView.vue'
-import { parseTopupBonusSettings } from '@/api/topupBonus'
+import {
+  parseTopupBonusSettings,
+  parseTopupBonusStatus,
+} from '@/api/topupBonus'
+import statusResponse from '../../../../../tests/fixtures/native/topup-bonus-status.get.json'
 import configResponse from '../../../../../tests/fixtures/native/topup-bonus.get.json'
 
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ isRoot: true }) }))
 const mocks = vi.hoisted(() => ({
   options: {} as Record<string, string>,
   puts: [] as Array<{ key: string; value: string }>,
@@ -26,7 +31,17 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('@/api/topupBonus', async (original) => ({
   ...(await original<typeof import('@/api/topupBonus')>()),
-  topupBonusApi: { load: mocks.bonusLoad, save: mocks.bonusSave },
+  topupBonusApi: {
+    listReconciliation: async () => ({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 20,
+    }),
+    load: mocks.bonusLoad,
+    save: mocks.bonusSave,
+    status: async () => parseTopupBonusStatus(statusResponse.data),
+  },
 }))
 vi.mock('@/stores/app', () => ({
   useAppStore: () => ({ refreshStatus: mocks.refreshStatus }),

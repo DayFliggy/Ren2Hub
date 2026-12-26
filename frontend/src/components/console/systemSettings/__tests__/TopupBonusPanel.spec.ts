@@ -6,6 +6,7 @@ import { ApiError } from '@/api/types'
 import {
   parseTopupBonusEstimate,
   parseTopupBonusSettings,
+  parseTopupBonusStatus,
 } from '@/api/topupBonus'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import type { TopupBonusSettings } from '@/types/topupBonus'
@@ -13,7 +14,14 @@ import TopupBonusPanel from '../TopupBonusPanel.vue'
 // Generated from the real handlers by controller/frontend_contract_test.go.
 import configResponse from '../../../../../tests/fixtures/native/topup-bonus.get.json'
 import estimateResponse from '../../../../../tests/fixtures/native/topup-bonus-estimate.post.json'
+import statusResponse from '../../../../../tests/fixtures/native/topup-bonus-status.get.json'
 
+import { useAuthStore } from '@/stores/auth'
+vi.mock('@/stores/auth', async () => {
+  const { reactive } = await import('vue')
+  const auth = reactive({ isRoot: true })
+  return { useAuthStore: () => auth }
+})
 const mocks = vi.hoisted(() => ({
   load: vi.fn(),
   save: vi.fn(),
@@ -24,6 +32,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/api/topupBonus', async (original) => ({
   ...(await original<typeof import('@/api/topupBonus')>()),
   topupBonusApi: {
+    listReconciliation: async () => ({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 20,
+    }),
     load: mocks.load,
     save: mocks.save,
     status: mocks.status,
@@ -32,6 +46,7 @@ vi.mock('@/api/topupBonus', async (original) => ({
 }))
 
 const loaded = parseTopupBonusSettings(configResponse.data)
+const initialStatus = parseTopupBonusStatus(statusResponse.data)
 /** The same document saved elsewhere as `version` with another fixed rate. */
 function serverVersion(version: number, fixed: string): TopupBonusSettings {
   return {
@@ -90,13 +105,53 @@ beforeEach(() => {
   vi.clearAllMocks()
   wrapper?.unmount()
   wrapper = undefined
+  Object.assign(useAuthStore(), { isRoot: true })
   mocks.load.mockResolvedValue(loaded)
+  mocks.status.mockResolvedValue(initialStatus)
   mocks.estimate.mockResolvedValue(
     parseTopupBonusEstimate(estimateResponse.data)
   )
 })
 
 describe('top-up bonus editor', () => {
+  it('distinguishes unavailable counters and incomplete history from zero', async () => {
+    mocks.status.mockResolvedValueOnce({
+      ...initialStatus,
+      metrics_available: false,
+      last_metrics_at: 1735171200,
+    })
+    mocks.estimate.mockResolvedValueOnce({
+      ...parseTopupBonusEstimate(estimateResponse.data),
+      history_complete: false,
+      history_reason: 'storage_error',
+    })
+    const page = await setup()
+    expect(page.get('[data-metrics-unavailable]').text()).toBeTruthy()
+    expect(page.get('[data-bonus-status-pending]').text()).toBe('—')
+    expect(page.get('[data-bonus-affected]').text()).toBe('—')
+    await button(page, 'Estimate this draft').trigger('click')
+    await flushPromises()
+    expect(page.get('[data-bonus-history-unavailable]').text()).toBeTruthy()
+    expect(page.find('[data-estimate-result]').exists()).toBe(false)
+  })
+  it('drops Root-only data and ignores late responses on permission loss', async () => {
+    let finish!: (value: typeof initialStatus) => void
+    mocks.status.mockReturnValueOnce(
+      new Promise<typeof initialStatus>((resolve) => {
+        finish = resolve
+      })
+    )
+    const page = await setup()
+    expect(page.get('[data-reconciliation]')).toBeTruthy()
+    Object.assign(useAuthStore(), { isRoot: false })
+    await flushPromises()
+    expect(page.find('[data-bonus-editor]').exists()).toBe(false)
+    Object.assign(useAuthStore(), { isRoot: true })
+    await flushPromises()
+    finish({ ...initialStatus, pending_events: 98765 })
+    await flushPromises()
+    expect(page.get('[data-bonus-status-pending]').text()).toContain('None (0)')
+  })
   it('keeps the draft through a version conflict and adopts the server version only on reload', async () => {
     const page = await setup()
     await field(page, 'Fixed bonus').setValue('1')
@@ -222,7 +277,7 @@ describe('top-up bonus editor', () => {
     )
     expect(page.text()).toContain('Saved as version 1')
     expect(page.text()).not.toContain('Unsaved changes')
-    expect(mocks.status).not.toHaveBeenCalled()
+    expect(mocks.status).toHaveBeenCalledTimes(2)
   })
 
   it('blocks saving and estimating an invalid draft and says why inline', async () => {
@@ -269,15 +324,74 @@ describe('top-up bonus editor', () => {
     expect(page.get('[data-estimate-result]').classes()).toContain('is-stale')
   })
 
-  it('loads only configuration and never requests runtime diagnostics', async () => {
+  it('loads runtime window status alongside configuration and keeps editing available if status fails', async () => {
+    mocks.status.mockRejectedValueOnce(new Error('status offline'))
     const page = await setup()
     expect(mocks.load).toHaveBeenCalledOnce()
-    expect(mocks.status).not.toHaveBeenCalled()
-    expect(page.find('[data-bonus-status]').exists()).toBe(false)
+    expect(mocks.status).toHaveBeenCalledOnce()
+    const statusSection = page.get('[data-bonus-status]')
+    expect(statusSection.get('[role="alert"]').text()).toContain(
+      'status offline'
+    )
     await field(page, 'Fixed bonus').setValue('1')
     expect(
       button(page, 'Save configuration').element.matches(':disabled')
     ).toBe(false)
+  })
+
+  it('displays incomplete window status, pending backlog, aggregation progress and last failure', async () => {
+    mocks.status.mockResolvedValueOnce({
+      ...initialStatus,
+      window_status: 'incomplete',
+      window_reason: 'pending',
+      pending_events: 42,
+      last_aggregated_at: 1793295000,
+      last_failure_at: 1793296000,
+      last_failure: 'aggregation_error',
+    })
+    const page = await setup()
+    const statusSection = page.get('[data-bonus-status]')
+    expect(statusSection.text()).toContain('Windows paused')
+    const incomplete = statusSection.get('[data-bonus-status-incomplete]')
+    expect(incomplete.text()).toContain('Site and personal windows are paused')
+    expect(incomplete.text()).toContain(
+      'Pending usage events have not finished aggregating.'
+    )
+    expect(statusSection.text()).toContain('42 pending')
+    expect(
+      statusSection.get('[data-bonus-status-aggregated]').text()
+    ).toContain('2026-10-30 01:30 (Asia/Shanghai)')
+    expect(statusSection.get('[data-bonus-status-failure]').text()).toContain(
+      '2026-10-30 01:46 (Asia/Shanghai)'
+    )
+    expect(statusSection.text()).not.toContain('Not yet')
+    expect(statusSection.text()).toContain(
+      'Paused while windows are incomplete'
+    )
+    expect(statusSection.text()).toContain('Usage aggregation failed')
+
+    mocks.status.mockResolvedValueOnce({
+      ...initialStatus,
+      window_status: 'ok',
+      window_reason: '',
+      pending_events: 0,
+      site_tier_rate: '0.0125',
+      last_aggregated_at: 0,
+      last_failure_at: 0,
+      last_failure: '',
+    })
+    await button(statusSection, 'Refresh status').trigger('click')
+    await flushPromises()
+    expect(statusSection.text()).toContain('Windows complete')
+    expect(statusSection.find('[data-bonus-status-incomplete]').exists()).toBe(
+      false
+    )
+    expect(statusSection.text()).toContain('None (0)')
+    expect(statusSection.text()).toContain('Not yet')
+    expect(statusSection.text()).toContain('No failures')
+    expect(statusSection.get('[data-bonus-status-site]').text()).toContain(
+      '1.25%'
+    )
   })
 
   it('keeps window drafts and exposes errors when their window is hidden', async () => {

@@ -23,6 +23,10 @@ type TopUpBonusEstimate struct {
 	CappedPrincipalShare string                     `json:"capped_principal_share"`
 	Sources              []TopUpBonusEstimateSource `json:"sources"`
 	EarliestHour         *int64                     `json:"earliest_hour_utc"`
+	HistoryComplete      bool                       `json:"history_complete"`
+	HistoryReason        string                     `json:"history_reason"`
+	HistoryStartUTC      int64                      `json:"history_start_utc"`
+	HistoryEndUTC        int64                      `json:"history_end_utc"`
 	HistoryCoversStart   bool                       `json:"history_covers_start"`
 }
 
@@ -62,6 +66,19 @@ func EstimateTopUpBonus(data []byte, now time.Time) (*TopUpBonusEstimate, error)
 	midnight := func(offset int) time.Time {
 		return time.Date(local.Year(), local.Month(), local.Day()-lookback+offset, 0, 0, 0, 0, settings.Location)
 	}
+	estimate := &TopUpBonusEstimate{
+		HistoryStartUTC: midnight(0).Unix(), HistoryEndUTC: midnight(lookback).Unix(), FromDate: midnight(topUpBonusMonthDays).Format(topUpBonusDateLayout),
+		ToDate: midnight(lookback - 1).Format(topUpBonusDateLayout),
+		Days:   topUpBonusEstimateDays, BonusShare: "0", CappedPrincipalShare: "0",
+		Sources: []TopUpBonusEstimateSource{
+			{Source: model.TopUpBonusSourceTopUp}, {Source: model.TopUpBonusSourceRedemption}, {Source: model.TopUpBonusSourceAdminQuota},
+		},
+	}
+	progress := model.ReadTopUpBonusProgress(estimate.HistoryStartUTC, estimate.HistoryEndUTC)
+	if progress.WindowStatus != "ok" {
+		estimate.HistoryReason = progress.WindowReason
+		return estimate, nil
+	}
 	// daily[i] holds per-user net usage of business day i of the lookback.
 	// Days are bounded by local midnights, so DST days of 23 or 25 hours
 	// keep their own credits and windows.
@@ -89,14 +106,15 @@ func EstimateTopUpBonus(data []byte, now time.Time) (*TopUpBonusEstimate, error)
 		return nil, err
 	}
 
-	estimate := &TopUpBonusEstimate{
-		FromDate: midnight(topUpBonusMonthDays).Format(topUpBonusDateLayout),
-		ToDate:   midnight(lookback - 1).Format(topUpBonusDateLayout),
-		Days:     topUpBonusEstimateDays, BonusShare: "0", CappedPrincipalShare: "0",
-		Sources: []TopUpBonusEstimateSource{
-			{Source: model.TopUpBonusSourceTopUp}, {Source: model.TopUpBonusSourceRedemption}, {Source: model.TopUpBonusSourceAdminQuota},
-		},
+	after := model.ReadTopUpBonusProgress(estimate.HistoryStartUTC, estimate.HistoryEndUTC)
+	if after.WindowStatus != "ok" || after.Generation != progress.Generation {
+		estimate.HistoryReason = after.WindowReason
+		if estimate.HistoryReason == "" {
+			estimate.HistoryReason = "pending"
+		}
+		return estimate, nil
 	}
+	estimate.HistoryComplete = true
 	var capped int64
 	for _, credit := range credits {
 		if credit.principal <= 0 {

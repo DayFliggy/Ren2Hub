@@ -1,3 +1,6 @@
+import records from '../../../tests/fixtures/native/topup-bonus-reconciliation.get.json'
+import resolved from '../../../tests/fixtures/native/topup-bonus-resolve.post.json'
+import resolution from '../../../tests/fixtures/native/topup-bonus-resolve.post.request.json'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/api/client'
 import { ApiError } from '@/api/types'
@@ -8,6 +11,7 @@ import {
   parseTopupBonusSelf,
   parseTopupBonusSettings,
   parseTopupBonusStatus,
+  parseTopupBonusReconciliationRow,
   topupBonusApi,
 } from '@/api/topupBonus'
 import { buildConfig, draftFromConfig } from '@/features/topup-bonus/draft'
@@ -98,6 +102,14 @@ describe('top-up bonus adapter', () => {
     })
     expect(status.earliest_hour_utc).toBeNull()
     expect(status.site_month_quota).toBe('0')
+    expect(status).toMatchObject({
+      window_status: 'ok',
+      window_reason: '',
+      pending_events: 0,
+      last_aggregated_at: 0,
+      last_failure_at: 0,
+      last_failure: '',
+    })
 
     const estimate = parseTopupBonusEstimate(estimateResponse.data)
     expect(estimate).toMatchObject({
@@ -121,6 +133,8 @@ describe('top-up bonus adapter', () => {
     expect(self).not.toHaveProperty('factor')
     expect(self).toMatchObject({
       status: 'ok',
+      window_status: 'ok',
+      window_reason: '',
       applied_rate: '0.02',
       raw_rate: '0.02',
       personal_rate: '0.01',
@@ -136,6 +150,58 @@ describe('top-up bonus adapter', () => {
     })
   })
 
+  it('parses incomplete window states and status diagnostics', () => {
+    for (const reason of [
+      '',
+      'pending',
+      'settlement_unknown',
+      'storage_error',
+      'query_error',
+    ] as const) {
+      expect(
+        parseTopupBonusStatus({
+          ...statusResponse.data,
+          window_status: 'incomplete',
+          window_reason: reason,
+          pending_events: 12,
+          last_aggregated_at: 1793300100,
+          last_failure_at: 1793300200,
+          last_failure: 'storage timeout',
+        })
+      ).toMatchObject({
+        window_status: 'incomplete',
+        window_reason: reason,
+        pending_events: 12,
+        last_aggregated_at: 1793300100,
+        last_failure_at: 1793300200,
+        last_failure: 'storage timeout',
+      })
+      expect(
+        parseTopupBonusSelf({
+          ...selfResponse.data,
+          window_status: 'incomplete',
+          window_reason: reason,
+          site_rate: '0',
+          personal_rate: '0',
+          windows: [],
+        })
+      ).toMatchObject({
+        window_status: 'incomplete',
+        window_reason: reason,
+      })
+      expect(
+        parseTopupBonusQuote({
+          ...previewResponse.data,
+          window_status: 'incomplete',
+          window_reason: reason,
+        })
+      ).toMatchObject({
+        window_status: 'incomplete',
+        window_reason: reason,
+      })
+    }
+  })
+
   it('previews the bonus of a principal and checks that the credit adds up', async () => {
     vi.mocked(api.get).mockResolvedValue(previewResponse.data)
     const quote = await topupBonusApi.preview('50000000')
@@ -149,6 +215,8 @@ describe('top-up bonus adapter', () => {
       bonus_quota: '2500000',
       expected_quota: '52500000',
       applied_rate: '0.05',
+      window_status: 'ok',
+      window_reason: '',
     })
     for (const [path, value] of [
       ['expected_quota', 52500001],
@@ -156,6 +224,10 @@ describe('top-up bonus adapter', () => {
       ['principal_quota', 0],
       ['bonus_quota', '2500000'],
       ['winner_window', 'year'],
+      ['window_status', undefined],
+      ['window_status', 'degraded'],
+      ['window_reason', undefined],
+      ['window_reason', 'timeout'],
     ] as const)
       expect(() =>
         parseTopupBonusQuote(changed(previewResponse.data, path, value))
@@ -202,6 +274,20 @@ describe('top-up bonus adapter', () => {
   it.each([
     ['status', 'site_tier_rate', 0],
     ['status', 'health.cleanup_failures', undefined],
+    ['status', 'window_status', undefined],
+    ['status', 'window_status', 'degraded'],
+    ['status', 'window_reason', undefined],
+    ['status', 'window_reason', 'timeout'],
+    ['status', 'pending_events', undefined],
+    ['status', 'pending_events', -1],
+    ['status', 'pending_events', 1.5],
+    ['status', 'pending_events', '0'],
+    ['status', 'last_aggregated_at', undefined],
+    ['status', 'last_aggregated_at', -1],
+    ['status', 'last_failure_at', undefined],
+    ['status', 'last_failure_at', -1],
+    ['status', 'last_failure', undefined],
+    ['status', 'last_failure', null],
     ['estimate', 'bonus_share', 0],
     // int64 quota totals arrive as JSON numbers.
     ['estimate', 'principal_quota', '0'],
@@ -210,6 +296,10 @@ describe('top-up bonus adapter', () => {
     ['self', 'applied_rate', 0.02],
     ['self', 'status', 'active'],
     ['self', 'winner_window', 'year'],
+    ['self', 'window_status', undefined],
+    ['self', 'window_status', 'degraded'],
+    ['self', 'window_reason', undefined],
+    ['self', 'window_reason', 'timeout'],
   ] as const)('rejects a malformed %s view: %s', (view, path, value) => {
     const cases = {
       status: [parseTopupBonusStatus, statusResponse.data],
@@ -259,4 +349,47 @@ describe('top-up bonus adapter', () => {
       )
     ).toBe(false)
   })
+})
+
+it('lists and resolves usage with the native contract', async () => {
+  vi.mocked(api.get).mockResolvedValue(records.data)
+  expect(await topupBonusApi.listReconciliation({ state: 'unknown' })).toEqual(
+    records.data
+  )
+  vi.mocked(api.post).mockResolvedValue(resolved.data)
+  expect(
+    await topupBonusApi.resolveReconciliation(resolved.data.id, resolution)
+  ).toEqual(resolved.data)
+  await expect(
+    topupBonusApi.resolveReconciliation('other', resolution)
+  ).rejects.toThrow()
+  vi.mocked(api.get).mockResolvedValue({
+    ...records.data,
+    items: [{ ...records.data.items[0], state: 'active' }],
+  })
+  await expect(topupBonusApi.listReconciliation({})).rejects.toThrow()
+  expect(() =>
+    parseTopupBonusStatus({ ...statusResponse.data, affected_events: -1 })
+  ).toThrow()
+  expect(() =>
+    parseTopupBonusEstimate({
+      ...estimateResponse.data,
+      history_reason: 'fault',
+    })
+  ).toThrow()
+})
+
+it('rejects invalid reconciliation versions and incomplete audits', () => {
+  for (const patch of [
+    { version: -1 },
+    { version: 0 },
+    { evidence: ' ' },
+    { quota: -1 },
+    { resolved_by: 0 },
+    { resolved_at: 0 },
+  ]) {
+    expect(() =>
+      parseTopupBonusReconciliationRow({ ...resolved.data, ...patch }, 'audit')
+    ).toThrow()
+  }
 })

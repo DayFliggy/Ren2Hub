@@ -25,7 +25,7 @@ func setupTopUpBonusControllerTest(t *testing.T) *gorm.DB {
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
 	require.NoError(t, db.AutoMigrate(&model.User{}, &model.AuditLog{}, &model.TopUp{}, &model.Redemption{}, &model.AdminQuotaOperation{},
-		&model.TopUpBonusUsageHourly{}, &model.TopUpBonusConfigVersion{}, &model.TopUpBonusDecisionRecord{}, &model.ProfitControlConfigVersion{}))
+		&model.TopUpBonusUsageHourly{}, &model.TopUpBonusUsageEvent{}, &model.WalletUsageRecovery{}, &model.SyncUsageReceipt{}, &model.TopUpBonusProgress{}, &model.TopUpBonusConfigVersion{}, &model.TopUpBonusDecisionRecord{}, &model.ProfitControlConfigVersion{}))
 	previousDB, previousLogDB, previousRedis := model.DB, model.LOG_DB, common.RedisEnabled
 	model.DB, model.LOG_DB, common.RedisEnabled = db, db, false
 	model.ResetProfitControlSettingsCache()
@@ -104,7 +104,7 @@ func TestFrontendContractTopUpBonus(t *testing.T) {
 	estimate := contractRequest(t, engine, http.MethodPost, "/api/option/topup_bonus/estimate", estimateBody)
 	require.Equal(t, http.StatusOK, estimate.Code, estimate.Body.String())
 	frontendFixture(t, "topup-bonus-estimate.post.json", topUpBonusContractData(t, decodeContractBody(t, estimate),
-		map[string]any{"from_date": "2026-09-30", "to_date": "2026-10-29"}))
+		map[string]any{"history_start_utc": 1788105600, "history_end_utc": 1793289600, "from_date": "2026-09-30", "to_date": "2026-10-29"}))
 	var versions int64
 	require.NoError(t, db.Model(&model.TopUpBonusConfigVersion{}).Count(&versions).Error)
 	assert.Equal(t, int64(1), versions, "an estimate never saves")
@@ -112,7 +112,7 @@ func TestFrontendContractTopUpBonus(t *testing.T) {
 	status := contractRequest(t, engine, http.MethodGet, "/api/option/topup_bonus/status", nil)
 	require.Equal(t, http.StatusOK, status.Code, status.Body.String())
 	frontendFixture(t, "topup-bonus-status.get.json", topUpBonusContractData(t, decodeContractBody(t, status),
-		map[string]any{"business_date": "2026-10-30", "cutoff_utc": 1793289600, "health": model.TopUpBonusHealth{
+		map[string]any{"business_date": "2026-10-30", "cutoff_utc": 1793289600, "last_metrics_at": 1793300000, "health": model.TopUpBonusHealth{
 			HourlyWriteFailures: model.TopUpBonusFailureStat{Count: 2, LastAt: 1793300000},
 		}}))
 
@@ -359,8 +359,9 @@ func TestTopUpBonusUnavailableCarriesCodeWithoutCause(t *testing.T) {
 	require.NoError(t, err)
 	_, err = model.SaveTopUpBonusConfig(data, 0, 1, time.Now())
 	require.NoError(t, err)
-	// A live site table that cannot be read must block pricing.
-	require.NoError(t, db.Migrator().DropTable(&model.TopUpBonusUsageHourly{}))
+	// Unreadable configuration still blocks pricing.
+	require.NoError(t, db.Migrator().DropTable(&model.TopUpBonusConfigVersion{}))
+	service.ResetTopUpBonusCaches()
 
 	engine := contractEngine(user.Id, common.RoleCommonUser)
 	engine.POST("/api/user/amount", RequestAmount)
@@ -385,6 +386,83 @@ func TestTopUpBonusUnavailableCarriesCodeWithoutCause(t *testing.T) {
 		assert.Equal(t, http.StatusServiceUnavailable, self.Code, path)
 		selfBody := decodeContractBody(t, self)
 		assert.Equal(t, "topup_bonus_unavailable", selfBody["code"], path)
-		assert.NotContains(t, self.Body.String(), "topup_bonus_usage_hourly", "the database cause stays in the server log")
+		assert.NotContains(t, self.Body.String(), "topup_bonus_config", "the database cause stays in the server log")
 	}
+}
+
+func TestTopUpBonusIncompletePreview(t *testing.T) {
+	db := setupTopUpBonusControllerTest(t)
+	cfg := model.DefaultTopUpBonusConfig()
+	cfg.FixedRate = "0.01"
+	cfg.Personal.Day = model.TopUpBonusTableConfig{Mode: model.TopUpBonusModeOn, Tiers: []model.TopUpBonusTierConfig{{ThresholdQuota: "0", Rate: "0.02"}}}
+	data, err := common.Marshal(cfg)
+	require.NoError(t, err)
+	_, err = model.SaveTopUpBonusConfig(data, 0, 1, time.Now())
+	require.NoError(t, err)
+	require.NoError(t, db.Migrator().DropTable(&model.TopUpBonusUsageHourly{}))
+	engine := contractEngine(7, common.RoleCommonUser)
+	engine.GET("/self", GetSelfTopUpBonus)
+	engine.GET("/preview", GetTopUpBonusPreview)
+	for _, path := range []string{"/self", "/preview?principal_quota=1000"} {
+		r := contractRequest(t, engine, http.MethodGet, path, nil)
+		require.Equal(t, http.StatusOK, r.Code)
+		v := decodeContractBody(t, r)["data"].(map[string]any)
+		require.Equal(t, "incomplete", v["window_status"])
+		require.Equal(t, "query_error", v["window_reason"])
+		require.Equal(t, "0.01", v["applied_rate"])
+		require.NotContains(t, r.Body.String(), "topup_bonus_usage_hourly")
+	}
+	root, err := service.GetTopUpBonusStatus(time.Now())
+	require.NoError(t, err)
+	require.Equal(t, "incomplete", root.WindowStatus)
+}
+
+func TestTopUpBonusUsageTask(t *testing.T) {
+	db := setupTopUpBonusControllerTest(t)
+	require.NoError(t, db.AutoMigrate(&model.SystemTask{}, &model.SystemTaskLock{}))
+	handler := bonusUsageHandler{}
+	require.True(t, handler.Enabled())
+	model.NewTopUpBonusUsage("scheduled", 15, 123, time.Now()).Record()
+	for range 2 {
+		task, err := model.CreateSystemTask(handler.Type(), handler.NewPayload(), nil)
+		require.NoError(t, err)
+		claimed, ok, err := model.ClaimSystemTask(task.ID, handler.Type(), "bonus-runner", common.GetTimestamp()+60)
+		require.NoError(t, err)
+		require.True(t, ok)
+		handler.Run(t.Context(), claimed, "bonus-runner")
+		done, err := model.GetSystemTaskByTaskID(task.TaskID)
+		require.NoError(t, err)
+		require.Equal(t, model.SystemTaskStatusSucceeded, done.Status)
+	}
+	var row model.TopUpBonusUsageHourly
+	require.NoError(t, db.Take(&row, "user_id = ?", 15).Error)
+	require.EqualValues(t, 123, row.Quota)
+}
+
+func TestFrontendContractTopUpBonusReconciliation(t *testing.T) {
+	setupTopUpBonusControllerTest(t)
+	engine := contractEngine(1, common.RoleRootUser)
+	const path = "/api/option/topup_bonus/reconciliation"
+	engine.GET(path, ListBonusReconciliation)
+	engine.POST(path+"/:id/resolve", ResolveBonusReconciliation)
+	e := model.NewTopUpBonusUsage("sample", 7, 123, time.Unix(1793286000, 0))
+	e.MarkUnknown()
+	e.Record()
+	resp := contractRequest(t, engine, "GET", path+"?state=unknown&start=1793286000&end=1793289600", nil)
+	require.Equal(t, 200, resp.Code, resp.Body.String())
+	doc := decodeContractBody(t, resp)
+	frontendFixture(t, "topup-bonus-reconciliation.get.json", doc)
+	rows := doc["data"].(map[string]any)["items"].([]any)
+	require.Len(t, rows, 1)
+	target := path + "/" + rows[0].(map[string]any)["id"].(string) + "/resolve"
+	for _, bad := range []string{`{"expected_version":1,"quota":-1,"evidence":"copy"}`, `{"expected_version":1,"quota":0,"evidence":" "}`, `{"expected_version":1,"evidence":"copy"}`} {
+		require.Equal(t, 400, contractRequest(t, engine, "POST", target, []byte(bad)).Code)
+	}
+	request := frontendFixture(t, "topup-bonus-resolve.post.request.json", map[string]any{"expected_version": 1, "quota": 0, "evidence": "verified refund"})
+	for range 2 {
+		res := contractRequest(t, engine, "POST", target, request)
+		require.Equal(t, 200, res.Code, res.Body.String())
+		frontendFixture(t, "topup-bonus-resolve.post.json", topUpBonusContractData(t, decodeContractBody(t, res), map[string]any{"resolved_at": 1793300000}))
+	}
+	require.Equal(t, 409, contractRequest(t, engine, "POST", target, []byte(`{"expected_version":1,"quota":4,"evidence":"other"}`)).Code)
 }

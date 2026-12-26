@@ -192,6 +192,8 @@ func SetApiRouter(router *gin.Engine) {
 			optionRoute.GET("/topup_bonus", controller.GetTopUpBonusConfig)
 			optionRoute.PATCH("/topup_bonus", controller.UpdateTopUpBonusConfig)
 			optionRoute.GET("/topup_bonus/status", controller.GetTopUpBonusStatus)
+			handleSessionRoute(optionRoute, http.MethodGet, "/topup_bonus/reconciliation", middleware.DisableCache(), controller.ListBonusReconciliation)
+			handleSessionRoute(optionRoute, http.MethodPost, "/topup_bonus/reconciliation/:id/resolve", middleware.DisableCache(), controller.ResolveBonusReconciliation)
 			optionRoute.POST("/topup_bonus/estimate", controller.EstimateTopUpBonus)
 			optionRoute.POST("/payment_compliance", controller.ConfirmPaymentCompliance)
 			optionRoute.GET("/channel_affinity_cache", controller.GetChannelAffinityCacheStats)

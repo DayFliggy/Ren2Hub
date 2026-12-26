@@ -32,6 +32,9 @@ func settlementTransactionDB(db *gorm.DB, apply func(*gorm.DB) error) error {
 	defer stop()
 	readyToCommit := false
 	err := db.WithContext(sqlCtx).Transaction(func(tx *gorm.DB) error {
+		if err := fenceServerWrite(tx); err != nil {
+			return err
+		}
 		if err := apply(tx); err != nil {
 			return err
 		}
@@ -49,8 +52,18 @@ func settlementTransactionDB(db *gorm.DB, apply func(*gorm.DB) error) error {
 }
 
 // SettleWalletQuota charges the full difference, including wallet arrears.
-func SettleWalletQuota(userID, delta int, token *SettlementToken) (err error) {
-	if delta == 0 {
+func SettleWalletQuota(userID, delta int, token *SettlementToken) error {
+	return SettleWalletQuotaWithUsage(userID, delta, token, nil)
+}
+
+func SettleWalletQuotaWithUsage(userID, delta int, token *SettlementToken, usage *TopUpBonusUsageEvent) error {
+	return settleWallet(userID, delta, token, usage, nil)
+}
+func settleWallet(userID, delta int, token *SettlementToken, usage *TopUpBonusUsageEvent, op *syncReservation) (err error) {
+	if usage != nil && (usage.UserID != userID || usage.SettlementID == "") {
+		return ErrUsageConflict
+	}
+	if delta == 0 && usage == nil {
 		return nil
 	}
 	if delta < -common.MaxWalletQuota {
@@ -82,8 +95,21 @@ func SettleWalletQuota(userID, delta int, token *SettlementToken) (err error) {
 	for attempt := range 2 {
 		tokenWriteFailed := false
 		err := settlementTransactionDB(DB, func(tx *gorm.DB) error {
-			var err error
+			receipt, duplicate, err := prepareReceipt(tx, usage, token, op, delta)
+			if err != nil || duplicate {
+				return err
+			}
 			switch {
+			case delta == 0:
+				return finishReceipt(tx, receipt, usage, false)
+			case op != nil:
+				r := tx.Model(&User{}).Where("id=? AND quota>=?", userID, delta).Update("quota", gorm.Expr("quota - ?", delta))
+				if r.Error != nil {
+					return r.Error
+				}
+				if r.RowsAffected != 1 {
+					return ErrReserveWallet
+				}
 			case delta > 0:
 				err = applyUserQuotaDelta(tx, userID, -int(delta))
 			default:
@@ -95,13 +121,20 @@ func SettleWalletQuota(userID, delta int, token *SettlementToken) (err error) {
 			if token != nil {
 				// Soft deletion during an in-flight request must not cancel
 				// its charge. This update leaves the deletion marker intact.
-				if err := applyTokenQuotaDelta(tx.Unscoped(), token.ID, -int(delta)); err != nil {
+				target := tx.Unscoped()
+				if op != nil {
+					target = tx.Where("user_id=? AND (unlimited_quota=? OR remain_quota>=?)", userID, true, delta)
+				}
+				if err := applyTokenQuotaDelta(target, token.ID, -int(delta)); err != nil {
+					if op != nil && errors.Is(err, gorm.ErrRecordNotFound) {
+						return ErrReserveToken
+					}
 					tokenWriteFailed = true
 					return err
 				}
 			}
 
-			return nil
+			return finishReceipt(tx, receipt, usage, op != nil)
 		})
 		if err == nil {
 			break

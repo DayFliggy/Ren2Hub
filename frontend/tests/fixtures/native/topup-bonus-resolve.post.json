@@ -1,0 +1,16 @@
+{
+  "data": {
+    "evidence": "verified refund",
+    "hour_utc": 1793286000,
+    "id": "c2FtcGxl",
+    "original_quota": 123,
+    "quota": 0,
+    "resolved_at": 1793300000,
+    "resolved_by": 1,
+    "state": "resolved",
+    "user_id": 7,
+    "version": 2
+  },
+  "message": "",
+  "success": true
+}

@@ -44,7 +44,7 @@ func TestUserRouteViewsHideRuntimeOccupancy(t *testing.T) {
 
 func TestRouteChannelMasksInternalNameWithAnimalIdentity(t *testing.T) {
 	db := setupCatalogRouteTest(t)
-	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Model{}, &model.Vendor{}, &model.Option{}, &model.ChannelIdentity{}))
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Model{}, &model.Vendor{}, &model.Option{}))
 	require.NoError(t, db.Create(&model.User{Id: 17, Username: "mask-owner"}).Error)
 	createRouteChannel(t, db, 11, "route-model")
 	require.NoError(t, db.Model(&model.Channel{}).Where("id = ?", 11).Update("name", "Secret-Upstream-Site-VIP").Error)
@@ -71,6 +71,48 @@ func TestRouteChannelMasksInternalNameWithAnimalIdentity(t *testing.T) {
 	encoded, err := common.Marshal(catalog)
 	require.NoError(t, err)
 	require.NotContains(t, string(encoded), "Secret-Upstream")
+	ctx := context.Background()
+	a := &model.UpstreamAccount{ID: 1, Name: "Secret-Upstream-Account", Platform: "newapi"}
+	require.NoError(t, model.CreateUpstreamAccount(a))
+	createRouteChannel(t, db, 22, "route-model")
+	for _, id := range []int{11, 22} {
+		var ch model.Channel
+		require.NoError(t, db.First(&ch, id).Error)
+		b := model.UpstreamChannelBinding{AccountID: a.ID, ChannelID: id, RemoteKeyID: id, ChannelCreatedTime: ch.CreatedTime}
+		require.NoError(t, db.Create(&b).Error)
+	}
+	check := func(key string) {
+		t.Helper()
+		routes, err := TokenRouteChannels(ctx, 17, 7)
+		require.NoError(t, err)
+		catalog, err := BuildModelCatalog(ctx, 17, 7)
+		require.NoError(t, err)
+		require.Len(t, catalog.Channels, 2)
+		for _, items := range [][]RouteChannel{routes, {catalog.Channels[0].RouteChannel, catalog.Channels[1].RouteChannel}} {
+			require.Len(t, items, 2)
+			require.NotEqual(t, items[0].ID, items[1].ID)
+			for _, item := range items {
+				require.Equal(t, key, item.AnimalKey)
+			}
+			data, err := common.Marshal(items)
+			require.NoError(t, err)
+			require.NotContains(t, string(data), "Secret-Upstream")
+			require.NotContains(t, string(data), "account_id")
+			require.NotContains(t, string(data), "custom_display_name")
+		}
+	}
+	check("red_fox")
+	_, err = UpdateUpstreamAccountIdentity(ctx, a.ID, "kingfisher", "", "")
+	require.NoError(t, err)
+	check("kingfisher")
+	_, err = ResetUpstreamAccountIdentity(ctx, a.ID)
+	require.NoError(t, err)
+	check("red_fox")
+	require.NoError(t, DeleteManagedBinding(a.ID, 11))
+	channels, err = TokenRouteChannels(ctx, 17, 7)
+	require.NoError(t, err)
+	require.Equal(t, "orca", channels[0].AnimalKey)
+	require.Equal(t, "red_fox", channels[1].AnimalKey)
 }
 
 // 路由审计 B2：选路与模型目录只保留服务所查模型、渠道启用、能力启用且未超 Key 倍率上限的渠道；

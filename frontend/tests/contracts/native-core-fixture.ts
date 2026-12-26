@@ -371,6 +371,10 @@ export async function nativeCoreFixture(
     }
     if (path === '/api/option/topup_bonus' && method === 'GET')
       return route.fulfill({ json: nativeFixture('topup-bonus.get.json') })
+    if (path === '/api/option/topup_bonus/reconciliation' && method === 'GET')
+      return route.fulfill({
+        json: nativeFixture('topup-bonus-reconciliation.get.json'),
+      })
     if (path === '/api/option/topup_bonus/status' && method === 'GET')
       return route.fulfill({
         json: nativeFixture('topup-bonus-status.get.json'),

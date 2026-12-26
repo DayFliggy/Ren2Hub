@@ -28,9 +28,18 @@ const props = withDefaults(
 
 const { t } = useI18n()
 
+const windowIncomplete = computed(
+  () => props.bonus?.window_status === 'incomplete'
+)
+
 // Every rate comes from the server; the card only lays them out.
 const globalRate = computed(() =>
-  addDecimal(props.bonus?.fixed_rate ?? '0', props.bonus?.site_rate ?? '0')
+  windowIncomplete.value
+    ? (props.bonus?.fixed_rate ?? '0')
+    : addDecimal(props.bonus?.fixed_rate ?? '0', props.bonus?.site_rate ?? '0')
+)
+const personalRate = computed(() =>
+  windowIncomplete.value ? '0' : (props.bonus?.personal_rate ?? '0')
 )
 const rawTotalRate = computed(() => props.bonus?.raw_rate ?? '0')
 
@@ -42,6 +51,7 @@ const hasBonus = computed(
 const standardPricing = computed(
   () =>
     props.bonus !== null &&
+    !windowIncomplete.value &&
     !hasBonus.value &&
     props.bonus.windows.length === 0 &&
     props.bonus.amount_tiers.length === 0
@@ -67,7 +77,9 @@ const rulerModel = computed(() => {
   }
 
   const effectiveGlobal = Math.min(global, applied > 0 ? applied : global)
-  const effectivePersonal = Math.max(0, applied - effectiveGlobal)
+  const effectivePersonal = windowIncomplete.value
+    ? 0
+    : Math.max(0, applied - effectiveGlobal)
   const overflow = cap > 0 ? Math.max(0, raw - cap) : 0
 
   let globalCount =
@@ -293,7 +305,7 @@ function headlineRate(rate: string): string {
                 :aria-label="
                   t('dashboard.bonus.rulerAria', {
                     global: rateToPercent(globalRate),
-                    personal: rateToPercent(bonus.personal_rate),
+                    personal: rateToPercent(personalRate),
                     cap: rateToPercent(bonus.cap_rate),
                   })
                 "
@@ -330,10 +342,14 @@ function headlineRate(rate: string): string {
                   data-bonus-global-parts
                 >
                   {{
-                    t('dashboard.bonus.globalParts', {
-                      fixed: rateToPercent(bonus.fixed_rate),
-                      site: rateToPercent(bonus.site_rate),
-                    })
+                    windowIncomplete
+                      ? t('dashboard.bonus.globalPartsPaused', {
+                          fixed: rateToPercent(bonus.fixed_rate),
+                        })
+                      : t('dashboard.bonus.globalParts', {
+                          fixed: rateToPercent(bonus.fixed_rate),
+                          site: rateToPercent(bonus.site_rate),
+                        })
                   }}
                 </p>
               </div>
@@ -368,13 +384,21 @@ function headlineRate(rate: string): string {
               <span
                 class="ledger-rate bonus-caption font-semibold tabular-nums"
                 :class="
-                  Number(bonus.personal_rate) > 0
-                    ? 'text-[var(--accent-text)]'
-                    : 'text-[var(--text-tertiary)]'
+                  windowIncomplete
+                    ? 'text-[var(--status-warning-text)]'
+                    : Number(personalRate) > 0
+                      ? 'text-[var(--accent-text)]'
+                      : 'text-[var(--text-tertiary)]'
                 "
                 data-bonus-personal-rate
               >
-                {{ windows.length ? bonusLabel(bonus.personal_rate) : '—' }}
+                {{
+                  windowIncomplete
+                    ? t('dashboard.bonus.windowPausedShort')
+                    : windows.length
+                      ? bonusLabel(personalRate)
+                      : '—'
+                }}
               </span>
             </div>
           </div>
@@ -400,8 +424,22 @@ function headlineRate(rate: string): string {
         </p>
 
         <div class="personal-section" data-bonus-personal>
+          <div
+            v-if="windowIncomplete"
+            role="status"
+            class="window-incomplete-notice bonus-caption"
+            data-bonus-window-incomplete
+          >
+            <h3 class="window-incomplete-title">
+              {{ t('dashboard.bonus.windowIncompleteTitle') }}
+            </h3>
+            <p class="window-incomplete-copy">
+              {{ t('dashboard.bonus.windowIncompleteHint') }}
+            </p>
+          </div>
+
           <ul
-            v-if="windows.length"
+            v-else-if="windows.length"
             class="window-rows"
             :aria-label="t('dashboard.bonus.personal')"
           >
@@ -1062,6 +1100,29 @@ html.dark .wrow--selected {
   background-color: var(--d2-glass-row);
   border: 1px solid var(--d2-rim);
   border-radius: 0.75rem;
+}
+
+.window-incomplete-notice {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  color: var(--status-warning-text);
+  background-color: var(--status-warning-soft);
+  border: 1px solid var(--status-warning);
+  border-radius: 0.75rem;
+}
+
+.window-incomplete-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--status-warning-text);
+  overflow-wrap: anywhere;
+}
+
+.window-incomplete-copy {
+  color: var(--status-warning-text);
+  overflow-wrap: anywhere;
 }
 
 .bar-track {

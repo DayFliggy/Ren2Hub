@@ -60,7 +60,8 @@ func main() {
 	})
 	kitutil.SetSystemErrorLogging(common.SysError)
 
-	err := InitResources()
+	var releaseLease func() error
+	err := initResources(&releaseLease)
 	if err != nil {
 		common.FatalLog(common.LogText("failed to initialize resources: %s", err.Error()))
 		return
@@ -77,6 +78,9 @@ func main() {
 	kitutil.Debug.Store(common.DebugEnabled)
 
 	defer func() {
+		if err := releaseLease(); err != nil {
+			common.SysError(common.LogText("failed to release server lease: %v", err))
+		}
 		err := model.CloseDB()
 		if err != nil {
 			common.FatalLog(common.LogText("failed to close database: %s", err.Error()))
@@ -218,6 +222,11 @@ func main() {
 		return
 	}
 	server.Use(middleware.PanicRecover())
+	server.Use(func(c *gin.Context) {
+		if !model.ServerLeaseValid() {
+			c.AbortWithStatus(http.StatusServiceUnavailable)
+		}
+	})
 	// This will cause SSE not to work!!!
 	//server.Use(gzip.Gzip(gzip.DefaultCompression))
 	server.Use(middleware.RequestId())
@@ -428,7 +437,9 @@ func InjectGoogleAnalytics() {
 	frontendIndexPage = bytes.ReplaceAll(frontendIndexPage, placeholder, analyticsInject)
 }
 
-func InitResources() error {
+func InitResources() error { return initResources(nil) }
+
+func initResources(releaseLease *func() error) error {
 	// Initialize resources here if needed
 	// This is a placeholder function for future resource initialization
 	err := godotenv.Load(".env")
@@ -449,7 +460,11 @@ func InitResources() error {
 	service.InitHttpClient()
 
 	// Initialize SQL Database
-	err = model.InitDB()
+	if releaseLease == nil {
+		err = model.InitDB()
+	} else {
+		*releaseLease, err = model.InitServerDB()
+	}
 	if err != nil {
 		common.FatalLog(common.LogText("failed to initialize database: %s", err.Error()))
 		return err

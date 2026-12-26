@@ -9,8 +9,8 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 const BATCH = 500
 
 /**
- * Hydrates persisted/default animal identity mappings for a list of channel IDs.
- * Failures keep the calling table usable and fall back to deterministic defaults.
+ * Only the server can resolve ownership. Hide unavailable identities rather
+ * than guessing a bound channel's animal from its channel ID.
  */
 export function useChannelIdentities(
   channelIds: Ref<number[]>,

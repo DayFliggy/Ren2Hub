@@ -106,7 +106,12 @@ function makeVerdict(id: number, status: 'ok' | 'fail'): ProfitChannelVerdict {
 function makeDetail(
   id: number,
   version: number,
-  price: string
+  price: string,
+  overrides: {
+    model_price_ratios_valid?: boolean
+    model_price_ratios?: string
+    verdict?: ProfitChannelVerdict
+  } = {}
 ): ProfitChannelDetailView {
   return {
     config: {
@@ -114,7 +119,7 @@ function makeDetail(
       version,
       recharge_price_cny: price,
       fallback_upstream_ratio: '',
-      model_price_ratios: '{}',
+      model_price_ratios: overrides.model_price_ratios ?? '{}',
       exempt: false,
       target_margin_percent: '',
       buffer_percent: '',
@@ -124,14 +129,59 @@ function makeDetail(
       updated_by: 1,
     },
     configured: version > 0,
+    model_price_ratios_valid: overrides.model_price_ratios_valid ?? true,
     account_default_recharge_price_cny: '',
     global_default_recharge_price_cny: '1',
     site_charge_price_cny: '1',
     site_charge_price_source: 'epay_price',
     effective_bonus_percent: '0',
     net_revenue_factor: '1',
-    verdict: makeVerdict(id, 'ok'),
+    verdict: overrides.verdict ?? makeVerdict(id, 'ok'),
   }
+}
+
+function makeUnknownVerdict(
+  id: number,
+  unknownReason: string
+): ProfitChannelVerdict {
+  return {
+    ...makeVerdict(id, 'ok'),
+    worst_cost_cny: '',
+    worst_margin_percent: '',
+    status: 'unknown',
+    basis: {
+      known: false,
+      upstream_ratio: '0.5',
+      upstream_ratio_source: 'auto',
+      upstream_ratio_stale: false,
+      peak_applied: false,
+      recharge_price_cny: '1',
+      recharge_price_source: 'global',
+      base_cost_cny: '',
+      unknown_reason: unknownReason,
+    },
+    failing_models: [],
+    model_verdicts: [],
+  }
+}
+
+function mountChannelProfitPanel(
+  props: { channelId: number; canWrite: boolean },
+  locale: 'zh-CN' | 'en' = 'zh-CN'
+) {
+  const i18n = createI18n({
+    legacy: false,
+    locale,
+    fallbackLocale: 'en',
+    messages: {
+      'zh-CN': { common: { cancel: '取消', confirm: '确认' } },
+      en: { common: { cancel: 'Cancel', confirm: 'Confirm' } },
+    },
+  })
+  return mount(ChannelProfitConfigPanel, {
+    props,
+    global: { plugins: [i18n], stubs: { Teleport: true } },
+  })
 }
 
 describe('profit control frontend regressions', () => {
@@ -304,5 +354,366 @@ describe('profit control frontend regressions', () => {
     await flushPromises()
 
     expect(summaries.value[1]?.status).toBe('ok')
+  })
+
+  it('shows raw corrupted model_price_ratios, disables normal save, and submits verbatim text with repair_model_price_ratios=true', async () => {
+    const rawCorrupted = '{"claude-opus-4-6":"1.2","claude-opus-4-6":"1.5"}'
+    const editedDuplicate = '{"gpt-5":"1.1","gpt-5":"1.4"}'
+    const repairedJson = '{"claude-opus-4-6":"1.5"}'
+
+    vi.mocked(profitControlApi.getChannelDetail).mockResolvedValueOnce(
+      makeDetail(21, 3, '0.8', {
+        model_price_ratios_valid: false,
+        model_price_ratios: rawCorrupted,
+        verdict: makeUnknownVerdict(21, 'invalid_model_price_ratios'),
+      })
+    )
+    vi.mocked(profitControlApi.saveChannelConfig)
+      .mockRejectedValueOnce(
+        new ApiError('duplicate model name "gpt-5"', {
+          status: 400,
+          code: 'channel_profit_invalid',
+        })
+      )
+      .mockResolvedValueOnce(
+        makeDetail(21, 4, '0.8', {
+          model_price_ratios_valid: true,
+          model_price_ratios: repairedJson,
+        })
+      )
+
+    const wrapper = mountChannelProfitPanel(
+      { channelId: 21, canWrite: true },
+      'zh-CN'
+    )
+    await flushPromises()
+
+    expect(wrapper.find('[data-channel-profit-corrupted]').exists()).toBe(true)
+    expect(wrapper.find('[data-channel-profit-raw-ratios]').text()).toBe(
+      rawCorrupted
+    )
+    expect(wrapper.find('[data-channel-profit-model-ratios]').exists()).toBe(
+      false
+    )
+    const normalSave = wrapper.find('[data-channel-profit-save]')
+    expect((normalSave.element as HTMLButtonElement).disabled).toBe(true)
+    await normalSave.trigger('click')
+    expect(profitControlApi.saveChannelConfig).not.toHaveBeenCalled()
+
+    // Editing to another raw string with duplicate keys must submit verbatim
+    // (no browser JSON.parse + JSON.stringify that would silently drop keys).
+    const repairInput = wrapper.find('[data-channel-profit-repair-input]')
+    await repairInput.setValue(editedDuplicate)
+    await wrapper.find('[data-channel-profit-repair]').trigger('click')
+    await flushPromises()
+
+    expect(profitControlApi.saveChannelConfig).toHaveBeenNthCalledWith(
+      1,
+      21,
+      expect.objectContaining({
+        expected_version: 3,
+        model_price_ratios: editedDuplicate,
+        repair_model_price_ratios: true,
+      }),
+      false
+    )
+    expect(wrapper.find('[data-channel-profit-save-error]').text()).toContain(
+      'duplicate model name'
+    )
+    expect(wrapper.find('[data-channel-profit-corrupted]').exists()).toBe(true)
+
+    // Submitting valid JSON recovers the panel back to healthy form mode.
+    await repairInput.setValue(repairedJson)
+    await wrapper.find('[data-channel-profit-repair]').trigger('click')
+    await flushPromises()
+
+    expect(profitControlApi.saveChannelConfig).toHaveBeenNthCalledWith(
+      2,
+      21,
+      expect.objectContaining({
+        expected_version: 3,
+        model_price_ratios: repairedJson,
+        repair_model_price_ratios: true,
+      }),
+      false
+    )
+    expect(wrapper.find('[data-channel-profit-corrupted]').exists()).toBe(false)
+    expect(wrapper.find('[data-channel-profit-model-ratios]').exists()).toBe(
+      true
+    )
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+  })
+
+  it('requires explicit confirmation to reset corrupted ratios to {} while preserving expected_version and margin gate', async () => {
+    const rawCorrupted = '{bad json'
+    vi.mocked(profitControlApi.getChannelDetail).mockResolvedValueOnce(
+      makeDetail(22, 5, '0.9', {
+        model_price_ratios_valid: false,
+        model_price_ratios: rawCorrupted,
+        verdict: makeUnknownVerdict(22, 'invalid_model_price_ratios'),
+      })
+    )
+    vi.mocked(profitControlApi.saveChannelConfig)
+      .mockRejectedValueOnce(
+        new ApiError('below floor', {
+          status: 409,
+          code: MARGIN_BELOW_FLOOR_CODE,
+          data: [
+            {
+              channel_id: 22,
+              channel_name: 'ch-22',
+              channel_ratio: '1',
+              cost_cap_cny: '0.65',
+              worst_cost_cny: '0.9',
+              worst_margin_percent: '10',
+              enforce_mode: 'exclude',
+              failing_models: ['gpt-5'],
+            },
+          ],
+        })
+      )
+      .mockResolvedValueOnce(
+        makeDetail(22, 6, '0.9', {
+          model_price_ratios_valid: true,
+          model_price_ratios: '{}',
+        })
+      )
+
+    const wrapper = mountChannelProfitPanel(
+      { channelId: 22, canWrite: true },
+      'en'
+    )
+    await flushPromises()
+
+    await wrapper.find('[data-channel-profit-reset]').trigger('click')
+    await flushPromises()
+    // Confirmation dialog opens before any API request is sent.
+    expect(profitControlApi.saveChannelConfig).not.toHaveBeenCalled()
+
+    const dialogs = wrapper.findAllComponents(ConfirmDialog)
+    const resetDialog = dialogs[0]!
+    expect(resetDialog.props('open')).toBe(true)
+    resetDialog.vm.$emit('confirm')
+    await flushPromises()
+
+    expect(profitControlApi.saveChannelConfig).toHaveBeenNthCalledWith(
+      1,
+      22,
+      expect.objectContaining({
+        expected_version: 5,
+        model_price_ratios: '{}',
+        repair_model_price_ratios: true,
+      }),
+      false
+    )
+
+    // Margin floor gate still applies to reset; confirming retries with force=true.
+    const marginDialog = dialogs[1]!
+    expect(marginDialog.props('open')).toBe(true)
+    marginDialog.vm.$emit('confirm')
+    await flushPromises()
+
+    expect(profitControlApi.saveChannelConfig).toHaveBeenNthCalledWith(
+      2,
+      22,
+      expect.objectContaining({
+        expected_version: 5,
+        model_price_ratios: '{}',
+        repair_model_price_ratios: true,
+      }),
+      true
+    )
+    expect(wrapper.find('[data-channel-profit-corrupted]').exists()).toBe(false)
+  })
+
+  it('shows conflict banner with reload action when repair hits 409 channel_profit_conflict', async () => {
+    const rawCorrupted = '{"a":"1","a":"2"}'
+    vi.mocked(profitControlApi.getChannelDetail)
+      .mockResolvedValueOnce(
+        makeDetail(23, 2, '0.8', {
+          model_price_ratios_valid: false,
+          model_price_ratios: rawCorrupted,
+          verdict: makeUnknownVerdict(23, 'invalid_model_price_ratios'),
+        })
+      )
+      .mockResolvedValueOnce(
+        makeDetail(23, 3, '0.8', {
+          model_price_ratios_valid: false,
+          model_price_ratios: rawCorrupted,
+          verdict: makeUnknownVerdict(23, 'invalid_model_price_ratios'),
+        })
+      )
+      .mockResolvedValueOnce(
+        makeDetail(23, 3, '0.8', {
+          model_price_ratios_valid: true,
+          model_price_ratios: '{"a":"2"}',
+        })
+      )
+    vi.mocked(profitControlApi.saveChannelConfig).mockRejectedValueOnce(
+      new ApiError('conflict', {
+        status: 409,
+        code: CHANNEL_PROFIT_CONFLICT,
+      })
+    )
+
+    const wrapper = mountChannelProfitPanel(
+      { channelId: 23, canWrite: true },
+      'zh-CN'
+    )
+    await flushPromises()
+
+    await wrapper
+      .find('[data-channel-profit-repair-input]')
+      .setValue('{"a":"1"}')
+    await wrapper.find('[data-channel-profit-repair]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-channel-profit-conflict]').exists()).toBe(true)
+    expect(wrapper.find('[data-channel-profit-conflict]').text()).toContain(
+      'v3'
+    )
+    expect(
+      (
+        wrapper.find('[data-channel-profit-repair]')
+          .element as HTMLButtonElement
+      ).disabled
+    ).toBe(true)
+    expect(
+      (wrapper.find('[data-channel-profit-reset]').element as HTMLButtonElement)
+        .disabled
+    ).toBe(true)
+
+    await wrapper.find('[data-channel-profit-conflict-reload]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-channel-profit-conflict]').exists()).toBe(false)
+    expect(wrapper.find('[data-channel-profit-corrupted]').exists()).toBe(false)
+  })
+
+  it.each(['{broken', '{"a":2}', '{"a":"1","a":"2"}'])(
+    'protects inconsistent detail %s and requires confirmation for a typed reset',
+    async (raw) => {
+      vi.mocked(profitControlApi.getChannelDetail).mockResolvedValueOnce(
+        makeDetail(24, 1, '0.8', {
+          model_price_ratios_valid: true,
+          model_price_ratios: raw,
+        })
+      )
+      const wrapper = mountChannelProfitPanel(
+        { channelId: 24, canWrite: true },
+        'en'
+      )
+      await flushPromises()
+      expect(wrapper.get('[data-channel-profit-raw-ratios]').text()).toBe(raw)
+      await wrapper.get('[data-channel-profit-repair-input]').setValue('{  }')
+      await wrapper.get('[data-channel-profit-repair]').trigger('click')
+      expect(wrapper.findComponent(ConfirmDialog).props('open')).toBe(true)
+      expect(profitControlApi.saveChannelConfig).not.toHaveBeenCalled()
+    }
+  )
+
+  it('prevents duplicate model names and invalid numbers in healthy form mode', async () => {
+    vi.mocked(profitControlApi.getChannelDetail).mockResolvedValueOnce(
+      makeDetail(24, 1, '0.8', {
+        model_price_ratios_valid: true,
+        model_price_ratios: '{"claude-opus-4-6":"1.2"}',
+      })
+    )
+
+    const wrapper = mountChannelProfitPanel(
+      { channelId: 24, canWrite: true },
+      'zh-CN'
+    )
+    await flushPromises()
+
+    await wrapper.find('[data-channel-profit-add-model]').trigger('click')
+    const modelInputs = wrapper.findAll('input[data-model-ratio-model]')
+    const ratioInputs = wrapper.findAll('input[data-model-ratio-value]')
+    await modelInputs[1]!.setValue(' claude-opus-4-6 ')
+    await ratioInputs[1]!.setValue('1.5')
+
+    expect(
+      wrapper.find('[data-channel-profit-validation-error]').text()
+    ).toContain('重复')
+    expect(
+      (wrapper.find('[data-channel-profit-save]').element as HTMLButtonElement)
+        .disabled
+    ).toBe(true)
+
+    await modelInputs[1]!.setValue('gpt-5')
+    await ratioInputs[1]!.setValue('-1')
+    expect(
+      wrapper.find('[data-channel-profit-validation-error]').exists()
+    ).toBe(true)
+    expect(
+      (wrapper.find('[data-channel-profit-save]').element as HTMLButtonElement)
+        .disabled
+    ).toBe(true)
+
+    await ratioInputs[1]!.setValue('1.5')
+    expect(
+      wrapper.find('[data-channel-profit-validation-error]').exists()
+    ).toBe(false)
+    expect(
+      (wrapper.find('[data-channel-profit-save]').element as HTMLButtonElement)
+        .disabled
+    ).toBe(false)
+  })
+
+  it('hides repair/reset actions and cancels pending mutations when canWrite is revoked or channelId switches', async () => {
+    let resolveRepair!: (detail: ProfitChannelDetailView) => void
+    vi.mocked(profitControlApi.getChannelDetail)
+      .mockResolvedValueOnce(
+        makeDetail(25, 1, '0.8', {
+          model_price_ratios_valid: false,
+          model_price_ratios: '{corrupted',
+          verdict: makeUnknownVerdict(25, 'invalid_model_price_ratios'),
+        })
+      )
+      .mockResolvedValueOnce(makeDetail(26, 2, '0.7'))
+    vi.mocked(profitControlApi.saveChannelConfig).mockImplementationOnce(
+      () =>
+        new Promise<ProfitChannelDetailView>((resolve) => {
+          resolveRepair = resolve
+        })
+    )
+
+    const wrapper = mountChannelProfitPanel(
+      { channelId: 25, canWrite: true },
+      'en'
+    )
+    await flushPromises()
+
+    await wrapper
+      .find('[data-channel-profit-repair-input]')
+      .setValue('{"gpt-5":"1.2"}')
+    await wrapper.find('[data-channel-profit-repair]').trigger('click')
+
+    // Revoke write permission while repair is in flight.
+    await wrapper.setProps({ canWrite: false })
+    await flushPromises()
+
+    expect(wrapper.find('[data-channel-profit-repair]').exists()).toBe(false)
+    expect(wrapper.find('[data-channel-profit-reset]').exists()).toBe(false)
+    expect(wrapper.find('[data-channel-profit-save]').exists()).toBe(false)
+    expect(wrapper.find('[data-channel-profit-raw-ratios]').text()).toBe(
+      '{corrupted'
+    )
+
+    // Late resolution from revoked mutation must be ignored.
+    resolveRepair(
+      makeDetail(25, 2, '0.8', {
+        model_price_ratios_valid: true,
+        model_price_ratios: '{"gpt-5":"1.2"}',
+      })
+    )
+    await flushPromises()
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    expect(wrapper.find('[data-channel-profit-corrupted]').exists()).toBe(true)
+
+    // Switching channelId loads fresh healthy detail for channel 26.
+    await wrapper.setProps({ channelId: 26, canWrite: true })
+    await flushPromises()
+    expect(wrapper.find('[data-channel-profit-corrupted]').exists()).toBe(false)
   })
 })

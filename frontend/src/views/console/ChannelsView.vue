@@ -42,6 +42,7 @@ import SearchInput from '@/components/common/SearchInput.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
 import TablePagination from '@/components/common/TablePagination.vue'
+import ChannelAnimalBadge from '@/components/console/channels/ChannelAnimalBadge.vue'
 import ChannelBindUpstreamModal from '@/components/console/channels/ChannelBindUpstreamModal.vue'
 import ChannelFormModal from '@/components/console/channels/ChannelFormModal.vue'
 import ChannelInlineNumber from '@/components/console/channels/ChannelInlineNumber.vue'
@@ -54,13 +55,8 @@ import ChannelTestPickerDialog from '@/components/console/channels/ChannelTestPi
 import ChannelToolbarMenu from '@/components/console/channels/ChannelToolbarMenu.vue'
 import ChannelUpstreamBindingBadge from '@/components/console/channels/ChannelUpstreamBindingBadge.vue'
 import ChannelUpstreamRatioDialog from '@/components/console/channels/ChannelUpstreamRatioDialog.vue'
-import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import UpstreamRatioSummary from '@/components/console/channels/UpstreamRatioSummary.vue'
 import VendorLogo from '@/components/console/models/VendorLogo.vue'
-import {
-  defaultChannelAnimal,
-  localizedAnimalName,
-} from '@/constants/animalIdentities'
 import { useChannelIdentities } from '@/composables/useChannelIdentities'
 import {
   type ChannelModelTestResult,
@@ -233,30 +229,8 @@ const canManageUpstreamBindings = computed(
 const { bindings: upstreamBindings, reload: reloadBindings } =
   useChannelUpstreamBindings(rows, canReadUpstream)
 const visibleChannelIds = computed(() => rows.value.map((item) => item.id))
-const { identities: channelIdentities } = useChannelIdentities(
-  visibleChannelIds,
-  canRead
-)
-function channelAnimalInfo(channelId: number) {
-  const item = channelIdentities.value[channelId]
-  if (item) {
-    return {
-      animalKey: item.animal_key,
-      label: localizedAnimalName(
-        { name: item.display_name, displayNameEn: item.display_name_en },
-        locale.value
-      ),
-    }
-  }
-  const fallback = defaultChannelAnimal(channelId)
-  return {
-    animalKey: fallback.animalKey,
-    label: localizedAnimalName(
-      { name: fallback.displayName, displayNameEn: fallback.displayNameEn },
-      locale.value
-    ),
-  }
-}
+const { identities: channelIdentities, reload: reloadIdentities } =
+  useChannelIdentities(visibleChannelIds, canRead)
 const upstreamAccounts = ref<UpstreamAccount[]>([])
 const upstreamAccountsRequest = useLatestRequest()
 
@@ -344,17 +318,18 @@ function upstreamAccountNameFor(channel: AdminChannel | null): string {
 }
 function onUpstreamRatioSaved(next: ChannelUpstreamRatio) {
   updateUpstreamRatio(next)
-  void reloadBindings()
-  void load({ background: true })
+  void onUpstreamBindingUpdated()
 }
-function onUpstreamBindingUpdated() {
-  void reloadBindings()
-  void load({ background: true })
+async function onUpstreamBindingUpdated() {
+  // Replacing the rows refreshes both lists. If that failed, refresh the
+  // visible channels directly so a changed owner still takes effect.
+  if (!(await load({ background: true }))) {
+    await Promise.all([reloadBindings(), reloadIdentities()])
+  }
 }
 function onChannelBoundToUpstream() {
   bindingUpstreamChannel.value = null
-  void reloadBindings()
-  void load({ background: true })
+  void onUpstreamBindingUpdated()
 }
 function openRatioFromForm() {
   const target = editing.value
@@ -1531,34 +1506,15 @@ function routeQualitySummary(row: AdminChannelTableRow) {
                   >
                     {{ channelFromRow(row as AdminChannelTableRow).name }}
                   </span>
-                  <span
-                    class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--text-secondary)]"
-                    :title="
-                      t('upstreams.animalMap.publicBadgeTitle', {
-                        name: channelAnimalInfo(
-                          channelFromRow(row as AdminChannelTableRow).id
-                        ).label,
-                      })
+                  <ChannelAnimalBadge
+                    :item="
+                      channelIdentities[
+                        channelFromRow(row as AdminChannelTableRow).id
+                      ]
                     "
-                    data-channel-animal-badge
-                  >
-                    <ChannelAnimalLogo
-                      :animal-key="
-                        channelAnimalInfo(
-                          channelFromRow(row as AdminChannelTableRow).id
-                        ).animalKey
-                      "
-                      :channel-id="
-                        channelFromRow(row as AdminChannelTableRow).id
-                      "
-                      :size="15"
-                    />
-                    <span class="max-w-20 truncate">{{
-                      channelAnimalInfo(
-                        channelFromRow(row as AdminChannelTableRow).id
-                      ).label
-                    }}</span>
-                  </span>
+                    :can-write="canWrite"
+                    @saved="reloadIdentities"
+                  />
                 </div>
                 <StatusChip
                   v-if="
@@ -2036,6 +1992,7 @@ function routeQualitySummary(row: AdminChannelTableRow) {
             :upstream-ratios="upstreamRatios"
             :profit-summaries="profitSummaries"
             :open-upstream-ratio="openUpstreamRatio"
+            @identity-saved="reloadIdentities"
           />
           <TablePagination
             v-if="!loading"

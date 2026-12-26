@@ -1,0 +1,59 @@
+{
+  "data": {
+    "account_default_recharge_price_cny": "",
+    "config": {
+      "all_fail_policy": "",
+      "buffer_percent": "",
+      "channel_id": 11,
+      "enforce_mode": "",
+      "exempt": false,
+      "fallback_upstream_ratio": "",
+      "model_price_ratios": "{\"demo\":\"1\",\"demo\":\"2\"}",
+      "recharge_price_cny": "",
+      "target_margin_percent": "",
+      "updated_at": 1793300000,
+      "updated_by": 1,
+      "version": 1
+    },
+    "configured": true,
+    "effective_bonus_percent": "0",
+    "global_default_recharge_price_cny": "1",
+    "model_price_ratios_valid": false,
+    "net_revenue_factor": "1",
+    "site_charge_price_cny": "1",
+    "site_charge_price_source": "epay_price",
+    "verdict": {
+      "all_fail_policy": "allow_cheapest",
+      "basis": {
+        "base_cost_cny": "",
+        "known": false,
+        "peak_applied": false,
+        "recharge_price_cny": "1",
+        "recharge_price_source": "global",
+        "unknown_reason": "invalid_model_price_ratios",
+        "upstream_ratio": "",
+        "upstream_ratio_source": "",
+        "upstream_ratio_stale": false
+      },
+      "buffer_percent": "5",
+      "channel_id": 11,
+      "channel_name": "sample",
+      "channel_ratio": "1",
+      "channel_status": 1,
+      "channel_type": 0,
+      "cost_cap_cny": "0.65",
+      "cost_share": "0.65",
+      "enforce_mode": "display",
+      "exempt": false,
+      "failing_models": [],
+      "net_revenue_cny": "1",
+      "ratio_sync_enabled": false,
+      "status": "unknown",
+      "target_margin_percent": "30",
+      "worst_cost_cny": "",
+      "worst_margin_percent": ""
+    }
+  },
+  "message": "",
+  "success": true
+}

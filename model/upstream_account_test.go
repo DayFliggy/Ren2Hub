@@ -13,9 +13,9 @@ import (
 
 func upstreamTestAccount(t *testing.T) *UpstreamAccount {
 	t.Helper()
-	require.NoError(t, DB.AutoMigrate(&UpstreamAccount{}, &UpstreamChannelBinding{}, &ChannelUpstreamRatio{}))
+	require.NoError(t, DB.AutoMigrate(&UpstreamAccount{}, &UpstreamAccountIdentity{}, &UpstreamChannelBinding{}, &ChannelUpstreamRatio{}))
 	t.Cleanup(func() {
-		require.NoError(t, DB.Migrator().DropTable(&UpstreamChannelBinding{}, &UpstreamAccount{}, &ChannelUpstreamRatio{}))
+		require.NoError(t, DB.Migrator().DropTable(&UpstreamChannelBinding{}, &UpstreamAccountIdentity{}, &UpstreamAccount{}, &ChannelUpstreamRatio{}))
 	})
 	a := &UpstreamAccount{Name: "account", Platform: "newapi", BaseURL: "https://example.invalid", Status: "active"}
 	require.NoError(t, CreateUpstreamAccount(a))

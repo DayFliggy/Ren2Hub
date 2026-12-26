@@ -139,9 +139,9 @@ export function formatUnitPriceUSD(value: string): string {
 }
 
 /** Read-only decimal display; raw input and billing snapshots remain unchanged. */
-export function formatDecimal(value: string): string {
+export function formatDecimal(value: string, digits: 2 | 3 = 3): string {
   const negative = value.startsWith('-')
-  const result = formatDecimalUSD(negative ? value.slice(1) : value)
+  const result = formatDecimalUSD(negative ? value.slice(1) : value, digits)
     .slice(1)
     .replaceAll(',', '')
   return (negative ? '-' : '') + result

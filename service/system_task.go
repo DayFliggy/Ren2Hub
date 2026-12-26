@@ -251,6 +251,9 @@ func EnqueueSystemTask(taskType string, payload any) (*model.SystemTask, bool, e
 // and dispatches each claimed task in its own goroutine so a long-running
 // handler (e.g. channel test) never blocks another type (e.g. log cleanup).
 func runSystemTaskClaimPass(ctx context.Context, runnerID string, running *sync.WaitGroup) {
+	if !model.ServerLeaseValid() {
+		return
+	}
 	if ctx.Err() != nil {
 		return
 	}
@@ -296,6 +299,9 @@ func runSystemTaskClaimPass(ctx context.Context, runnerID string, running *sync.
 // row. The task active_key unique index deduplicates concurrent creation while
 // the per-type lock guarantees only one runner executes the task.
 func runSystemTaskScheduler() {
+	if !model.ServerLeaseValid() {
+		return
+	}
 	now := common.GetTimestamp()
 	handlers := registeredSystemTaskHandlers()
 	scheduledHandlers := make([]ScheduledSystemTaskHandler, 0, len(handlers))

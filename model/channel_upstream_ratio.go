@@ -143,8 +143,13 @@ func orphanUpstreamRatios(db *gorm.DB) *gorm.DB {
 // DeleteOrphanChannelUpstreamRatios 删除孤儿记录。渠道删除走 NewAPI 原生路径，
 // 不在那里级联，由调度器每轮清理。
 func DeleteOrphanChannelUpstreamRatios() (int64, error) {
-	result := orphanUpstreamRatios(DB).Delete(&ChannelUpstreamRatio{})
-	return result.RowsAffected, result.Error
+	var count int64
+	err := fencedTransaction(DB, func(tx *gorm.DB) error {
+		result := orphanUpstreamRatios(tx).Delete(&ChannelUpstreamRatio{})
+		count = result.RowsAffected
+		return result.Error
+	})
+	return count, err
 }
 
 // GetDueUpstreamRatioChannels 返回到期需要探测的渠道：type 59/60 以及绑定到活跃 Sub2API 上游账号

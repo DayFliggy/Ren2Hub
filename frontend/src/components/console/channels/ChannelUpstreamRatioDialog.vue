@@ -202,13 +202,13 @@ async function saveBindingSync(
     } else {
       await upstreamsApi.updateBinding(accountId, channelId, payload)
     }
-    if (epoch !== bindingRequestEpoch) return
+    if (epoch !== bindingRequestEpoch || !props.canManageBinding) return
     toast.success(t('upstreams.bindings.saved'))
     emit('binding-updated')
     load()
     void profitPanelRef.value?.reload()
   } catch (cause) {
-    if (epoch !== bindingRequestEpoch) return
+    if (epoch !== bindingRequestEpoch || !props.canManageBinding) return
     const warnings = extractMarginFloorWarnings(cause)
     if (warnings) {
       marginConfirm.value = { epoch, accountId, channelId, warnings, payload }
@@ -223,7 +223,11 @@ async function saveBindingSync(
 function confirmBindingForceSave() {
   const pending = marginConfirm.value
   marginConfirm.value = null
-  if (pending && pending.epoch === bindingRequestEpoch) {
+  if (
+    pending &&
+    pending.epoch === bindingRequestEpoch &&
+    props.canManageBinding
+  ) {
     void saveBindingSync(true, {
       epoch: pending.epoch,
       accountId: pending.accountId,
@@ -352,11 +356,32 @@ async function save() {
   const next = await run((signal) =>
     channelUpstreamRatioApi.update(id, update, signal)
   )
-  if (next) {
+  if (next && props.canWrite) {
     emit('saved', next)
     void profitPanelRef.value?.reload()
   }
 }
+
+watch(
+  () => props.canWrite,
+  (writable) => {
+    if (!writable && busy.value && view.value !== null) {
+      request.cancel()
+      busy.value = false
+    }
+  }
+)
+
+watch(
+  () => props.canManageBinding,
+  (allowed) => {
+    if (!allowed) {
+      bindingRequestEpoch++
+      marginConfirm.value = null
+      bindingBusy.value = false
+    }
+  }
+)
 
 watch(
   () => props.channel?.id,
@@ -679,7 +704,7 @@ watch(
       />
     </div>
     <ConfirmDialog
-      :open="marginConfirm !== null"
+      :open="marginConfirm !== null && canManageBinding"
       :title="tp('marginConfirm.title')"
       :message="
         tp('marginConfirm.body', {

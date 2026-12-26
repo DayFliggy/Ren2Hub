@@ -17,6 +17,10 @@ func writeChannelIdentityError(c *gin.Context, err error) {
 		upstreamFailure(c, http.StatusNotFound, "not_found")
 		return
 	}
+	if errors.Is(err, model.ErrChannelIdentityManaged) {
+		upstreamFailure(c, http.StatusConflict, "channel_identity_managed_by_upstream")
+		return
+	}
 	if errors.Is(err, model.ErrInvalidAnimalKey) {
 		upstreamFailure(c, http.StatusBadRequest, "invalid_animal_key")
 		return
@@ -54,17 +58,19 @@ func ListChannelIdentities(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": result})
 }
 
+type identityInput struct {
+	AnimalKey     string `json:"animal_key"`
+	DisplayName   string `json:"display_name"`
+	DisplayNameEn string `json:"display_name_en"`
+}
+
 func UpdateChannelIdentity(c *gin.Context) {
 	channelID, err := strconv.Atoi(c.Param("channel_id"))
 	if err != nil || channelID <= 0 {
 		upstreamFailure(c, http.StatusBadRequest, "invalid_id")
 		return
 	}
-	var body struct {
-		AnimalKey     string `json:"animal_key"`
-		DisplayName   string `json:"display_name"`
-		DisplayNameEn string `json:"display_name_en"`
-	}
+	var body identityInput
 	if !upstreamBody(c, &body) {
 		return
 	}
@@ -97,4 +103,42 @@ func ResetChannelIdentity(c *gin.Context) {
 		"channel_id": channelID,
 	})
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": resolved})
+}
+
+func GetUpstreamAccountIdentity(c *gin.Context) {
+	id, _, ok := upstreamIDs(c, "")
+	if !ok {
+		return
+	}
+	resolved, err := service.GetUpstreamAccountIdentity(c.Request.Context(), id)
+	writeUpstreamResult(c, resolved, err)
+}
+
+func UpdateUpstreamAccountIdentity(c *gin.Context) {
+	id, _, ok := upstreamIDs(c, "")
+	var body identityInput
+	if !ok || !upstreamBody(c, &body) {
+		return
+	}
+	resolved, err := service.UpdateUpstreamAccountIdentity(c.Request.Context(), id, body.AnimalKey, body.DisplayName, body.DisplayNameEn)
+	if err != nil {
+		writeChannelIdentityError(c, err)
+		return
+	}
+	recordManageAudit(c, "upstream.identity.update", map[string]any{"account_id": id, "animal_key": resolved.AnimalKey})
+	writeUpstreamResult(c, resolved, nil)
+}
+
+func ResetUpstreamAccountIdentity(c *gin.Context) {
+	id, _, ok := upstreamIDs(c, "")
+	if !ok {
+		return
+	}
+	resolved, err := service.ResetUpstreamAccountIdentity(c.Request.Context(), id)
+	if err != nil {
+		writeChannelIdentityError(c, err)
+		return
+	}
+	recordManageAudit(c, "upstream.identity.reset", map[string]any{"account_id": id})
+	writeUpstreamResult(c, resolved, nil)
 }

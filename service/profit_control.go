@@ -196,6 +196,7 @@ type ProfitMatrixSummary struct {
 
 // ProfitChannelDetailView combines editable per-channel config with its live verdict.
 type ProfitChannelDetailView struct {
+	ModelPriceRatiosValid  bool                      `json:"model_price_ratios_valid"`
 	Config                 model.ChannelProfitConfig `json:"config"`
 	Configured             bool                      `json:"configured"`
 	AccountDefaultPriceCNY string                    `json:"account_default_recharge_price_cny"`
@@ -337,24 +338,18 @@ func resolveChannelUpstreamCostBasis(
 				resolved, err := decimal.NewFromString(ratioRec.Ratio)
 				if err == nil && !resolved.IsNegative() {
 					chosen := resolved
-					peakInvalid := false
-					if settings.Config.Sub2APIPeakPolicy == model.ProfitSub2APIPeakEffective {
-						if sub := decodeSub2APIDetail(ratioRec); sub != nil {
-							if eff, ok := sub.effectiveRateAt(now); ok && !math.IsNaN(eff) && !math.IsInf(eff, 0) && eff >= 0 {
-								effDec := decimal.NewFromFloat(eff)
-								chosen = effDec
-								if !effDec.Equal(resolved) {
-									basis.PeakApplied = true
-								}
-							} else if sub.PeakEnabled {
-								// Invalid peak rule under effective policy must not silently underestimate cost via resolved rate.
-								peakInvalid = true
-							}
+					if settings.Config.Sub2APIPeakPolicy == model.ProfitSub2APIPeakEffective && ratioRec.Source == model.UpstreamRatioSourceSub2API {
+						sub, reason := storedSub2APIDetail(ratioRec)
+						if sub == nil {
+							basis.UnknownReason = reason
+						} else if eff, ok := sub.effectiveRateAt(now); ok {
+							chosen = decimal.NewFromFloat(eff)
+							basis.PeakApplied = !chosen.Equal(resolved)
+						} else {
+							basis.UnknownReason = "invalid_peak_config"
 						}
 					}
-					if peakInvalid {
-						basis.UnknownReason = "invalid_peak_config"
-					} else {
+					if basis.UnknownReason == "" {
 						basis.upstreamRatioSet = true
 						basis.upstreamRatioDec = chosen
 						basis.UpstreamRatio = chosen.Round(8).String()
@@ -477,12 +472,16 @@ func evaluateChannelProfit(
 		netRevenueDec = channelRatioDec.Mul(netRevenueFactor)
 		costCapDec = netRevenueDec.Mul(costShare)
 	}
+	priceRatios, priceErr := cfg.ParseModelPriceRatios()
 	if !exchangeRateValid {
 		basis.Known = false
 		basis.UnknownReason = "exchange_rate_unavailable"
 	} else if !ratioValid {
 		basis.Known = false
 		basis.UnknownReason = "invalid_channel_ratio"
+	} else if priceErr != nil {
+		basis.Known = false
+		basis.UnknownReason = "invalid_model_price_ratios"
 	}
 
 	verdict := ProfitChannelVerdict{
@@ -515,11 +514,6 @@ func evaluateChannelProfit(
 		verdict.CostCapCNY = formatProfitDecimal(costCapDec, 6)
 	}
 
-	priceRatios := map[string]decimal.Decimal{}
-	if cfg != nil {
-		priceRatios = cfg.ParseModelPriceRatios()
-	}
-
 	// Only models actually declared on the channel participate in channel verdicts and min_safe_factor.
 	modelSet := map[string]struct{}{}
 	for _, m := range ch.GetModels() {
@@ -544,7 +538,7 @@ func evaluateChannelProfit(
 			}
 		}
 	}
-	if exchangeRateValid && basis.rechargePriceDec.IsPositive() && netRevenueFactor.IsPositive() && costShare.IsPositive() && maxPriceRatio.IsPositive() {
+	if priceErr == nil && exchangeRateValid && basis.rechargePriceDec.IsPositive() && netRevenueFactor.IsPositive() && costShare.IsPositive() && maxPriceRatio.IsPositive() {
 		denom := netRevenueFactor.Mul(costShare)
 		minFactor := basis.rechargePriceDec.Mul(maxPriceRatio).Div(denom).RoundCeil(4)
 		verdict.MinSafeFactor = minFactor.String()
@@ -873,7 +867,8 @@ func GetChannelProfitDetail(channelID int) (*ProfitChannelDetailView, error) {
 
 	now := time.Now()
 	matrix := BuildProfitMatrix(in, now)
-	return &ProfitChannelDetailView{
+	_, priceErr := cfg.ParseModelPriceRatios()
+	return &ProfitChannelDetailView{ModelPriceRatiosValid: priceErr == nil,
 		Config:                 *cfg,
 		Configured:             configured,
 		AccountDefaultPriceCNY: accountDefaultPrice,
@@ -1204,6 +1199,7 @@ type profitRouteChannelEntry struct {
 	baseStatus    string
 	baseCost      decimal.Decimal
 	baseKnown     bool
+	unknownReason string
 	models        map[string]profitModelRouteEntry
 }
 
@@ -1212,6 +1208,7 @@ type profitRoutingSnapshot struct {
 	exchangeRateValid bool
 	unknownCostPolicy string
 	inputsSeq         uint64
+	validUntil        int64
 	minuteBucket      int64
 	usdExchangeRate   float64
 	epayPrice         float64
@@ -1243,6 +1240,9 @@ func InvalidateProfitControlCache() {
 
 // ResetProfitControlCacheForTest clears cached pointers completely when tests swap databases.
 func ResetProfitControlCacheForTest() {
+	profitWarnMu.Lock()
+	clear(profitWarnLastLog)
+	profitWarnMu.Unlock()
 	profitInputsSeq.Add(1)
 	profitInputsPtr.Store(nil)
 	profitRoutingPtr.Store(nil)
@@ -1253,7 +1253,7 @@ func profitSnapshotOnError(now time.Time, err error) *profitRoutingSnapshot {
 	if profitLoadFailedAt.CompareAndSwap(0, now.UnixNano()) {
 		common.SysError("profit control: snapshot load failed: " + err.Error())
 	}
-	return profitRoutingPtr.Load()
+	return fallbackProfitSnapshot(now)
 }
 
 // A nil snapshot means no reliable decision is available. Only a confirmed
@@ -1261,7 +1261,7 @@ func profitSnapshotOnError(now time.Time, err error) *profitRoutingSnapshot {
 func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRoutingSnapshot) *profitRoutingSnapshot {
 	if lastFail := profitLoadFailedAt.Load(); lastFail > 0 {
 		if now.UnixNano()-lastFail < int64(profitLoadFailureBackoff) {
-			return profitRoutingPtr.Load()
+			return fallbackProfitSnapshot(now)
 		}
 		profitLoadFailedAt.CompareAndSwap(lastFail, 0)
 	}
@@ -1282,7 +1282,7 @@ func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRouti
 	epayPrice := operation_setting.Price
 	fresh := func(snap *profitRoutingSnapshot, seq uint64) bool {
 		return snap != nil && snap != driftFromSnap && snap.inputsSeq == seq &&
-			snap.minuteBucket == bucket && snap.usdExchangeRate == usdRate && snap.epayPrice == epayPrice &&
+			snap.minuteBucket == bucket && now.Unix() < snap.validUntil && snap.usdExchangeRate == usdRate && snap.epayPrice == epayPrice &&
 			snap.settingsVersion == settings.Version && snap.topUpBonusVersion == bonus.Version
 	}
 	if snap := profitRoutingPtr.Load(); fresh(snap, profitInputsSeq.Load()) {
@@ -1302,7 +1302,7 @@ func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRouti
 		inPtr.settings.Version != settings.Version || inPtr.topUpBonus.Version != bonus.Version
 	if needsLoad {
 		if lastFail := profitLoadFailedAt.Load(); lastFail > 0 && now.UnixNano()-lastFail < int64(profitLoadFailureBackoff) {
-			return profitRoutingPtr.Load()
+			return fallbackProfitSnapshot(now)
 		}
 		var loaded profitControlInputs
 		var err error
@@ -1327,6 +1327,28 @@ func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRouti
 		return profitDisabled
 	}
 
+	snap := buildRoutingSnapshot(inPtr, now)
+	if profitInputsSeq.Load() == inPtr.seq {
+		profitRoutingPtr.Store(snap)
+	}
+	return snap
+}
+
+// Reprice coherent inputs at the current time, even during a DB outage.
+func fallbackProfitSnapshot(now time.Time) *profitRoutingSnapshot {
+	snap := profitRoutingPtr.Load()
+	if snap == nil || now.Unix() < snap.validUntil && now.Unix()/60 == snap.minuteBucket {
+		return snap
+	}
+	in := profitInputsPtr.Load()
+	if in == nil || in.seq != snap.inputsSeq {
+		return nil
+	}
+	return buildRoutingSnapshot(in, now)
+}
+func buildRoutingSnapshot(inPtr *profitControlInputs, now time.Time) *profitRoutingSnapshot {
+	bucket := now.Unix() / 60
+	usdRate, epayPrice := operation_setting.USDExchangeRate, operation_setting.Price
 	matrix := BuildProfitMatrix(*inPtr, now)
 	entries := make(map[int]profitRouteChannelEntry, len(matrix.Channels))
 	byID := make(map[int]*model.Channel, len(inPtr.channels))
@@ -1347,10 +1369,17 @@ func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRouti
 			baseStatus:    v.baseStatus,
 			baseCost:      v.baseCostDec,
 			baseKnown:     v.Basis.Known,
+			unknownReason: v.Basis.UnknownReason,
 			models:        v.modelStatuses,
 		}
 	}
-	snap := &profitRoutingSnapshot{
+	expires := (bucket + 1) * 60
+	for _, r := range inPtr.upstreamRatios {
+		if r.Mode == model.UpstreamRatioModeAuto && r.FreshUntil >= now.Unix() && r.FreshUntil < expires {
+			expires = r.FreshUntil + 1
+		}
+	}
+	return &profitRoutingSnapshot{validUntil: expires,
 		enabled:           true,
 		exchangeRateValid: matrix.ExchangeRateValid,
 		unknownCostPolicy: inPtr.settings.Config.UnknownCostPolicy,
@@ -1362,10 +1391,6 @@ func getOrRebuildProfitRoutingSnapshot(now time.Time, driftFromSnap *profitRouti
 		topUpBonusVersion: inPtr.topUpBonus.Version,
 		channels:          entries,
 	}
-	if profitInputsSeq.Load() == inPtr.seq {
-		profitRoutingPtr.Store(snap)
-	}
-	return snap
 }
 
 func (e profitRouteChannelEntry) modelVerdict(modelName string) profitModelRouteEntry {
@@ -1397,12 +1422,12 @@ func (e profitRouteChannelEntry) modelVerdict(modelName string) profitModelRoute
 	}
 }
 
-func logProfitControlWarn(channelID int, modelName string, cost decimal.Decimal) {
+func logProfitControlWarn(channelID int, modelName, reason string, cost decimal.Decimal) {
 	now := time.Now()
-	key := fmt.Sprintf("%d:%s", channelID, modelName)
+	key := fmt.Sprintf("%d:%s:%s", channelID, reason, modelName)
 	profitWarnMu.Lock()
-	defer profitWarnMu.Unlock()
 	if last, ok := profitWarnLastLog[key]; ok && now.Sub(last) < profitWarnLogInterval {
+		profitWarnMu.Unlock()
 		return
 	}
 	if len(profitWarnLastLog) > 1024 {
@@ -1411,6 +1436,15 @@ func logProfitControlWarn(channelID int, modelName string, cost decimal.Decimal)
 		})
 	}
 	profitWarnLastLog[key] = now
+	profitWarnMu.Unlock()
+	if reason != "" {
+		message := "unknown cost"
+		if reason == "exchange_rate_unavailable" {
+			message = "profit decision inactive, routing allowed"
+		}
+		common.SysLog(fmt.Sprintf("profit control: channel #%d for model %q: %s (%s)", channelID, modelName, message, reason))
+		return
+	}
 	common.SysLog(fmt.Sprintf("profit control: channel #%d for model %s is below margin floor (cost %s CNY/$1)", channelID, modelName, formatProfitDecimal(cost, 6)))
 }
 
@@ -1443,7 +1477,15 @@ func FilterRouteCandidatesByProfit(rows []*model.Channel, modelName string) ([]*
 	if snap == nil {
 		return nil, 0, errProfitControlUnavailable
 	}
-	if !snap.enabled || !snap.exchangeRateValid {
+	if !snap.enabled {
+		return rows, 0, nil
+	}
+	if !snap.exchangeRateValid {
+		for _, ch := range rows {
+			if snap.matches(ch) && !snap.channels[ch.Id].exempt {
+				logProfitControlWarn(ch.Id, modelName, "exchange_rate_unavailable", decimal.Zero)
+			}
+		}
 		return rows, 0, nil
 	}
 
@@ -1460,6 +1502,9 @@ func FilterRouteCandidatesByProfit(rows []*model.Channel, modelName string) ([]*
 		}
 		entry := snap.channels[ch.Id]
 		mv := entry.modelVerdict(modelName)
+		if !entry.exempt && mv.status == ProfitStatusUnknown && snap.unknownCostPolicy == model.ProfitUnknownCostPassWarn {
+			logProfitControlWarn(ch.Id, modelName, entry.unknownReason, mv.cost)
+		}
 		failed := mv.status == ProfitStatusFail ||
 			(mv.status == ProfitStatusUnknown && snap.unknownCostPolicy == model.ProfitUnknownCostTreatAsFail)
 		if !entry.exempt && failed {
@@ -1476,7 +1521,7 @@ func FilterRouteCandidatesByProfit(rows []*model.Channel, modelName string) ([]*
 				}
 				continue
 			case model.ProfitEnforceWarn:
-				logProfitControlWarn(ch.Id, modelName, mv.cost)
+				logProfitControlWarn(ch.Id, modelName, entry.unknownReason, mv.cost)
 			}
 		}
 		kept = append(kept, ch)

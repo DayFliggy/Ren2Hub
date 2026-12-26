@@ -7,24 +7,25 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
-	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
 
 func TestFrontendContractChannelIdentities(t *testing.T) {
 	setupTaskPluginBindChannelTest(t)
-	require.NoError(t, model.DB.AutoMigrate(&model.Channel{}, &model.ChannelIdentity{}, &model.UpstreamAccount{}, &model.UpstreamChannelBinding{}))
+	require.NoError(t, model.DB.AutoMigrate(&model.Channel{}, &model.ChannelIdentity{}, &model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
 	ch1 := model.Channel{Id: 9, Name: "Claude 生产专线", Type: constant.ChannelTypeNewAPI, Status: common.ChannelStatusEnabled, Key: "sk-hidden-9", Models: "claude-sonnet-4-5", CreatedTime: 1799999900}
 	ch2 := model.Channel{Id: 12, Name: "VIP 备用通道", Type: constant.ChannelTypeSub2API, Status: common.ChannelStatusAutoDisabled, Key: "sk-hidden-12", Models: "gpt-5", CreatedTime: 1799999950}
 	require.NoError(t, model.DB.Create(&ch1).Error)
 	require.NoError(t, model.DB.Create(&ch2).Error)
-	require.NoError(t, model.DB.Create(&model.ChannelIdentity{
-		ChannelID:          ch1.Id,
-		ChannelCreatedTime: ch1.CreatedTime,
-		AnimalKey:          "snow_leopard",
-		DisplayName:        "雪豹专线",
-		DisplayNameEn:      "Snow Leopard Prime",
-		UpdatedAt:          1800000100,
+	account := model.UpstreamAccount{ID: 4, Name: "account", Platform: "newapi"}
+	require.NoError(t, model.CreateUpstreamAccount(&account))
+	require.NoError(t, model.DB.Create(&model.UpstreamAccountIdentity{
+		AccountID:            account.ID,
+		AccountCredentialUID: account.CredentialUID,
+		AnimalKey:            "snow_leopard",
+		DisplayName:          "雪豹专线",
+		DisplayNameEn:        "Snow Leopard Prime",
+		UpdatedAt:            1800000100,
 	}).Error)
 	require.NoError(t, model.DB.Create(&model.UpstreamChannelBinding{
 		ID:                 1,
@@ -47,6 +48,11 @@ func TestFrontendContractChannelIdentities(t *testing.T) {
 	require.NotContains(t, w.Body.String(), "sk-hidden")
 	body := decodeContractBody(t, w)
 	require.Equal(t, true, body["success"])
+	items := body["data"].(map[string]any)["items"].([]any)
+	require.Equal(t, "upstream", items[0].(map[string]any)["source"])
+	require.Equal(t, "snow_leopard", items[0].(map[string]any)["animal_key"])
+	require.Equal(t, "default", items[1].(map[string]any)["source"])
+	require.Equal(t, "", items[1].(map[string]any)["custom_display_name"])
 	frontendFixture(t, "channel-identities.get.json", body)
 
 	// Verify update & reset round-trip.
@@ -56,6 +62,8 @@ func TestFrontendContractChannelIdentities(t *testing.T) {
 	putData := putBody["data"].(map[string]any)
 	require.Equal(t, "red_fox", putData["animal_key"])
 	require.Equal(t, "赤狐节点", putData["display_name"])
+	require.Equal(t, "赤狐节点", putData["custom_display_name"])
+	require.Equal(t, "Red Fox Node", putData["custom_display_name_en"])
 	require.Equal(t, true, putData["customized"])
 
 	// Invalid species returns 400 with stable business code.
@@ -71,5 +79,9 @@ func TestFrontendContractChannelIdentities(t *testing.T) {
 	require.Equal(t, false, delData["customized"])
 	require.Equal(t, model.DefaultChannelIdentity(12).AnimalKey, delData["animal_key"])
 
-	_ = gin.H{}
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		w = contractRequest(t, engine, method, "/api/admin/channel-identities/9", []byte(`{"animal_key":"orca"}`))
+		require.Equal(t, http.StatusConflict, w.Code)
+		require.Contains(t, w.Body.String(), "channel_identity_managed_by_upstream")
+	}
 }

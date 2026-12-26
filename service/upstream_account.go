@@ -189,6 +189,7 @@ func DeleteManagedUpstream(id int) error {
 	err := model.DeleteUpstreamAccount(id)
 	if err == nil {
 		pendingRotations.Delete(id)
+		routeObservations.configVersion.Add(2)
 		InvalidateProfitControlCache()
 	}
 	return err
@@ -197,6 +198,7 @@ func DeleteManagedBinding(id, channelID int) error {
 	defer lockManagedAccount(id)()
 	err := model.DeleteUpstreamBinding(id, channelID)
 	if err == nil {
+		routeObservations.configVersion.Add(2)
 		InvalidateProfitControlCache()
 	}
 	return err
@@ -395,6 +397,7 @@ func ReverifyManagedBinding(ctx context.Context, id, channelID int) error {
 		if err != nil {
 			return false, err
 		}
+		routeObservations.configVersion.Add(2)
 		if key.Status != "active" {
 			return false, nil
 		}
@@ -452,6 +455,7 @@ func BindManagedChannel(ctx context.Context, id, keyID, channelID int) error {
 		if err != nil {
 			return false, err
 		}
+		routeObservations.configVersion.Add(2)
 		if a.Platform == "newapi" && key.Status == "active" {
 			if snap, ok := cachedAccountSnapshot(a); ok {
 				_, err := managedRatioRecord(a, ch, *b, key, snap, b.Verify)
@@ -541,11 +545,15 @@ func CreateManagedChannel(ctx context.Context, id, keyID int, newKey *UpstreamKe
 	}
 	b := &model.UpstreamChannelBinding{AccountID: id, RemoteKeyID: key.ID, RemoteStatus: key.Status}
 	err = model.CreateBoundUpstreamChannel(b, ch, upstreamRatioFingerprint)
-	if err == nil && a.Platform == "newapi" && key.Status == "active" {
+	if err != nil {
+		return 0, err
+	}
+	routeObservations.configVersion.Add(2)
+	if a.Platform == "newapi" && key.Status == "active" {
 		_, recordErr := managedRatioRecord(a, ch, *b, key, snapshot, b.Verify)
 		logManagedRatioRecordError(ch.Id, recordErr)
 	}
-	return ch.Id, err
+	return ch.Id, nil
 }
 
 // logManagedRatioRecordError reports a failed initial ratio record after the binding is

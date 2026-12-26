@@ -67,6 +67,7 @@ func TestTokenRoutingAPIPersistsAndClearsChannelRatioCap(t *testing.T) {
 func TestTokenRoutingAPIIsolationConflictAndPublicProjection(t *testing.T) {
 	db := setupTokenControllerTestDB(t)
 	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Channel{}, &model.Ability{}))
+	require.NoError(t, db.AutoMigrate(&model.ChannelIdentity{}, &model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
 	require.NoError(t, db.Create(&model.User{Id: 17, Username: "routing-owner"}).Error)
 	token := model.Token{Id: 27, UserId: 17, Key: "token-api-fixture", ModelLimitsEnabled: true, ModelLimits: "visible-model"}
 	require.NoError(t, token.Insert())
@@ -178,6 +179,7 @@ func TestAddTokenReturnsCreatedID(t *testing.T) {
 func TestGetTokenRoutingCandidateChannelsFiltersDraftPolicy(t *testing.T) {
 	db := setupTokenControllerTestDB(t)
 	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Channel{}, &model.Ability{}))
+	require.NoError(t, db.AutoMigrate(&model.ChannelIdentity{}, &model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
 	require.NoError(t, db.Create(&model.User{Id: 35, Username: "candidate-owner"}).Error)
 	privateURL := "https://private-candidate.example"
 	for _, ch := range []model.Channel{

@@ -46,11 +46,7 @@ import { formatDecimal } from '@/utils/decimal'
 import { formatQuota, relativeTime } from '@/utils/format'
 
 import type { ChannelIdentityItem } from '@/api/channelIdentities'
-import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
-import {
-  defaultChannelAnimal,
-  localizedAnimalName,
-} from '@/constants/animalIdentities'
+import ChannelAnimalBadge from './ChannelAnimalBadge.vue'
 import ChannelInlineNumber from './ChannelInlineNumber.vue'
 import ChannelStatusBadge from './ChannelStatusBadge.vue'
 import ChannelUpstreamBindingBadge from './ChannelUpstreamBindingBadge.vue'
@@ -144,27 +140,11 @@ const props = withDefaults(
   }
 )
 
+const emit = defineEmits<{
+  'identity-saved': []
+}>()
+
 const { t, locale } = useI18n()
-function channelAnimalInfo(channelId: number) {
-  const item = props.channelIdentities?.[channelId]
-  if (item) {
-    return {
-      animalKey: item.animal_key,
-      label: localizedAnimalName(
-        { name: item.display_name, displayNameEn: item.display_name_en },
-        locale.value
-      ),
-    }
-  }
-  const fallback = defaultChannelAnimal(channelId)
-  return {
-    animalKey: fallback.animalKey,
-    label: localizedAnimalName(
-      { name: fallback.displayName, displayNameEn: fallback.displayNameEn },
-      locale.value
-    ),
-  }
-}
 const tp = (key: string, params?: Record<string, string | number>) =>
   profitControlText(locale.value, key, params)
 
@@ -490,19 +470,11 @@ function onRowMenuSelect(channel: AdminChannel, key: string) {
                     >
                       {{ channel.name }}
                     </h2>
-                    <span
-                      class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--text-secondary)]"
-                      data-channel-animal-badge
-                    >
-                      <ChannelAnimalLogo
-                        :animal-key="channelAnimalInfo(channel.id).animalKey"
-                        :channel-id="channel.id"
-                        :size="14"
-                      />
-                      <span class="max-w-24 truncate">{{
-                        channelAnimalInfo(channel.id).label
-                      }}</span>
-                    </span>
+                    <ChannelAnimalBadge
+                      :item="channelIdentities?.[channel.id]"
+                      :can-write="canWrite"
+                      @saved="emit('identity-saved')"
+                    />
                   </div>
                   <StatusChip
                     v-if="hasInvalidModelMapping(channel.lab)"

@@ -5,6 +5,7 @@ import {
   type UpstreamAccount,
   type UpstreamRemoteKey,
 } from '@/api/upstreams'
+import { formatDecimal, isDecimal } from '@/utils/decimal'
 import { relativeTime } from '@/utils/format'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -154,6 +155,21 @@ export function nextSyncText(
 
 const CURRENCY_SYMBOLS: Record<string, string> = { USD: '$', CNY: '¥' }
 
+const balanceFormat = new Intl.NumberFormat('en-US', {
+  useGrouping: false,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+function formatBalanceAmount(value: number | string): string {
+  // Keep large quotas exact. The API also accepts exponential notation.
+  const raw = String(value).trim()
+  const formatted = isDecimal(raw.replace(/^-/, ''))
+    ? formatDecimal(raw, 2)
+    : balanceFormat.format(Number(raw))
+  return formatted === '-0.00' ? '0.00' : formatted
+}
+
 /** NewAPI balance in the upstream's own display unit, when it gave one. */
 function convertedNewAPIBalance(meta: UpstreamAccount['site_meta']) {
   const perUnit = meta.quota_per_unit
@@ -166,7 +182,11 @@ function convertedNewAPIBalance(meta: UpstreamAccount['site_meta']) {
         ? meta.usd_exchange_rate
         : meta.custom_currency_exchange_rate
   if (!rate) return null
-  const value = ((Number(meta.balance) / perUnit) * rate).toFixed(2)
+  const numericBalance = Number(meta.balance.trim())
+  if (!Number.isFinite(numericBalance)) return null
+  const amount = (numericBalance / perUnit) * rate
+  if (!Number.isFinite(amount)) return null
+  const value = formatBalanceAmount(amount)
   const symbol =
     mode === 'CUSTOM'
       ? meta.custom_currency_symbol || '¤'
@@ -184,22 +204,23 @@ export function balanceText(
   t: Translate
 ): BalanceText {
   const meta = account.site_meta
-  if (meta.balance === '')
+  if (meta.balance.trim() === '')
     return { text: t('upstreams.balance.none'), hint: '' }
+  const formattedRaw = formatBalanceAmount(meta.balance)
   if (account.platform === 'sub2api')
     return {
-      text: t('upstreams.balance.sub2api', { value: meta.balance }),
+      text: t('upstreams.balance.sub2api', { value: formattedRaw }),
       hint: t('upstreams.balanceHint.sub2api'),
     }
   const converted = convertedNewAPIBalance(meta)
   if (!converted)
     return {
-      text: t('upstreams.balance.newapi', { value: meta.balance }),
+      text: t('upstreams.balance.newapi', { value: formattedRaw }),
       hint: t('upstreams.balanceHint.newapi'),
     }
   return {
     text: t('upstreams.balance.converted', converted),
-    hint: t('upstreams.balanceHint.converted', { raw: meta.balance }),
+    hint: t('upstreams.balanceHint.converted', { raw: formattedRaw }),
   }
 }
 

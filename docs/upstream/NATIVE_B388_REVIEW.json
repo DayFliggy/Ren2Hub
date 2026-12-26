@@ -35947,47 +35947,47 @@
       ]
     },
     "service/violation_fee.go": {
-      "local_sha256": "e6d81c96c56f427e5f8f04b910445407af38374403113e0e44401dff793fe727",
+      "local_sha256": "b3459f925519639d8eadf6b952b7f6764bd4781417e110095ae15dae13740f9e",
       "hunks": [
         {
-          "header": "@@ -31,21 +31,21 @@",
-          "sha256": "9daa7de5fe18c4e89c0eed77f22641c80913bbf032b29d879754cb6752710a3c",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：service/violation_fee.go#1, service/violation_fee.go#2, service/violation_fee.go#3, service/violation_fee.go#4, service/violation_fee.go#5；2026-11-17 加赠窗口的同步结算接点（一个标识符）见 SYNC_LEDGER.md#充值加赠接点 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -1,6 +1,7 @@",
+          "sha256": "1161213f722685348afd19645949c20dbb039f138de89123e5906b401bcce6db",
+          "basis": "引入 errors 识别结算提交结果未知，见 SYNC_LEDGER.md#充值加赠接点。"
         },
         {
-          "header": "@@ -63,8 +63,8 @@",
-          "sha256": "30ddecdffe9be3a9d57f55aef61c339cb38f268408c18f9d4383c4ca272046d8",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：service/violation_fee.go#1, service/violation_fee.go#2, service/violation_fee.go#3, service/violation_fee.go#4, service/violation_fee.go#5；2026-11-17 加赠窗口的同步结算接点（一个标识符）见 SYNC_LEDGER.md#充值加赠接点 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -31,21 +32,21 @@",
+          "sha256": "cd54fd10bd1a985fb75c2b05831af6d96ca00beaec2f332bf3e6ae1510d22e6a",
+          "basis": "内部违规识别使用原文，包装时保留敏感信息过滤上下文。"
         },
         {
-          "header": "@@ -81,16 +81,16 @@",
-          "sha256": "31e6c93e553cc55eaecc36623a73ca69f5a06d32217c238886e6b233a952d508",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：service/violation_fee.go#1, service/violation_fee.go#2, service/violation_fee.go#3, service/violation_fee.go#4, service/violation_fee.go#5；2026-11-17 加赠窗口的同步结算接点（一个标识符）见 SYNC_LEDGER.md#充值加赠接点 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -63,8 +64,8 @@",
+          "sha256": "adef501ef6982715ccb8e82c4f244d3abdf24df5b08b25545d593854373fac4e",
+          "basis": "归一化错误时保留原始分类及敏感上下文，禁止违规重试。"
         },
         {
-          "header": "@@ -104,9 +104,6 @@",
-          "sha256": "88bf204de4cf96d35afd5e807e299ea9d02f44f5f0fb4c424ec7c70f851b4863",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：service/violation_fee.go#1, service/violation_fee.go#2, service/violation_fee.go#3, service/violation_fee.go#4, service/violation_fee.go#5；2026-11-17 加赠窗口的同步结算接点（一个标识符）见 SYNC_LEDGER.md#充值加赠接点 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -81,16 +82,16 @@",
+          "sha256": "3742689691691c1cd9e78a7f99ed5d33665368980454aed23e8c333562063752",
+          "basis": "以渠道倍率计算费用，移除业务分组倍率。"
         },
         {
-          "header": "@@ -116,8 +113,8 @@",
-          "sha256": "84d40441f787424f55b95d14ea42ab4b6c648d4c23acb5c5a1bd4d2c3bffed87",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：service/violation_fee.go#1, service/violation_fee.go#2, service/violation_fee.go#3, service/violation_fee.go#4, service/violation_fee.go#5；2026-11-17 加赠窗口的同步结算接点（一个标识符）见 SYNC_LEDGER.md#充值加赠接点 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -104,9 +105,6 @@",
+          "sha256": "ed1fddbbdee91ab639d661fcfc20a68d60e630c2bdc466bb46284a301ef4b27b",
+          "basis": "移除已下线的 Playground 分支。"
         },
         {
-          "header": "@@ -127,7 +124,7 @@",
-          "sha256": "bd8616b87dd47afe68b2879b95b9ca0755d8b458f6c0d6d2a5d3eed642a702b6",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：service/violation_fee.go#1, service/violation_fee.go#2, service/violation_fee.go#3, service/violation_fee.go#4, service/violation_fee.go#5；2026-11-17 加赠窗口的同步结算接点（一个标识符）见 SYNC_LEDGER.md#充值加赠接点 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -116,13 +114,18 @@",
+          "sha256": "606b305c21734e0196d729f6a7c40d34caa1967c9d333406587e398e9aa6ad54",
+          "basis": "违规用量与钱包差额同事务入队，提交未知时标记并保留已提交的用量，见 SYNC_LEDGER.md#充值加赠接点。"
         },
         {
-          "header": "@@ -140,7 +137,7 @@",
-          "sha256": "91e9ba4f842e68fbeb64cbf2446ee531ea783a21547c8263b89bbfca80a28201",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：service/violation_fee.go#1, service/violation_fee.go#2, service/violation_fee.go#3, service/violation_fee.go#4, service/violation_fee.go#5；2026-11-17 加赠窗口的同步结算接点（一个标识符）见 SYNC_LEDGER.md#充值加赠接点 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -140,7 +143,7 @@",
+          "sha256": "6cbe0142edc55931f81011d2b4d86e01694df3f8e103583a1df030e8596af4ba",
+          "basis": "日志使用规范化渠道倍率。"
         },
         {
-          "header": "@@ -156,7 +153,6 @@",
-          "sha256": "6f5c3055de79896de945758c9a6c549ec88bc3eaf7da0a2c617d38d370ea9e99",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：service/violation_fee.go#1, service/violation_fee.go#2, service/violation_fee.go#3, service/violation_fee.go#4, service/violation_fee.go#5；2026-11-17 加赠窗口的同步结算接点（一个标识符）见 SYNC_LEDGER.md#充值加赠接点 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
+          "header": "@@ -156,7 +159,6 @@",
+          "sha256": "dd4fd8d139865b43e99d775487a8555e227e1d1bfc9e487c0ed5377fe91a85fa",
+          "basis": "日志删除业务分组字段。"
         }
       ]
     },
@@ -36007,7 +36007,7 @@
       ]
     },
     "model/user.go": {
-      "local_sha256": "04bbef7c8f188db01542550f1e49d27ab2cf84575b043a30074dbe815b10aa4e",
+      "local_sha256": "2174ccf4cb5db3c99702ddbfa4ecf5cd27b682b32796cb8467b1f9b6ba6711f5",
       "hunks": [
         {
           "header": "@@ -10,7 +10,6 @@",
@@ -36020,118 +36020,118 @@
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -97,11 +95,18 @@",
-          "sha256": "b606680a0e01dd7ba4c1ca46698c341f1087a665515cd0d9c2dcaa118f5d54fc",
+          "header": "@@ -95,13 +93,22 @@",
+          "sha256": "c859fac5a9b878292346cdf0e7871deb1045cc1ce118752818ab01f4b5cc2031",
+          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。 用户实体只读映射加赠统计缺口小时和最新小时索引，不进入用户 JSON 和普通更新。"
+        },
+        {
+          "header": "@@ -116,16 +123,16 @@",
+          "sha256": "3e22c6292c3491995b21cb588ed3ce6487de7a19deeadb8ac00129d2b01ac058",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -116,16 +121,16 @@",
-          "sha256": "7775caf0868a12f8d4d9f0d5b9a1b2d7231e8ecb623928b932d65c8ebd012618",
+          "header": "@@ -224,13 +231,6 @@",
+          "sha256": "ab9a32b913205c2a064bc945373401ad4c8527a30a37a9d57a7e9aff22207019",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -224,13 +229,6 @@",
-          "sha256": "8857a211cadc3a20f61386872ba779f6c9e32b4707c67d5cf2a30cffb37fb9b6",
-          "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
-        },
-        {
-          "header": "@@ -290,11 +288,13 @@",
-          "sha256": "b29083fb52dc123b7bba96f4060a89e6801948ee12941abcc663235f411aa844",
+          "header": "@@ -290,11 +290,13 @@",
+          "sha256": "7f23dcd1beb2ac84648800efed8403fc1db36b48accaabbb5c28177a9d861551",
           "basis": "CheckUserExistOrDeleted 改按 username = ? OR LOWER(username) = ? 做大小写不敏感查重（精确匹配保留 SQLite 下非 ASCII 用户名撞重）（SYNC_LEDGER.md#现行本地差异）。"
         },
         {
-          "header": "@@ -435,7 +435,7 @@",
-          "sha256": "2fa6fdebc7313648b4619aaca032b7f94a6630f511bd1ab674745e265ce5d506",
+          "header": "@@ -435,7 +437,7 @@",
+          "sha256": "4dfdaa81fce11f50f1f9857b21eeb5386270b401cd41c786aab96c422e58155b",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -467,9 +467,6 @@",
-          "sha256": "c5a5d0162b66c1173b9f3681eecf9454faee8f66d2344ec42730eb5d07f9f9e2",
+          "header": "@@ -467,9 +469,6 @@",
+          "sha256": "20656db27199bc9ad3ee94d01861d6df99e4016c8e323348a497759f321e55f4",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -531,8 +528,8 @@",
-          "sha256": "182d334facd249b8efee31886a1f79339087c718c491383b72f8e475f7b1fab6",
+          "header": "@@ -531,8 +530,8 @@",
+          "sha256": "bd315c31d31f9c3dbc061329cd0f512dde41fbf2bb4c61acea17566f22d17dea",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -540,15 +537,6 @@",
-          "sha256": "f74693613b96c33c716cff800653048d04f71ebe2ef50fc5c7783c1e1c3a21dc",
+          "header": "@@ -540,15 +539,6 @@",
+          "sha256": "10b2eccc10e4e6cc794fd521563d45322f46d484543fdf935f767e2435cc8d6d",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -567,62 +555,6 @@",
-          "sha256": "346ade0237166af7dc148a6970c9da7ae317e43b20af530059b753fa846c83c3",
+          "header": "@@ -567,62 +557,6 @@",
+          "sha256": "f3c0531d6d27b7b0c7562d95629d80b8f1b718a2f7fc06e19ed7f542130c8063",
           "basis": "邀请关系与返利划转使用本地事务，划转到账后通过公共授信路径检查提醒。"
         },
         {
-          "header": "@@ -683,7 +615,9 @@",
-          "sha256": "8341983a59221e62ef92fff704212836b30ecc64dd94725ef759b8ec4a4cda90",
+          "header": "@@ -683,7 +617,9 @@",
+          "sha256": "2350c1fbb5f5f9d7b625ffe663c357b6e7eeca57a70862ead8d0a3df1b6e9a35",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -721,17 +655,6 @@",
-          "sha256": "5a6dea2d200f536e187a3ba569be0e83cebec411c29c282dac7457d6904352de",
+          "header": "@@ -721,17 +657,6 @@",
+          "sha256": "1d0a76f26a226cee5af3d2758c4df2924d8fc3f552b2a3b54f626290b2b63e83",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -747,7 +670,9 @@",
-          "sha256": "00d63600564c8688e9d6f398445cc78dcd467e3bc5886730d84ffedf4e867779",
+          "header": "@@ -747,7 +672,9 @@",
+          "sha256": "3bb7c65edbbb9d461699f467aaffabc63c44b012dfe0f5e8be300a9a30f40d60",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -778,16 +703,6 @@",
-          "sha256": "a4e79e10f99875fb6b2f9ea1064becea4c1a45099b984b8b018b060ab3177d2d",
+          "header": "@@ -778,16 +705,6 @@",
+          "sha256": "ed457b00c44cfe1aef066df07b4415cf9c49f523cf56674cac11cb6631c770c7",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -825,11 +740,10 @@",
-          "sha256": "ab82a02cae83c54afa5eebba623feacdf53a132461de95369c7ff56a76cc0fd7",
+          "header": "@@ -825,11 +742,10 @@",
+          "sha256": "47eadf02bb40857b5039730c0df62b9b3fd88a2ed41612b290d1eaf30679e688",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -844,6 +758,7 @@",
-          "sha256": "a97c535c3940bbf0a3efbfa0fae681744d97499e5357cbcf4d2d53ec6bc0253a",
+          "header": "@@ -844,6 +760,7 @@",
+          "sha256": "1f91daf2e11f9c4b7e96795108cc396f810437c7259a471baceb4e75a7e557de",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -882,10 +797,10 @@",
-          "sha256": "7ba5e9ef0254fd7568a8d05ec19f1eab3b2e25288f32be428b4a790417e7fc5b",
+          "header": "@@ -882,10 +799,10 @@",
+          "sha256": "3f73ccfe4906336d467f2d2f6c51a79938354e8846dbaa4df80668b2f5b563bc",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -895,7 +810,7 @@",
-          "sha256": "aa88231da54c749e512187a47e3199dbd9a45a9e04fa89b545bd25bfa03ba64b",
+          "header": "@@ -895,7 +812,7 @@",
+          "sha256": "3a6a2de000f6c0c8f06ff821f5dc4cd34cd5e8aa787a67ea0b268cee7f01df7c",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -1019,6 +934,9 @@",
-          "sha256": "14563f92f01b404c8b3c3edf88f0195aee94235b452accd7e088ffcf9331ee51",
+          "header": "@@ -1019,6 +936,9 @@",
+          "sha256": "a5cde9fd85153ee96c236317ac2feb3c24e8df722f6e741935444bc33f437141",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：model/user.go#1, model/user.go#11, model/user.go#12, model/user.go#13, model/user.go#14, model/user.go#15, model/user.go#16, model/user.go#17, model/user.go#18, model/user.go#19, model/user.go#2, model/user.go#20, model/user.go#21, model/user.go#22, model/user.go#23, model/user.go#24, model/user.go#25, model/user.go#26, model/user.go#3, model/user.go#4, model/user.go#5, model/user.go#9；2026-11-17 起两个 used_quota 函数恢复上游原文，充值加赠不再在本文件接入（SYNC_LEDGER.md#充值加赠接点） R2 AUD-FUND-1/2/4：批量缓存增减与记录同锁同步，水合二查；全局批量锁外落库，失败合并、软删除记账与硬删除终止。 R3 AUD-FUND-5：直接额度变更及授信提交后复用同一分片锁内缓存边界，落库待处理预扣后按最新数据库同步余额；签到、管理员调整不保留裸增量旁路。"
         },
         {
-          "header": "@@ -1055,6 +973,9 @@",
-          "sha256": "1992cfcbe32851f24dfa0f56bdd7d68b08f3ceac023a71bef784fdf643421300",
+          "header": "@@ -1055,6 +975,9 @@",
+          "sha256": "4f16473140baf8320a62ea924fc9a9fb50a0c2a5902834d03dbe572006e3efab",
           "basis": "硬删除用户事务内同步清理公告已读记录（deleteUserAnnouncementReads，announcements）。"
         },
         {
-          "header": "@@ -1289,34 +1210,6 @@",
-          "sha256": "6d3c0ef6d46335afcc5b253799d3119c4dfda3fb44c42306a0255afcebd0a944",
+          "header": "@@ -1289,34 +1212,6 @@",
+          "sha256": "ac6850ae48981755089a95f033b18d1f2c1779da2bbdb3c06340a36ac57dc620",
           "basis": "预吸收上游 00056f5db：GetUniqueUserByEmail/FillUserByEmail/ValidateAndFill 改为 Go 侧精确邮箱比对防重音排序碰撞（SYNC_LEDGER.md#现行本地差异）。"
         },
         {
-          "header": "@@ -1358,6 +1251,11 @@",
-          "sha256": "ac40e31a035d3132444656474a87f23897889f8c2a1cdb1d2f9b2c62f76a8799",
+          "header": "@@ -1358,6 +1253,11 @@",
+          "sha256": "ad86fd5f1bf3dd3965888f56da16365cb5b844f365035513c5f855941ffa1aa8",
           "basis": "成功增额且额度锁释放后检查余额恢复，覆盖批次累积增额与 SQLite 签到。"
         },
         {
-          "header": "@@ -1365,19 +1263,9 @@",
-          "sha256": "dbeb5f7e76bddecfea225ac2c7083e90f23a05fb76f9d6251074bfd9610cd948",
+          "header": "@@ -1365,19 +1265,9 @@",
+          "sha256": "2c8434e1d7f19438921f5bee3255bbc07df4861d48546f050f3d1cfcc3ef693b",
           "basis": "本地批量和同步调额都在余额锁中处理缓存增量与入库状态，避免和结算、水合交错。"
         },
         {
-          "header": "@@ -1405,19 +1293,9 @@",
-          "sha256": "75585e20a36c8a9a647beb0667805e4563efeed54419314d763b3cd1ed1017ed",
+          "header": "@@ -1405,19 +1295,9 @@",
+          "sha256": "2d05140eaf7cde797918d1198cf56c420acad7e995e56c81ab524e56f431d194",
           "basis": "扣额复用统一批量变更或直接写库，同步发布权威余额。"
         }
       ]
@@ -36202,7 +36202,7 @@
       ]
     },
     "router/api-router.go": {
-      "local_sha256": "e8c7d778df6621d53907231abe395e9da648b66577158813efe2edd433b0ad5a",
+      "local_sha256": "7c0a0c989b12cbf20581ee6db4df0ac0ebb6393b8550224f66b9f1a9fb431b80",
       "hunks": [
         {
           "header": "@@ -17,9 +17,10 @@",
@@ -36235,29 +36235,29 @@
           "basis": "AUTH-7/AUD-EXP-1/3/4：导出不限制总量或时间范围；controller 扩展预检写截止，包装链不支持时在流响应头前显式失败，取消/写失败跳过最终刷新且始终复位截止；router 的两个导出路径排除 gzip，middleware 审计 writer 增加 Unwrap 传递截止能力；model 分批查询，ClickHouse 单流分支去掉冗余判断。其他已审查接点保持原合同。"
         },
         {
-          "header": "@@ -222,15 +189,16 @@",
-          "sha256": "387eb122138a37f8a9c7cae10f3a9d500db249e860ff370b9118dd55af538499",
-          "basis": "AUTH-7/AUD-EXP-1/3/4：导出不限制总量或时间范围；controller 扩展预检写截止，包装链不支持时在流响应头前显式失败，取消/写失败跳过最终刷新且始终复位截止；router 的两个导出路径排除 gzip，middleware 审计 writer 增加 Unwrap 传递截止能力；model 分批查询，ClickHouse 单流分支去掉冗余判断。其他已审查接点保持原合同。"
+          "header": "@@ -222,15 +189,18 @@",
+          "sha256": "b141d9664bf89d312844583122280ad4ecbf119b9f9ee66ee37ba8dc90bedad7",
+          "basis": "AUTH-7/AUD-EXP-1/3/4：导出不限制总量或时间范围；controller 扩展预检写截止，包装链不支持时在流响应头前显式失败，取消/写失败跳过最终刷新且始终复位截止；router 的两个导出路径排除 gzip，middleware 审计 writer 增加 Unwrap 传递截止能力；model 分批查询，ClickHouse 单流分支去掉冗余判断。其他已审查接点保持原合同。 在 Root 设置路由下挂接加赠核对和带版本核定。 通过 Root 登录会话登记加赠核对与带版本核定，禁止个人访问令牌和缓存。"
         },
         {
-          "header": "@@ -248,6 +216,8 @@",
-          "sha256": "3c63ca03ec91a0a327ba65f93ced4eb282ef0314c3e817c333b38fa08955d198",
-          "basis": "AUTH-7/AUD-EXP-1/3/4：导出不限制总量或时间范围；controller 扩展预检写截止，包装链不支持时在流响应头前显式失败，取消/写失败跳过最终刷新且始终复位截止；router 的两个导出路径排除 gzip，middleware 审计 writer 增加 Unwrap 传递截止能力；model 分批查询，ClickHouse 单流分支去掉冗余判断。其他已审查接点保持原合同。"
+          "header": "@@ -248,6 +218,8 @@",
+          "sha256": "acda10c6bd31f695aa9c2f5cf59d9a058fbca96565e445236a051f0131343b0b",
+          "basis": "AUTH-7/AUD-EXP-1/3/4：导出不限制总量或时间范围；controller 扩展预检写截止，包装链不支持时在流响应头前显式失败，取消/写失败跳过最终刷新且始终复位截止；router 的两个导出路径排除 gzip，middleware 审计 writer 增加 Unwrap 传递截止能力；model 分批查询，ClickHouse 单流分支去掉冗余判断。其他已审查接点保持原合同。 在 Root 设置路由下挂接加赠核对和带版本核定。"
         },
         {
-          "header": "@@ -289,13 +259,14 @@",
-          "sha256": "e5bbcdfdb1f880fc966dbb95c3f1b010d3a146604e75fb77cfde56c33e56a387",
-          "basis": "AUTH-7/AUD-EXP-1/3/4：导出不限制总量或时间范围；controller 扩展预检写截止，包装链不支持时在流响应头前显式失败，取消/写失败跳过最终刷新且始终复位截止；router 的两个导出路径排除 gzip，middleware 审计 writer 增加 Unwrap 传递截止能力；model 分批查询，ClickHouse 单流分支去掉冗余判断。其他已审查接点保持原合同。"
+          "header": "@@ -289,13 +261,14 @@",
+          "sha256": "7e5ec5b3a1acb2cb9b2ef5582308e91edfdbe4f8f31e60e8ec76bd774838cac3",
+          "basis": "AUTH-7/AUD-EXP-1/3/4：导出不限制总量或时间范围；controller 扩展预检写截止，包装链不支持时在流响应头前显式失败，取消/写失败跳过最终刷新且始终复位截止；router 的两个导出路径排除 gzip，middleware 审计 writer 增加 Unwrap 传递截止能力；model 分批查询，ClickHouse 单流分支去掉冗余判断。其他已审查接点保持原合同。 在 Root 设置路由下挂接加赠核对和带版本核定。"
         },
         {
-          "header": "@@ -349,31 +320,19 @@",
-          "sha256": "e62f8fa9e23da420ce7aa15f47cb6360dbe75088bdbd09ccbb00e15cbe10a0b2",
-          "basis": "裁剪退役的 /system-info、/group 与 8542c9d64 按分组拆分的 /data/perf-metrics/summary，保留本地 /data/self/summary 与 /data/summary 仪表盘汇总。"
+          "header": "@@ -349,31 +322,19 @@",
+          "sha256": "2437897c4f372264c254d85cb821fda0723a88b5ad6b82245b044d0428428bd4",
+          "basis": "裁剪退役的 /system-info、/group 与 8542c9d64 按分组拆分的 /data/perf-metrics/summary，保留本地 /data/self/summary 与 /data/summary 仪表盘汇总。 在 Root 设置路由下挂接加赠核对和带版本核定。"
         },
         {
-          "header": "@@ -425,30 +384,5 @@",
-          "sha256": "1dfa7520411d8d8c4c537a779b79c03a8d5be6703b9c3752155ca86445597c41",
-          "basis": "裁剪退役的 /deployments (io.net) 路由。"
+          "header": "@@ -425,30 +386,5 @@",
+          "sha256": "cc58986e8bd1caae3f76cbba0ea073ce0763f06ae7e39d75385d3b03fea55840",
+          "basis": "裁剪退役的 /deployments (io.net) 路由。 在 Root 设置路由下挂接加赠核对和带版本核定。"
         }
       ]
     },
@@ -36907,7 +36907,7 @@
       ]
     },
     "relay/common/relay_info.go": {
-      "local_sha256": "a387619549050f53158b1385db492b90c1605127f1a8815a682530749adb4ec7",
+      "local_sha256": "5bdbdbd1f186e89e05a88150fd69ca801b937c4e667aa107420d59d56556300e",
       "hunks": [
         {
           "header": "@@ -59,8 +59,6 @@",
@@ -36925,64 +36925,64 @@
           "basis": "Playground 退役。"
         },
         {
-          "header": "@@ -153,42 +147,19 @@",
-          "sha256": "bb04c4082c68b6be299cc1dd510a401c0e854bc6f612ba528437de568add8afa",
-          "basis": "保留严格预扣、渠道倍率与路由状态，移除业务组、订阅、Playground 的预扣旁路。"
+          "header": "@@ -153,42 +147,20 @@",
+          "sha256": "973ffcc8d8a12f7665a2e0d7f0e621a97eec19f9075206422850cad657418c5e",
+          "basis": "保留严格预扣、渠道倍率与路由状态，移除业务组、订阅、Playground 的预扣旁路。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -210,15 +181,14 @@",
-          "sha256": "28edbe993f8f427901daab5457c0c7a215206dc2454f3c072585c053926e141d",
-          "basis": "重试重置渠道相关状态。"
+          "header": "@@ -210,15 +182,14 @@",
+          "sha256": "153c5086ce4203e9b941b4fd24fdd773684e12c034e77c36b427bcbcaba0dea8",
+          "basis": "重试重置渠道相关状态。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -342,8 +312,6 @@",
-          "sha256": "4cf99bab6ca3356fd79739b825258539ffaaff4f3eccb85641b914d00a1213e3",
-          "basis": "初始化使用单凭据。"
+          "header": "@@ -342,8 +313,6 @@",
+          "sha256": "dcaa89da4517ce29a35b8d17eeebbb717672066c1071eed14e53d73af8e08f2b",
+          "basis": "初始化使用单凭据。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -377,7 +345,7 @@",
-          "sha256": "83e6dc7ebcae4327fe01e8634ec83b5a4820b5da8b5fe76be506a9a599483512",
-          "basis": "按真实路径选择转换规则。"
+          "header": "@@ -377,7 +346,7 @@",
+          "sha256": "fe06d7e02c61ec65ce21b38a88525e359def7053d2d69bf75f22ca51acb52408",
+          "basis": "按真实路径选择转换规则。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -426,7 +394,6 @@",
-          "sha256": "3a8ca4d49f87c7856f9b7f068235aaa17a23ae3d2ad09aa17961b35107389324",
-          "basis": "移除 Playground 调试字段。"
+          "header": "@@ -426,7 +395,6 @@",
+          "sha256": "a01d2c76be7bfcfc843a7c898585389efcd8363f12021fea1e4558c1af4f94ae",
+          "basis": "移除 Playground 调试字段。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -439,8 +406,8 @@",
-          "sha256": "0d5b9cd291fa29e775a6f79450c716e3d2776f2c550e4c915a7305262c7aeebd",
-          "basis": "无分组日志。"
+          "header": "@@ -439,8 +407,8 @@",
+          "sha256": "70a67c014ea9545946f580dcadee8fe288e9a32355e9bd42de9b9317636b7e71",
+          "basis": "无分组日志。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -467,8 +434,8 @@",
-          "sha256": "807c122d14a2cc4ca6f24fd1779777a6fc9de04cbb061e0db3f9f50d690caf1f",
-          "basis": "无多凭据日志。"
+          "header": "@@ -467,8 +435,8 @@",
+          "sha256": "d4e45b3574ffc5955f4280dd66b82272494e11e6d1e293e3ff64d8208828f1bc",
+          "basis": "无多凭据日志。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -509,7 +476,6 @@",
-          "sha256": "2c45c1e8a9a8373133003307c0837c90260a9cf4df2bec45438e6b9497f1bca9",
-          "basis": "旧 Codex 渠道退役。"
+          "header": "@@ -509,7 +477,6 @@",
+          "sha256": "8533c60810e50a0ae67e36fc414995ae66adb01f434b83cf67a0488c736fd390",
+          "basis": "旧 Codex 渠道退役。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -660,12 +626,6 @@",
-          "sha256": "aaa33a0d16959cca58ded30b0506aa51fdadd5a16c5ec4a695648b093ff282fc",
-          "basis": "无令牌分组。"
+          "header": "@@ -660,12 +627,6 @@",
+          "sha256": "49da3bab1ac72d68284d5c5689884acf8369fa4708354140a10e905ef9f9e326",
+          "basis": "无令牌分组。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -690,19 +650,16 @@",
-          "sha256": "0432fc53ba7e8e9768e6336d01baa54892776a9503ddfcd55680da0e5bb57969",
-          "basis": "构造请求时使用渠道元数据。"
+          "header": "@@ -690,19 +651,16 @@",
+          "sha256": "7c0218790c11cd167320a639c89f14fb8952605e875ee5a80e0d0eb4bfe6f76d",
+          "basis": "构造请求时使用渠道元数据。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -724,12 +681,6 @@",
-          "sha256": "b981b670fd006b706820404688b22af5cf3d1c0938f18e9e44f5fa2e0ac26335",
-          "basis": "无 Playground 路径。"
+          "header": "@@ -724,12 +682,6 @@",
+          "sha256": "2db82399b725457f2ffd72ffdf1805306a17ff2ac2353763cf668d96275efbab",
+          "basis": "无 Playground 路径。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -1069,6 +1020,12 @@",
-          "sha256": "e282e34a9912444565d7d45087b457203592379bb67203ea7abc43c53ec1151d",
-          "basis": "每次上游尝试重置首个有效输出计时。"
+          "header": "@@ -1069,6 +1021,12 @@",
+          "sha256": "e6110fd7d55453620a7e090962480f1a1685ba70bdccdbbdf7973342d87b2fc2",
+          "basis": "每次上游尝试重置首个有效输出计时。 同步请求携带结算标识与实时操作序号。"
         }
       ]
     },
@@ -37037,97 +37037,97 @@
       ]
     },
     "service/billing_session.go": {
-      "local_sha256": "8f63553d5096fd368a4cbd0e86631592daf836ca2b39c5786368191e40b04825",
+      "local_sha256": "754153a1b3db80dc51f773894610c9f9790e337e76abbd0e22a5995df873f461",
       "hunks": [
         {
-          "header": "@@ -4,9 +4,7 @@",
-          "sha256": "a8494284da50edc7b0eccb885d9c6f1985157854667f8a764b684d856dfbfdd6",
-          "basis": "移除订阅计算依赖。"
+          "header": "@@ -4,19 +4,16 @@",
+          "sha256": "4562260bc929a19abcd45cf0dc8c65bd6657ffdc623064ccd0a72d7271c90748",
+          "basis": "移除订阅计算依赖。 严格预扣无信任旁路。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -14,9 +12,7 @@",
-          "sha256": "eb769adbaab79d1922e81bb8f9e46b8519813cac2f80d5e32893e7c8ba2f586f",
-          "basis": "严格预扣无信任旁路。"
+          "header": "@@ -55,21 +52,22 @@",
+          "sha256": "eed080c65116058322d09ece081635289bec67c5cca8371cb8b4a4cc3b355fb7",
+          "basis": "使用严格预扣，按实际路由补足额度。仅保留钱包资金源，结算、退款和令牌增量共用事务。同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -55,15 +51,12 @@",
-          "sha256": "24b6b447d2123edea333f705f0c5d7e39c4be0cba90aea6f2df7a8f0ff8e84fa",
-          "basis": "使用严格预扣，按实际路由补足额度。仅保留钱包资金源，结算、退款和令牌增量共用事务。"
+          "header": "@@ -88,19 +86,33 @@",
+          "sha256": "8e140d0d961bdaa23b197978459911f8b3fea746bfbb858ac0ec6b62af791a54",
+          "basis": "使用严格预扣，按实际路由补足额度。仅保留钱包资金源，结算、退款和令牌增量共用事务。同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -99,9 +92,6 @@",
-          "sha256": "0a7e5bfa1207f15363ef28f53a29da1094a81ef052812f505ff5806c44e425c4",
-          "basis": "使用严格预扣，按实际路由补足额度。仅保留钱包资金源，结算、退款和令牌增量共用事务。"
+          "header": "@@ -125,10 +137,7 @@",
+          "sha256": "d575d143bee82b58487ff26653384751e825ec48218d3ea22712e512245551fd",
+          "basis": "退款无订阅和 Playground 分支。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -125,10 +115,7 @@",
-          "sha256": "d64bb471a51fe6900fc8fdaade0a1be7e21b264299a217aedad515f358fd4377",
-          "basis": "退款无订阅和 Playground 分支。"
+          "header": "@@ -147,17 +156,21 @@",
+          "sha256": "335c27a72763ef78bfe90b4f390178108c6a9aaefc1b43d3bb6fe4a606f1f656",
+          "basis": "钱包退回实际预扣。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -151,13 +138,8 @@",
-          "sha256": "3138a7ba1602f24a8dcd8ed936ab914e08758888feb8051bd657034b5a988437",
-          "basis": "钱包退回实际预扣。"
+          "header": "@@ -173,14 +186,10 @@",
+          "sha256": "770a19f5f7cf3d98e9943a14bab9b9412d16211872146851f7075c41b624c1d4",
+          "basis": "按钱包预扣判断退款。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -179,10 +161,6 @@",
-          "sha256": "783725c21d0f587a929ddbdb773d7517165542769626ef956fd2d5e1fe0832ce",
-          "basis": "按钱包预扣判断退款。"
+          "header": "@@ -191,24 +200,28 @@",
+          "sha256": "70723015fdfaac96ef17487e9b7e9109522b28a24ecf6fef0c2930fcae4ea094",
+          "basis": "使用严格预扣，按实际路由补足额度。仅保留钱包资金源，结算、退款和令牌增量共用事务。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -191,24 +169,22 @@",
-          "sha256": "da0c3f7dbe77176db194c1f5cd32d24e80b0f66b891729cae94685d7570db63b",
-          "basis": "使用严格预扣，按实际路由补足额度。仅保留钱包资金源，结算、退款和令牌增量共用事务。"
+          "header": "@@ -217,7 +230,13 @@",
+          "sha256": "0e4cab4d6a504cb504d967b55a6f5610af33a38b8edb5a1a3feef5673f5e0c5f",
+          "basis": "补扣使用同一钱包策略。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -217,7 +193,7 @@",
-          "sha256": "4831de4a8ddcc3f7ccfbac3fdda660991843fbdeb6cd5c0c6eeb6e53e0edd403",
-          "basis": "补扣使用同一钱包策略。"
+          "header": "@@ -227,32 +246,26 @@",
+          "sha256": "0188949a8d1c691ba72e144f6ba969eaecdc335ae0e7ece708ce4e71187f0d7d",
+          "basis": "无信任免预扣。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -227,29 +203,20 @@",
-          "sha256": "c0a27fac89eb9df53b6cb6f7332da47c47ff2c634f353affa878ef4d5f793210",
-          "basis": "无信任免预扣。"
+          "header": "@@ -264,14 +277,13 @@",
+          "sha256": "c28922bcab1d51150e0010c15a920c4599db489f8a18ae253ab5199797be4aa9",
+          "basis": "回滚实际令牌扣量。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -264,14 +231,13 @@",
-          "sha256": "31601b9d1eae9e25f7173540caf073a105ff3d2f25e2e61bdae9601d8d1e5eb7",
-          "basis": "回滚实际令牌扣量。"
+          "header": "@@ -282,10 +294,6 @@",
+          "sha256": "e9b4048a38387ad3ce458728579f8cdd2f849e230d86a23d13c2cfb40317d6f7",
+          "basis": "移除订阅错误。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -282,10 +248,6 @@",
-          "sha256": "1ebde8b150889670181715612557ee1519f69b8c9727e9b4f99501db9fa0cdda",
-          "basis": "移除订阅错误。"
+          "header": "@@ -297,43 +305,14 @@",
+          "sha256": "31784af84222f1ccd19e76542f8eb8d9601ec1223842479f462b6f032410ddfe",
+          "basis": "预扣只走钱包。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -297,43 +259,14 @@",
-          "sha256": "212de66511596080ff3be17ea7e2fdd980be304dba1bfe6a70861414eb59c559",
-          "basis": "预扣只走钱包。"
+          "header": "@@ -344,57 +323,17 @@",
+          "sha256": "5b3dc2b9782ac50c01c31ef832a91fb365d1abb26b33d2fe193aeb7df373b0c9",
+          "basis": "无订阅补扣。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         },
         {
-          "header": "@@ -344,57 +277,17 @@",
-          "sha256": "5bfd419ec2f946a899a83c9d227db93fd452a440ccc0f63b1f8b84707d99005d",
-          "basis": "无订阅补扣。"
-        },
-        {
-          "header": "@@ -403,125 +296,42 @@",
-          "sha256": "17cc93391d4c81c759c7b0b2e019ba8ed323c28bdb2092ce8d91690d25019a95",
-          "basis": "中继上下文无订阅信息。"
+          "header": "@@ -403,125 +342,71 @@",
+          "sha256": "2517a1842fbde2fc203613476f59b54601a7b8b7eefbf57a20eeec70afe18d26",
+          "basis": "中继上下文无订阅信息。 同步预扣、追加、退款、终态和核对同源，异步任务保持原结算路径。"
         }
       ]
     },
     "service/funding_source.go": {
-      "local_sha256": "5835c29642aa1165343109d3cc168262dd02f91d372cfb64977ff505fd814569",
+      "local_sha256": "55f134d5340d24aa86358e159f2df364fc69238c1d14cc1d15565eb3a8173464",
       "hunks": [
         {
-          "header": "@@ -2,18 +2,17 @@",
-          "sha256": "ec5bfb9f5f9f741c746c9798a0ae93b52392b6848a827dac2968e1e8ed1bc086",
-          "basis": "资金来源仅钱包。"
+          "header": "@@ -2,23 +2,22 @@",
+          "sha256": "5bf3b280b57844b0317798d67b6bf3f2b101801e331458628196ec2598f58b18",
+          "basis": "同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。"
         },
         {
           "header": "@@ -29,7 +28,7 @@",
           "sha256": "ba260a6d8416110be571261239e62beac09e804718f81ee6924fb5b964532e7e",
           "basis": "余额不足直接终止。"
+        },
+        {
+          "header": "@@ -55,8 +54,8 @@",
+          "sha256": "430e6f8a8450adfac9393fb649b302d54e719ab8086e75258dc8b229b343a4b3",
+          "basis": "同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。"
         },
         {
           "header": "@@ -64,84 +63,5 @@",
@@ -37667,7 +37667,7 @@
       ]
     },
     "main.go": {
-      "local_sha256": "090c78a011542808b89bbe4702e0bbbe21709a59bf86fe7799754194833f6fcd",
+      "local_sha256": "333f410af182204b88ce60a55ccf113424bc569e6a91346429bbe1582f0259f4",
       "hunks": [
         {
           "header": "@@ -44,11 +44,11 @@",
@@ -37675,64 +37675,74 @@
           "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
         },
         {
-          "header": "@@ -66,7 +66,7 @@",
-          "sha256": "7d02552a2cb9e93a33ec3855a7b715fed8e797245a862490ac9cb909e61c3104",
+          "header": "@@ -60,13 +60,14 @@",
+          "sha256": "f13244570ad6922f2b5d25f17df93ce3655acc68d231621525b8cd136a0ddeed",
+          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。服务在业务迁移前获取主库单实例租约，退出时释放。"
+        },
+        {
+          "header": "@@ -77,11 +78,18 @@",
+          "sha256": "a51d54948e95d0be91f53d9c3ccff0ecfe5ff3ebe4a5728b0096de4bcfedb8c6",
+          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。服务在业务迁移前获取主库单实例租约，退出时释放。"
+        },
+        {
+          "header": "@@ -120,12 +128,17 @@",
+          "sha256": "fea27d98c437c44c98a0cf88d7519e80ff97b90b43f18cca7797cfbd54af25d0",
           "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
         },
         {
-          "header": "@@ -82,6 +82,10 @@",
-          "sha256": "a922b8df398a142531a23b5a7d944364a5cb875e08fe3d0c9de611932b4ef1b9",
+          "header": "@@ -136,17 +149,13 @@",
+          "sha256": "2b7de87dd8bc846432e250ab63113b6d729be423232d3cda81157d63718e525d",
           "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
         },
         {
-          "header": "@@ -120,12 +124,17 @@",
-          "sha256": "f2e0b368819e93c1f77a180b38d9d7633177022b871bc1a78243a8474fd820ca",
+          "header": "@@ -160,18 +169,7 @@",
+          "sha256": "0f60c21ae7600ab80475f3dda4253e93d5c44767184a94eaab669ca8db2f4584",
           "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
         },
         {
-          "header": "@@ -136,17 +145,13 @@",
-          "sha256": "26e8904fb4903278ef76a339e826b215be86dfcef90aab1dfc0a84eeed24763c",
+          "header": "@@ -187,7 +185,7 @@",
+          "sha256": "822427a809090fa9389a70958148deb24c9114f58101f7c01d839e52c3a1600f",
           "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
         },
         {
-          "header": "@@ -160,18 +165,7 @@",
-          "sha256": "f6e6370bec8196512a5c397cc8bf263bf1e516df73a54305551f1f55a2981cfa",
-          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
+          "header": "@@ -224,6 +222,11 @@",
+          "sha256": "fde9578df2823074bae4a80801a196e10422c76c65d14fe910361aae83d4d1c0",
+          "basis": "进程启动与请求准入受单实例租约约束。"
         },
         {
-          "header": "@@ -187,7 +181,7 @@",
-          "sha256": "23bb9c961ebf263c0a2d942c768f0b509d2c720fcf079488e211c4f95ee4bdac",
-          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
+          "header": "@@ -235,8 +238,8 @@",
+          "sha256": "175d2bf37388393b81f4d7dddbb8353be399e466672a968de07433a9ca9da652",
+          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。 进程启动与请求准入受单实例租约约束。"
         },
         {
-          "header": "@@ -235,8 +229,8 @@",
-          "sha256": "de4b9442035dbda522a2a53515d2fa6429d2721093fdbf0684b2e85aff4958f3",
-          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
+          "header": "@@ -253,8 +256,12 @@",
+          "sha256": "20b0715c2f5f595586ad932cdc68454d2277b67f9ecbab0aa5ad21d1fb3f4d04",
+          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。 进程启动与请求准入受单实例租约约束。"
         },
         {
-          "header": "@@ -253,8 +247,12 @@",
-          "sha256": "e690a7d5c9c22d9f2d65406975cd59308bab2d54c194e79e0c3d7c57422b5caf",
-          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
+          "header": "@@ -404,7 +411,7 @@",
+          "sha256": "1f1060bded9d3c5bbcc9d8c5cb96c64fe9db67d556a27b67207ad2f9a2a25897",
+          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。 进程启动与请求准入受单实例租约约束。"
         },
         {
-          "header": "@@ -404,7 +402,7 @@",
-          "sha256": "e4988bf1e6f1aea7b196375d4125e785f2cbc69826488b79bcd64182cce4a2a0",
-          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
+          "header": "@@ -427,10 +434,12 @@",
+          "sha256": "610ed2c196e67dafc2d50c704ff29759d11f1b2e3b5f270c35ff0bfd8be48b55",
+          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。服务在业务迁移前获取主库单实例租约，退出时释放。 进程启动与请求准入受单实例租约约束。"
         },
         {
-          "header": "@@ -427,7 +425,7 @@",
-          "sha256": "798bfc1c994686f6a1764bf45e3da0b358bf82a667593a4aff46011784398587",
-          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
+          "header": "@@ -451,7 +460,11 @@",
+          "sha256": "cecd227945261be1f66f2d88af17065d82816a60594b83c64bb776f881bd7c35",
+          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。服务在业务迁移前获取主库单实例租约，退出时释放。 进程启动与请求准入受单实例租约约束。"
         },
         {
-          "header": "@@ -485,6 +483,10 @@",
-          "sha256": "da5ba2856579c20cd3955a0c28896ca4efc641ef5c060adfaf6a6bdc5810be0b",
-          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。"
+          "header": "@@ -485,6 +498,10 @@",
+          "sha256": "669ac95bde517f251f703e26e8c7ae9685ebcff59d09bf8e1925bfba87fed63b",
+          "basis": "保留单节点与 Vue 嵌入、品牌、路由观测、加赠初始化，排除退役渠道、默认模型价格和多节点流程。 进程启动与请求准入受单实例租约约束。"
         }
       ]
     },
     "model/main.go": {
-      "local_sha256": "d5175c07d6d4a68e034ea6a68262f1c80f51c7f312863e36cd777794a696a583",
+      "local_sha256": "8a31fe17e3eafe202be0603e0b883322b20e87c1f17c921ff6666f0d94804878",
       "hunks": [
         {
           "header": "@@ -19,13 +19,11 @@",
@@ -37750,44 +37760,49 @@
           "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
         },
         {
-          "header": "@@ -196,6 +197,9 @@",
-          "sha256": "21a48f4307e234394678c44919ad0a54c00d1b50582e4a0e1663a5e0336d38cb",
+          "header": "@@ -184,7 +185,9 @@",
+          "sha256": "1ef03ff5c674927a625153c074ea3ad15321c89654086ff52aaa9364ddf2d57b",
+          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。服务在业务迁移前获取主库单实例租约，退出时释放。"
+        },
+        {
+          "header": "@@ -196,10 +199,18 @@",
+          "sha256": "07c2797be6977af121ca482b3ab04cdb8b420e135e22d8201319ed6f3468aee2",
+          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。服务在业务迁移前获取主库单实例租约，退出时释放。"
+        },
+        {
+          "header": "@@ -324,14 +335,15 @@",
+          "sha256": "bde7447c91f40fb66f63d73409259d6c380db3f049fc180eefa66c8cb76c6390",
           "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
         },
         {
-          "header": "@@ -324,14 +328,15 @@",
-          "sha256": "f571ee7474aeb100b4af565eebf2433b77448240b49a27ae32a09e38f81271ce",
+          "header": "@@ -355,6 +367,8 @@",
+          "sha256": "f0203fa7b3b0c30fb3dca33b02e2f1066a2fa0002b4d4667afa9583050452024",
           "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
         },
         {
-          "header": "@@ -355,6 +360,8 @@",
-          "sha256": "cfac8a84d5768354c48b3f8f3e9df8d879ee5f3b2fe1dfd4664e0dbb7930b614",
-          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
+          "header": "@@ -365,22 +379,48 @@",
+          "sha256": "7b982b43913929e2cb11af715001ca5c3b7910aec3ee82709d2c0f7c1e2d93ed",
+          "basis": "保留迁移前旧库防护及本地扩展表注册，注册独立渠道和上游账号动物映射并一次性复制有效定制，移除业务分组和站内订阅迁移。服务在业务迁移前获取主库单实例租约，退出时释放。同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 迁移单实例租约、同步结算凭据与加赠事件。"
         },
         {
-          "header": "@@ -365,22 +372,39 @@",
-          "sha256": "1f76c1dac15446e509071293317dbea9f220714f3601cb0d34283ea59de86c47",
-          "basis": "保留迁移前旧库防护及本地扩展表注册（含 ChannelIdentity 渠道动物映射表），移除业务分组和站内订阅迁移。"
+          "header": "@@ -389,15 +429,6 @@",
+          "sha256": "01eb1e3b5b129c28e2a8ed4a01c549f75c978359cef4fb5c7a4cdc113ccccc27",
+          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。 迁移单实例租约、同步结算凭据与加赠事件。"
         },
         {
-          "header": "@@ -389,15 +413,6 @@",
-          "sha256": "b5c81da578ea3ef15a1d4957eda92002119e06b5d35d04e7a8625f7916d369b3",
-          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
+          "header": "@@ -461,7 +492,6 @@",
+          "sha256": "fb4ae028e15ad277104bca01e6e10ba741e2aecbb9a7054b764fbc068153defc",
+          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。 迁移单实例租约、同步结算凭据与加赠事件。"
         },
         {
-          "header": "@@ -461,7 +476,6 @@",
-          "sha256": "80f13818f42d8bf465509a2c697444e3aa458e6686de3fc0fd5d04315a5806b8",
-          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
+          "header": "@@ -499,90 +529,6 @@",
+          "sha256": "a9d642f5bb23195965e8c3cbff5d07f73d07b66053aa7ccdd3a9be68d768fa95",
+          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。 迁移单实例租约、同步结算凭据与加赠事件。"
         },
         {
-          "header": "@@ -499,90 +513,6 @@",
-          "sha256": "d332b941da4b0fc1971f655b6716119f6523bfd4cb04792c9ee57243191d4d12",
-          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
-        },
-        {
-          "header": "@@ -638,66 +568,6 @@",
-          "sha256": "b780125312ce4b2d124902d59baddb2eb7e6335c5ff73844149140382a2d6db6",
-          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。"
+          "header": "@@ -638,66 +584,6 @@",
+          "sha256": "0c767771e6169981ce05ce41238f007fcab79a034ab41fae5793cbd9b0ec909d",
+          "basis": "保留迁移前旧库防护及本地扩展表注册，移除业务分组和站内订阅迁移。 迁移单实例租约、同步结算凭据与加赠事件。"
         }
       ]
     },
@@ -37812,12 +37827,12 @@
       ]
     },
     "model/system_task.go": {
-      "local_sha256": "815387460559094f0c2cbf5a79366192306d3bef4d6fe87cc8402e4785f1d756",
+      "local_sha256": "5df5bbbd77b0a4e988810a50288b0524319f3054967d2ce6b6bc0cecf2cd8a62",
       "hunks": [
         {
-          "header": "@@ -19,13 +19,16 @@",
-          "sha256": "60b4b6166587484bed1fc4ebb38f4b47f0bbc1ee2f619105b873c6dc1adc370c",
-          "basis": "保留工单清理、上游管理等单节点系统任务。"
+          "header": "@@ -19,13 +19,17 @@",
+          "sha256": "652a68c47599630ac20ca39d113b38afcec3c3a4cc5bdf31d489a428c9ba5b0e",
+          "basis": "保留工单清理、上游管理等单节点系统任务。同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。"
         }
       ]
     },
@@ -37887,7 +37902,7 @@
       ]
     },
     "relay/mjproxy_handler.go": {
-      "local_sha256": "c5ba0055d9f0dd6ea76da43840533a383027d2843969974d679f0a6bc4f95e1f",
+      "local_sha256": "2d966e2aa8927fb47e17ce10c8d1bae20b4028058784c416dd522c4e541bf2c9",
       "hunks": [
         {
           "header": "@@ -2,6 +2,7 @@",
@@ -37901,8 +37916,8 @@
         },
         {
           "header": "@@ -212,25 +213,15 @@",
-          "sha256": "5a3e483ac9e75bc5e5204a3661c3d0878a032187c55b4b93e651562839b46a30",
-          "basis": "原任务固定原渠道，沿用即时并发、严格预扣及渠道倍率，无业务组字段。"
+          "sha256": "58dde99f88b4ae87df1783b5451bf95032c269558427e187b00d9fb29b39f0e4",
+          "basis": "原任务固定原渠道，沿用即时并发、严格预扣及渠道倍率，无业务组字段。 任务交付图片不登记同步用量。"
         },
         {
           "header": "@@ -277,10 +268,10 @@",
@@ -37931,8 +37946,8 @@
         },
         {
           "header": "@@ -535,23 +460,14 @@",
-          "sha256": "4b5663b724f0bc7560044bee1c02f148c8f253685f89471a1dbd9d3022393aac",
-          "basis": "原任务固定原渠道，沿用即时并发、严格预扣及渠道倍率，无业务组字段。"
+          "sha256": "69526c9f369361b819b656160e275854443032268fdbbaacebac52c13aaf9ec8",
+          "basis": "原任务固定原渠道，沿用即时并发、严格预扣及渠道倍率，无业务组字段。 任务交付图片不登记同步用量。"
         },
         {
           "header": "@@ -655,11 +571,11 @@",
@@ -37952,7 +37967,7 @@
       ]
     },
     "relay/relay_task.go": {
-      "local_sha256": "7f076b19b87948f2b71dabacff1ceb7c10fda22ab0d1dc417f1657b75d64c9a8",
+      "local_sha256": "d31cbad67d74b34d1a6313bb07a58d596994f2f5ad3552a9230121914b9a8627",
       "hunks": [
         {
           "header": "@@ -32,60 +32,6 @@",
@@ -37975,9 +37990,9 @@
           "basis": "任务失败原因继续净化；按路由 opt-in 仅投影允许的上游状态、Retry-After 与公共错误码，不保留响应正文。"
         },
         {
-          "header": "@@ -415,7 +360,6 @@",
-          "sha256": "c6da48eef34a2f9bfc5564bdd68c999482cf34d2c3348d166f736f19001f5164",
-          "basis": "任务失败原因继续净化；按路由 opt-in 仅投影允许的上游状态、Retry-After 与公共错误码，不保留响应正文。"
+          "header": "@@ -415,8 +360,7 @@",
+          "sha256": "b6927646a84d912a466e6ba963f810455277a10a88a71b802fa46911b666a054",
+          "basis": "任务失败原因继续净化；按路由 opt-in 仅投影允许的上游状态、Retry-After 与公共错误码，不保留响应正文。 异步任务预扣排除同步用量。"
         },
         {
           "header": "@@ -447,14 +391,18 @@",
@@ -38107,27 +38122,47 @@
       ]
     },
     "service/billing.go": {
-      "local_sha256": "26e2a1ae4e781eebfe179bd31853cb8a470033e21a0f6d0345c6671b2ac08be4",
+      "local_sha256": "5daef4c48d2f74e492304f3f02f7f7b056c8aee9b7e6ae3f5dbc4009b21f9658",
       "hunks": [
         {
-          "header": "@@ -16,11 +16,10 @@",
-          "sha256": "979f756bfe67b45a4a55fe1254c53fa79d4fa2fe1d9ccfce1cf4b977988884a9",
-          "basis": "仅保留钱包资金来源与严格预扣，结算后检查余额提醒。"
+          "header": "@@ -4,6 +4,7 @@",
+          "sha256": "0281691ea2496b4f5fc2c69ca51360cc927fd20b45b7cb495490dd6555c943bf",
+          "basis": "同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。"
         },
         {
-          "header": "@@ -65,7 +64,7 @@",
-          "sha256": "9207453c3d5af972b8510e36c82e715c9504f5d19aceb0594139c5ef906db366",
-          "basis": "无订阅、Playground 和信任旁路。统一判断空失败并结算钱包与令牌，计入本地同步消费统计及加赠窗口。"
+          "header": "@@ -16,15 +17,22 @@",
+          "sha256": "fc966756ff3a1dd520a56024fd2a129186fc67319bc6b5ce278d7f2ac387ccc1",
+          "basis": "仅保留钱包资金来源与严格预扣，结算后检查余额提醒。 区分同步和任务预扣，保留原费用口径。"
         },
         {
-          "header": "@@ -127,7 +126,7 @@",
-          "sha256": "8f6ac2f6f1e3aabc307ccae9aa3c52a38e798cd89e9d8fcd3b307686c2914251",
-          "basis": "无订阅、Playground 和信任旁路。统一判断空失败并结算钱包与令牌，计入本地同步消费统计及加赠窗口。"
+          "header": "@@ -51,7 +59,7 @@",
+          "sha256": "807c56b8a338c95890987653b9d5615a5f1587ebfcb49317695971ff7efefb71",
+          "basis": "区分同步和任务预扣，保留原费用口径。"
         },
         {
-          "header": "@@ -170,13 +169,9 @@",
-          "sha256": "84b55ace2fbd205769482328381f5d5eeaed13c531867b35409e667cd2c86899",
-          "basis": "仅保留钱包资金来源与严格预扣，结算后检查余额提醒。"
+          "header": "@@ -65,7 +73,7 @@",
+          "sha256": "570e69048721b7492525105daf95ce4a7b4c2ffdd1a0262065ffff43f5765ad9",
+          "basis": "无订阅、Playground 和信任旁路。统一判断空失败并结算钱包与令牌，计入本地同步消费统计及加赠窗口。 区分同步和任务预扣，保留原费用口径。"
+        },
+        {
+          "header": "@@ -110,7 +118,10 @@",
+          "sha256": "84241ed65efc1afe1d0b128d7970947e3838d401aaa0bbad36b44e751fd14fde",
+          "basis": "同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 区分同步和任务预扣，保留原费用口径。"
+        },
+        {
+          "header": "@@ -124,6 +135,17 @@",
+          "sha256": "0e9099da62e672243a376e066f16accdcc4e85cf6c43cffbd74046252282ad40",
+          "basis": "同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 区分同步和任务预扣，保留原费用口径。"
+        },
+        {
+          "header": "@@ -138,6 +160,10 @@",
+          "sha256": "dec5f5c20dc72ff448948ca3f9b391288c32d7b4ce114406f5477d3e2d35edfa",
+          "basis": "同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 区分同步和任务预扣，保留原费用口径。"
+        },
+        {
+          "header": "@@ -166,25 +192,27 @@",
+          "sha256": "605b5fa3e309d2774882fe9cca1436c4141d0965187980905b15a08082949367",
+          "basis": "同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 区分同步和任务预扣，保留原费用口径。"
         }
       ]
     },
@@ -38297,7 +38332,7 @@
       ]
     },
     "service/quota.go": {
-      "local_sha256": "85c1591ec1a904197668ef3b2bbe06c0363c22f4d12306cb6fc4d1045c1f909c",
+      "local_sha256": "701df260ee71142190658f73bcc310aa58f9f84baece51fcf5505744b5f5146d",
       "hunks": [
         {
           "header": "@@ -7,7 +7,6 @@",
@@ -38330,74 +38365,79 @@
           "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
         },
         {
-          "header": "@@ -203,7 +180,7 @@",
-          "sha256": "18175b38c83a2d6a143cf6af64a5c1b19a1d5fdd7639921901a83acb439e6f25",
-          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
+          "header": "@@ -157,15 +134,22 @@",
+          "sha256": "0cc0af10c6ba2895223c73f04a53a50382a28d829a34235616680b0989df9604",
+          "basis": "同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -216,11 +193,11 @@",
-          "sha256": "918908fbc7b5c5e1418dd26601024e1a47c31e94ebbf3605e727231289e203f6",
-          "basis": "音频和实时使用渠道倍率与严格预扣，按实际差额记录同步消费及加赠窗口。去除业务组和订阅，沿用本地余额锁的提醒语义。"
+          "header": "@@ -203,7 +187,7 @@",
+          "sha256": "7b5e5eeab6e91a0232c483d097114f1555cbe97085342468efc503c03d4f4862",
+          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -232,17 +209,17 @@",
-          "sha256": "35457a95d6acec0adb07afd43e75276b38b403e9595d9fea67e00d058ff54b3c",
-          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
+          "header": "@@ -216,11 +200,11 @@",
+          "sha256": "983d88ab372a49ea3b964e3218bcd79cee9e333da0c19c19f839aa0b3bba3b50",
+          "basis": "音频和实时使用渠道倍率与严格预扣，按实际差额记录同步消费及加赠窗口。去除业务组和订阅，沿用本地余额锁的提醒语义。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -259,8 +236,8 @@",
-          "sha256": "d1d5e653a2fb6f9aed1f7452d58cdb0ae484c66d922c42c9562740597d075b10",
-          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
+          "header": "@@ -232,17 +216,17 @@",
+          "sha256": "b2bdd7bdd71c8b1f50a1d51fbc2f512d175ef0493867c05305f1066674d976fb",
+          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -277,39 +254,10 @@",
-          "sha256": "8ef124dc37a554df2ff5614e939d423812b9d2899199bcd98054b4232e051e2b",
-          "basis": "音频和实时使用渠道倍率与严格预扣，按实际差额记录同步消费及加赠窗口。去除业务组和订阅，沿用本地余额锁的提醒语义。"
+          "header": "@@ -259,8 +243,8 @@",
+          "sha256": "b9030777841762eedbd6f237bb30442144f93ffb59184f23b542447db589a393",
+          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -341,7 +289,7 @@",
-          "sha256": "b2d5e65931d8511815e42f962841aa8ae57fa43b2afdb0bcd2d3099e294e2cda",
-          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
+          "header": "@@ -277,39 +261,10 @@",
+          "sha256": "396efad0a7f3dc962027f443c39d0ef34acb22aeec3b96be1e41e79997e0663f",
+          "basis": "音频和实时使用渠道倍率与严格预扣，按实际差额记录同步消费及加赠窗口。去除业务组和订阅，沿用本地余额锁的提醒语义。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -354,11 +302,11 @@",
-          "sha256": "08c9f96c11023d31ed775572a7600e57bf5c4275cc31ffe266a7c019890f7391",
-          "basis": "音频和实时使用渠道倍率与严格预扣，按实际差额记录同步消费及加赠窗口。去除业务组和订阅，沿用本地余额锁的提醒语义。"
+          "header": "@@ -341,7 +296,7 @@",
+          "sha256": "7ba182191c0c6392dead00aa0fb76661e404cf669c8c5563aba14630ed370853",
+          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -370,17 +318,17 @@",
-          "sha256": "b0e0ad75e58f68ab3744882e2efb231f87ba473f1b5ce24fd4ef1c8db0672089",
-          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
+          "header": "@@ -354,11 +309,11 @@",
+          "sha256": "f217d18dc1a079a66c72cacc93138089d50c69a7a26374cea95053380c22ebd6",
+          "basis": "音频和实时使用渠道倍率与严格预扣，按实际差额记录同步消费及加赠窗口。去除业务组和订阅，沿用本地余额锁的提醒语义。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -397,8 +345,8 @@",
-          "sha256": "a5e989f3b89165d59ca23cf1f13b36030727872febe8a99f5e21378c64eb05c6",
-          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
+          "header": "@@ -370,17 +325,17 @@",
+          "sha256": "a3d9835df16214b87180d005cf5dc102131241c4b5ae15d502e775e4951a23c6",
+          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -415,7 +363,6 @@",
-          "sha256": "84a6b6fdfd346daaab4ea480d0f252a4c9ef8e487a52f9fa9043417b8e3fec16",
-          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
+          "header": "@@ -397,8 +352,8 @@",
+          "sha256": "840ed557dd1aa97c878a53398d45828daf6c4ed95bd65aba17a9266bda9bd4d6",
+          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -424,9 +371,6 @@",
-          "sha256": "2634e081ff0ddfdcaad9d6a782782827718ed6950a7d1e38a9bf392551e427a4",
-          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。"
+          "header": "@@ -415,7 +370,6 @@",
+          "sha256": "b501b2f3e8142fce9d1b51cd16ef3f568066608293a711793c7aba8153274427",
+          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -446,19 +390,9 @@",
-          "sha256": "0acafee9018b3e20f64668ec57d9a880c51c889818f7aaa5b587d9b519ffcca6",
-          "basis": "音频和实时使用渠道倍率与严格预扣，按实际差额记录同步消费及加赠窗口。去除业务组和订阅，沿用本地余额锁的提醒语义。"
+          "header": "@@ -424,9 +378,6 @@",
+          "sha256": "47a76b850aec6e58fae063f8caee366742c587e88a69c9d23948b43f911cc79b",
+          "basis": "使用渠道倍率与钱包结算，保留同步加赠统计，异步通知前复制必要用户信息，删除订阅专用提醒。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -469,53 +403,27 @@",
-          "sha256": "4c898d889aafcc32acd1620dc19b89c2eb4fda44b0eb7b6de7ea97dbe10377d3",
-          "basis": "启动异步提醒前只取出用户 ID、邮箱和通知设置，避免持续引用请求对象。"
+          "header": "@@ -446,19 +397,13 @@",
+          "sha256": "050e2b4297c825d1301066cc561942aafeba106b4ba1f4f69c5d09ccfe6cf3e6",
+          "basis": "音频和实时使用渠道倍率与严格预扣，按实际差额记录同步消费及加赠窗口。去除业务组和订阅，沿用本地余额锁的提醒语义。同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         },
         {
-          "header": "@@ -540,17 +448,6 @@",
-          "sha256": "58623951e4c06a768894e404e7dededcc4688198273defa18267c4b638c8d770",
-          "basis": "剔除订阅阈值逻辑，钱包使用结算后余额与单次提醒标记。"
+          "header": "@@ -469,53 +414,27 @@",
+          "sha256": "580846a2140bba953dcf42085dae62859943ae6af567702a9bc5072dcf761c0f",
+          "basis": "启动异步提醒前只取出用户 ID、邮箱和通知设置，避免持续引用请求对象。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
+        },
+        {
+          "header": "@@ -540,17 +459,6 @@",
+          "sha256": "3e62141b5e08846cc7e492ed0ec00f7c6ce92bd5ef28a85ceebad0cd8cf95865",
+          "basis": "剔除订阅阈值逻辑，钱包使用结算后余额与单次提醒标记。 同步与实时用量按操作序号、终态收敛，任务不进入加赠。"
         }
       ]
     },
@@ -38427,7 +38467,7 @@
       ]
     },
     "model/quota_settlement.go": {
-      "local_sha256": "0ddba83b1f4760a2ed2af2742ecb35883dc8f977d78a371bc919ebc943d09782",
+      "local_sha256": "0eec91d95b506907d25d702a845e80507b7192603674f260107d42e711105ebd",
       "hunks": [
         {
           "header": "@@ -2,12 +2,12 @@",
@@ -38435,19 +38475,24 @@
           "basis": "预扣、批量写回与同步结算共用单节点余额锁。先清待刷差额，再以同一事务变更钱包和令牌，按提交结果区分确定回滚和未知状态，同步刷新或失效缓存。"
         },
         {
-          "header": "@@ -16,146 +16,78 @@",
-          "sha256": "44fb568bff1cbf4df6f885c95018e3da055cc6cf4974f94e6918bf3fe1ab6c89",
-          "basis": "预扣、批量写回与同步结算共用单节点余额锁。先清待刷差额，再以同一事务变更钱包和令牌，按提交结果区分确定回滚和未知状态，同步刷新或失效缓存。"
+          "header": "@@ -16,85 +16,36 @@",
+          "sha256": "7888c566c2f9933ae121312025a311a9df0a55cd2cad5c66dd084fa4cd4cc1a0",
+          "basis": "预扣、批量写回与同步结算共用单节点余额锁。先清待刷差额，再以同一事务变更钱包和令牌，按提交结果区分确定回滚和未知状态，同步刷新或失效缓存。 同事务锁定租约、余额、令牌和结算凭据，协调存量队列，统计故障隔离。"
         },
         {
-          "header": "@@ -168,7 +100,7 @@",
-          "sha256": "ad957fc8baa933a97df74fd92cd7b5a0098f960b4553ee53defb3ffc1423892c",
-          "basis": "预扣、批量写回与同步结算共用单节点余额锁。先清待刷差额，再以同一事务变更钱包和令牌，按提交结果区分确定回滚和未知状态，同步刷新或失效缓存。"
+          "header": "@@ -102,60 +53,67 @@",
+          "sha256": "dd2c6f9cba5773d1100e1559c501a070bc162c6ef9ef06b3e7d02fffc6d68f37",
+          "basis": "预扣、批量写回与同步结算共用单节点余额锁。先清待刷差额，再以同一事务变更钱包和令牌，按提交结果区分确定回滚和未知状态，同步刷新或失效缓存。同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 同事务锁定租约、余额、令牌和结算凭据，协调存量队列，统计故障隔离。"
         },
         {
-          "header": "@@ -180,23 +112,17 @@",
-          "sha256": "d3fde4db53fef2d4e6918362da8dbf31357fb276b317a498b6d241caac0c0993",
-          "basis": "预扣、批量写回与同步结算共用单节点余额锁。先清待刷差额，再以同一事务变更钱包和令牌，按提交结果区分确定回滚和未知状态，同步刷新或失效缓存。"
+          "header": "@@ -163,13 +121,20 @@",
+          "sha256": "40b79b6606e3078e2cd7506a6d58d8fc9fa4a0eac5c8648daf198b6d32e662ec",
+          "basis": "预扣、批量写回与同步结算共用单节点余额锁。先清待刷差额，再以同一事务变更钱包和令牌，按提交结果区分确定回滚和未知状态，同步刷新或失效缓存。同步结算按稳定标识写入可补记的加赠用量，任务计费排除，见 SYNC_LEDGER.md#充值加赠接点。 同事务锁定租约、余额、令牌和结算凭据，协调存量队列，统计故障隔离。"
+        },
+        {
+          "header": "@@ -180,23 +145,17 @@",
+          "sha256": "4eb806ef76c955c60458f0a3c5ec25d0a5f2fcbcc29fa8d023880589e5783cd4",
+          "basis": "预扣、批量写回与同步结算共用单节点余额锁。先清待刷差额，再以同一事务变更钱包和令牌，按提交结果区分确定回滚和未知状态，同步刷新或失效缓存。 同事务锁定租约、余额、令牌和结算凭据，协调存量队列，统计故障隔离。"
         }
       ]
     },

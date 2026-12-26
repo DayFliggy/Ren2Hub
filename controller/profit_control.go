@@ -361,15 +361,16 @@ func GetChannelProfitDetail(c *gin.Context) {
 }
 
 type updateChannelProfitRequest struct {
-	ExpectedVersion       *int64 `json:"expected_version"`
-	RechargePriceCNY      string `json:"recharge_price_cny"`
-	FallbackUpstreamRatio string `json:"fallback_upstream_ratio"`
-	ModelPriceRatios      string `json:"model_price_ratios"`
-	Exempt                bool   `json:"exempt"`
-	TargetMarginPercent   string `json:"target_margin_percent"`
-	BufferPercent         string `json:"buffer_percent"`
-	EnforceMode           string `json:"enforce_mode"`
-	AllFailPolicy         string `json:"all_fail_policy"`
+	RepairModelPriceRatios bool   `json:"repair_model_price_ratios"`
+	ExpectedVersion        *int64 `json:"expected_version"`
+	RechargePriceCNY       string `json:"recharge_price_cny"`
+	FallbackUpstreamRatio  string `json:"fallback_upstream_ratio"`
+	ModelPriceRatios       string `json:"model_price_ratios"`
+	Exempt                 bool   `json:"exempt"`
+	TargetMarginPercent    string `json:"target_margin_percent"`
+	BufferPercent          string `json:"buffer_percent"`
+	EnforceMode            string `json:"enforce_mode"`
+	AllFailPolicy          string `json:"all_fail_policy"`
 }
 
 func UpdateChannelProfitConfig(c *gin.Context) {
@@ -428,7 +429,7 @@ func UpdateChannelProfitConfig(c *gin.Context) {
 			blocked = true
 			return nil
 		}
-		if err := model.SaveChannelProfitConfig(record, *req.ExpectedVersion); err != nil {
+		if err := model.SaveChannelProfitConfigWithRepair(record, *req.ExpectedVersion, req.RepairModelPriceRatios); err != nil {
 			return err
 		}
 		service.InvalidateProfitControlCache()
@@ -447,12 +448,13 @@ func UpdateChannelProfitConfig(c *gin.Context) {
 		return
 	}
 	recordManageAudit(c, "channel.profit_config.update", map[string]any{
-		"channel_id":   channelID,
-		"from_version": *req.ExpectedVersion,
-		"to_version":   record.Version,
-		"exempt":       record.Exempt,
-		"enforce_mode": record.EnforceMode,
-		"force":        force,
+		"channel_id":                channelID,
+		"from_version":              *req.ExpectedVersion,
+		"to_version":                record.Version,
+		"exempt":                    record.Exempt,
+		"repair_model_price_ratios": req.RepairModelPriceRatios,
+		"enforce_mode":              record.EnforceMode,
+		"force":                     force,
 	})
 	detail, err := service.GetChannelProfitDetail(channelID)
 	if err != nil {

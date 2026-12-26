@@ -213,7 +213,7 @@ func RelaySwapFace(c *gin.Context, info *relaycommon.RelayInfo) *dto.MidjourneyR
 		}
 	}
 
-	if apiErr := service.PreConsumeBilling(c, priceData.Quota, info); apiErr != nil {
+	if apiErr := service.PreConsumeTaskBilling(c, priceData.Quota, info); apiErr != nil {
 		return service.MidjourneyErrorWrapper(constant.MjRequestError, apiErr.Error())
 	}
 	defer info.Billing.Refund(c)
@@ -461,7 +461,7 @@ func RelayMidjourneySubmit(c *gin.Context, relayInfo *relaycommon.RelayInfo) *dt
 	}
 
 	if consumeQuota {
-		if apiErr := service.PreConsumeBilling(c, priceData.Quota, relayInfo); apiErr != nil {
+		if apiErr := service.PreConsumeTaskBilling(c, priceData.Quota, relayInfo); apiErr != nil {
 			return service.MidjourneyErrorWrapper(constant.MjRequestError, apiErr.Error())
 		}
 		defer relayInfo.Billing.Refund(c)

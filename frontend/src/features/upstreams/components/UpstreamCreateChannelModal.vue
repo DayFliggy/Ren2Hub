@@ -2,26 +2,19 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { channelIdentitiesApi } from '@/api/channelIdentities'
 import {
   upstreamsApi,
   type UpstreamAccount,
   type UpstreamChannelInput,
   type UpstreamRemoteKey,
 } from '@/api/upstreams'
-import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
 import FilterSelect from '@/components/common/FilterSelect.vue'
 import FormField from '@/components/common/FormField.vue'
 import TextInput from '@/components/common/TextInput.vue'
-import {
-  ANIMAL_SPECIES,
-  lookupAnimalSpecies,
-} from '@/constants/animalIdentities'
 import { useToast } from '@/composables/useToast'
-import { useAuthStore } from '@/stores/auth'
 import { isValidChannelRatio } from '@/utils/channelRatio'
 import {
   buildKeyInput,
@@ -44,11 +37,8 @@ const emit = defineEmits<{
   created: [channelId: number]
   partial: []
 }>()
-const { t, te, locale } = useI18n()
-const auth = useAuthStore()
+const { t, te } = useI18n()
 const toast = useToast()
-
-const canWriteChannel = computed(() => auth.hasPermission('channel', 'write'))
 
 const keyForm = ref<KeyForm>(defaultKeyForm(props.account.platform, null))
 const form = reactive({
@@ -57,10 +47,6 @@ const form = reactive({
   baseUrl: '',
   ratioSync: false,
   factor: '1',
-  customAnimal: false,
-  animalKey: ANIMAL_SPECIES[0]!.key,
-  animalNameZh: '',
-  animalNameEn: '',
 })
 const nameTouched = ref(Boolean(props.remoteKey))
 const busy = ref(false)
@@ -82,15 +68,6 @@ const title = computed(() =>
     : t('upstreams.channelForm.newKeyTitle')
 )
 const groups = computed(() => groupOptions(props.account, false, t))
-const selectedSpecies = computed(() => lookupAnimalSpecies(form.animalKey))
-const animalOptions = computed(() =>
-  ANIMAL_SPECIES.map((s) => ({
-    value: s.key,
-    label: locale.value.toLowerCase().startsWith('en')
-      ? `${s.nameEn} (${s.nameZh})`
-      : `${s.nameZh} (${s.nameEn})`,
-  }))
-)
 const groupPlatform = computed(() => {
   if (props.account.platform !== 'sub2api') return null
   const id = props.remoteKey
@@ -159,37 +136,19 @@ async function create(input: UpstreamChannelInput): Promise<number | null> {
   }
 }
 
-async function applyFollowUps(channelId: number) {
-  if (form.ratioSync) {
-    try {
-      await upstreamsApi.updateBinding(props.account.id, channelId, {
-        ratio_sync_enabled: true,
-        ratio_sync_factor: form.factor.trim(),
+async function enableRatioSync(channelId: number) {
+  try {
+    await upstreamsApi.updateBinding(props.account.id, channelId, {
+      ratio_sync_enabled: true,
+      ratio_sync_factor: form.factor.trim(),
+    })
+  } catch (cause) {
+    toast.error(
+      t('upstreams.channelForm.followUpFailed', {
+        id: channelId,
+        text: upstreamErrorText(cause, t, te),
       })
-    } catch (cause) {
-      toast.error(
-        t('upstreams.channelForm.followUpFailed', {
-          id: channelId,
-          text: upstreamErrorText(cause, t, te),
-        })
-      )
-    }
-  }
-  if (form.customAnimal && canWriteChannel.value) {
-    try {
-      await channelIdentitiesApi.update(channelId, {
-        animal_key: form.animalKey,
-        display_name: form.animalNameZh.trim(),
-        display_name_en: form.animalNameEn.trim(),
-      })
-    } catch (cause) {
-      toast.error(
-        t('upstreams.channelForm.followUpFailed', {
-          id: channelId,
-          text: upstreamErrorText(cause, t, te),
-        })
-      )
-    }
+    )
   }
 }
 
@@ -204,7 +163,7 @@ async function submit() {
   try {
     const channelId = await create(input)
     if (channelId === null) return
-    await applyFollowUps(channelId)
+    if (form.ratioSync) await enableRatioSync(channelId)
     toast.success(t('upstreams.channelForm.created', { id: channelId }))
     emit('created', channelId)
   } catch (cause) {
@@ -311,49 +270,6 @@ async function submit() {
               inputmode="decimal"
             />
           </FormField>
-        </div>
-
-        <div
-          v-if="canWriteChannel"
-          class="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-container-low)] px-3.5 py-2.5"
-        >
-          <div class="flex items-center justify-between gap-3">
-            <span class="text-sm font-medium text-[var(--text-primary)]">
-              {{ t('upstreams.channelForm.animalCustomToggle') }}
-            </span>
-            <ConsoleToggle
-              v-model="form.customAnimal"
-              :label="t('upstreams.channelForm.animalCustomToggle')"
-              name="upstream-channel-custom-animal"
-            />
-          </div>
-          <template v-if="form.customAnimal">
-            <div class="flex items-center gap-2.5">
-              <ChannelAnimalLogo :animal-key="form.animalKey" :size="32" />
-              <FilterSelect
-                v-model="form.animalKey"
-                :options="animalOptions"
-                :label="t('upstreams.animalMap.speciesLabel')"
-                class="min-w-0 flex-1"
-              />
-            </div>
-            <div class="grid gap-2.5 sm:grid-cols-2">
-              <FormField :label="t('upstreams.animalMap.displayNameZh')">
-                <TextInput
-                  v-model="form.animalNameZh"
-                  name="upstream-channel-animal-zh"
-                  :placeholder="selectedSpecies.nameZh"
-                />
-              </FormField>
-              <FormField :label="t('upstreams.animalMap.displayNameEn')">
-                <TextInput
-                  v-model="form.animalNameEn"
-                  name="upstream-channel-animal-en"
-                  :placeholder="selectedSpecies.nameEn"
-                />
-              </FormField>
-            </div>
-          </template>
         </div>
       </section>
 

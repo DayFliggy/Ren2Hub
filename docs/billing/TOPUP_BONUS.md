@@ -31,8 +31,8 @@ r_total  = min(r_amount + r_fixed + r_site + r_user, cap)
 | 管理员加额                           | 在操作号重放与冲突检查之后决定，写入 `admin_quota_operations.bonus_quota`；减额和覆盖不加赠                        |
 | 签到、注册与邀请奖励、返利划转、退款 | 不加赠                                                                                                             |
 | 排除名单内的用户                     | 不计入全站总额，没有全站和个人加赠，固定加赠和单笔阶梯照常，不查询小时表                                           |
-| 启用（on）的全站或个人表读失败       | 在线充值返回 `code=topup_bonus_unavailable` 且不建单；兑换返回通用失败，码仍可用；管理员加额失败且不写入           |
-| 只有 shadow 的来源读失败             | 其他分量照常，决策 status=`shadow_unavailable`                                                                     |
+| 窗口数据不完整                       | 暂停个人和全站加赠，固定与单笔阶梯照常，模型扣费继续                                                               |
+| 加赠配置无法读取                     | 在线充值返回 `code=topup_bonus_unavailable` 且不建单，兑换和管理员加额也不入账                                     |
 | 返利基数                             | 本金；加赠不产生返利                                                                                               |
 | 并发或囤积                           | 在线充值按下单时、兑换和管理员加额按入账时的窗口定档；多笔并发可以拿到同一档，不设累计额度；退款不追溯已发放的加赠 |
 
@@ -45,7 +45,7 @@ r_total  = min(r_amount + r_fixed + r_site + r_user, cap)
 - 额度：`principal_quota`、`bonus_quota`、`expected_quota`。
 - 价格：`currency`、`pay_amount`。
 - 比例：`applied_rate`、`amount_rate`、`fixed_rate`、`site_rate`、`personal_rate`。
-- 封顶与窗口：`cap_applied`，以及可选的 `winner_window`。
+- 封顶与窗口：`cap_applied`、`window_status`、`window_reason`，以及可选的 `winner_window`。
 
 它们的 pay 请求可带 `expected_pay_amount` 与 `expected_currency`：两者同时出现或同时缺失，只给一个时返回参数错误。另可带独立的 `expected_bonus_quota`。三者全缺时不做比较，用于兼容上游客户端。`expected_bonus_quota` 必须是 JSON 整数，`null`、字符串、负数、小数、指数形式和超过钱包上限的值都按参数错误处理。价格或加赠任一不一致，返回 `{"message":"error","code":"topup_quote_changed","data":"<文本>","quote":{...}}`。
 
@@ -67,20 +67,19 @@ Stripe 和 Creem 的实扣由远端价格决定。前端先用 `GET /api/user/to
 
 小时表 `topup_bonus_usage_hourly` 按 (user_id, 整点 UTC) 记录同步计费路径的用量。是否计入取决于计费路径，不取决于模型、是否流式或客户端是否等待结果：
 
-- 计入：同步结算的文本、音频和实时请求，以及违规扣费。四个写入点是 `service/text_quota.go` 的 `PostTextConsumeQuota`、`service/quota.go` 的 `PostAudioConsumeQuota` 与 `PostWssConsumeQuota`、`service/violation_fee.go` 的 `ChargeViolationFeeIfNeeded`；它们经 `service/topup_bonus_usage.go` 的包装各写一次小时行，金额等于这次加到 used_quota 的额度，零额度不写。
-- 不计入：任务计费的请求，包括视频、Suno、Midjourney，以及经任务插件计费的图片请求（豆包 Seedream、阿里的图片模型），无论客户端是当场拿到结果还是轮询。它们的提交、差额结算和失败退款照常改 used_quota，不写小时表。所以仪表盘的消费和已用额度包含这些请求，加赠窗口不包含。
-- 写法：同步写库，不进批量队列。
+同步结算的文本、音频、实时请求和违规费计入。视频、Suno、Midjourney 和任务插件的提交、补扣、退费均排除，包括当场交付结果的图片任务。原生 `used_quota` 仍包含任务消费，不能用来补算历史小时。升级保留已有小时行作为基线。
 
-小时表是用量统计，不是钱包净支出的凭证。它与 used_quota 并行写入，两者不在同一个事务里；同步路径先记用量后结算，补扣失败、任一边写入失败，或批量模式下进程中断，都会让窗口金额与实际扣费不一致。小时写入失败只记录错误并计数，不影响扣费。
+`sync_usage_receipts` 保存请求标识、费用类型、预扣目标、实时分段序号、净额和结算状态。预扣、补扣、退款和差额结算先协调同一用户与令牌的存量队列，再在主库事务中写钱包、令牌和凭据。即使启用批量更新，同步扣费也直接落库，提交后刷新或失效对应缓存。普通用量与违规费独立去重。零差额和全额退款保留最终净额，净额为零不增加小时用量。明确回滚时保留实际预扣，显式重试只补差额。
 
-业务日 D 的截止点是当天 00:00（配置时区）。日、周、月窗口分别覆盖截止点前的 1、7、30 个业务日，区间左闭右开，结果按天缓存。以下写入会落进已缓存的过去小时：
+最终用量先写 `topup_bonus_usage_events`，失败时用保存点回滚该语句，改写 `wallet_usage_recoveries`。两者都不可用时由主库凭据补发。若凭据写入失败但已保存终态，按结算标识从事件和恢复记录核对重复提交，冲突时拒绝资金变更。凭据也无法写入时，钱包行用内部只读字段保留最近 91 天的缺口小时，迁移前记录的缺口仍参与检查。钱包事务本身失败按结算错误处理。提交回执丢失时优先读取同标识的终态，不能证实的用量进入核对，不自动重放资金操作。进程重启后，前一租约留下的未关闭预扣待核对，只有已确认且无未结预扣的实时扣款可以自动恢复。
 
-- 截止点前取时、截止点后才提交的写入。
-- 服务器时钟回拨后的写入。
+系统任务 `topup_bonus_usage` 的调度间隔为 15 秒，每批最多处理 256 条。它恢复补记记录，将 `ready` 事件按用户和 UTC 小时合并，在同一事务内累加小时表、更新进度并把事件转为 `applied`。失败回滚整批，重启后继续。业务日 D 的截止点是配置时区的当天 00:00。日、周、月分别取截止点前 1、7、30 个完整业务日，左闭右开。正常排队的当日事件不影响已结束的窗口。迟到写入汇总后立即失效旧日缓存，后续报价使用补齐的数据，已冻结订单保持原值。
 
-这类写入要到重启重算后才会计入，实现不设封桶水位。窗口净额为负时按 0 计。全站总额是排除名单以外各用户月窗口金额之和，负值同样按 0 计。
+个人净额为负时按 0 计。全站总额是排除名单以外各用户月窗口金额之和，负值同样按 0 计。
 
-个人窗口在用户当天首次报价或入账时查询，成功结果缓存到当天结束。全站总额按配置版本缓存，同一时刻只有一个查询。只有固定加赠和单笔阶梯的配置不需要任何查询。请求路径上每条小时表语句最长 3 秒，超时按失败处理。全站查询失败后 10 秒内不再重试，失败结果不写入缓存。业务日或时区变化时，缓存整体替换，同时删除 90 天以前的小时行。
+只按 `on` 且存在阶梯的最长窗口检查 `[start, cutoff)`。全站使用 30 个完整业务日。今天和区间外的积压不影响发放。区间内有待恢复记录、缺口或未决结算时，个人和全站分量同时暂停，固定与单笔阶梯照常。排除账号不读取窗口，shadow 失败不阻断启用分量。
+
+个人用量按用户缓存，全站总额按配置版本缓存。报价的完整性检查和窗口查询共享 3 秒预算，读取前后核对汇总版本，变化时重试一次。全站查询失败后退避 10 秒。独立任务 `topup_bonus_cleanup` 每小时分批清理 90 天以前的小时行、已完成事件和已交接凭据，失败后重试，未决记录与人工核定审计保留。
 
 ## 配置
 
@@ -118,10 +117,16 @@ Stripe 和 Creem 的实扣由远端价格决定。前端先用 `GET /api/user/to
 | --------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/option/topup_bonus`           | Root | 当前配置与版本                                                                                                              |
 | `PATCH /api/option/topup_bonus`         | Root | 保存新版本                                                                                                                  |
-| `GET /api/option/topup_bonus/status`    | Root | 业务日、截止点、全站月额与当前档、健康计数                                                                                  |
+| `GET /api/option/topup_bonus/status`    | Root | 业务日、截止点、全站月额与当前档、健康计数、汇总进度及失败信息                                                                                  |
+| `GET /api/option/topup_bonus/reconciliation` | Root 登录会话 | 按 `state`、`start` 和 `end` 过滤，UTC 秒左闭右开，`page` 从 1 开始，`page_size` 最大 100 |
+| `POST /api/option/topup_bonus/reconciliation/:id/resolve` | Root 登录会话 | 提交 `expected_version`、非负整数 `quota` 和必填 `evidence`，核定待确认用量 |
 | `POST /api/option/topup_bonus/estimate` | Root | 用草稿回放最近 30 个完整业务日的全部入账，结果是估算                                                                        |
 | `GET /api/user/topup-bonus`             | 本人 | 下一笔入账除单笔阶梯外的加赠比例（零阈值档也只列出、不计入）、启用的单笔阶梯档位和个人窗口；不含全站金额、排除名单和 shadow |
 | `GET /api/user/topup-bonus/preview`     | 本人 | `principal_quota` 一笔入账的加赠视图，供 Stripe 与 Creem 下单前确认；Access Token 需要 `wallet:read`                        |
+
+报价、本人视图、预览和 Root 状态共享 `window_status` 与 `window_reason`。正常或不依赖窗口时为 `ok` 和空字符串。`incomplete` 暂停两个窗口分量，原因取 `pending`（跨日积压或汇总失败）、`settlement_unknown`（结算待核对）、`storage_error`（存储故障或缺口）、`query_error`（小时查询失败）。Root 通过 `metrics_available` 判断指标是否可读，读取失败显示未知，`last_metrics_at` 表示本进程最近一次成功读取的时间。`pending_events` 含全部积压及缺口，`affected_events` 只计启用区间内的条目。另见 `last_aggregated_at`、`last_failure_at` 与 `last_failure`。时间为 Unix 秒，未发生时为 0。仅完整时使用全站金额和档位。
+
+只有 `unknown` 逐笔记录可核定。活跃请求、待恢复、已完成和缺少逐笔凭据的纯时间缺口不能改写。重复提交相同核定结果和依据返回原审计，冲突返回 409。核定与原状态、原用量、操作人、时间和依据同事务保存，仅调整加赠统计，不修改钱包、令牌或已冻结订单。用户界面只提示窗口暂停和仍然有效的分量。
 
 估算回放三类来源，均按配置时区的本地午夜划分业务日，夏令时的 23 或 25 小时日同样按日界划分：
 
@@ -139,4 +144,4 @@ Stripe 和 Creem 的实扣由远端价格决定。前端先用 `GET /api/user/to
 - `sources`：按 `topup`、`redemption`、`admin_quota` 顺序给出每类的笔数、本金与加赠。
 - `history_covers_start`：最早一条小时记录是否覆盖回放起点。
 
-完整回放需要约 60 天的小时记录。`history_covers_start` 只比较最早一条记录的时刻，发现不了中间的缺口。
+回放前后检查 `[history_start_utc, history_end_utc)` 内 60 个完整业务日的未决用量、缺口和汇总版本。`history_complete=false` 时按 `history_reason` 提示不可用，不展示估算金额。`history_covers_start` 单独说明首条记录覆盖情况。没有事件也没有缺口标记的历史时段无法证明曾经发生过消费。

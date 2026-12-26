@@ -33,7 +33,7 @@ beforeEach(() => {
   app.status.quota_display_type = 'USD'
   sessionStorage.clear()
 })
-afterEach(() => {
+afterEach(async () => {
   Object.defineProperty(window, 'location', {
     value: nativeLocation,
     configurable: true,
@@ -41,6 +41,7 @@ afterEach(() => {
   })
   vi.restoreAllMocks()
   configureQuotaDisplay({})
+  await setLocale('en')
 })
 async function render(method = 'gmpay:usdt.tron') {
   vi.spyOn(api, 'get').mockResolvedValue(nativeTopupInfo)
@@ -737,6 +738,130 @@ describe('native wallet checkout', () => {
     app.status.quota_display_type = 'TOKENS'
     const wrapper = await render()
     expect(wrapper.text()).not.toContain('Stripe')
+    wrapper.unmount()
+  })
+
+  const INTERNAL_WINDOW_REASON_PATTERN =
+    /pending|settlement_unknown|storage_error|query_error|aggregat|storage|queried|settlement|backlog|待聚合|结算状态|聚合存储|读取用量窗口|积压|未决/i
+
+  it.each([
+    ['en', 'pending'],
+    ['en', 'storage_error'],
+    ['zh-CN', 'settlement_unknown'],
+    ['zh-CN', 'query_error'],
+  ] as const)(
+    'notices paused usage windows without exposing internal reasons in %s (%s)',
+    async (locale, reason) => {
+      await setLocale(locale)
+      configureQuotaDisplay({
+        quota_per_unit: 500000,
+        quota_display_type: 'USD',
+      })
+      vi.spyOn(httpTransport, 'request').mockResolvedValue(
+        quoted('73.00', {
+          bonus_quota: 50000,
+          expected_quota: 5050000,
+          applied_rate: '0.01',
+          fixed_rate: '0.01',
+          window_status: 'incomplete',
+          window_reason: reason,
+        }) as never
+      )
+      const wrapper = await render('alipay')
+      expect(wrapper.get('[data-topup-window-incomplete]').text()).toBe(
+        i18n.global.t('wallet.windowBonusPaused')
+      )
+      expect(wrapper.find('[data-topup-window-reason]').exists()).toBe(false)
+      expect(wrapper.text()).not.toMatch(INTERNAL_WINDOW_REASON_PATTERN)
+      expect(wrapper.text()).toContain(
+        i18n.global.t('wallet.creditBonus', { amount: formatQuota(50000, 3) })
+      )
+      expect(
+        submit(wrapper, 'wallet.topupNow').attributes('disabled')
+      ).toBeUndefined()
+      wrapper.unmount()
+    }
+  )
+
+  it('notices paused usage windows on a Creem bonus preview without exposing internal reasons', async () => {
+    configureQuotaDisplay({ quota_per_unit: 500000, quota_display_type: 'USD' })
+    routeGet(
+      {
+        ...nativeTopupInfo,
+        enable_creem_topup: true,
+        creem_products: JSON.stringify([
+          {
+            productId: 'prod_test',
+            name: 'Credits',
+            price: 9,
+            currency: 'USD',
+            quota: 1500000,
+          },
+        ]),
+      },
+      (principal) => ({
+        ...preview(Number(principal), 15000),
+        applied_rate: '0.01',
+        fixed_rate: '0.01',
+        window_status: 'incomplete',
+        window_reason: 'settlement_unknown',
+      })
+    )
+    const wrapper = mount(TopupPanel, {
+      props: { paymentMethod: 'creem', balanceQuota: '500000' },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-topup-window-incomplete]').text()).toBe(
+      i18n.global.t('wallet.windowBonusPaused')
+    )
+    expect(wrapper.find('[data-topup-window-reason]').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(INTERNAL_WINDOW_REASON_PATTERN)
+    expect(wrapper.text()).toContain(
+      i18n.global.t('wallet.creditBonus', { amount: formatQuota(15000, 3) })
+    )
+    wrapper.unmount()
+  })
+
+  it('ignores a stale incomplete quote response after a newer quote completes', async () => {
+    configureQuotaDisplay({ quota_per_unit: 500000, quota_display_type: 'USD' })
+    const resolvers: Array<(value: unknown) => void> = []
+    vi.spyOn(httpTransport, 'request').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve)
+        }) as never
+    )
+    const wrapper = await render('alipay')
+    expect(resolvers).toHaveLength(1)
+    await wrapper.get('input').setValue('20')
+    await flushPromises()
+    expect(resolvers).toHaveLength(2)
+    const freshQuote = quoted('146.00', {
+      principal_quota: 10000000,
+      bonus_quota: 200000,
+      expected_quota: 10200000,
+      applied_rate: '0.02',
+      fixed_rate: '0.02',
+      window_status: 'ok',
+      window_reason: '',
+    })
+    const staleQuote = quoted('73.00', {
+      bonus_quota: 50000,
+      expected_quota: 5050000,
+      applied_rate: '0.01',
+      fixed_rate: '0.01',
+      window_status: 'incomplete',
+      window_reason: 'storage_error',
+    })
+    resolvers[1]!(freshQuote)
+    await flushPromises()
+    resolvers[0]!(staleQuote)
+    await flushPromises()
+    expect(wrapper.text()).toContain('¥146.00')
+    expect(wrapper.find('[data-topup-window-incomplete]').exists()).toBe(false)
+    expect(wrapper.find('[data-topup-window-reason]').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(INTERNAL_WINDOW_REASON_PATTERN)
     wrapper.unmount()
   })
 })

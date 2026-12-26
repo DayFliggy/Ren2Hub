@@ -1,3 +1,4 @@
+import damaged from '../../../tests/fixtures/native/channel-profit-invalid.get.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../client'
 import { ApiError } from '../types'
@@ -99,6 +100,20 @@ describe('profitControlApi', () => {
     vi.clearAllMocks()
   })
 
+  it('preserves duplicate keys in the native damaged configuration for explicit repair', () => {
+    const doc = parseChannelProfitDetail(
+      damaged.data,
+      '/api/admin/channels/11/profit'
+    )
+    expect(doc.model_price_ratios_valid).toBe(false)
+    expect(doc.config.model_price_ratios).toBe('{"demo":"1","demo":"2"}')
+    expect(() =>
+      parseChannelProfitDetail(
+        { ...damaged.data, model_price_ratios_valid: undefined },
+        '/api/admin/channels/11/profit'
+      )
+    ).toThrow()
+  })
   it('parses settings, matrix, and channel detail contracts', () => {
     const settings = parseProfitControlSettings(sampleSettings)
     expect(settings.version).toBe(2)
@@ -144,6 +159,7 @@ describe('profitControlApi', () => {
           updated_by: 1,
         },
         configured: true,
+        model_price_ratios_valid: true,
         account_default_recharge_price_cny: '0.6',
         global_default_recharge_price_cny: '1',
         site_charge_price_cny: '7.2',
@@ -187,6 +203,59 @@ describe('profitControlApi', () => {
       code: PROFIT_CONTROL_CONFLICT,
     })
     expect(isProfitControlConflict(conflict)).toBe(true)
+  })
+
+  it('preserves exchange_rate_valid=false and invalid_model_price_ratios unknown reason', () => {
+    const settings = parseProfitControlSettings({
+      ...sampleSettings,
+      site_charge_price_cny: '',
+      site_charge_price_source: '',
+      exchange_rate_valid: false,
+      net_revenue_factor: '0',
+    })
+    expect(settings.exchange_rate_valid).toBe(false)
+    expect(settings.site_charge_price_cny).toBe('')
+
+    const matrix = parseProfitMatrix({
+      enabled: true,
+      config_version: 2,
+      generated_at: 1800000100,
+      site_charge_price_cny: '',
+      site_charge_price_source: '',
+      exchange_rate_valid: false,
+      payment_fee_percent: '1.8',
+      effective_bonus_percent: '4',
+      bonus_source: 'auto_cap',
+      affiliate_cost_percent: '2',
+      net_revenue_factor: '0',
+      margin_compose: 'additive',
+      default_enforce_mode: 'exclude',
+      default_all_fail_policy: 'allow_cheapest',
+      unknown_cost_policy: 'pass_warn',
+      sub2api_peak_policy: 'effective',
+      channels: [
+        {
+          ...sampleVerdict,
+          status: 'unknown',
+          net_revenue_cny: '',
+          cost_cap_cny: '',
+          worst_cost_cny: '',
+          worst_margin_percent: '',
+          failing_models: [],
+          model_verdicts: [],
+          basis: {
+            ...sampleVerdict.basis,
+            known: false,
+            unknown_reason: 'invalid_model_price_ratios',
+          },
+        },
+      ],
+      summary: { total: 1, ok: 0, fail: 0, unknown: 1, exempt: 0 },
+    })
+    expect(matrix.exchange_rate_valid).toBe(false)
+    expect(matrix.channels[0]?.basis.unknown_reason).toBe(
+      'invalid_model_price_ratios'
+    )
   })
 
   it('sends force=1 only when forcing saves', async () => {

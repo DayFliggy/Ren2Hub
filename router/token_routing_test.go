@@ -19,6 +19,7 @@ func TestTokenRoutingRoutesPermissionsAndCandidateEndpoint(t *testing.T) {
 	setupRelayRouterTestDB(t)
 	db := model.DB
 	require.NoError(t, db.AutoMigrate(&model.CasbinRule{}, &model.AuthzRole{}, &model.UserSession{}, &model.UserAccessToken{}, &model.AuditLog{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
+	require.NoError(t, db.AutoMigrate(&model.ChannelIdentity{}, &model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
 	oldMaster := common.IsMasterNode
 	common.IsMasterNode = true
 	require.NoError(t, authz.Init(db))

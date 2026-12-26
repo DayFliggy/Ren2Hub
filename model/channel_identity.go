@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/QuantumNous/new-api/common"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"gorm.io/gorm/logger"
@@ -39,23 +41,45 @@ type ChannelIdentity struct {
 	UpdatedAt          int64  `json:"updated_at" gorm:"not null;default:0"`
 }
 
+// UpstreamAccountIdentity persists an administrator-customized animal mapping
+// for an upstream account.
+type UpstreamAccountIdentity struct {
+	AccountID            int    `json:"account_id" gorm:"primaryKey;autoIncrement:false"`
+	AccountCredentialUID string `json:"-" gorm:"size:36;not null;default:''"`
+	AnimalKey            string `json:"animal_key" gorm:"size:48;not null"`
+	DisplayName          string `json:"display_name" gorm:"size:128;not null;default:''"`
+	DisplayNameEn        string `json:"display_name_en" gorm:"size:128;not null;default:''"`
+	UpdatedAt            int64  `json:"updated_at" gorm:"not null;default:0;autoUpdateTime:false"`
+}
+
 // ResolvedChannelIdentity is the effective animal identity for a channel after
 // merging any persisted customization with deterministic default assignment.
 type ResolvedChannelIdentity struct {
-	ChannelID     int    `json:"channel_id"`
-	AnimalKey     string `json:"animal_key"`
-	DisplayName   string `json:"display_name"`
-	DisplayNameEn string `json:"display_name_en"`
-	Customized    bool   `json:"customized"`
-	UpdatedAt     int64  `json:"updated_at"`
+	ChannelID           int    `json:"channel_id,omitempty"`
+	AccountID           int    `json:"account_id,omitempty"`
+	AnimalKey           string `json:"animal_key"`
+	DisplayName         string `json:"display_name"`
+	DisplayNameEn       string `json:"display_name_en"`
+	CustomDisplayName   string `json:"custom_display_name"`
+	CustomDisplayNameEn string `json:"custom_display_name_en"`
+	Customized          bool   `json:"customized"`
+	Source              string `json:"source"` // "upstream", "channel", or "default"
+	UpdatedAt           int64  `json:"updated_at"`
 }
 
 var (
+	ErrChannelIdentityManaged     = errors.New("channel_identity_managed_by_upstream")
 	ErrInvalidAnimalKey           = errors.New("invalid_animal_key")
 	ErrInvalidChannelIdentityName = errors.New("invalid_channel_identity_name")
 )
 
 const maxChannelIdentityNameRunes = 48
+
+const (
+	IdentitySourceUpstream = "upstream"
+	IdentitySourceChannel  = "channel"
+	IdentitySourceDefault  = "default"
+)
 
 // builtInAnimalSpecies holds 135 species: 90 common + 45 uncommon (2:1 ratio),
 // including national treasure animals across the globe.
@@ -228,7 +252,7 @@ func DefaultChannelIdentity(channelID int) ResolvedChannelIdentity {
 	if zeroBased < 0 {
 		zeroBased = 0
 	}
-	idx := (zeroBased * 37) % n
+	idx := (zeroBased % n) * 37 % n
 	cycle := zeroBased / n
 	species := builtInAnimalSpecies[idx]
 	nameZh := species.NameZh
@@ -243,7 +267,7 @@ func DefaultChannelIdentity(channelID int) ResolvedChannelIdentity {
 		AnimalKey:     species.Key,
 		DisplayName:   nameZh,
 		DisplayNameEn: nameEn,
-		Customized:    false,
+		Source:        IdentitySourceDefault,
 		UpdatedAt:     0,
 	}
 }
@@ -272,99 +296,161 @@ func channelIdentityDB(ctx context.Context) *gorm.DB {
 	return db
 }
 
-// ResolveChannelIdentities returns the effective animal identity for every
-// channel in channels. If the channel_identities table is absent (for example
-// in minimal isolated unit tests), deterministic defaults are returned.
-func ResolveChannelIdentities(ctx context.Context, channels []*Channel) (map[int]ResolvedChannelIdentity, error) {
-	resolved := make(map[int]ResolvedChannelIdentity, len(channels))
-	if len(channels) == 0 {
-		return resolved, nil
+// Both kinds of owner use the same catalog and bilingual name rules. An account
+// owns its default too, even if it has never been customized.
+func defaultAccountIdentity(accountID int) ResolvedChannelIdentity {
+	id := DefaultChannelIdentity(accountID)
+	id.ChannelID, id.AccountID, id.Source = 0, accountID, IdentitySourceUpstream
+	return id
+}
+
+func (id ResolvedChannelIdentity) customized(key, zh, en string, updatedAt int64) ResolvedChannelIdentity {
+	species, ok := LookupAnimalSpecies(key)
+	if !ok {
+		return id
 	}
-	ids := make([]int, 0, len(channels))
-	createdByID := make(map[int]int64, len(channels))
-	for _, ch := range channels {
-		if ch == nil || ch.Id <= 0 {
-			continue
+	zh, en = strings.TrimSpace(zh), strings.TrimSpace(en)
+	if id.AccountID == 0 {
+		id.Source = IdentitySourceChannel
+	}
+	id.Customized, id.UpdatedAt = true, updatedAt
+	id.AnimalKey = species.Key
+	// Editors must distinguish a blank override from a resolved species name.
+	id.CustomDisplayName, id.CustomDisplayNameEn = zh, en
+	id.DisplayName = cmp.Or(zh, species.NameZh)
+	id.DisplayNameEn = cmp.Or(en, zh, species.NameEn)
+	return id
+}
+
+// ReadAdminChannelIdentities keeps channel metadata and ownership together
+// when a channel is deleted or rebound while the admin list is loading.
+func ReadAdminChannelIdentities(ctx context.Context, filterIDs []int) ([]*Channel, map[int]ResolvedChannelIdentity, error) {
+	var channels []*Channel
+	var identities map[int]ResolvedChannelIdentity
+	err := withReadSnapshot(ctx, func(tx *gorm.DB) error {
+		query := tx.Select("id", "name", "type", "status", "created_time").Order("id asc")
+		if len(filterIDs) > 0 {
+			query = query.Where("id IN ?", filterIDs)
 		}
-		resolved[ch.Id] = DefaultChannelIdentity(ch.Id)
-		ids = append(ids, ch.Id)
-		createdByID[ch.Id] = ch.CreatedTime
+		if err := query.Find(&channels).Error; err != nil {
+			return err
+		}
+		var err error
+		identities, err = resolveChannelIdentitiesTx(tx, channels)
+		return err
+	})
+	if err != nil {
+		return nil, nil, err
 	}
-	if len(ids) == 0 || DB == nil {
+	return channels, identities, nil
+}
+
+// ResolveChannelIdentities reads ownership and both possible customizations in
+// one snapshot. Only a binding for this generation hides the standalone row.
+func ResolveChannelIdentities(ctx context.Context, channels []*Channel) (map[int]ResolvedChannelIdentity, error) {
+	return resolveChannelIdentitiesTx(channelIdentityDB(ctx), channels)
+}
+
+func resolveChannelIdentitiesTx(db *gorm.DB, channels []*Channel) (map[int]ResolvedChannelIdentity, error) {
+	resolved := make(map[int]ResolvedChannelIdentity, len(channels))
+	ids := make([]int, 0, len(channels))
+	created := make(map[int]int64, len(channels))
+	for _, ch := range channels {
+		if ch != nil && ch.Id > 0 {
+			resolved[ch.Id] = DefaultChannelIdentity(ch.Id)
+			ids = append(ids, ch.Id)
+			created[ch.Id] = ch.CreatedTime
+		}
+	}
+	if len(ids) == 0 {
 		return resolved, nil
 	}
-	db := channelIdentityDB(ctx)
-	if !db.Migrator().HasTable(&ChannelIdentity{}) {
-		return resolved, nil
+	var rows []struct {
+		ChannelIdentity
+		CredentialUID string
+		Account       UpstreamAccountIdentity `gorm:"embedded;embeddedPrefix:upstream_"`
 	}
-	var rows []ChannelIdentity
-	if err := db.Where("channel_id IN ?", ids).Find(&rows).Error; err != nil {
+	table := db.NamingStrategy.TableName
+	err := db.Table(table("Channel")+" AS c").
+		Select(`c.id AS channel_id, c.created_time AS channel_created_time,
+			i.animal_key, i.display_name, i.display_name_en, i.updated_at,
+			a.credential_uid, `+upstreamIdentityColumns).
+		Joins("LEFT JOIN "+table("UpstreamChannelBinding")+" AS b ON b.channel_id = c.id AND b.channel_created_time = COALESCE(c.created_time, 0)").
+		Joins("LEFT JOIN "+table("UpstreamAccount")+" AS a ON a.id = b.account_id").
+		Joins("LEFT JOIN "+table("UpstreamAccountIdentity")+" AS u ON u.account_id = a.id").
+		Joins("LEFT JOIN "+table("ChannelIdentity")+" AS i ON a.id IS NULL AND i.channel_id = c.id AND i.channel_created_time = COALESCE(c.created_time, 0)").
+		Where("c.id IN ?", ids).Scan(&rows).Error
+	if err != nil {
 		return nil, err
 	}
 	for _, row := range rows {
-		expectedCreated, ok := createdByID[row.ChannelID]
-		if !ok || row.ChannelCreatedTime != expectedCreated {
+		if row.ChannelCreatedTime != created[row.ChannelID] {
 			continue
 		}
-		species, valid := LookupAnimalSpecies(row.AnimalKey)
-		if !valid {
-			continue
+		id := resolved[row.ChannelID]
+		if row.Account.AccountID > 0 {
+			id = row.Account.resolve(row.Account.AccountID, row.CredentialUID)
+			id.ChannelID = row.ChannelID
+		} else {
+			id = id.customized(row.AnimalKey, row.DisplayName, row.DisplayNameEn, row.UpdatedAt)
 		}
-		nameZh := strings.TrimSpace(row.DisplayName)
-		nameEn := strings.TrimSpace(row.DisplayNameEn)
-		if nameZh == "" {
-			nameZh = species.NameZh
-		}
-		if nameEn == "" {
-			if row.DisplayName != "" {
-				nameEn = nameZh
-			} else {
-				nameEn = species.NameEn
-			}
-		}
-		resolved[row.ChannelID] = ResolvedChannelIdentity{
-			ChannelID:     row.ChannelID,
-			AnimalKey:     species.Key,
-			DisplayName:   nameZh,
-			DisplayNameEn: nameEn,
-			Customized:    true,
-			UpdatedAt:     row.UpdatedAt,
-		}
+		resolved[row.ChannelID] = id
 	}
 	return resolved, nil
 }
 
-// UpsertChannelIdentity validates and saves a custom animal identity for channelID.
-func UpsertChannelIdentity(ctx context.Context, channelID int, animalKey, displayName, displayNameEn string) (ResolvedChannelIdentity, error) {
-	if channelID <= 0 {
-		return ResolvedChannelIdentity{}, gorm.ErrRecordNotFound
-	}
-	species, ok := LookupAnimalSpecies(animalKey)
+func validateAnimalIdentity(key, zh, en string) (ChannelIdentity, error) {
+	species, ok := LookupAnimalSpecies(key)
 	if !ok {
-		return ResolvedChannelIdentity{}, ErrInvalidAnimalKey
+		return ChannelIdentity{}, ErrInvalidAnimalKey
 	}
-	cleanZh, err := validateChannelIdentityName(displayName)
+	zh, err := validateChannelIdentityName(zh)
 	if err != nil {
-		return ResolvedChannelIdentity{}, err
+		return ChannelIdentity{}, err
 	}
-	cleanEn, err := validateChannelIdentityName(displayNameEn)
+	en, err = validateChannelIdentityName(en)
 	if err != nil {
-		return ResolvedChannelIdentity{}, err
+		return ChannelIdentity{}, err
 	}
-	now := time.Now().Unix()
-	var ch Channel
-	err = channelIdentityDB(ctx).Transaction(func(tx *gorm.DB) error {
+	return ChannelIdentity{AnimalKey: species.Key, DisplayName: zh, DisplayNameEn: en}, nil
+}
+
+// Serialize against binding and re-verification before checking ownership. A
+// direct channel write must never change a hidden customization while bound.
+func withStandaloneChannel(ctx context.Context, channelID int, fn func(*gorm.DB, *Channel) error) error {
+	if channelID <= 0 {
+		return gorm.ErrRecordNotFound
+	}
+	if common.UsingMainDatabase(common.DatabaseTypeSQLite) {
+		lock := sqliteChannelKeyLock(channelID)
+		lock.Lock()
+		defer lock.Unlock()
+	}
+	return channelIdentityDB(ctx).Transaction(func(tx *gorm.DB) error {
+		var ch Channel
 		if err := lockForUpdate(tx).Select("id", "created_time").First(&ch, channelID).Error; err != nil {
 			return err
 		}
-		rec := ChannelIdentity{
-			ChannelID:          ch.Id,
-			ChannelCreatedTime: ch.CreatedTime,
-			AnimalKey:          species.Key,
-			DisplayName:        cleanZh,
-			DisplayNameEn:      cleanEn,
-			UpdatedAt:          now,
+		var count int64
+		accounts := tx.Model(&UpstreamAccount{}).Select("id")
+		if err := tx.Model(&UpstreamChannelBinding{}).Where("channel_id = ? AND channel_created_time = ? AND account_id IN (?)", ch.Id, ch.CreatedTime, accounts).Count(&count).Error; err != nil {
+			return err
 		}
+		if count != 0 {
+			return ErrChannelIdentityManaged
+		}
+		return fn(tx, &ch)
+	})
+}
+
+func UpsertChannelIdentity(ctx context.Context, channelID int, animalKey, displayName, displayNameEn string) (ResolvedChannelIdentity, error) {
+	rec, err := validateAnimalIdentity(animalKey, displayName, displayNameEn)
+	if err != nil {
+		return ResolvedChannelIdentity{}, err
+	}
+	err = withStandaloneChannel(ctx, channelID, func(tx *gorm.DB, ch *Channel) error {
+		rec.ChannelID, rec.ChannelCreatedTime = ch.Id, ch.CreatedTime
+		rec.UpdatedAt = time.Now().Unix()
 		return tx.Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "channel_id"}},
 			DoUpdates: clause.AssignmentColumns([]string{"channel_created_time", "animal_key", "display_name", "display_name_en", "updated_at"}),
@@ -373,43 +459,15 @@ func UpsertChannelIdentity(ctx context.Context, channelID int, animalKey, displa
 	if err != nil {
 		return ResolvedChannelIdentity{}, err
 	}
-	resolvedZh := cleanZh
-	if resolvedZh == "" {
-		resolvedZh = species.NameZh
-	}
-	resolvedEn := cleanEn
-	if resolvedEn == "" {
-		if cleanZh != "" {
-			resolvedEn = cleanZh
-		} else {
-			resolvedEn = species.NameEn
-		}
-	}
-	return ResolvedChannelIdentity{
-		ChannelID:     ch.Id,
-		AnimalKey:     species.Key,
-		DisplayName:   resolvedZh,
-		DisplayNameEn: resolvedEn,
-		Customized:    true,
-		UpdatedAt:     now,
-	}, nil
+	return DefaultChannelIdentity(channelID).customized(rec.AnimalKey, rec.DisplayName, rec.DisplayNameEn, rec.UpdatedAt), nil
 }
 
-// DeleteChannelIdentity removes any custom mapping for channelID and returns
-// its deterministic default animal identity.
 func DeleteChannelIdentity(ctx context.Context, channelID int) (ResolvedChannelIdentity, error) {
-	if channelID <= 0 {
-		return ResolvedChannelIdentity{}, gorm.ErrRecordNotFound
-	}
-	var ch Channel
-	err := channelIdentityDB(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := lockForUpdate(tx).Select("id", "created_time").First(&ch, channelID).Error; err != nil {
-			return err
-		}
+	err := withStandaloneChannel(ctx, channelID, func(tx *gorm.DB, ch *Channel) error {
 		return tx.Where("channel_id = ?", ch.Id).Delete(&ChannelIdentity{}).Error
 	})
 	if err != nil {
 		return ResolvedChannelIdentity{}, err
 	}
-	return DefaultChannelIdentity(ch.Id), nil
+	return DefaultChannelIdentity(channelID), nil
 }

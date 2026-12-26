@@ -17,17 +17,25 @@ export interface ChannelIdentitySpecies {
   tone: string
 }
 
-export interface ChannelIdentityItem {
+export type ChannelIdentitySource = 'upstream' | 'channel' | 'default'
+
+export interface AnimalIdentityFields {
+  animal_key: string
+  display_name: string
+  display_name_en: string
+  custom_display_name: string
+  custom_display_name_en: string
+  customized: boolean
+  updated_at: number
+}
+
+export interface ChannelIdentityItem extends AnimalIdentityFields {
   channel_id: number
   channel_name: string
   channel_type: number
   channel_status: number
   upstream_account_id: number
-  animal_key: string
-  display_name: string
-  display_name_en: string
-  customized: boolean
-  updated_at: number
+  source: ChannelIdentitySource
 }
 
 export interface ChannelIdentityList {
@@ -35,13 +43,9 @@ export interface ChannelIdentityList {
   items: ChannelIdentityItem[]
 }
 
-export interface ResolvedChannelIdentity {
+export interface ResolvedChannelIdentity extends AnimalIdentityFields {
   channel_id: number
-  animal_key: string
-  display_name: string
-  display_name_en: string
-  customized: boolean
-  updated_at: number
+  source: ChannelIdentitySource
 }
 
 export interface ChannelIdentityUpdate {
@@ -80,6 +84,33 @@ function parseSpecies(
   }
 }
 
+function parseSource(value: unknown, endpoint: string): ChannelIdentitySource {
+  if (value !== 'upstream' && value !== 'channel' && value !== 'default') {
+    invalidResponse(endpoint)
+  }
+  return value
+}
+
+export function parseAnimalIdentityFields(
+  value: Record<string, unknown>,
+  endpoint: string
+): AnimalIdentityFields {
+  const updatedAt = requiredStrictInteger(value.updated_at, endpoint)
+  if (updatedAt < 0) invalidResponse(endpoint)
+  return {
+    animal_key: requiredString(value.animal_key, endpoint, false),
+    display_name: requiredString(value.display_name, endpoint, false),
+    display_name_en: requiredString(value.display_name_en, endpoint, false),
+    custom_display_name: requiredString(value.custom_display_name, endpoint),
+    custom_display_name_en: requiredString(
+      value.custom_display_name_en,
+      endpoint
+    ),
+    customized: requiredBoolean(value.customized, endpoint),
+    updated_at: updatedAt,
+  }
+}
+
 export function parseChannelIdentityItem(
   value: unknown,
   endpoint = root
@@ -88,20 +119,17 @@ export function parseChannelIdentityItem(
   const channelId = requiredStrictInteger(value.channel_id, endpoint)
   if (channelId <= 0) invalidResponse(endpoint)
   const accountId = requiredStrictInteger(value.upstream_account_id, endpoint)
-  if (accountId < 0) invalidResponse(endpoint)
-  const updatedAt = requiredStrictInteger(value.updated_at, endpoint)
-  if (updatedAt < 0) invalidResponse(endpoint)
+  const source = parseSource(value.source, endpoint)
+  if (accountId < 0 || accountId > 0 !== (source === 'upstream'))
+    invalidResponse(endpoint)
   return {
     channel_id: channelId,
     channel_name: requiredString(value.channel_name, endpoint),
     channel_type: requiredStrictInteger(value.channel_type, endpoint),
     channel_status: requiredStrictInteger(value.channel_status, endpoint),
     upstream_account_id: accountId,
-    animal_key: requiredString(value.animal_key, endpoint, false),
-    display_name: requiredString(value.display_name, endpoint, false),
-    display_name_en: requiredString(value.display_name_en, endpoint, false),
-    customized: requiredBoolean(value.customized, endpoint),
-    updated_at: updatedAt,
+    source,
+    ...parseAnimalIdentityFields(value, endpoint),
   }
 }
 
@@ -112,15 +140,10 @@ export function parseResolvedChannelIdentity(
   if (!isRecord(value)) invalidResponse(endpoint)
   const channelId = requiredStrictInteger(value.channel_id, endpoint)
   if (channelId <= 0) invalidResponse(endpoint)
-  const updatedAt = requiredStrictInteger(value.updated_at, endpoint)
-  if (updatedAt < 0) invalidResponse(endpoint)
   return {
     channel_id: channelId,
-    animal_key: requiredString(value.animal_key, endpoint, false),
-    display_name: requiredString(value.display_name, endpoint, false),
-    display_name_en: requiredString(value.display_name_en, endpoint, false),
-    customized: requiredBoolean(value.customized, endpoint),
-    updated_at: updatedAt,
+    source: parseSource(value.source, endpoint),
+    ...parseAnimalIdentityFields(value, endpoint),
   }
 }
 

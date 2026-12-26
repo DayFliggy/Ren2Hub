@@ -10,6 +10,19 @@ export type TopupBonusMode = (typeof TOPUP_BONUS_MODES)[number]
 export const TOPUP_BONUS_WINDOWS = ['day', 'week', 'month'] as const
 export type TopupBonusWindow = (typeof TOPUP_BONUS_WINDOWS)[number]
 
+export const TOPUP_BONUS_WINDOW_STATUSES = ['ok', 'incomplete'] as const
+export type TopupBonusWindowStatus =
+  (typeof TOPUP_BONUS_WINDOW_STATUSES)[number]
+
+export const TOPUP_BONUS_WINDOW_REASONS = [
+  '',
+  'pending',
+  'settlement_unknown',
+  'storage_error',
+  'query_error',
+] as const
+export type TopupBonusWindowReason = (typeof TOPUP_BONUS_WINDOW_REASONS)[number]
+
 export interface TopupBonusTier {
   threshold_quota: string
   rate: string
@@ -61,6 +74,44 @@ export interface TopupBonusStatus {
   site_tier_rate: string
   earliest_hour_utc: number | null
   health: Record<TopupBonusHealthKey, TopupBonusFailureStat>
+  window_status: TopupBonusWindowStatus
+  window_reason: TopupBonusWindowReason
+  pending_events: number
+  last_aggregated_at: number
+  last_failure_at: number
+  last_failure: string
+  metrics_available: boolean
+  last_metrics_at: number
+  affected_events: number
+}
+
+export const TOPUP_BONUS_RECONCILIATION_STATES = [
+  'unknown',
+  'pending',
+  'gap',
+  'resolved',
+] as const
+export type TopupBonusReconciliationState =
+  (typeof TOPUP_BONUS_RECONCILIATION_STATES)[number]
+
+export interface TopupBonusReconciliationRow {
+  id: string
+  user_id: number
+  hour_utc: number
+  state: TopupBonusReconciliationState
+  quota: number
+  version: number
+  resolved_by: number
+  resolved_at: number
+  evidence: string
+  original_quota: number
+}
+
+export interface TopupBonusReconciliationResponse {
+  items: TopupBonusReconciliationRow[]
+  total: number
+  page: number
+  page_size: number
 }
 
 export const TOPUP_BONUS_SOURCES = [
@@ -91,6 +142,10 @@ export interface TopupBonusEstimate {
   sources: TopupBonusEstimateSource[]
   earliest_hour_utc: number | null
   history_covers_start: boolean
+  history_complete: boolean
+  history_reason: TopupBonusWindowReason
+  history_start_utc: number
+  history_end_utc: number
 }
 
 export const TOPUP_BONUS_SELF_STATUSES = ['inactive', 'ok'] as const
@@ -110,6 +165,8 @@ export interface TopupBonusSelfWindow {
  */
 export interface TopupBonusSelf {
   status: TopupBonusSelfStatus
+  window_status: TopupBonusWindowStatus
+  window_reason: TopupBonusWindowReason
   fixed_rate: string
   site_rate: string
   personal_rate: string
@@ -138,4 +195,6 @@ export interface TopupBonusQuote {
   personal_rate: string
   cap_applied: boolean
   winner_window?: TopupBonusWindow
+  window_status: TopupBonusWindowStatus
+  window_reason: TopupBonusWindowReason
 }

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
@@ -37,6 +38,7 @@ var errTopUpBonusUnalignedDay = errors.New("business day boundary is not a whole
 
 // topUpBonusDay holds one business day's boundaries and cached sums.
 type topUpBonusDay struct {
+	generation int64
 	date       string
 	timezone   string
 	dayStart   int64
@@ -90,48 +92,46 @@ func newTopUpBonusDay(location *time.Location, now time.Time) (*topUpBonusDay, e
 }
 
 // topUpBonusDayFor returns the cache for now's business day, replacing an
-// older one. Replacing also prunes hourly rows past the retention window.
-func topUpBonusDayFor(location *time.Location, now time.Time) (*topUpBonusDay, error) {
+// older one. A batch changes the generation in the hourly write transaction.
+func topUpBonusDayFor(location *time.Location, now time.Time, generation int64) (*topUpBonusDay, error) {
 	next, err := newTopUpBonusDay(location, now)
 	if err != nil {
 		return nil, err
 	}
+	next.generation = generation
 	for {
 		current := currentTopUpBonusDay.Load()
 		if current != nil && current.timezone == next.timezone {
-			if current.date == next.date {
+			if current.date == next.date && current.generation == generation {
 				return current, nil
 			}
-			if current.date > next.date {
+			if current.date > next.date || current.generation > generation {
 				// A request that read the clock just before midnight; serve it
 				// without moving the shared cache back a day.
 				return next, nil
 			}
 		}
 		if currentTopUpBonusDay.CompareAndSwap(current, next) {
-			pruneTopUpBonusUsageHourly(next)
+
 			return next, nil
 		}
 	}
 }
 
-func pruneTopUpBonusUsageHourly(day *topUpBonusDay) {
-	before := day.cutoff - int64(topUpBonusRetentionDays)*24*3600
-	if err := model.DeleteTopUpBonusUsageHourlyBefore(before); err != nil {
-		common.SysError(common.LogText("failed to prune top-up bonus usage rows: %v", err))
-	}
+func CleanupTopUpBonusUsage(ctx context.Context, now time.Time) error {
+	return model.CleanupBonusUsage(ctx, now.UTC().Truncate(time.Hour).Add(-topUpBonusRetentionDays*24*time.Hour).Unix())
 }
 
-func (d *topUpBonusDay) windowSums(userID int) (model.TopUpBonusWindowSums, error) {
+func (d *topUpBonusDay) windowSums(ctx context.Context, userID int) (model.TopUpBonusWindowSums, error) {
 	if sums, ok := d.cachedSums(userID); ok {
 		return sums, nil
 	}
-	loaded, err, _ := d.loads.Do(strconv.Itoa(userID), func() (any, error) {
+	ch := d.loads.DoChan(strconv.Itoa(userID), func() (any, error) {
 		// A load that finished just before this one joined already cached it.
 		if sums, ok := d.cachedSums(userID); ok {
 			return sums, nil
 		}
-		sums, err := model.SumTopUpBonusWindows(userID, d.dayStart, d.weekStart, d.monthStart, d.cutoff)
+		sums, err := model.SumTopUpBonusWindowsContext(ctx, userID, d.dayStart, d.weekStart, d.monthStart, d.cutoff)
 		if err != nil {
 			return sums, err
 		}
@@ -140,7 +140,12 @@ func (d *topUpBonusDay) windowSums(userID int) (model.TopUpBonusWindowSums, erro
 		d.mu.Unlock()
 		return sums, nil
 	})
-	return loaded.(model.TopUpBonusWindowSums), err
+	select {
+	case loaded := <-ch:
+		return loaded.Val.(model.TopUpBonusWindowSums), loaded.Err
+	case <-ctx.Done():
+		return model.TopUpBonusWindowSums{}, ctx.Err()
+	}
 }
 
 func (d *topUpBonusDay) cachedSums(userID int) (model.TopUpBonusWindowSums, bool) {
@@ -158,29 +163,46 @@ func (d *topUpBonusDay) cachedUsers() int {
 
 // siteMonthQuota is the 30-day total of users outside the exclusion list, each
 // floored at 0. It is cached per config version because exclusions may change.
-func (d *topUpBonusDay) siteMonthQuota(settings *model.TopUpBonusSettings, now time.Time) (int64, error) {
-	d.siteMu.Lock()
-	defer d.siteMu.Unlock()
-	if d.siteReady && d.siteVersion == settings.Version {
-		return d.siteQuota, nil
-	}
-	if d.siteErr != nil && now.Sub(d.siteFailedAt) < topUpBonusSiteRetryAfter {
-		return 0, d.siteErr
-	}
-	rows, err := model.SumTopUpBonusByUser(d.monthStart, d.cutoff)
-	if err != nil {
-		d.siteErr, d.siteFailedAt = err, now
-		return 0, err
-	}
-	d.siteErr = nil
-	var total int64
-	for _, row := range rows {
-		if !settings.IsExcluded(row.UserID) {
-			total += max(row.Quota, 0)
+func (d *topUpBonusDay) siteMonthQuota(ctx context.Context, settings *model.TopUpBonusSettings, now time.Time) (int64, error) {
+	ch := d.loads.DoChan("site:"+strconv.FormatInt(settings.Version, 10), func() (any, error) {
+		d.siteMu.Lock()
+		if d.siteReady && d.siteVersion == settings.Version {
+			v := d.siteQuota
+			d.siteMu.Unlock()
+			return v, nil
 		}
+		if d.siteErr != nil && now.Sub(d.siteFailedAt) < topUpBonusSiteRetryAfter {
+			err := d.siteErr
+			d.siteMu.Unlock()
+			return nil, err
+		}
+		d.siteMu.Unlock()
+		rows, err := model.SumTopUpBonusByUserContext(ctx, d.monthStart, d.cutoff)
+		var total int64
+		for _, row := range rows {
+			if !settings.IsExcluded(row.UserID) {
+				total += max(row.Quota, 0)
+			}
+		}
+		d.siteMu.Lock()
+		defer d.siteMu.Unlock()
+		if err != nil {
+			d.siteErr, d.siteFailedAt = err, now
+			return nil, err
+		}
+		d.siteErr = nil
+		d.siteReady, d.siteVersion, d.siteQuota = true, settings.Version, total
+		return total, nil
+	})
+	select {
+	case loaded := <-ch:
+		if loaded.Err != nil {
+			return 0, loaded.Err
+		}
+		return loaded.Val.(int64), nil
+	case <-ctx.Done():
+		return 0, ctx.Err()
 	}
-	d.siteReady, d.siteVersion, d.siteQuota = true, settings.Version, total
-	return total, nil
 }
 
 // topUpBonusAmounts are the inputs of one evaluation. A nil pointer means
@@ -234,7 +256,7 @@ func evaluateTopUpBonus(settings *model.TopUpBonusSettings, amounts topUpBonusAm
 
 // topUpBonusComponentRate returns the rate that takes effect. A shadow
 // component is recorded for administrators and contributes 0; an unread
-// amount contributes 0 (the caller has already rejected unread "on" tables).
+// amount contributes 0 without qualifying for a zero-threshold tier.
 func topUpBonusComponentRate(decision *TopUpBonusDecision, name string, table model.TopUpBonusTable, amount *int64) decimal.Decimal {
 	if table.Mode == model.TopUpBonusModeOff || amount == nil {
 		return decimal.Zero
@@ -266,6 +288,7 @@ func topUpBonusTierRate(table model.TopUpBonusTable, amount int64) decimal.Decim
 // TopUpBonusContext holds the inputs of one user's bonus read at one moment.
 // Evaluating it is pure, so a credit may evaluate it inside its transaction.
 type TopUpBonusContext struct {
+	window         model.BonusWindowState
 	settings       *model.TopUpBonusSettings
 	site           *int64
 	personal       *model.TopUpBonusWindowSums
@@ -275,8 +298,8 @@ type TopUpBonusContext struct {
 }
 
 // LoadTopUpBonusContext reads the current configuration and the user's
-// windows. It fails only when a table that grants a bonus cannot be read; a
-// failed shadow-only source is recorded and the other components still apply.
+// windows. Unreadable configuration stops quoting. Incomplete statistics
+// suspend both usage components together, preserving fixed and amount rates.
 func LoadTopUpBonusContext(userID int, now time.Time) (*TopUpBonusContext, error) {
 	settings, err := model.CurrentTopUpBonusSettings()
 	if err != nil {
@@ -285,41 +308,95 @@ func LoadTopUpBonusContext(userID int, now time.Time) (*TopUpBonusContext, error
 	return loadTopUpBonusContext(settings, userID, now)
 }
 
-func loadTopUpBonusContext(settings *model.TopUpBonusSettings, userID int, now time.Time) (*TopUpBonusContext, error) {
-	ctx := &TopUpBonusContext{settings: settings, excluded: settings.IsExcluded(userID)}
-	if !settings.Enabled() || ctx.excluded || (!settings.UsesSite() && !settings.UsesWindows()) {
-		return ctx, nil
+func grantsWindow(t model.TopUpBonusTable) bool {
+	return t.Mode == model.TopUpBonusModeOn && len(t.Tiers) > 0
+}
+func (d *topUpBonusDay) enabledStart(s *model.TopUpBonusSettings) int64 {
+	switch {
+	case grantsWindow(s.Site) || grantsWindow(s.Month):
+		return d.monthStart
+	case grantsWindow(s.Week):
+		return d.weekStart
+	case grantsWindow(s.Day):
+		return d.dayStart
 	}
-	day, err := topUpBonusDayFor(settings.Location, now)
+	return d.cutoff
+}
+
+func loadTopUpBonusContext(settings *model.TopUpBonusSettings, userID int, now time.Time) (*TopUpBonusContext, error) {
+	c := &TopUpBonusContext{window: model.BonusWindowState{WindowStatus: "ok"}, settings: settings, excluded: settings.IsExcluded(userID)}
+	if !settings.Enabled() || c.excluded || (!settings.UsesSite() && !settings.UsesWindows()) {
+		return c, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	bounds, err := newTopUpBonusDay(settings.Location, now)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrTopUpBonusUnavailable, err)
 	}
-	ctx.businessDate = day.date
-	if settings.UsesSite() {
-		site, err := day.siteMonthQuota(settings, now)
-		switch {
-		case err == nil:
-			ctx.site = &site
-		case settings.Site.Mode == model.TopUpBonusModeOn:
-			common.SysError(common.LogText("top-up bonus site total unavailable: %v", err))
-			return nil, fmt.Errorf("%w: %v", ErrTopUpBonusUnavailable, err)
-		default:
-			ctx.shadowFailures = append(ctx.shadowFailures, "site")
+	c.businessDate = bounds.date
+	start := bounds.enabledStart(settings)
+	for range 2 {
+		c.personal, c.site, c.shadowFailures = nil, nil, nil
+		p := model.ReadTopUpBonusProgressContext(ctx, start, bounds.cutoff)
+		if p.WindowStatus != "ok" && start < bounds.cutoff {
+			c.window = p.BonusWindowState
+			return c, nil
 		}
-	}
-	if settings.UsesWindows() {
-		sums, err := day.windowSums(userID)
-		switch {
-		case err == nil:
-			ctx.personal = &sums
-		case settings.PersonalOn():
-			common.SysError(common.LogText("top-up bonus windows unavailable: user_id=%d, error=%v", userID, err))
-			return nil, fmt.Errorf("%w: %v", ErrTopUpBonusUnavailable, err)
-		default:
-			ctx.shadowFailures = append(ctx.shadowFailures, "personal")
+		day, err := topUpBonusDayFor(settings.Location, now, p.Generation)
+		if err != nil {
+			return nil, err
 		}
+		siteOn := grantsWindow(settings.Site)
+		personalOn := grantsWindow(settings.Day) || grantsWindow(settings.Week) || grantsWindow(settings.Month)
+		// Finish enabled components first so shadow reads never consume their budget.
+		loadSite := func() bool {
+			if !settings.UsesSite() {
+				return true
+			}
+			site, err := day.siteMonthQuota(ctx, settings, now)
+			if err == nil {
+				c.site = &site
+				return true
+			}
+			if siteOn {
+				return false
+			}
+			c.shadowFailures = append(c.shadowFailures, "site")
+			return true
+		}
+		loadPersonal := func() bool {
+			if !settings.UsesWindows() {
+				return true
+			}
+			sums, err := day.windowSums(ctx, userID)
+			if err == nil {
+				c.personal = &sums
+				return true
+			}
+			if personalOn {
+				return false
+			}
+			c.shadowFailures = append(c.shadowFailures, "personal")
+			return true
+		}
+		if (siteOn && !loadSite()) || (personalOn && !loadPersonal()) {
+			break
+		}
+		if start < bounds.cutoff && !model.UsageGenerationMatches(ctx, p.Generation) {
+			continue
+		}
+		if !siteOn {
+			loadSite()
+		}
+		if !personalOn {
+			loadPersonal()
+		}
+		return c, nil
 	}
-	return ctx, nil
+	c.personal, c.site = nil, nil
+	c.window = model.BonusWindowState{WindowStatus: "incomplete", WindowReason: "query_error"}
+	return c, nil
 }
 
 // Evaluate decides the bonus of one credit of principal quota.
@@ -340,6 +417,7 @@ func (c *TopUpBonusContext) evaluate(principal *int64) *TopUpBonusDecision {
 	}
 	decision := evaluateTopUpBonus(c.settings, topUpBonusAmounts{Principal: principal, Site: c.site, Personal: c.personal})
 	decision.BusinessDate = c.businessDate
+	decision.BonusWindowState = c.window
 	switch {
 	case c.excluded:
 		decision.Reason = topUpBonusReasonExcluded
@@ -385,6 +463,7 @@ func TopUpBonusEvaluator(userID int, now time.Time) model.TopUpBonusEvaluator {
 // credit: no site total, no exclusion list and no shadow components. The
 // amount tier depends on the credit, so it is listed rather than applied.
 type TopUpBonusSelfView struct {
+	model.BonusWindowState
 	Status       string                       `json:"status"`
 	FixedRate    string                       `json:"fixed_rate"`
 	SiteRate     string                       `json:"site_rate"`
@@ -418,7 +497,8 @@ func GetTopUpBonusSelfView(userID int, now time.Time) (*TopUpBonusSelfView, erro
 // amount tier, which is listed in AmountTiers instead, even a 0 threshold.
 func topUpBonusSelfView(settings *model.TopUpBonusSettings, userID int, now time.Time) (*TopUpBonusSelfView, error) {
 	view := &TopUpBonusSelfView{
-		Status: TopUpBonusInactive, FixedRate: "0", SiteRate: "0", PersonalRate: "0", RawRate: "0", AppliedRate: "0",
+		BonusWindowState: model.BonusWindowState{WindowStatus: "ok"},
+		Status:           TopUpBonusInactive, FixedRate: "0", SiteRate: "0", PersonalRate: "0", RawRate: "0", AppliedRate: "0",
 		CapRate: settings.CapRate.String(), AmountTiers: []model.TopUpBonusTierConfig{}, Windows: []TopUpBonusWindowView{},
 	}
 	if !settings.Active() {
@@ -431,6 +511,7 @@ func topUpBonusSelfView(settings *model.TopUpBonusSettings, userID int, now time
 	}
 	decision := ctx.evaluate(nil)
 	view.Status = decision.Status
+	view.BonusWindowState = decision.BonusWindowState
 	if view.Status == TopUpBonusShadowUnavailable {
 		view.Status = TopUpBonusOK
 	}
@@ -465,6 +546,7 @@ func topUpBonusSelfView(settings *model.TopUpBonusSettings, userID int, now time
 
 // TopUpBonusStatusView is the Root health view.
 type TopUpBonusStatusView struct {
+	model.TopUpBonusProgressView
 	ConfigVersion  int64                  `json:"config_version"`
 	Timezone       string                 `json:"timezone"`
 	BusinessDate   string                 `json:"business_date"`
@@ -481,27 +563,52 @@ func GetTopUpBonusStatus(now time.Time) (*TopUpBonusStatusView, error) {
 	if err != nil {
 		return nil, err
 	}
-	day, err := topUpBonusDayFor(settings.Location, now)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	bounds, err := newTopUpBonusDay(settings.Location, now)
 	if err != nil {
 		return nil, err
 	}
-	siteQuota, err := day.siteMonthQuota(settings, now)
+	start := bounds.enabledStart(settings)
+	progress := model.ReadTopUpBonusProgressContext(ctx, start, bounds.cutoff)
+	day, err := topUpBonusDayFor(settings.Location, now, progress.Generation)
 	if err != nil {
 		return nil, err
+	}
+	siteRate := "0"
+	var siteQuota int64
+	if progress.WindowStatus == "ok" {
+		siteQuota, err = day.siteMonthQuota(ctx, settings, now)
+		if err != nil {
+			progress.BonusWindowState = model.BonusWindowState{WindowStatus: "incomplete", WindowReason: "query_error"}
+		} else {
+			siteRate = topUpBonusTierRate(settings.Site, siteQuota).String()
+		}
 	}
 	view := &TopUpBonusStatusView{
-		ConfigVersion:  settings.Version,
-		Timezone:       day.timezone,
-		BusinessDate:   day.date,
-		CutoffUTC:      day.cutoff,
-		CachedUsers:    day.cachedUsers(),
-		SiteMonthQuota: siteQuota,
-		SiteTierRate:   topUpBonusTierRate(settings.Site, siteQuota).String(),
-		Health:         model.GetTopUpBonusHealth(),
+		TopUpBonusProgressView: progress,
+		ConfigVersion:          settings.Version,
+		Timezone:               day.timezone,
+		BusinessDate:           day.date,
+		CutoffUTC:              day.cutoff,
+		CachedUsers:            day.cachedUsers(),
+		SiteMonthQuota:         siteQuota,
+		SiteTierRate:           siteRate,
+		Health:                 model.GetTopUpBonusHealth(),
 	}
-	earliest, ok, err := model.EarliestTopUpBonusHour()
-	if err != nil {
-		return nil, err
+	earliest, ok, err := model.EarliestTopUpBonusHourContext(ctx)
+	if err != nil || progress.WindowReason == "query_error" || !model.UsageGenerationMatches(ctx, progress.Generation) {
+		view.MetricsAvailable = false
+		view.BonusWindowState = model.BonusWindowState{WindowStatus: "incomplete", WindowReason: "query_error"}
+		view.SiteTierRate = "0"
+		view.SiteMonthQuota = 0
+		if start == day.cutoff {
+			view.BonusWindowState = model.BonusWindowState{WindowStatus: "ok"}
+		}
+		return view, nil
+	}
+	if start == day.cutoff {
+		view.BonusWindowState = model.BonusWindowState{WindowStatus: "ok"}
 	}
 	if ok {
 		view.EarliestHour = &earliest

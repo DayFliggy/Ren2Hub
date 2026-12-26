@@ -4,6 +4,8 @@ import {
   assertNoHorizontalOverflow,
   configureStablePage,
   captureEvidence,
+  minTextContrast,
+  waitForStablePage,
 } from './fixtures'
 
 // The server quote for a CNY top-up of amount USD without bonus.
@@ -178,5 +180,125 @@ for (const [theme, mobile] of [
       fullPage: true,
     })
     expect(errors).toEqual([])
+  })
+}
+
+const INTERNAL_WINDOW_REASON_PATTERN =
+  /pending|settlement_unknown|storage_error|query_error|aggregat|storage|queried|settlement|backlog|待聚合|结算状态|聚合存储|读取用量窗口|积压|未决/i
+
+for (const [theme, mobile, locale, reason] of [
+  ['light', false, 'zh-CN', 'storage_error'],
+  ['dark', false, 'en', 'query_error'],
+  ['light', true, 'en', 'pending'],
+  ['dark', true, 'zh-CN', 'settlement_unknown'],
+] as const) {
+  test(`wallet incomplete windows hides internal reasons ${theme} ${mobile ? 'mobile' : 'desktop'} ${locale}`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize(
+      mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 }
+    )
+    await configureStablePage(page, { theme, locale, user: { role: 1 } })
+    await page.addInitScript(
+      (value) => localStorage.setItem('ren2hub_locale', value),
+      locale
+    )
+    const { quote } = nativeFixture<{ quote: Record<string, unknown> }>(
+      'topup-quote.post.json'
+    )
+    const previewFixture = nativeFixture<{ data: Record<string, unknown> }>(
+      'topup-bonus-preview.get.json'
+    )
+    await page.route('**/api/user/amount', (route) => {
+      const input = route.request().postDataJSON()
+      const principal = input.amount * 500000
+      const bonus = Math.floor(principal * 0.01)
+      const payAmount = (input.amount * 7.3).toFixed(2)
+      return route.fulfill({
+        json: {
+          message: 'success',
+          data: payAmount,
+          quote: {
+            ...quote,
+            principal_quota: principal,
+            bonus_quota: bonus,
+            expected_quota: principal + bonus,
+            pay_amount: payAmount,
+            applied_rate: '0.01',
+            amount_rate: '0',
+            fixed_rate: '0.01',
+            site_rate: '0',
+            personal_rate: '0',
+            cap_applied: false,
+            winner_window: undefined,
+            window_status: 'incomplete',
+            window_reason: reason,
+          },
+        },
+      })
+    })
+    await page.route('**/api/user/topup-bonus/preview*', (route) => {
+      const principal = Number(
+        new URL(route.request().url()).searchParams.get('principal_quota')
+      )
+      const bonus = Math.floor(principal * 0.01)
+      return route.fulfill({
+        json: {
+          success: true,
+          message: '',
+          data: {
+            ...previewFixture.data,
+            principal_quota: principal,
+            bonus_quota: bonus,
+            expected_quota: principal + bonus,
+            applied_rate: '0.01',
+            amount_rate: '0',
+            fixed_rate: '0.01',
+            site_rate: '0',
+            personal_rate: '0',
+            cap_applied: false,
+            winner_window: undefined,
+            window_status: 'incomplete',
+            window_reason: reason,
+          },
+        },
+      })
+    })
+    await page.goto('/wallet')
+    await waitForStablePage(page)
+    const quickTopupCard = page.locator('section').filter({
+      has: page.getByRole('heading', {
+        name: locale === 'zh-CN' ? '快捷充值' : 'Quick top-up',
+        exact: true,
+      }),
+    })
+    const notice = quickTopupCard.locator('[data-topup-window-incomplete]')
+    await expect(notice).toBeVisible()
+    await expect(notice).toHaveText(
+      locale === 'zh-CN'
+        ? '用量窗口暂不完整，全站与个人阶梯加赠已暂停；当前报价保留固定加赠与单笔入账阶梯。'
+        : 'Usage windows are incomplete, so site and personal tier bonuses are paused. This quote still includes fixed and credit amount bonuses.'
+    )
+    await expect(
+      quickTopupCard.locator('[data-topup-window-reason]')
+    ).toHaveCount(0)
+    await expect(quickTopupCard).toContainText('+1%')
+    await expect(quickTopupCard).not.toContainText(
+      INTERNAL_WINDOW_REASON_PATTERN
+    )
+    await expect(
+      page.getByRole('button', {
+        name: locale === 'zh-CN' ? '立即充值' : 'Top up now',
+        exact: true,
+      })
+    ).toBeEnabled()
+    expect(await minTextContrast(notice)).toBeGreaterThanOrEqual(4.5)
+    await assertNoHorizontalOverflow(page)
+    await captureEvidence(quickTopupCard, {
+      path: testInfo.outputPath(
+        `wallet-incomplete-${theme}-${mobile ? 'mobile' : 'desktop'}-${locale}.png`
+      ),
+    })
+    await waitForStablePage(page)
   })
 }

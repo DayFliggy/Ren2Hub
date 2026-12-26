@@ -1,0 +1,23 @@
+{
+  "data": {
+    "items": [
+      {
+        "evidence": "",
+        "hour_utc": 1793286000,
+        "id": "c2FtcGxl",
+        "original_quota": 123,
+        "quota": 123,
+        "resolved_at": 0,
+        "resolved_by": 0,
+        "state": "unknown",
+        "user_id": 7,
+        "version": 1
+      }
+    ],
+    "page": 1,
+    "page_size": 20,
+    "total": 1
+  },
+  "message": "",
+  "success": true
+}

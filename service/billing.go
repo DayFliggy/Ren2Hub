@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
@@ -24,6 +25,14 @@ const (
 // 会话已存在时（任务重试换到另一个渠道）把预扣补到 preConsumedQuota，
 // 和首次预扣一样必须由余额覆盖。
 func PreConsumeBilling(c *gin.Context, preConsumedQuota int, relayInfo *relaycommon.RelayInfo) *types.NewAPIError {
+	return preConsumeBilling(c, preConsumedQuota, relayInfo, true)
+}
+
+// Task submissions (including synchronously delivered tasks) keep native accounting.
+func PreConsumeTaskBilling(c *gin.Context, preConsumedQuota int, relayInfo *relaycommon.RelayInfo) *types.NewAPIError {
+	return preConsumeBilling(c, preConsumedQuota, relayInfo, false)
+}
+func preConsumeBilling(c *gin.Context, preConsumedQuota int, relayInfo *relaycommon.RelayInfo, synchronous bool) *types.NewAPIError {
 	if relayInfo != nil && relayInfo.QuotaClamp != nil {
 		return types.NewErrorWithStatusCode(
 			relayInfo.QuotaClamp,
@@ -50,7 +59,7 @@ func PreConsumeBilling(c *gin.Context, preConsumedQuota int, relayInfo *relaycom
 		}
 		return nil
 	}
-	session, apiErr := NewBillingSession(c, relayInfo, preConsumedQuota)
+	session, apiErr := newBillingSession(c, relayInfo, preConsumedQuota, synchronous)
 	if apiErr != nil {
 		return apiErr
 	}
@@ -109,7 +118,10 @@ func settleUsageQuota(ctx *gin.Context, info *relaycommon.RelayInfo, usage *dto.
 		quota, billable = 0, false
 	}
 	var admin map[string]any
-	if err := SettleBilling(ctx, info, quota); err != nil {
+	at := time.Now()
+	id := syncUsageID(info, "usage")
+	event := model.NewTopUpBonusUsage(id, info.UserId, quota, at)
+	if err := settleBilling(ctx, info, quota, event); err != nil {
 		logger.LogError(ctx, common.LogText("error settling billing: %s", err.Error()))
 		reserved := info.FinalPreConsumedQuota
 		if info.Billing != nil {
@@ -123,10 +135,21 @@ func settleUsageQuota(ctx *gin.Context, info *relaycommon.RelayInfo, usage *dto.
 		}
 		if !unknown {
 			quota = reserved
+			event = model.NewTopUpBonusUsage(id, info.UserId, reserved, at)
+		} else {
+			// An event committed with the debit wins over this marker. Never
+			// count an uncertain amount or retry the wallet delta.
+			if quota == 0 {
+				event = model.NewTopUpBonusUsage(id, info.UserId, reserved, at)
+			}
+			event.MarkUnknown()
+		}
+		if !errors.Is(err, model.ErrUsageConflict) {
+			event.Record()
 		}
 	}
 	if billable || quota > 0 {
-		updateSyncUsedQuotaAndTopUpBonusWindow(info.UserId, quota)
+		model.UpdateUserUsedQuotaAndRequestCount(info.UserId, quota)
 		model.UpdateChannelUsedQuota(info.ChannelId, quota)
 	}
 	return quota, admin
@@ -137,6 +160,10 @@ func settleUsageQuota(ctx *gin.Context, info *relaycommon.RelayInfo, usage *dto.
 // 如果 RelayInfo 上有 BillingSession 则通过 session 结算，
 // 否则回退到旧的 PostConsumeQuota 路径（兼容按次计费等场景）。
 func SettleBilling(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, actualQuota int) error {
+	return settleBilling(ctx, relayInfo, actualQuota, nil)
+}
+
+func settleBilling(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, actualQuota int, event *model.TopUpBonusUsageEvent) error {
 	if relayInfo.RealtimeCommitUnknown {
 		return model.ErrSettlementCommitUnknown
 	}
@@ -165,8 +192,14 @@ func SettleBilling(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, actualQuo
 			))
 		}
 
-		if err := relayInfo.Billing.Settle(actualQuota); err != nil {
+		if session, ok := relayInfo.Billing.(*BillingSession); ok {
+			if err := session.settle(actualQuota, event); err != nil {
+				return err
+			}
+		} else if err := relayInfo.Billing.Settle(actualQuota); err != nil {
 			return err
+		} else {
+			event.Record()
 		}
 
 		// 发送钱包额度通知
@@ -178,8 +211,8 @@ func SettleBilling(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, actualQuo
 
 	// 回退：无 BillingSession 时使用旧路径
 	quotaDelta := actualQuota - relayInfo.FinalPreConsumedQuota
-	if quotaDelta != 0 {
-		return PostConsumeQuota(relayInfo, quotaDelta, relayInfo.FinalPreConsumedQuota, true)
+	if quotaDelta == 0 && event == nil {
+		return nil
 	}
-	return nil
+	return postConsumeQuota(relayInfo, quotaDelta, relayInfo.FinalPreConsumedQuota, true, event)
 }

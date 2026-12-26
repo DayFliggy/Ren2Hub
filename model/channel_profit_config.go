@@ -1,8 +1,10 @@
 package model
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -48,27 +50,53 @@ func (c *ChannelProfitConfig) BelongsTo(channel *Channel) bool {
 	return c != nil && channel != nil && c.ChannelId == channel.Id && c.ChannelCreatedTime == channel.CreatedTime
 }
 
-// ParseModelPriceRatios returns the parsed per-model "upstream list price / our list price" ratios.
-func (c *ChannelProfitConfig) ParseModelPriceRatios() map[string]decimal.Decimal {
-	result := map[string]decimal.Decimal{}
-	if c == nil || strings.TrimSpace(c.ModelPriceRatios) == "" || strings.TrimSpace(c.ModelPriceRatios) == "{}" {
-		return result
+// ParseModelPriceRatios validates stored overrides just like a new write.
+func (c *ChannelProfitConfig) ParseModelPriceRatios() (map[string]decimal.Decimal, error) {
+	rawModels := ""
+	if c != nil {
+		rawModels = strings.TrimSpace(c.ModelPriceRatios)
 	}
-	var raw map[string]string
-	if err := common.UnmarshalJsonStr(c.ModelPriceRatios, &raw); err != nil {
-		return result
+	if rawModels == "" || rawModels == "{}" {
+		return map[string]decimal.Decimal{}, nil
 	}
-	for name, val := range raw {
-		parsed, ok := ParseBoundedRatio(val)
-		if !ok || !parsed.IsPositive() {
-			continue
+	// A map decoder silently discards earlier values for a repeated key.
+	// Read the object's tokens so even escaped duplicate names fail closed.
+	d := json.NewDecoder(strings.NewReader(rawModels))
+	invalid := fmt.Errorf("%w: model_price_ratios must be a JSON object of model name to positive decimal string", ErrChannelProfitInvalid)
+	if tok, err := d.Token(); err != nil || tok != json.Delim('{') {
+		return nil, invalid
+	}
+	normalizedModels := make(map[string]decimal.Decimal)
+	for d.More() {
+		if len(normalizedModels) >= maxChannelProfitModelRatios {
+			return nil, fmt.Errorf("%w: model_price_ratios exceeds %d entries", ErrChannelProfitInvalid, maxChannelProfitModelRatios)
 		}
-		trimmed := strings.TrimSpace(name)
-		if trimmed != "" {
-			result[trimmed] = parsed
+		key, err := d.Token()
+		rawName, ok := key.(string)
+		var rawRatio string
+		if err != nil || !ok || d.Decode(&rawRatio) != nil {
+			return nil, invalid
 		}
+		name := strings.TrimSpace(rawName)
+		if name == "" || len(name) > maxChannelProfitModelLen {
+			return nil, fmt.Errorf("%w: model name %q is invalid", ErrChannelProfitInvalid, rawName)
+		}
+		if _, dup := normalizedModels[name]; dup {
+			return nil, fmt.Errorf("%w: duplicate model name %q", ErrChannelProfitInvalid, name)
+		}
+		ratio, err := NormalizeChannelRatio(strings.TrimSpace(rawRatio))
+		if err != nil {
+			return nil, fmt.Errorf("%w: model price ratio for %q must be a positive decimal up to 1000", ErrChannelProfitInvalid, name)
+		}
+		normalizedModels[name] = decimal.RequireFromString(ratio)
 	}
-	return result
+	if tok, err := d.Token(); err != nil || tok != json.Delim('}') {
+		return nil, invalid
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return nil, invalid
+	}
+	return normalizedModels, nil
 }
 
 // NormalizeOptionalRechargePriceCNY validates an optional recharge price ("" means inherit).
@@ -141,32 +169,13 @@ func (c *ChannelProfitConfig) Validate() error {
 		return fmt.Errorf("%w: invalid all_fail_policy %q", ErrChannelProfitInvalid, c.AllFailPolicy)
 	}
 
-	rawModels := strings.TrimSpace(c.ModelPriceRatios)
-	if rawModels == "" || rawModels == "{}" {
-		c.ModelPriceRatios = "{}"
-		return nil
+	ratios, err := c.ParseModelPriceRatios()
+	if err != nil {
+		return err
 	}
-	var parsedModels map[string]string
-	if err := common.UnmarshalJsonStr(rawModels, &parsedModels); err != nil {
-		return fmt.Errorf("%w: model_price_ratios must be a JSON object of model name to positive decimal string", ErrChannelProfitInvalid)
-	}
-	if len(parsedModels) > maxChannelProfitModelRatios {
-		return fmt.Errorf("%w: model_price_ratios exceeds %d entries", ErrChannelProfitInvalid, maxChannelProfitModelRatios)
-	}
-	normalizedModels := make(map[string]string, len(parsedModels))
-	for rawName, rawRatio := range parsedModels {
-		name := strings.TrimSpace(rawName)
-		if name == "" || len(name) > maxChannelProfitModelLen {
-			return fmt.Errorf("%w: model name %q is invalid", ErrChannelProfitInvalid, rawName)
-		}
-		if _, dup := normalizedModels[name]; dup {
-			return fmt.Errorf("%w: duplicate model name %q", ErrChannelProfitInvalid, name)
-		}
-		ratio, err := NormalizeChannelRatio(strings.TrimSpace(rawRatio))
-		if err != nil {
-			return fmt.Errorf("%w: model price ratio for %q must be a positive decimal up to 1000", ErrChannelProfitInvalid, name)
-		}
-		normalizedModels[name] = ratio
+	normalizedModels := make(map[string]string, len(ratios))
+	for name, ratio := range ratios {
+		normalizedModels[name] = ratio.String()
 	}
 	encoded, err := common.Marshal(normalizedModels)
 	if err != nil {
@@ -197,6 +206,9 @@ func ListChannelProfitConfigs() ([]ChannelProfitConfig, error) {
 // SaveChannelProfitConfig persists a channel's profit configuration with channel row lock,
 // generation verification, and version CAS.
 func SaveChannelProfitConfig(record *ChannelProfitConfig, expectedVersion int64) error {
+	return SaveChannelProfitConfigWithRepair(record, expectedVersion, false)
+}
+func SaveChannelProfitConfigWithRepair(record *ChannelProfitConfig, expectedVersion int64, repair bool) error {
 	if err := record.Validate(); err != nil {
 		return err
 	}
@@ -205,7 +217,7 @@ func SaveChannelProfitConfig(record *ChannelProfitConfig, expectedVersion int64)
 		lock.Lock()
 		defer lock.Unlock()
 	}
-	return DB.Transaction(func(tx *gorm.DB) error {
+	return fencedTransaction(DB, func(tx *gorm.DB) error {
 		var channel Channel
 		if err := lockForUpdate(tx).Where("id = ?", record.ChannelId).Take(&channel).Error; err != nil {
 			return err
@@ -228,6 +240,16 @@ func SaveChannelProfitConfig(record *ChannelProfitConfig, expectedVersion int64)
 			}
 			return tx.Create(record).Error
 		}
+		var old ChannelProfitConfig
+		if err := tx.Where("channel_id=? AND channel_created_time=? AND version=?", record.ChannelId, channel.CreatedTime, expectedVersion).Take(&old).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrChannelProfitConflict
+			}
+			return err
+		}
+		if _, err := old.ParseModelPriceRatios(); err != nil && !repair {
+			return fmt.Errorf("%w: explicit repair required", ErrChannelProfitInvalid)
+		}
 		result := tx.Model(&ChannelProfitConfig{}).
 			Where("channel_id = ? AND version = ? AND channel_created_time = ?", record.ChannelId, expectedVersion, channel.CreatedTime).
 			Select("*").Omit("channel_id").Updates(record)
@@ -248,8 +270,13 @@ func orphanChannelProfitConfigs(db *gorm.DB) *gorm.DB {
 
 // DeleteOrphanChannelProfitConfigs removes profit configs whose channel was deleted or recreated.
 func DeleteOrphanChannelProfitConfigs() (int64, error) {
-	result := orphanChannelProfitConfigs(DB).Delete(&ChannelProfitConfig{})
-	return result.RowsAffected, result.Error
+	var count int64
+	err := fencedTransaction(DB, func(tx *gorm.DB) error {
+		result := orphanChannelProfitConfigs(tx).Delete(&ChannelProfitConfig{})
+		count = result.RowsAffected
+		return result.Error
+	})
+	return count, err
 }
 
 // HasOrphanChannelProfitConfigs reports whether any channel_profit_configs row no longer matches a live channel generation.

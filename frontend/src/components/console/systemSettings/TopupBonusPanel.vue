@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useId } from 'vue'
+import { useAuthStore } from '@/stores/auth'
+import TopupBonusReconciliationPanel from './TopupBonusReconciliationPanel.vue'
+import { computed, nextTick, watch, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Calculator, ChevronDown, RefreshCw, Users } from 'lucide-vue-next'
 import { isTopupBonusConflict, topupBonusApi } from '@/api/topupBonus'
@@ -28,10 +30,12 @@ import {
 } from '@/features/topup-bonus/draft'
 import { topupBonusMessages } from '@/i18n/topupBonus'
 import {
+  TOPUP_BONUS_HEALTH_KEYS,
   TOPUP_BONUS_WINDOWS,
   type TopupBonusConfig,
   type TopupBonusEstimate,
   type TopupBonusSettings,
+  type TopupBonusStatus,
   type TopupBonusWindow,
 } from '@/types/topupBonus'
 import { formatQuota } from '@/utils/format'
@@ -43,6 +47,7 @@ const { t, locale } = useI18n({
 })
 const tp = (key: string, params?: Record<string, string | number>) =>
   profitControlText(locale.value, key, params)
+const auth = useAuthStore()
 const id = useId()
 const RATE_FIELDS = ['fixed', 'cap'] as const
 const selectedWindow = ref<TopupBonusWindow>('day')
@@ -107,6 +112,40 @@ function apply(settings: TopupBonusSettings) {
   savedKey.value = draftKey(draft.value)
   conflict.value = null
 }
+
+const status = ref<TopupBonusStatus | null>(null)
+const statusLoading = ref(false)
+const statusError = ref('')
+const statusRequest = useLatestRequest()
+const statusWindowIncomplete = computed(
+  () => status.value?.window_status === 'incomplete'
+)
+const lastFailure = computed(() => {
+  const code = status.value?.last_failure
+  if (code === 'aggregation_error') return t('status.aggregationFailure')
+  if (code === 'storage_error') return t('status.storageFailure')
+  return code || t('status.noFailure')
+})
+const statusHealthFailures = computed(() => {
+  const current = status.value
+  if (!current) return []
+  return TOPUP_BONUS_HEALTH_KEYS.map((key) => ({
+    key,
+    stat: current.health[key],
+  })).filter((entry) => entry.stat.count > 0)
+})
+
+async function loadStatus() {
+  statusLoading.value = true
+  statusError.value = ''
+  const run = await statusRequest.run((signal) => topupBonusApi.status(signal))
+  if (run.stale) return
+  statusLoading.value = false
+  status.value = run.ok ? run.value : null
+  if (!run.ok)
+    statusError.value = `${t('status.loadFailed')} ${failure(run.error)}`
+}
+
 async function load() {
   loading.value = true
   loadError.value = ''
@@ -126,12 +165,14 @@ async function recordConflict() {
     ? { version: run.value.version, error: '' }
     : { version: null, error: failure(run.error) }
 }
+let accessVersion = 0
 async function save(
   force = false,
   presetVersion?: number,
   presetConfig?: TopupBonusConfig
 ) {
-  if (!baseline.value) return
+  if (!baseline.value || !auth.isRoot || saving.value) return
+  const currentAccess = accessVersion
   if (!force && (!canSave.value || !result.value?.ok)) return
   const targetVersion = presetVersion ?? baseline.value.version
   const targetConfig =
@@ -144,9 +185,12 @@ async function save(
     const saved = force
       ? await topupBonusApi.save(targetVersion, targetConfig, true)
       : await topupBonusApi.save(targetVersion, targetConfig)
+    if (currentAccess !== accessVersion) return
     apply(saved)
     message.value = t('saved', { version: saved.version })
+    void loadStatus()
   } catch (cause) {
+    if (currentAccess !== accessVersion) return
     const warnings = extractMarginFloorWarnings(cause)
     if (warnings) {
       marginConfirm.value = {
@@ -159,7 +203,7 @@ async function save(
     if (isTopupBonusConflict(cause)) void recordConflict()
     else saveError.value = `${t('saveFailed')} ${failure(cause)}`
   } finally {
-    saving.value = false
+    if (currentAccess === accessVersion) saving.value = false
   }
 }
 function confirmMarginForceSave() {
@@ -180,6 +224,7 @@ function refresh() {
   message.value = ''
   saveError.value = ''
   void load()
+  void loadStatus()
 }
 
 // An estimate belongs to the draft text it ran on; any edit makes it stale.
@@ -208,7 +253,10 @@ async function runEstimate() {
   if (run.ok) {
     estimate.value = run.value
     estimateKey.value = key
-  } else estimateError.value = `${t('estimate.failed')} ${failure(run.error)}`
+  } else {
+    estimateError.value = `${t('estimate.failed')} ${failure(run.error)}`
+    estimate.value = null
+  }
 }
 
 // Times are shown in the business time zone, which defines the cutoff.
@@ -260,10 +308,38 @@ registerSettingsDraft({
   dirty: () => dirty.value,
   busy: () => saving.value,
 })
-onMounted(load)
+watch(
+  () => auth.isRoot,
+  (allowed) => {
+    if (allowed) {
+      void load()
+      void loadStatus()
+      return
+    }
+    configRequest.cancel()
+    statusRequest.cancel()
+    estimateRequest.cancel()
+    accessVersion++
+    marginConfirm.value = null
+    reloadOpen.value = false
+    conflict.value = null
+    estimating.value = false
+    status.value = null
+    estimate.value = null
+    draft.value = null
+    baseline.value = null
+    saving.value = false
+  },
+  { immediate: true, flush: 'sync' }
+)
 </script>
 <template>
-  <section class="bonus-settings" :aria-label="t('title')" data-bonus-editor>
+  <section
+    v-if="auth.isRoot"
+    class="bonus-settings"
+    :aria-label="t('title')"
+    data-bonus-editor
+  >
     <header class="bonus-heading">
       <div>
         <h2 class="display-title">{{ t('title') }}</h2>
@@ -302,7 +378,173 @@ onMounted(load)
     <p v-if="message && !dirty" role="status" class="bonus-alert is-success">
       {{ message }}
     </p>
+    <section
+      class="bonus-status bonus-block"
+      data-bonus-status
+      aria-live="polite"
+    >
+      <div class="bonus-status-title-row">
+        <div>
+          <h3>{{ t('status.title') }}</h3>
+          <p v-if="status" class="admin-muted">
+            {{
+              t('status.subtitle', {
+                date: status.business_date,
+                cutoff: zonedTime(status.cutoff_utc, status.timezone),
+              })
+            }}
+          </p>
+        </div>
+        <StatusChip
+          v-if="status"
+          :tone="statusWindowIncomplete ? 'warning' : 'success'"
+          data-bonus-window-status
+        >
+          {{
+            t(
+              statusWindowIncomplete
+                ? 'status.windowIncomplete'
+                : 'status.windowOk'
+            )
+          }}
+        </StatusChip>
+        <ConsoleButton
+          variant="secondary"
+          size="sm"
+          :disabled="statusLoading"
+          @click="loadStatus"
+        >
+          {{ t('status.refresh') }}
+        </ConsoleButton>
+      </div>
+      <SkeletonBlock
+        v-if="statusLoading && !status"
+        rounded="lg"
+        class="h-16"
+        :aria-label="t('status.loading')"
+      />
+      <p
+        v-else-if="statusError"
+        role="alert"
+        class="bonus-alert is-danger"
+        data-bonus-status-error
+      >
+        {{ statusError }}
+      </p>
+      <template v-else-if="status">
+        <p
+          v-if="statusWindowIncomplete"
+          class="bonus-alert is-warning"
+          data-bonus-status-incomplete
+        >
+          {{ t('status.incompleteNotice') }}
+          <span
+            v-if="status.window_reason"
+            class="block"
+            data-bonus-status-reason
+            >{{
+              t('status.reasonLabel', {
+                reason: t(`status.reasons.${status.window_reason}`),
+              })
+            }}</span
+          >
+        </p>
+        <p
+          v-if="!status.metrics_available"
+          data-metrics-unavailable
+          class="bonus-alert is-warning"
+        >
+          {{ t('status.metricsUnavailable') }}
+        </p>
+        <dl class="bonus-facts bonus-status-facts">
+          <div>
+            <dt>{{ t('status.pending') }}</dt>
+            <dd data-bonus-status-pending>
+              {{
+                status.metrics_available
+                  ? status.pending_events
+                    ? t('status.pendingCount', { count: status.pending_events })
+                    : t('status.noPending')
+                  : '—'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('status.affected') }}</dt>
+            <dd data-bonus-affected>
+              {{ status.metrics_available ? status.affected_events : '—' }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('status.metricsAt') }}</dt>
+            <dd>
+              {{
+                status.last_metrics_at
+                  ? zonedTime(status.last_metrics_at, status.timezone)
+                  : '—'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('status.lastAggregated') }}</dt>
+            <dd data-bonus-status-aggregated>
+              {{
+                status.metrics_available
+                  ? status.last_aggregated_at
+                    ? zonedTime(status.last_aggregated_at, status.timezone)
+                    : t('status.neverAggregated')
+                  : '—'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('status.siteMonth') }}</dt>
+            <dd data-bonus-status-site>
+              {{
+                !status.metrics_available
+                  ? '—'
+                  : statusWindowIncomplete
+                    ? t('status.sitePaused')
+                    : t('status.siteMonthValue', {
+                        quota: formatQuota(status.site_month_quota),
+                        rate: rateToPercent(status.site_tier_rate),
+                      })
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('status.lastFailure') }}</dt>
+            <dd class="bonus-status-failure-detail" data-bonus-status-failure>
+              <span>{{ lastFailure }}</span>
+              <span v-if="status.last_failure_at" class="admin-muted">{{
+                t('status.failureAt', {
+                  time: zonedTime(status.last_failure_at, status.timezone),
+                })
+              }}</span>
+            </dd>
+          </div>
+          <div
+            v-if="statusHealthFailures.length"
+            class="is-wide"
+            data-bonus-status-health
+          >
+            <dt>{{ t('status.healthCounters') }}</dt>
+            <dd>
+              <span v-for="entry in statusHealthFailures" :key="entry.key">
+                {{
+                  t('status.healthItem', {
+                    name: t('status.healthNames.' + entry.key),
+                    count: entry.stat.count,
+                  })
+                }}
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </template>
+    </section>
 
+    <TopupBonusReconciliationPanel @resolved="loadStatus" />
     <div
       v-if="!draft && loading"
       class="bonus-loading"
@@ -482,6 +724,29 @@ onMounted(load)
           {{ estimateError }}
         </p>
         <p v-if="!estimate" class="admin-muted">{{ t('estimate.empty') }}</p>
+        <div
+          v-else-if="draft && !estimate.history_complete"
+          data-bonus-history-unavailable
+          class="bonus-alert is-warning"
+        >
+          <p>
+            {{
+              t('estimate.historyReason', {
+                reason: estimate.history_reason
+                  ? t(`status.reasons.${estimate.history_reason}`)
+                  : t('status.metricsUnavailable'),
+              })
+            }}
+          </p>
+          <p>
+            {{
+              t('estimate.range', {
+                from: zonedTime(estimate.history_start_utc, draft.timezone),
+                to: zonedTime(estimate.history_end_utc, draft.timezone),
+              })
+            }}
+          </p>
+        </div>
         <dl
           v-else-if="draft"
           class="bonus-facts"
@@ -850,6 +1115,30 @@ onMounted(load)
   flex-shrink: 0;
   gap: 0.625rem;
 }
+.bonus-status {
+  display: grid;
+  gap: 0.75rem;
+}
+.bonus-status-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bonus-status-title-row h3 {
+  margin-bottom: 0;
+}
+.bonus-status-title-row > div {
+  flex: 1 1 16rem;
+  overflow-wrap: anywhere;
+}
+.bonus-facts.bonus-status-facts {
+  margin-top: 0;
+}
+.bonus-facts .bonus-status-failure-detail {
+  flex-direction: column;
+  gap: 0.25rem;
+}
 .bonus-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -920,6 +1209,9 @@ onMounted(load)
   }
   .bonus-save-state:empty {
     display: none;
+  }
+  .bonus-facts.bonus-status-facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {

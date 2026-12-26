@@ -23,7 +23,7 @@ func TestUpstreamRoutesAuthzPermissionsAndRetiredGroups(t *testing.T) {
 	master := common.IsMasterNode
 	common.IsMasterNode = true
 	t.Cleanup(func() { common.IsMasterNode = master })
-	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamChannelBinding{}, &model.CasbinRule{}, &model.AuthzRole{}, &model.Channel{}, &model.ProfitControlConfigVersion{}))
+	require.NoError(t, db.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}, &model.CasbinRule{}, &model.AuthzRole{}, &model.Channel{}, &model.ProfitControlConfigVersion{}))
 	require.NoError(t, authz.Init(db))
 	root, rootSession := createSystemStatusSession(t, db, 92101, "up-root", common.RoleRootUser)
 	_, admin := createSystemStatusSession(t, db, 92102, "up-admin", common.RoleAdminUser)
@@ -59,6 +59,15 @@ func TestUpstreamRoutesAuthzPermissionsAndRetiredGroups(t *testing.T) {
 		status                     int
 	}{
 		{"GET", "", "", "", 401}, {"GET", "", user, "", 403}, {"GET", "?upstream_group_id=1", admin, "", 200}, {"GET", "?group=1", rootSession, "", 400}, {"GET", "", patRaw, "", 403},
+		{"GET", "/1/identity", "", "", 401}, {"GET", "/1/identity", user, "", 403},
+		{"GET", "/1/identity", patRaw, "", 403}, {"GET", "/1/identity", admin, "", 200},
+		{"PUT", "/1/identity", session, `{"animal_key":"orca"}`, 403},
+		{"DELETE", "/1/identity", channelPAT, "", 403},
+		{"PUT", "/1/identity", patRaw, `{"animal_key":"orca","display_name":"鲸"}`, 200},
+		{"PUT", "/1/identity", patRaw, `{"animal_key":"invalid"}`, 400},
+		{"PUT", "/1/identity", patRaw, `{"animal_key":"orca","channel_id":1}`, 400},
+		{"DELETE", "/1/identity", session, "", 403},
+		{"GET", "/0/identity", rootSession, "", 400}, {"DELETE", "/99/identity", rootSession, "", 404},
 		{"PATCH", "/1/endpoint", admin, `{"base_url":"https://new.invalid"}`, 403},
 		{"POST", "/auth", admin, `{"account_id":1,"legacy_user_id":42,"pat":"fixture"}`, 403},
 		{"POST", "/auth", admin, `{"account_id":1,"legacy_login":true,"username":"demo","password":"fixture"}`, 403},
@@ -71,6 +80,11 @@ func TestUpstreamRoutesAuthzPermissionsAndRetiredGroups(t *testing.T) {
 		w := call(tc.method, tc.path, tc.bearer, tc.body)
 		require.Equal(t, tc.status, w.Code, "%s %s %s", tc.method, tc.path, w.Body.String())
 	}
+	identity := call("GET", "/1/identity", admin, "").Body.String()
+	require.Contains(t, identity, `"display_name_en":"鲸"`)
+	require.NotContains(t, identity, "credential")
+	require.Contains(t, call("DELETE", "/1/identity", patRaw, "").Body.String(), `"animal_key":"red_fox"`)
+	require.Contains(t, call("GET", "/1/identity", admin, "").Body.String(), `"customized":false`)
 	ch := model.Channel{Key: "test-secret", Name: "original", Models: "m", Status: common.ChannelStatusEnabled}
 	require.NoError(t, db.Create(&ch).Error)
 	b := model.UpstreamChannelBinding{AccountID: a.ID, RemoteKeyID: 7, ChannelID: ch.Id, ChannelFP: "fixture", RemoteStatus: "active"}

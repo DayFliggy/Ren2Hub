@@ -21,6 +21,17 @@
       "base_url": "https://example.invalid",
       "has_proxy": true,
       "id": 4,
+      "identity": {
+        "account_id": 4,
+        "animal_key": "snow_leopard",
+        "custom_display_name": "雪豹专线",
+        "custom_display_name_en": "Snow Leopard Prime",
+        "customized": true,
+        "display_name": "雪豹专线",
+        "display_name_en": "Snow Leopard Prime",
+        "source": "upstream",
+        "updated_at": 1800000100
+      },
       "last_error": "",
       "last_sync_at": 1800000000,
       "name": "演示账号",
@@ -42,12 +53,37 @@
     },
     "success": true
   },
+  "identity": {
+    "data": {
+      "account_id": 4,
+      "animal_key": "snow_leopard",
+      "custom_display_name": "雪豹专线",
+      "custom_display_name_en": "Snow Leopard Prime",
+      "customized": true,
+      "display_name": "雪豹专线",
+      "display_name_en": "Snow Leopard Prime",
+      "source": "upstream",
+      "updated_at": 1800000100
+    },
+    "success": true
+  },
   "list": {
     "data": [
       {
         "base_url": "https://example.invalid",
         "has_proxy": true,
         "id": 4,
+        "identity": {
+          "account_id": 4,
+          "animal_key": "snow_leopard",
+          "custom_display_name": "雪豹专线",
+          "custom_display_name_en": "Snow Leopard Prime",
+          "customized": true,
+          "display_name": "雪豹专线",
+          "display_name_en": "Snow Leopard Prime",
+          "source": "upstream",
+          "updated_at": 1800000100
+        },
         "last_error": "",
         "last_sync_at": 1800000000,
         "name": "演示账号",

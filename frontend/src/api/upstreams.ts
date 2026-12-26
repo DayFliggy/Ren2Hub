@@ -1,13 +1,20 @@
 import { api } from './client'
 import {
+  parseAnimalIdentityFields,
+  type AnimalIdentityFields,
+  type ChannelIdentityUpdate,
+} from './channelIdentities'
+import {
   invalidResponse,
   isRecord,
+  parseStringArray,
   requiredBoolean,
   requiredStrictInteger,
   requiredStrictNumber,
   requiredString,
 } from './contracts'
 import { ApiError } from './types'
+import { isSignedDecimal } from '@/features/upstreams/lib/billingFormat'
 import { isDecimal } from '@/utils/decimal'
 
 export type UpstreamPlatform = 'newapi' | 'sub2api'
@@ -63,6 +70,11 @@ export interface UpstreamCapabilities extends UpstreamQuotaDisplay {
   totp_enabled: boolean | null
 }
 
+export interface UpstreamAccountIdentity extends AnimalIdentityFields {
+  account_id: number
+  source: 'upstream'
+}
+
 export interface UpstreamAccount {
   id: number
   name: string
@@ -77,6 +89,7 @@ export interface UpstreamAccount {
   upstream_groups: UpstreamGroup[]
   subscriptions: UpstreamSubscription[]
   site_meta: UpstreamSiteMeta
+  identity: UpstreamAccountIdentity
 }
 
 export interface UpstreamRemoteKey {
@@ -155,6 +168,61 @@ export interface UpstreamBindingUpdate {
 export interface UpstreamEndpointUpdate {
   base_url?: string
   proxy_url?: string
+}
+
+export type UpstreamBillingStatus =
+  'ok' | 'explained' | 'abnormal' | 'unknown' | 'accepted'
+
+export interface UpstreamBillingDay {
+  day: string
+  actual_cost: string
+  expected_cost: string | null
+  difference: string | null
+  requests: number
+  status: UpstreamBillingStatus
+  billed: boolean
+  final: boolean
+  partial: boolean
+  reasons: string[]
+}
+
+export interface UpstreamBillingOverview {
+  account_id: number
+  currency: string
+  syncing: boolean
+  last_sync_at: number
+  sync_error: string
+  balance: string | null
+  balance_at: number
+  days: UpstreamBillingDay[]
+}
+
+export interface UpstreamBillingModelRow {
+  channel_id: number
+  channel_name: string
+  upstream_model: string
+  site_model: string
+  upstream_requests: number
+  site_requests: number
+  actual_cost: string
+  expected_cost: string | null
+  difference: string | null
+  status: UpstreamBillingStatus
+  reasons: string[]
+}
+
+export interface UpstreamBillingDetail {
+  account_id: number
+  day: string
+  currency: string
+  final: boolean
+  partial: boolean
+  models: UpstreamBillingModelRow[]
+}
+
+export interface UpstreamBillingSyncResult {
+  task_id: string
+  created: boolean
 }
 
 const root = '/api/admin/upstreams'
@@ -355,13 +423,32 @@ export function parseUpstreamCapabilities(
   }
 }
 
+export function parseUpstreamAccountIdentity(
+  value: unknown,
+  endpoint = root,
+  expectedAccountId?: number
+): UpstreamAccountIdentity {
+  if (!isRecord(value)) invalidResponse(endpoint)
+  const accountId = requiredId(value.account_id, endpoint)
+  if (expectedAccountId !== undefined && accountId !== expectedAccountId) {
+    invalidResponse(endpoint)
+  }
+  if (value.source !== 'upstream') invalidResponse(endpoint)
+  return {
+    account_id: accountId,
+    source: 'upstream',
+    ...parseAnimalIdentityFields(value, endpoint),
+  }
+}
+
 export function parseUpstreamAccount(
   value: unknown,
   endpoint = root
 ): UpstreamAccount {
   if (!isRecord(value)) invalidResponse(endpoint)
+  const id = requiredId(value.id, endpoint)
   return {
-    id: requiredId(value.id, endpoint),
+    id,
     name: requiredString(value.name, endpoint),
     platform: parsePlatform(value.platform, endpoint),
     base_url: requiredString(value.base_url, endpoint),
@@ -381,6 +468,7 @@ export function parseUpstreamAccount(
       parseSubscription(item, endpoint)
     ),
     site_meta: parseSiteMeta(value.site_meta, endpoint),
+    identity: parseUpstreamAccountIdentity(value.identity, endpoint, id),
   }
 }
 
@@ -457,6 +545,156 @@ function parseChannelResult(value: unknown, endpoint: string): number {
   return requiredId(value.channel_id, endpoint)
 }
 
+const BILLING_STATUSES = new Set<UpstreamBillingStatus>([
+  'ok',
+  'explained',
+  'abnormal',
+  'unknown',
+  'accepted',
+])
+
+const BILLING_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/
+
+function isValidBillingDay(value: string): boolean {
+  const match = BILLING_DAY_RE.exec(value)
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  )
+}
+
+function requiredBillingDay(value: unknown, endpoint: string): string {
+  const text = requiredString(value, endpoint, false)
+  if (!isValidBillingDay(text)) invalidResponse(endpoint)
+  return text
+}
+
+function requiredDecimalText(value: unknown, endpoint: string): string {
+  const text = requiredString(value, endpoint, false)
+  if (!isSignedDecimal(text)) invalidResponse(endpoint)
+  return text
+}
+
+function nullableDecimalText(value: unknown, endpoint: string): string | null {
+  if (value === null) return null
+  return requiredDecimalText(value, endpoint)
+}
+
+function parseBillingStatus(
+  value: unknown,
+  endpoint: string
+): UpstreamBillingStatus {
+  const text = requiredString(value, endpoint, false)
+  if (!BILLING_STATUSES.has(text as UpstreamBillingStatus)) {
+    invalidResponse(endpoint)
+  }
+  return text as UpstreamBillingStatus
+}
+
+function parseBillingDay(value: unknown, endpoint: string): UpstreamBillingDay {
+  if (!isRecord(value)) invalidResponse(endpoint)
+  return {
+    day: requiredBillingDay(value.day, endpoint),
+    actual_cost: requiredDecimalText(value.actual_cost, endpoint),
+    expected_cost: nullableDecimalText(value.expected_cost, endpoint),
+    difference: nullableDecimalText(value.difference, endpoint),
+    requests: nonNegativeInteger(value.requests, endpoint),
+    status: parseBillingStatus(value.status, endpoint),
+    billed: requiredBoolean(value.billed, endpoint),
+    final: requiredBoolean(value.final, endpoint),
+    partial: requiredBoolean(value.partial, endpoint),
+    reasons: parseStringArray(value.reasons, endpoint),
+  }
+}
+
+function parseBillingModelRow(
+  value: unknown,
+  endpoint: string
+): UpstreamBillingModelRow {
+  if (!isRecord(value)) invalidResponse(endpoint)
+  return {
+    channel_id: nonNegativeInteger(value.channel_id, endpoint),
+    channel_name: requiredString(value.channel_name, endpoint),
+    upstream_model: requiredString(value.upstream_model, endpoint),
+    site_model: requiredString(value.site_model, endpoint),
+    upstream_requests: nonNegativeInteger(value.upstream_requests, endpoint),
+    site_requests: nonNegativeInteger(value.site_requests, endpoint),
+    actual_cost: requiredDecimalText(value.actual_cost, endpoint),
+    expected_cost: nullableDecimalText(value.expected_cost, endpoint),
+    difference: nullableDecimalText(value.difference, endpoint),
+    status: parseBillingStatus(value.status, endpoint),
+    reasons: parseStringArray(value.reasons, endpoint),
+  }
+}
+
+export function parseUpstreamBillingOverview(
+  value: unknown,
+  endpoint = root,
+  expectedAccountId?: number
+): UpstreamBillingOverview {
+  if (!isRecord(value)) invalidResponse(endpoint)
+  const accountId = requiredId(value.account_id, endpoint)
+  if (expectedAccountId !== undefined && accountId !== expectedAccountId) {
+    invalidResponse(endpoint)
+  }
+  return {
+    account_id: accountId,
+    currency: requiredString(value.currency, endpoint),
+    syncing: requiredBoolean(value.syncing, endpoint),
+    last_sync_at: requiredTime(value.last_sync_at, endpoint),
+    sync_error: requiredString(value.sync_error, endpoint),
+    balance: nullableDecimalText(value.balance, endpoint),
+    balance_at: requiredTime(value.balance_at, endpoint),
+    days: requiredArray(value.days, endpoint).map((item) =>
+      parseBillingDay(item, endpoint)
+    ),
+  }
+}
+
+export function parseUpstreamBillingDetail(
+  value: unknown,
+  endpoint = root,
+  expectedAccountId?: number,
+  expectedDay?: string
+): UpstreamBillingDetail {
+  if (!isRecord(value)) invalidResponse(endpoint)
+  const accountId = requiredId(value.account_id, endpoint)
+  if (expectedAccountId !== undefined && accountId !== expectedAccountId) {
+    invalidResponse(endpoint)
+  }
+  const day = requiredBillingDay(value.day, endpoint)
+  if (expectedDay !== undefined && day !== expectedDay) {
+    invalidResponse(endpoint)
+  }
+  return {
+    account_id: accountId,
+    day,
+    currency: requiredString(value.currency, endpoint),
+    final: requiredBoolean(value.final, endpoint),
+    partial: requiredBoolean(value.partial, endpoint),
+    models: requiredArray(value.models, endpoint).map((item) =>
+      parseBillingModelRow(item, endpoint)
+    ),
+  }
+}
+
+export function parseUpstreamBillingSyncResult(
+  value: unknown,
+  endpoint = root
+): UpstreamBillingSyncResult {
+  if (!isRecord(value)) invalidResponse(endpoint)
+  return {
+    task_id: requiredString(value.task_id, endpoint, false),
+    created: requiredBoolean(value.created, endpoint),
+  }
+}
+
 function list<T>(
   value: unknown,
   endpoint: string,
@@ -508,6 +746,33 @@ export const upstreamsApi = {
     const url = accountPath(id)
     const value = await call(() => api.get<unknown>(url, undefined, { signal }))
     return parseUpstreamAccount(value, url)
+  },
+  async getIdentity(
+    id: number,
+    signal?: AbortSignal
+  ): Promise<UpstreamAccountIdentity> {
+    const url = accountPath(id, '/identity')
+    const value = await call(() => api.get<unknown>(url, undefined, { signal }))
+    return parseUpstreamAccountIdentity(value, url, id)
+  },
+  async updateIdentity(
+    id: number,
+    input: ChannelIdentityUpdate,
+    signal?: AbortSignal
+  ): Promise<UpstreamAccountIdentity> {
+    const url = accountPath(id, '/identity')
+    const value = await call(() => api.put<unknown>(url, input, { signal }))
+    return parseUpstreamAccountIdentity(value, url, id)
+  },
+  async resetIdentity(
+    id: number,
+    signal?: AbortSignal
+  ): Promise<UpstreamAccountIdentity> {
+    const url = accountPath(id, '/identity')
+    const value = await call(() =>
+      api.delete<unknown>(url, undefined, { signal })
+    )
+    return parseUpstreamAccountIdentity(value, url, id)
   },
   async probe(
     input: { platform: UpstreamPlatform; base_url: string; proxy_url?: string },
@@ -679,5 +944,39 @@ export const upstreamsApi = {
   },
   unbind(id: number, channelId: number, signal?: AbortSignal) {
     return mutate('delete', bindingPath(id, channelId), undefined, signal)
+  },
+  async billing(
+    id: number,
+    days = 7,
+    signal?: AbortSignal
+  ): Promise<UpstreamBillingOverview> {
+    if (!Number.isSafeInteger(days) || days <= 0) {
+      throw new RangeError('Invalid billing days')
+    }
+    const url = accountPath(id, '/billing')
+    const value = await call(() => api.get<unknown>(url, { days }, { signal }))
+    return parseUpstreamBillingOverview(value, url, id)
+  },
+  async billingDetail(
+    id: number,
+    day: string,
+    signal?: AbortSignal
+  ): Promise<UpstreamBillingDetail> {
+    if (!isValidBillingDay(day)) {
+      throw new RangeError('Invalid billing day')
+    }
+    const url = accountPath(id, '/billing/detail')
+    const value = await call(() => api.get<unknown>(url, { day }, { signal }))
+    return parseUpstreamBillingDetail(value, url, id, day)
+  },
+  async syncBilling(
+    id: number,
+    signal?: AbortSignal
+  ): Promise<UpstreamBillingSyncResult> {
+    const url = accountPath(id, '/billing/sync')
+    const value = await call(() =>
+      api.post<unknown>(url, undefined, remote(signal))
+    )
+    return parseUpstreamBillingSyncResult(value, url)
   },
 }

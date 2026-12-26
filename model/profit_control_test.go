@@ -134,7 +134,9 @@ func TestChannelProfitConfigValidationAndGeneration(t *testing.T) {
 	assert.Equal(t, "0.55", rec.RechargePriceCNY)
 	assert.Equal(t, "0.2", rec.FallbackUpstreamRatio)
 	assert.Equal(t, "0", rec.TargetMarginPercent)
-	assert.Equal(t, map[string]decimal.Decimal{"claude-opus": decimal.RequireFromString("1.5")}, rec.ParseModelPriceRatios())
+	ratios, err := rec.ParseModelPriceRatios()
+	require.NoError(t, err)
+	assert.Equal(t, map[string]decimal.Decimal{"claude-opus": decimal.RequireFromString("1.5")}, ratios)
 
 	// Stale version rejected.
 	require.ErrorIs(t, SaveChannelProfitConfig(rec, 0), ErrChannelProfitConflict)

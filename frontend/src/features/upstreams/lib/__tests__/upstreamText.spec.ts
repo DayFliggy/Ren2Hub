@@ -2,7 +2,12 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { UpstreamAccount } from '@/api/upstreams'
 import i18n, { loadMessageDomain, setLocale } from '@/i18n'
-import { accountAlert, nextSyncText, siteHost } from '../upstreamText'
+import {
+  accountAlert,
+  balanceText,
+  nextSyncText,
+  siteHost,
+} from '../upstreamText'
 import fixture from '../../../../../tests/fixtures/native/upstreams.get.json'
 
 const t = (key: string, values?: Record<string, unknown>) =>
@@ -115,5 +120,43 @@ describe('nextSyncText', () => {
 
   it('shows the future relative time', () => {
     expect(at(now + 1800)).toBe(t('upstreams.nextSync', { time: '30 分钟后' }))
+  })
+})
+
+describe('balanceText', () => {
+  it.each([
+    ['sub2api', '12.5', '12.50 USD'],
+    ['sub2api', '0', '0.00 USD'],
+    ['sub2api', '1.005', '1.01 USD'],
+    ['sub2api', '-0.003', '0.00 USD'],
+    ['newapi', '9007199254740993', '9007199254740993.00 额度'],
+    ['newapi', '300', '300.00 额度'],
+    ['newapi', '-12.347', '-12.35 额度'],
+    ['newapi', '', '—'],
+  ] as const)(
+    'formats %s balance %s without changing the source',
+    (platform, balance, expected) => {
+      const row = account({
+        platform,
+        site_meta: { ...account().site_meta, balance, quota_per_unit: null },
+      })
+      expect(balanceText(row, t).text).toBe(expected)
+      expect(row.site_meta.balance).toBe(balance)
+    }
+  )
+  it('rounds the converted value only after applying the exchange rate', () => {
+    const row = account({
+      site_meta: {
+        ...account().site_meta,
+        balance: '1000',
+        quota_per_unit: 3000,
+        quota_display_type: 'CNY',
+        usd_exchange_rate: 7.2,
+      },
+    })
+    expect(balanceText(row, t)).toEqual({
+      text: '¥2.40',
+      hint: '按站点显示设置换算，原始额度 1000.00',
+    })
   })
 })

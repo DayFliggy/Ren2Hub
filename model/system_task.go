@@ -19,6 +19,7 @@ const (
 	SystemTaskStatusSucceeded SystemTaskStatus = "succeeded"
 	SystemTaskStatusFailed    SystemTaskStatus = "failed"
 
+	SystemTaskTypeBonusUsage              = "topup_bonus_usage"
 	SystemTaskTypeLogCleanup              = "log_cleanup"
 	SystemTaskTypeChannelTest             = "channel_test"
 	SystemTaskTypeModelUpdate             = "model_update"

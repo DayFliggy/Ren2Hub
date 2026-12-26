@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -46,15 +48,50 @@ type ChannelUpstreamRatioView struct {
 	Groups         []NewAPIGroup   `json:"groups,omitempty"`
 }
 
-func decodeSub2APIDetail(record *model.ChannelUpstreamRatio) *Sub2APIBilling {
-	if record.Source != model.UpstreamRatioSourceSub2API || record.Detail == "" {
-		return nil
+// Missing numbers and switches must not become zero prices or a disabled peak rule.
+func storedSub2APIDetail(record *model.ChannelUpstreamRatio) (*Sub2APIBilling, string) {
+	const invalid = "invalid_sub2api_detail"
+	if record.Source != model.UpstreamRatioSourceSub2API {
+		return nil, ""
 	}
-	var billing Sub2APIBilling
-	if common.UnmarshalJsonStr(record.Detail, &billing) != nil {
-		return nil
+	var b Sub2APIBilling
+	if common.UnmarshalJsonStr(record.Detail, &b) != nil {
+		return nil, invalid
 	}
-	return &billing
+	d := json.NewDecoder(strings.NewReader(record.Detail))
+	if tok, err := d.Token(); err != nil || tok != json.Delim('{') {
+		return nil, invalid
+	}
+	fields := map[string]bool{}
+	for d.More() {
+		key, err := d.Token()
+		name, ok := key.(string)
+		var raw json.RawMessage
+		if err != nil || !ok || name != strings.ToLower(name) || fields[name] || d.Decode(&raw) != nil || string(raw) == "null" {
+			return nil, invalid
+		}
+		fields[name] = true
+	}
+	if !fields["group_rate_multiplier"] || !fields["resolved_rate_multiplier"] || !fields["peak_rate_enabled"] || b.ObservedAtUnix <= 0 || !validBillingMultiplier(b.GroupRate) || !validBillingMultiplier(b.ResolvedRate) {
+		return nil, invalid
+	}
+	rate := b.GroupRate
+	if b.UserRate != nil {
+		rate = *b.UserRate
+	}
+	stored, err := decimal.NewFromString(record.Ratio)
+	if err != nil || !validBillingMultiplier(rate) || !equalBillingMultiplier(rate, b.ResolvedRate) || !stored.Equal(decimal.NewFromFloat(b.ResolvedRate)) {
+		return nil, invalid
+	}
+	if b.PeakEnabled {
+		if !fields["peak_rate_multiplier"] || b.Timezone == "" {
+			return nil, "invalid_peak_config"
+		}
+		if _, ok := b.peakMultiplierAt(time.Unix(b.ObservedAtUnix, 0)); !ok || !validBillingMultiplier(b.PeakRate*b.ResolvedRate) {
+			return nil, "invalid_peak_config"
+		}
+	}
+	return &b, ""
 }
 
 func decodeNewAPIDetail(record *model.ChannelUpstreamRatio) *NewAPIDetail {
@@ -78,7 +115,10 @@ func buildUpstreamRatioView(channel *model.Channel, record *model.ChannelUpstrea
 	view.GroupName, view.Mapping, view.TokenName = record.GroupName, record.Mapping, record.TokenName
 	view.ObservedAt, view.ReceivedAt, view.FreshUntil, view.NextProbeAt = record.ObservedAt, record.ReceivedAt, record.FreshUntil, record.NextProbeAt
 	view.HTTPStatus, view.LastError, view.FailureCount, view.Version = record.HTTPStatus, record.LastError, record.FailureCount, record.Version
-	view.Sub2API = decodeSub2APIDetail(record)
+	view.Sub2API, _ = storedSub2APIDetail(record)
+	if record.Source == model.UpstreamRatioSourceSub2API && record.Mode == model.UpstreamRatioModeAuto {
+		view.EffectiveRatio = ""
+	}
 	if view.Sub2API != nil && record.Mode == model.UpstreamRatioModeAuto && record.Ratio != "" {
 		view.EffectiveRatio = ""
 		if rate, ok := view.Sub2API.effectiveRateAt(now); ok {
@@ -305,12 +345,16 @@ func upstreamRatioProfitInputsChanged(prev, next *model.ChannelUpstreamRatio, no
 	if prev.Ratio != next.Ratio || prev.Status != next.Status || prev.Mode != next.Mode || prev.CredentialFP != next.CredentialFP {
 		return true
 	}
-	// Stale auto record becoming fresh again restores known cost immediately.
-	if prev.Mode == model.UpstreamRatioModeAuto && prev.FreshUntil < now.Unix() && next.FreshUntil >= now.Unix() {
+	// A renewal moves the next routing snapshot expiration.
+	if prev.Source != next.Source || prev.Mode == model.UpstreamRatioModeAuto && prev.FreshUntil != next.FreshUntil {
 		return true
 	}
 	if next.Source == model.UpstreamRatioSourceSub2API || prev.Source == model.UpstreamRatioSourceSub2API {
-		prevSub, nextSub := decodeSub2APIDetail(prev), decodeSub2APIDetail(next)
+		prevSub, a := storedSub2APIDetail(prev)
+		nextSub, b := storedSub2APIDetail(next)
+		if a != b {
+			return true
+		}
 		if (prevSub == nil) != (nextSub == nil) {
 			return true
 		}

@@ -48,7 +48,10 @@ export const PROFIT_PERCENT_PATTERN = /^(0|[1-9][0-9]*)(\.[0-9]{1,4})?$/
 export const PROFIT_PRICE_PATTERN = /^(0|[1-9][0-9]*)(\.[0-9]{1,6})?$/
 export const PROFIT_CONTROL_CONFLICT = 'profit_control_version_conflict'
 export const CHANNEL_PROFIT_CONFLICT = 'channel_profit_conflict'
+export const CHANNEL_PROFIT_INVALID = 'channel_profit_invalid'
 export const MARGIN_BELOW_FLOOR_CODE = 'MARGIN_BELOW_FLOOR'
+export const MAX_CHANNEL_PROFIT_MODEL_RATIOS = 256
+export const MAX_CHANNEL_PROFIT_MODEL_LEN = 255
 
 export interface ProfitControlConfig {
   schema_version: number
@@ -172,6 +175,7 @@ export interface ChannelProfitConfig {
 }
 
 export interface ProfitChannelDetailView {
+  model_price_ratios_valid: boolean
   config: ChannelProfitConfig
   configured: boolean
   account_default_recharge_price_cny: string
@@ -193,6 +197,7 @@ export interface ChannelProfitUpdateInput {
   buffer_percent: string
   enforce_mode: '' | ProfitEnforceMode
   all_fail_policy: '' | ProfitAllFailPolicy
+  repair_model_price_ratios?: boolean
 }
 
 export interface ProfitMarginWarning {
@@ -529,6 +534,10 @@ export function parseChannelProfitDetail(
     invalidResponse(endpoint)
   }
   return {
+    model_price_ratios_valid: requiredBoolean(
+      value.model_price_ratios_valid,
+      endpoint
+    ),
     config: {
       channel_id: requiredStrictInteger(cfg.channel_id, endpoint),
       version: requiredStrictInteger(cfg.version, endpoint),

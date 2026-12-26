@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { Pencil } from 'lucide-vue-next'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
-import type { ChannelIdentityItem } from '@/api/channelIdentities'
 import { api } from '@/api/client'
 import { parseChannelPage } from '@/api/channelStatus'
 import {
@@ -23,47 +21,35 @@ import {
   type UpstreamBindingUpdate,
   type UpstreamRemoteKey,
 } from '@/api/upstreams'
-import ChannelAnimalLogo from '@/components/common/ChannelAnimalLogo.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
-import IconButton from '@/components/common/IconButton.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import { upstreamRatioValue } from '@/components/console/channels/upstreamRatioText'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
-import {
-  defaultChannelAnimal,
-  localizedAnimalName,
-} from '@/constants/animalIdentities'
 import { profitControlText } from '@/i18n/profitControl'
 import { useAuthStore } from '@/stores/auth'
 import type { AdminChannel } from '@/types/console'
 import { isValidChannelRatio } from '@/utils/channelRatio'
 import { compareDecimal, isDecimal, multiplyDecimal } from '@/utils/decimal'
 import { keyStatusText, keyTone, upstreamErrorText } from '../lib/upstreamText'
-import ChannelAnimalEditModal from './ChannelAnimalEditModal.vue'
 
-const props = withDefaults(
-  defineProps<{
-    account: UpstreamAccount
-    bindings: UpstreamBinding[]
-    keys: UpstreamRemoteKey[]
-    identities?: Record<number, ChannelIdentityItem>
-    loading: boolean
-    error: string
-    highlight: number | null
-  }>(),
-  { identities: () => ({}) }
-)
+const props = defineProps<{
+  account: UpstreamAccount
+  bindings: UpstreamBinding[]
+  keys: UpstreamRemoteKey[]
+  loading: boolean
+  error: string
+  highlight: number | null
+}>()
 const emit = defineEmits<{
   reload: []
   retry: []
-  identityChanged: []
 }>()
 
 // Explicit fixed non-auto column tracks so header and every row align strictly.
@@ -80,10 +66,8 @@ const marginConfirm = ref<{
   update: UpstreamBindingUpdate
   warnings: ProfitMarginWarning[]
 } | null>(null)
-const editingIdentity = ref<ChannelIdentityItem | null>(null)
 
 const canReadChannel = computed(() => auth.hasPermission('channel', 'read'))
-const canWriteChannel = computed(() => auth.hasPermission('channel', 'write'))
 const canEdit = computed(
   () =>
     auth.hasPermission('upstream', 'write') &&
@@ -143,34 +127,6 @@ watch(
   () => void loadChannelMeta(),
   { immediate: true }
 )
-
-function channelIdentityFor(binding: UpstreamBinding): ChannelIdentityItem {
-  const existing = props.identities?.[binding.channel_id]
-  if (existing) return existing
-  const def = defaultChannelAnimal(binding.channel_id)
-  const ch = channelById.value[binding.channel_id]
-  return {
-    channel_id: binding.channel_id,
-    channel_name:
-      ch?.name ?? t('upstreams.bindings.channel', { id: binding.channel_id }),
-    channel_type: ch?.type ?? 0,
-    channel_status: ch?.status ?? 1,
-    upstream_account_id: props.account.id,
-    animal_key: def.animalKey,
-    display_name: def.displayName,
-    display_name_en: def.displayNameEn,
-    customized: false,
-    updated_at: 0,
-  }
-}
-
-function animalLabel(binding: UpstreamBinding) {
-  const item = channelIdentityFor(binding)
-  return localizedAnimalName(
-    { name: item.display_name, displayNameEn: item.display_name_en },
-    locale.value
-  )
-}
 
 function ratioPreview(binding: UpstreamBinding): {
   upstream: string
@@ -347,11 +303,6 @@ async function unbind() {
     busyChannel.value = null
   }
 }
-
-function onIdentitySaved() {
-  editingIdentity.value = null
-  emit('identityChanged')
-}
 </script>
 
 <template>
@@ -436,52 +387,28 @@ function onIdentitySaved() {
             class="@3xl:grid @3xl:items-center @3xl:gap-x-3"
             :class="ROW_COLUMNS"
           >
-            <!-- Channel identity: Animal Logo + Public Alias + Real Channel Name -->
             <div class="flex items-start justify-between gap-2 @3xl:contents">
-              <div class="flex min-w-0 items-center gap-2.5">
-                <ChannelAnimalLogo
-                  :animal-key="channelIdentityFor(binding).animal_key"
-                  :channel-id="binding.channel_id"
-                  :size="28"
-                />
-                <div class="min-w-0 flex-1">
-                  <div class="flex min-w-0 items-center gap-1">
-                    <RouterLink
-                      :to="{
-                        name: 'channels',
-                        query: { upstream_account: String(account.id) },
-                      }"
-                      class="min-w-0 truncate text-sm font-semibold text-[var(--accent-text)] hover:underline focus-ring"
-                      :title="
-                        channelById[binding.channel_id]?.name ||
-                        t('upstreams.bindings.openChannels')
-                      "
-                    >
-                      {{ animalLabel(binding) }}
-                    </RouterLink>
-                    <IconButton
-                      v-if="canWriteChannel"
-                      :label="t('upstreams.animalMap.edit')"
-                      class="shrink-0 lg:h-7 lg:w-7"
-                      data-upstream-binding-animal-edit
-                      @click="editingIdentity = channelIdentityFor(binding)"
-                    >
-                      <Pencil :size="13" aria-hidden="true" />
-                    </IconButton>
-                  </div>
-                  <p
-                    class="truncate text-xs text-[var(--text-tertiary)]"
-                    :title="channelById[binding.channel_id]?.name"
-                  >
-                    {{
-                      channelById[binding.channel_id]?.name ||
-                      t('upstreams.bindings.channel', {
-                        id: binding.channel_id,
-                      })
-                    }}
-                    <span class="font-mono">#{{ binding.channel_id }}</span>
-                  </p>
-                </div>
+              <div class="min-w-0">
+                <RouterLink
+                  v-if="canReadChannel"
+                  :to="{
+                    name: 'channels',
+                    query: { upstream_account: String(account.id) },
+                  }"
+                  class="block truncate text-sm font-semibold text-[var(--accent-text)] hover:underline focus-ring"
+                  :title="
+                    channelById[binding.channel_id]?.name ||
+                    t('upstreams.bindings.openChannels')
+                  "
+                >
+                  {{
+                    channelById[binding.channel_id]?.name ||
+                    t('upstreams.bindings.openChannels')
+                  }}
+                </RouterLink>
+                <span class="font-mono text-xs text-[var(--text-secondary)]">{{
+                  t('upstreams.bindings.channel', { id: binding.channel_id })
+                }}</span>
               </div>
 
               <span
@@ -694,12 +621,6 @@ function onIdentitySaved() {
       :loading="busyChannel !== null"
       @confirm="confirmMarginForceSave"
       @cancel="marginConfirm = null"
-    />
-    <ChannelAnimalEditModal
-      v-if="editingIdentity"
-      :item="editingIdentity"
-      @close="editingIdentity = null"
-      @saved="onIdentitySaved"
     />
   </section>
 </template>

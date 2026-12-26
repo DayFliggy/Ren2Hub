@@ -47,7 +47,7 @@ func TestProfitControlRoutesAuthAndPermissions(t *testing.T) {
 		&model.ChannelUpstreamRatio{},
 		&model.UpstreamAccount{},
 		&model.UpstreamChannelBinding{},
-		&model.TopUpBonusConfigVersion{},
+		&model.TopUpBonusConfigVersion{}, &model.TopUpBonusUsageHourly{}, &model.TopUpBonusUsageEvent{}, &model.WalletUsageRecovery{}, &model.SyncUsageReceipt{}, &model.TopUpBonusProgress{},
 		&model.ProfitControlConfigVersion{},
 		&model.ChannelProfitConfig{},
 	))
@@ -94,6 +94,11 @@ func TestProfitControlRoutesAuthAndPermissions(t *testing.T) {
 	require.NoError(t, writePAT.SetScopes([]string{"channel:read", "channel:write"}))
 	require.NoError(t, db.Create(&writePAT).Error)
 
+	optionPATRaw := "nap_" + common.GetRandomString(32)
+	optionPAT := model.UserAccessToken{UserId: rootUser.Id, Name: "option read/write", TokenHash: model.AccessTokenFingerprint(optionPATRaw), ExpiresAt: time.Now().Add(time.Hour).Unix(), CreatedAt: time.Now().Unix()}
+	require.NoError(t, optionPAT.SetScopes([]string{"option:read", "option:write"}))
+	require.NoError(t, db.Create(&optionPAT).Error)
+
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	SetApiRouter(engine)
@@ -103,6 +108,16 @@ func TestProfitControlRoutesAuthAndPermissions(t *testing.T) {
 		name, method, path, token, body string
 		status                          int
 	}{
+		{"anonymous user cannot preview bonuses", http.MethodGet, "/api/user/topup-bonus", "", "", http.StatusUnauthorized},
+		{"user session can read own bonuses", http.MethodGet, "/api/user/topup-bonus", userSess.AccessToken, "", http.StatusOK},
+		{"user cannot read reconciliation", http.MethodGet, "/api/option/topup_bonus/reconciliation", userSess.AccessToken, "", http.StatusForbidden},
+		{"user cannot resolve reconciliation", http.MethodPost, "/api/option/topup_bonus/reconciliation/a/resolve", userSess.AccessToken, "{}", http.StatusForbidden},
+		{"root option PAT can read bonus health", http.MethodGet, "/api/option/topup_bonus/status", optionPATRaw, "", http.StatusOK},
+		{"root option PAT cannot read reconciliation", http.MethodGet, "/api/option/topup_bonus/reconciliation", optionPATRaw, "", http.StatusForbidden},
+		{"root option PAT cannot resolve reconciliation", http.MethodPost, "/api/option/topup_bonus/reconciliation/a/resolve", optionPATRaw, "{}", http.StatusForbidden},
+		{"root can read reconciliation", http.MethodGet, "/api/option/topup_bonus/reconciliation", rootSess.AccessToken, "", http.StatusOK},
+		{"user cannot read bonus health", http.MethodGet, "/api/option/topup_bonus/status", userSess.AccessToken, "", http.StatusForbidden},
+		{"root session can read bonus health", http.MethodGet, "/api/option/topup_bonus/status", rootSess.AccessToken, "", http.StatusOK},
 		{"anon option denied", http.MethodGet, "/api/option/profit-control", "", "", http.StatusUnauthorized},
 		{"anon matrix denied", http.MethodGet, "/api/admin/profit/matrix", "", "", http.StatusUnauthorized},
 		{"common user option denied", http.MethodGet, "/api/option/profit-control", userSess.AccessToken, "", http.StatusForbidden},
@@ -128,6 +143,12 @@ func TestProfitControlRoutesAuthAndPermissions(t *testing.T) {
 			rec := httptest.NewRecorder()
 			engine.ServeHTTP(rec, req)
 			assert.Equal(t, tc.status, rec.Code, rec.Body.String())
+			if tc.status == http.StatusOK && strings.HasSuffix(tc.path, "/reconciliation") {
+				assert.Contains(t, rec.Body.String(), `"items":[]`)
+			} else if tc.status == http.StatusOK && strings.Contains(tc.path, "topup") {
+				assert.Contains(t, rec.Body.String(), `"window_status":"ok"`)
+				assert.Equal(t, strings.HasSuffix(tc.path, "/status"), strings.Contains(rec.Body.String(), "pending_events"))
+			}
 		})
 	}
 }

@@ -16,6 +16,8 @@ afterEach(async () => {
 
 const bonus: TopupBonusSelf = {
   status: 'ok',
+  window_status: 'ok',
+  window_reason: '',
   fixed_rate: '0.01',
   site_rate: '0.02',
   personal_rate: '0.04',
@@ -42,6 +44,8 @@ const bonus: TopupBonusSelf = {
 }
 const neutral: TopupBonusSelf = {
   status: 'inactive',
+  window_status: 'ok',
+  window_reason: '',
   fixed_rate: '0',
   site_rate: '0',
   personal_rate: '0',
@@ -58,6 +62,15 @@ function render(data: TopupBonusSelf | null = bonus, extra = {}) {
     global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
   })
 }
+
+const INTERNAL_WINDOW_REASON_PATTERN =
+  /pending|settlement_unknown|storage_error|query_error|aggregat|storage|queried|settlement|backlog|待聚合|结算状态|聚合存储|读取用量窗口|积压|未决/i
+const WINDOW_REASONS = [
+  'pending',
+  'settlement_unknown',
+  'storage_error',
+  'query_error',
+] as const
 
 describe('BonusCard', () => {
   it('separates global components, the highest personal tier and the capped server result', () => {
@@ -299,5 +312,101 @@ describe('BonusCard', () => {
     )
     await wrapper.setProps({ canConfigure: false })
     expect(wrapper.find('[data-bonus-configure]').exists()).toBe(false)
+  })
+  it.each([
+    [
+      'en',
+      'Site and personal windows paused',
+      'Fixed and credit amount bonuses still apply.',
+      'Fixed 1% · Site paused',
+      'Paused',
+    ],
+    [
+      'zh-CN',
+      '全站与个人窗口暂停',
+      '固定加赠与单笔入账阶梯照常生效。',
+      '固定 1% · 全站暂停',
+      '暂停',
+    ],
+  ] as const)(
+    'pauses site and personal windows without exposing internal reasons in %s',
+    async (locale, title, hint, globalParts, personalBadge) => {
+      await setLocale(locale)
+      for (const reason of WINDOW_REASONS) {
+        const wrapper = render({
+          ...bonus,
+          window_status: 'incomplete',
+          window_reason: reason,
+          fixed_rate: '0.01',
+          site_rate: '0',
+          personal_rate: '0',
+          raw_rate: '0.01',
+          applied_rate: '0.01',
+          cap_applied: false,
+          winner_window: undefined,
+          amount_tiers: [{ threshold_quota: '50000000', rate: '0.02' }],
+        })
+        expect(wrapper.find('[data-bonus-empty]').exists()).toBe(false)
+        expect(wrapper.get('[data-bonus-rate]').text()).toBe('+1%')
+        expect(wrapper.get('[data-bonus-global-parts]').text()).toBe(
+          globalParts
+        )
+        expect(wrapper.get('[data-bonus-personal-rate]').text()).toBe(
+          personalBadge
+        )
+        expect(wrapper.find('[data-bonus-amount-tiers]').exists()).toBe(true)
+        const notice = wrapper.get('[data-bonus-window-incomplete]')
+        expect(notice.text()).toContain(title)
+        expect(notice.text()).toContain(hint)
+        expect(wrapper.find('[data-bonus-window-reason]').exists()).toBe(false)
+        expect(wrapper.text()).not.toMatch(INTERNAL_WINDOW_REASON_PATTERN)
+        expect(wrapper.findAll('[data-bonus-window]')).toHaveLength(0)
+        expect(wrapper.findAll('[data-selected="true"]')).toHaveLength(0)
+        expect(wrapper.text()).not.toContain('Max tier reached')
+        expect(wrapper.text()).not.toContain('已达最高档')
+        wrapper.unmount()
+      }
+    }
+  )
+  it('does not collapse an incomplete window state with zero fixed rate into principal-only and hides internal causes', () => {
+    const wrapper = render({
+      ...neutral,
+      status: 'ok',
+      window_status: 'incomplete',
+      window_reason: 'storage_error',
+    })
+    expect(wrapper.find('[data-bonus-empty]').exists()).toBe(false)
+    expect(wrapper.get('[data-bonus-rate]').text()).toBe('0%')
+    const notice = wrapper.get('[data-bonus-window-incomplete]')
+    expect(notice.text()).toContain('Site and personal windows paused')
+    expect(notice.text()).toContain(
+      'Fixed and credit amount bonuses still apply.'
+    )
+    expect(wrapper.find('[data-bonus-window-reason]').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(INTERNAL_WINDOW_REASON_PATTERN)
+  })
+  it('revokes settings shortcut during incomplete windows without leaking internal reasons', async () => {
+    const wrapper = render(
+      {
+        ...bonus,
+        window_status: 'incomplete',
+        window_reason: 'query_error',
+        fixed_rate: '0.01',
+        site_rate: '0',
+        personal_rate: '0',
+        raw_rate: '0.01',
+        applied_rate: '0.01',
+        cap_applied: false,
+        winner_window: undefined,
+      },
+      { canConfigure: true }
+    )
+    expect(wrapper.find('[data-bonus-configure]').exists()).toBe(true)
+    expect(wrapper.find('[data-bonus-window-reason]').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(INTERNAL_WINDOW_REASON_PATTERN)
+    await wrapper.setProps({ canConfigure: false })
+    expect(wrapper.find('[data-bonus-configure]').exists()).toBe(false)
+    expect(wrapper.find('[data-bonus-window-reason]').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(INTERNAL_WINDOW_REASON_PATTERN)
   })
 })

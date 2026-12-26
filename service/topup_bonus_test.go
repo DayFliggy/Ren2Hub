@@ -58,7 +58,7 @@ func setupTopUpBonusTestDB(t *testing.T) *gorm.DB {
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
-	require.NoError(t, db.AutoMigrate(&model.TopUpBonusUsageHourly{}, &model.TopUpBonusConfigVersion{}))
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.TopUpBonusUsageHourly{}, &model.TopUpBonusUsageEvent{}, &model.WalletUsageRecovery{}, &model.SyncUsageReceipt{}, &model.TopUpBonusProgress{}, &model.TopUpBonusConfigVersion{}))
 	previousDB, previousDay := model.DB, currentTopUpBonusDay.Load()
 	model.DB = db
 	ResetTopUpBonusCaches()
@@ -199,20 +199,21 @@ func TestResolveTopUpBonusFromHourlyWindows(t *testing.T) {
 	assert.Zero(t, decision.BonusQuota)
 }
 
-// A table that grants a bonus must be read; a shadow-only source may fail
-// without blocking the live components.
+// A failed window read suspends both usage components.
 func TestResolveTopUpBonusFailureRules(t *testing.T) {
 	db := setupTopUpBonusTestDB(t)
 	require.NoError(t, db.Migrator().DropTable(&model.TopUpBonusUsageHourly{}))
 	before := model.GetTopUpBonusHealth().WindowQueryFailures.Count
 
-	_, err := resolveTopUpBonus(topUpBonusTestSettings(t, 1, nil), 7, 0, topUpBonusTestNow)
-	assert.ErrorIs(t, err, ErrTopUpBonusUnavailable, "a live site table cannot be skipped")
+	result := mustResolve(t, topUpBonusTestSettings(t, 1, nil), 7, 1000, topUpBonusTestNow)
+	require.Equal(t, "query_error", result.Decision.WindowReason)
+	require.Equal(t, int64(10), result.Decision.BonusQuota)
 	assert.Greater(t, model.GetTopUpBonusHealth().WindowQueryFailures.Count, before)
 
 	personalOn := topUpBonusTestSettings(t, 2, func(c *model.TopUpBonusConfig) { c.Site.Mode = model.TopUpBonusModeShadow })
-	_, err = resolveTopUpBonus(personalOn, 7, 0, topUpBonusTestNow.Add(topUpBonusSiteRetryAfter))
-	assert.ErrorIs(t, err, ErrTopUpBonusUnavailable, "a live personal window cannot be skipped")
+	result = mustResolve(t, personalOn, 7, 1000, topUpBonusTestNow.Add(topUpBonusSiteRetryAfter))
+	require.Equal(t, "incomplete", result.Decision.WindowStatus)
+	require.Equal(t, int64(10), result.Decision.BonusQuota)
 
 	shadowOnly := topUpBonusTestSettings(t, 3, func(c *model.TopUpBonusConfig) {
 		c.Site.Mode = model.TopUpBonusModeShadow
@@ -229,11 +230,11 @@ func TestResolveTopUpBonusFailureRules(t *testing.T) {
 
 	require.NoError(t, db.AutoMigrate(&model.TopUpBonusUsageHourly{}))
 	failures := model.GetTopUpBonusHealth().WindowQueryFailures.Count
-	_, err = resolveTopUpBonus(topUpBonusTestSettings(t, 1, nil), 7, 0, topUpBonusTestNow.Add(2*topUpBonusSiteRetryAfter+time.Second))
-	assert.ErrorIs(t, err, ErrTopUpBonusUnavailable, "the site query backs off briefly")
+	result = mustResolve(t, topUpBonusTestSettings(t, 1, nil), 7, 0, topUpBonusTestNow.Add(2*topUpBonusSiteRetryAfter+time.Second))
+	require.Equal(t, "query_error", result.Decision.WindowReason)
 	assert.Equal(t, failures, model.GetTopUpBonusHealth().WindowQueryFailures.Count, "no query runs during the backoff")
 	retried := mustResolve(t, topUpBonusTestSettings(t, 1, nil), 7, 0, topUpBonusTestNow.Add(3*topUpBonusSiteRetryAfter+time.Second))
-	assert.Equal(t, TopUpBonusOK, retried.Decision.Status, "a failed read is retried, not cached")
+	assert.Equal(t, "ok", retried.Decision.WindowStatus, "a failed read is retried, not cached")
 }
 
 func TestTopUpBonusDayIsStableAndRollsOver(t *testing.T) {
@@ -316,7 +317,7 @@ func TestTopUpBonusConcurrentFirstReadsShareOneQuery(t *testing.T) {
 		go func() {
 			defer done.Done()
 			started.Done()
-			sums, err := day.windowSums(7)
+			sums, err := day.windowSums(t.Context(), 7)
 			assert.NoError(t, err)
 			results[i] = sums
 		}()
@@ -416,7 +417,7 @@ func TestQuoteTopUpKeepsThePriceAndFreezesTheBonus(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, string(public), "shadow")
 	assert.JSONEq(t, `{"principal_quota":500001,"bonus_quota":16650,"expected_quota":516651,"currency":"CNY","pay_amount":"7.30",
-		"applied_rate":"0.0333","amount_rate":"0","fixed_rate":"0.0333","site_rate":"0","personal_rate":"0","cap_applied":false}`, string(public))
+		"applied_rate":"0.0333","amount_rate":"0","fixed_rate":"0.0333","site_rate":"0","personal_rate":"0","cap_applied":false,"window_status":"ok","window_reason":""}`, string(public))
 
 	yen, err := QuoteTopUp(7, 500000, decimal.RequireFromString("1000.5"), "JPY")
 	require.NoError(t, err)
@@ -478,4 +479,98 @@ func TestTopUpQuoteExpectation(t *testing.T) {
 	// Remotely priced checkouts confirm the bonus alone and get their own code.
 	assert.ErrorIs(t, TopUpBonusExpectation{BonusQuota: raw(`49`)}.Check(quote.TopUpBonusQuote), ErrTopUpBonusChanged)
 	assert.NoError(t, TopUpBonusExpectation{}.Check(quote.TopUpBonusQuote))
+}
+
+func TestTopUpBonusRecoveryInvalidatesCachedWindows(t *testing.T) {
+	db := setupTopUpBonusTestDB(t)
+	settings := topUpBonusTestSettings(t, 1, func(c *model.TopUpBonusConfig) {
+		c.Amount = model.TopUpBonusTableConfig{Mode: model.TopUpBonusModeOn, Tiers: topUpBonusTiers("10:0.02")}
+	})
+	read := func() *TopUpBonusDecision { return mustResolve(t, settings, 7, 1000, topUpBonusTestNow).Decision }
+	require.Equal(t, int64(30), read().BonusQuota)
+	event := model.NewTopUpBonusUsage("late", 7, 1200, time.Unix(topUpBonusTestCutoff-1, 0))
+	event.Record()
+	event.Record()
+	d := read()
+	require.Equal(t, "pending", d.WindowReason)
+	require.Equal(t, int64(30), d.BonusQuota)
+	require.True(t, d.SiteRate.IsZero())
+	require.Empty(t, d.WinnerWindow)
+	require.NoError(t, db.Migrator().DropTable(&model.TopUpBonusUsageHourly{}))
+	_, err := ReconcileTopUpBonusUsage(t.Context())
+	require.Error(t, err)
+	progress := model.ReadTopUpBonusProgress(topUpBonusTestCutoff-86400, topUpBonusTestCutoff)
+	require.EqualValues(t, 1, progress.PendingEvents)
+	require.Positive(t, progress.LastFailureAt)
+	require.NoError(t, db.AutoMigrate(&model.TopUpBonusUsageHourly{}))
+	ResetTopUpBonusCaches()
+	require.Equal(t, "pending", read().WindowReason)
+	for range 2 {
+		_, err = ReconcileTopUpBonusUsage(t.Context())
+		require.NoError(t, err)
+	}
+	d = read()
+	require.Equal(t, "ok", d.WindowStatus)
+	require.Equal(t, "0.01", d.SiteRate.String())
+	require.Equal(t, "month", d.WinnerWindow)
+	require.Equal(t, int64(50), d.BonusQuota)
+	model.NewTopUpBonusUsage("second", 7, 4100, time.Unix(topUpBonusTestCutoff-1, 0)).Record()
+	_, err = ReconcileTopUpBonusUsage(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, "0.02", read().SiteRate.String())
+	pending := model.NewTopUpBonusUsage("undecided", 7, 5, topUpBonusTestNow)
+	pending.MarkUnknown()
+	pending.Record()
+	require.Equal(t, "ok", read().WindowStatus)
+	earlier := model.NewTopUpBonusUsage("earlier", 7, 5, time.Unix(topUpBonusTestCutoff-3600, 0))
+	earlier.MarkUnknown()
+	earlier.Record()
+	_, err = ReconcileTopUpBonusUsage(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, "settlement_unknown", read().WindowReason)
+}
+
+func TestTopUpBonusEnabledPeriod(t *testing.T) {
+	setupTopUpBonusTestDB(t)
+	settings := topUpBonusTestSettings(t, 1, func(c *model.TopUpBonusConfig) {
+		c.Site.Mode = model.TopUpBonusModeShadow
+		c.Personal.Week.Mode = model.TopUpBonusModeShadow
+		c.Personal.Month.Mode = model.TopUpBonusModeOff
+	})
+	for _, h := range []int64{topUpBonusTestCutoff - 2*86400, topUpBonusTestCutoff} {
+		e := model.NewTopUpBonusUsage(time.Unix(h, 0).String(), 2, 50, time.Unix(h, 0))
+		e.MarkUnknown()
+		e.Record()
+	}
+	require.Equal(t, "ok", mustResolve(t, settings, 2, 1000, topUpBonusTestNow).Decision.WindowStatus)
+}
+
+// A slow rollup must not hold quotes behind its process mutex. Exhausting the
+// connection pool should still return the fixed and amount tiers on time.
+func TestTopUpBonusQuoteBudget(t *testing.T) {
+	db := setupTopUpBonusTestDB(t)
+	settings := topUpBonusTestSettings(t, 1, func(c *model.TopUpBonusConfig) {
+		c.Amount = model.TopUpBonusTableConfig{Mode: model.TopUpBonusModeOn, Tiers: topUpBonusTiers("10:0.02")}
+	})
+	usageRollupMu.Lock()
+	defer usageRollupMu.Unlock()
+	begin := time.Now()
+	normal, err := loadTopUpBonusContext(settings, 7, topUpBonusTestNow)
+	require.NoError(t, err)
+	require.Equal(t, "ok", normal.Evaluate(1000).WindowStatus)
+	require.Less(t, time.Since(begin), time.Second)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	held, err := sqlDB.Conn(t.Context())
+	require.NoError(t, err)
+	defer held.Close()
+	begin = time.Now()
+	slow, err := loadTopUpBonusContext(settings, 7, topUpBonusTestNow)
+	elapsed := time.Since(begin)
+	require.NoError(t, err)
+	require.GreaterOrEqual(t, elapsed, 2900*time.Millisecond)
+	require.Less(t, elapsed, 4*time.Second)
+	d := slow.Evaluate(1000)
+	require.Equal(t, "incomplete", d.WindowStatus)
+	require.EqualValues(t, 30, d.BonusQuota)
 }

@@ -71,7 +71,7 @@ func TestRouteChannelRowsPrefersExactModelName(t *testing.T) {
 //  1. A concurrent write transaction commits without being blocked by the catalog
 //     read transaction (proving SQLite uses a deferred read-only snapshot rather
 //     than acquiring BEGIN IMMEDIATE's global write lock).
-//  2. ReadRouteChannelsAndModels reads both channels and enabled abilities from
+//  2. Public route projections read channels, identities and enabled abilities from
 //     the same pre-commit snapshot instead of mixing generation v1 channels with
 //     generation v2 abilities.
 func TestReadRouteChannelsAndModelsDatabaseMatrix(t *testing.T) {
@@ -105,6 +105,7 @@ func TestReadRouteChannelsAndModelsDatabaseMatrix(t *testing.T) {
 			require.NoError(t, err)
 			sqlDB.SetMaxOpenConns(4)
 
+			tables := []any{&Channel{}, &Ability{}, &ChannelIdentity{}, &UpstreamAccount{}, &UpstreamAccountIdentity{}, &UpstreamChannelBinding{}}
 			previousDB, previousType := DB, common.MainDatabaseType()
 			DB = db
 			common.SetMainDatabaseType(common.DatabaseType(dialect))
@@ -114,10 +115,10 @@ func TestReadRouteChannelsAndModelsDatabaseMatrix(t *testing.T) {
 				DB = previousDB
 				common.SetMainDatabaseType(previousType)
 				initCol()
-				assert.NoError(t, db.Migrator().DropTable(&Ability{}, &Channel{}))
+				assert.NoError(t, db.Migrator().DropTable(tables...))
 				assert.NoError(t, sqlDB.Close())
 			})
-			require.NoError(t, db.AutoMigrate(&Channel{}, &Ability{}))
+			require.NoError(t, db.AutoMigrate(tables...))
 
 			require.NoError(t, db.Create(&Channel{
 				Id: 940001, Type: constant.ChannelTypeOpenAI, Status: common.ChannelStatusEnabled,
@@ -125,13 +126,16 @@ func TestReadRouteChannelsAndModelsDatabaseMatrix(t *testing.T) {
 			}).Error)
 			require.NoError(t, db.Create(&Ability{Model: "pre-model", ChannelId: 940001, Enabled: true}).Error)
 
+			require.NoError(t, CreateUpstreamAccount(&UpstreamAccount{ID: 1, Name: "snap", Platform: "newapi"}))
+			require.NoError(t, db.Create(&UpstreamChannelBinding{AccountID: 1, ChannelID: 940001, RemoteKeyID: 1}).Error)
 			writerErrCh := make(chan error, 1)
 			afterReadRouteChannelsHook = func() {
 				go func() {
 					writerErrCh <- db.Transaction(func(wtx *gorm.DB) error {
 						if err := wtx.Model(&Channel{}).Where("id = ?", 940001).Updates(map[string]any{
-							"name":   "snap-v2",
-							"models": "post-model",
+							"name":         "snap-v2",
+							"created_time": 2,
+							"models":       "post-model",
 						}).Error; err != nil {
 							return err
 						}
@@ -149,17 +153,20 @@ func TestReadRouteChannelsAndModelsDatabaseMatrix(t *testing.T) {
 				}
 			}
 
-			rows, advertised, err := ReadRouteChannelsAndModels(context.Background())
+			rows, advertised, identities, err := ReadPublicRouteSnapshot(context.Background())
 			afterReadRouteChannelsHook = nil
 			require.NoError(t, err)
 			require.Len(t, rows, 1)
+			require.Equal(t, 1, identities[940001].AccountID)
+			require.Equal(t, "red_fox", identities[940001].AnimalKey)
 			require.Equal(t, "snap-v1", rows[0].Name, "first query sees pre-commit channel row")
 			require.Equal(t, []string{"pre-model"}, advertised[940001], "second query inside same snapshot must still see pre-commit abilities")
 
 			// A subsequent snapshot observes both committed updates atomically.
-			rowsAfter, advertisedAfter, err := ReadRouteChannelsAndModels(context.Background())
+			rowsAfter, advertisedAfter, identitiesAfter, err := ReadPublicRouteSnapshot(context.Background())
 			require.NoError(t, err)
 			require.Len(t, rowsAfter, 1)
+			require.Equal(t, DefaultChannelIdentity(940001), identitiesAfter[940001])
 			require.Equal(t, "snap-v2", rowsAfter[0].Name)
 			require.Equal(t, []string{"post-model"}, advertisedAfter[940001])
 		})

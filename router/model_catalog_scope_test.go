@@ -22,6 +22,7 @@ func TestModelCatalogForAKeyRequiresRoutingReadScope(t *testing.T) {
 	setupRelayRouterTestDB(t)
 	db := model.DB
 	require.NoError(t, db.AutoMigrate(&model.UserSession{}, &model.UserAccessToken{}, &model.AuditLog{}))
+	require.NoError(t, db.AutoMigrate(&model.ChannelIdentity{}, &model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
 	previousSecret := common.SessionSecret
 	common.SessionSecret = "catalog-scope-test-secret"
 	t.Cleanup(func() { common.SessionSecret = previousSecret })

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -85,6 +86,17 @@ func runProfitHandlerWithRole(handler gin.HandlerFunc, method, target, body stri
 
 func runProfitHandler(handler gin.HandlerFunc, method, target, body string, params gin.Params) *httptest.ResponseRecorder {
 	return runProfitHandlerWithRole(handler, method, target, body, params, common.RoleRootUser)
+}
+
+func TestFrontendContractChannelProfitDetail(t *testing.T) {
+	setupProfitControlControllerDB(t)
+	ch := &model.Channel{Id: 11, Name: "sample", Status: common.ChannelStatusEnabled, Models: "demo", ChannelRatio: "1", CreatedTime: 1000}
+	require.NoError(t, model.DB.Create(ch).Error)
+	cfg := &model.ChannelProfitConfig{ChannelId: 11, ChannelCreatedTime: 1000, Version: 1, ModelPriceRatios: `{"demo":"1","demo":"2"}`, UpdatedAt: 1793300000, UpdatedBy: 1}
+	require.NoError(t, model.DB.Create(cfg).Error)
+	w := runProfitHandler(GetChannelProfitDetail, "GET", "/api/admin/channels/11/profit", "", gin.Params{{Key: "id", Value: "11"}})
+	require.Equal(t, 200, w.Code)
+	frontendFixture(t, "channel-profit-invalid.get.json", decodeContractBody(t, w))
 }
 
 func TestProfitControlHTTPAndMarginFloorGate(t *testing.T) {
@@ -211,9 +223,30 @@ func TestProfitControlHTTPAndMarginFloorGate(t *testing.T) {
 	assert.Empty(t, block409.Data[0].WorstMarginPct)
 	assert.Empty(t, block409.Data[0].MinSafeFactor)
 
+	// Raw damage remains visible and cannot be destroyed by an ordinary save.
+	params := gin.Params{{Key: "id", Value: "11"}}
+	const path = "/api/admin/channels/11/profit"
+	require.NoError(t, model.DB.Model(&model.ChannelProfitConfig{}).Where("channel_id=11").Update("model_price_ratios", "{broken").Error)
+	w = runProfitHandler(GetChannelProfitDetail, "GET", path, "", params)
+	require.Equal(t, 200, w.Code)
+	require.Contains(t, w.Body.String(), `"model_price_ratios_valid":false`)
+	require.Contains(t, w.Body.String(), "{broken")
+	ordinary := strings.Replace(costBody, `"expected_version":0`, `"expected_version":1`, 1)
+	w = runProfitHandler(UpdateChannelProfitConfig, "PUT", path+"?force=1", ordinary, params)
+	require.Equal(t, 400, w.Code, w.Body.String())
+	repair := `{"repair_model_price_ratios":true,` + ordinary[1:]
+	w = runProfitHandler(UpdateChannelProfitConfig, "PUT", path, repair, params)
+	require.Equal(t, 409, w.Code)
+	require.Contains(t, w.Body.String(), "MARGIN_BELOW_FLOOR")
+	w = runProfitHandler(UpdateChannelProfitConfig, "PUT", path+"?force=1", repair, params)
+	require.Equal(t, 200, w.Code, w.Body.String())
+	w = runProfitHandler(UpdateChannelProfitConfig, "PUT", path+"?force=1", repair, params)
+	require.Equal(t, 409, w.Code)
+	w = runProfitHandler(GetChannelProfitDetail, "GET", path, "", params)
+	require.Contains(t, w.Body.String(), `"model_price_ratios_valid":true`)
 	// Evaluation failure must reject save with 503 profit_control_unavailable and NOT persist changes.
 	require.NoError(t, model.DB.Migrator().DropTable(&model.ChannelUpstreamRatio{}))
-	costBody2 := `{"expected_version":1,"recharge_price_cny":"3","fallback_upstream_ratio":"","model_price_ratios":"{}","exempt":false,"target_margin_percent":"","buffer_percent":"","enforce_mode":"","all_fail_policy":""}`
+	costBody2 := `{"expected_version":2,"recharge_price_cny":"3","fallback_upstream_ratio":"","model_price_ratios":"{}","exempt":false,"target_margin_percent":"","buffer_percent":"","enforce_mode":"","all_fail_policy":""}`
 	w = runProfitHandler(UpdateChannelProfitConfig, http.MethodPut, "/api/admin/channels/11/profit", costBody2, gin.Params{{Key: "id", Value: "11"}})
 	require.Equal(t, http.StatusServiceUnavailable, w.Code, w.Body.String())
 	assert.Contains(t, w.Body.String(), "profit_control_unavailable")
@@ -344,9 +377,9 @@ func TestTopUpBonusAndBindingMarginFloorGate(t *testing.T) {
 }
 
 // TestSub2APIBindingPreProbeFailureNeverBypassesGate protects GPT P1-1 and P2-1:
-// 1. When pre-probe fails with 502, committing the binding does NOT re-probe and write an un-gated channel_ratio.
-// 2. When pre-probe succeeds on an already-synced stale binding and the new factor is blocked (409),
-//    channel_ratio is NOT prematurely mutated by the pre-probe.
+//  1. When pre-probe fails with 502, committing the binding does NOT re-probe and write an un-gated channel_ratio.
+//  2. When pre-probe succeeds on an already-synced stale binding and the new factor is blocked (409),
+//     channel_ratio is NOT prematurely mutated by the pre-probe.
 func TestSub2APIBindingPreProbeFailureNeverBypassesGate(t *testing.T) {
 	setupProfitControlControllerDB(t)
 	prevSSRF := systemSettingSSRFForTest(t, false)
