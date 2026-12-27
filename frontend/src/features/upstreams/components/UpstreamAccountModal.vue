@@ -428,7 +428,8 @@ function submit() {
   <ConsoleModal
     open
     :title="title"
-    size="md"
+    :presentation="isAuth ? 'drawer' : 'modal'"
+    :size="isAuth ? 'lg' : 'md'"
     footer-border
     :close-disabled="busy || probing"
     @close="close"
@@ -720,7 +721,13 @@ function submit() {
     </form>
 
     <template #footer>
-      <div class="flex flex-wrap items-center justify-end gap-2">
+      <div
+        :class="
+          isAuth && !challenge
+            ? 'grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end'
+            : 'flex flex-wrap items-center justify-end gap-2'
+        "
+      >
         <ConsoleButton
           v-if="challenge"
           variant="ghost"

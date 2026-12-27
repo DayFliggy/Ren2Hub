@@ -18,6 +18,7 @@ func TestBufferedHostedOutputsAndRefusal(t *testing.T) {
 		`{"type":"response.output_text.delta","output_index":0,"delta":"result"}`,
 		`{"type":"response.refusal.delta","output_index":3,"delta":"not "}`,
 		`{"type":"response.refusal.done","output_index":3,"refusal":"not available"}`,
+		`{"type":"response.output_item.done","output_index":4,"item":{"type":"unknown_call","id":"unknown"}}`,
 	} {
 		var e dto.ResponsesStreamResponse
 		require.NoError(t, kitutil.Unmarshal([]byte(raw), &e))

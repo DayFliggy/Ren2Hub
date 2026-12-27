@@ -31,7 +31,7 @@ func ClaudeResponsesStreamHandler(c *gin.Context, resp *http.Response, info *rel
 	helper.StreamScannerHandler(c, resp, info, func(data string, sr *helper.StreamResult) {
 		service.ObserveRouteUsage(c, "claude", []byte(data))
 		var claudeResponse dto.ClaudeResponse
-		_, upstreamErr = stream.decodeEvent(c, info, data, &claudeResponse)
+		upstreamErr = stream.decodeEvent(c, info, data, &claudeResponse)
 		if upstreamErr != nil {
 			sr.Stop(upstreamErr)
 			return

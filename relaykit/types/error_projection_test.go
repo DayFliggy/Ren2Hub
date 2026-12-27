@@ -94,3 +94,25 @@ func TestErrorProjectionSanitizesJSONMetadataStringsAndNestedCode(t *testing.T) 
 		}
 	}
 }
+
+func TestErrorProjectionClientDetailRetainsBoundContext(t *testing.T) {
+	original := NewError(errors.New("internal"), ErrorCodeBadResponse, ErrOptionWithClientDetail(OpenAIError{
+		Message: "rejected fixture-one fixture-two https://first.invalid https://second.invalid",
+		Code:    string(ErrorCodeCountTokenFailed), Metadata: json.RawMessage(`{"detail":"fixture-two"}`),
+	}))
+	original.BindSensitiveContext([]string{"https://first.invalid"}, "fixture-one")
+	original.BindSensitiveContext([]string{"https://second.invalid"}, "fixture-two")
+	client := original.ForClient()
+	data, err := json.Marshal(client.ToOpenAIError())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{string(data), client.ToClaudeError().Message} {
+		if !strings.Contains(text, "rejected") || strings.Contains(text, "fixture-") || strings.Contains(text, "first.invalid") || strings.Contains(text, "second.invalid") {
+			t.Fatal("client detail must retain the public message and redact both attempts")
+		}
+	}
+	if original.Error() != "internal" || original.GetErrorCode() != ErrorCodeBadResponse {
+		t.Fatal("client projection changed internal classification")
+	}
+}

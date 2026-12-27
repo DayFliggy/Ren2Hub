@@ -28,7 +28,7 @@ MPL-2.0 sections 3.1–3.4 require distributors of its executable form to make t
 | backend  | production  | Go        | `github.com/Azure/go-ntlmssp`                           | `v0.1.1`                             | MIT                                          | [6](#license-6)                      |
 | backend  | production  | Go        | `github.com/bytedance/gopkg`                            | `v0.1.3`                             | Apache-2.0                                   | [4](#license-4)                      |
 | backend  | production  | Go        | `github.com/Calcium-Ion/go-epay`                        | `v0.0.6`                             | MIT                                          | [7](#license-7)                      |
-| backend  | production  | Go        | `github.com/MoeForge/moejs`                             | `v0.1.0`                             | Apache-2.0                                   | [4](#license-4)                      |
+| backend  | production  | Go        | `github.com/MoeForge/moejs`                             | `v0.2.0-alpha.6`                     | Apache-2.0                                   | [4](#license-4)                      |
 | backend  | production  | Go        | `github.com/casbin/casbin/v2`                           | `v2.135.0`                           | Apache-2.0                                   | [8](#license-8)                      |
 | backend  | production  | Go        | `github.com/ClickHouse/clickhouse-go/v2`                | `v2.46.0`                            | Apache-2.0                                   | [9](#license-9)                      |
 | backend  | production  | Go        | `github.com/coreos/go-oidc/v3`                          | `v3.21.0`                            | Apache-2.0                                   | [8](#license-8)                      |
@@ -120,7 +120,7 @@ MPL-2.0 sections 3.1–3.4 require distributors of its executable form to make t
 | frontend | development | npm       | `vite`                                                  | `8.1.5`                              | MIT                                          | [79](#license-79)                    |
 | frontend | development | npm       | `vitest`                                                | `4.1.11`                             | MIT                                          | [80](#license-80)                    |
 | frontend | development | npm       | `vue-tsc`                                               | `3.3.8`                              | MIT                                          | [81](#license-81)                    |
-| backend  | production  | Go        | `github.com/MoeForge/moego`                             | `v0.1.0-alpha.5`                     | MIT                                          | [7](#license-7)                      |
+| backend  | production  | Go        | `github.com/MoeForge/moego`                             | `v0.1.0-alpha.6`                     | MIT                                          | [7](#license-7)                      |
 | backend  | production  | Go        | `github.com/ledongthuc/pdf`                             | `v0.0.0-20261020125853-5e46805f718e` | BSD-3-Clause                                 | [82](#license-82)                    |
 | frontend | development | npm       | `harfbuzzjs`                                            | `1.6.4`                              | MIT                                          | [83](#license-83)                    |
 | frontend | development | npm       | `subset-font`                                           | `2.9.0`                              | BSD-3-Clause                                 | [84](#license-84)                    |
@@ -215,7 +215,7 @@ SOFTWARE.
 - `github.com/aws/aws-sdk-go-v2/credentials v1.19.10 — LICENSE.txt`
 - `github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.50.4 — LICENSE.txt`
 - `github.com/bytedance/gopkg v0.1.3 — LICENSE`
-- `github.com/MoeForge/moejs v0.1.0 — LICENSE`
+- `github.com/MoeForge/moejs v0.2.0-alpha.6 — LICENSE`
 - `github.com/pquerna/otp v1.5.0 — LICENSE`
 - `github.com/prometheus/common v0.62.0 — LICENSE`
 - `github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.8 — LICENSE.txt`
@@ -636,7 +636,7 @@ SOFTWARE.
 ### License 7
 
 - `github.com/Calcium-Ion/go-epay v0.0.6 — LICENSE`
-- `github.com/MoeForge/moego v0.1.0-alpha.5 — LICENSE`
+- `github.com/MoeForge/moego v0.1.0-alpha.6 — LICENSE`
 
 ```text
 MIT License

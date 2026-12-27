@@ -1323,6 +1323,7 @@ export default {
     tlsInsecureSkipVerify: '忽略上游证书校验',
     tlsInsecureSkipVerifyHint:
       '接受无法通过校验的上游证书，例如自签名证书。仅对可信的内网上游开启。',
+    insertClaudeCachePreset: '填入 Claude 提示词缓存键预设',
     parameterOverrides: '参数覆盖 JSON',
     headerOverrides: '请求头覆盖 JSON',
     jsonOverridesHint: '输入 JSON 对象；留空清除覆盖。保存时由服务器校验。',

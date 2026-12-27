@@ -2220,7 +2220,7 @@
       "package": "relayconvert/internal/oai_chat",
       "test": "TestRestoredProbeChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions",
       "fixtures": {
-        "relaykit/relayconvert/internal/oai_chat/native_restored_probe_test.go": "aa353cd0d5997ec36744557649c7555755f325bfd9b2d85da32610551022edb1"
+        "relaykit/relayconvert/internal/oai_chat/native_restored_probe_test.go": "6c0a8ace4109a553cc665e5f87be2b4ef5b227f4d1acaa3d32dc1e0a4b978f88"
       },
       "expected": {
         "nodes": {
@@ -2228,7 +2228,7 @@
         },
         "assertions": {
           "TestRestoredProbeChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions": [
-            "Input ('') needs to be valid json. JSON parsing error: 'unexpected end of JSON input'"
+            "Received unexpected error: invalid prompt_cache_options.ttl: expected 30m"
           ]
         },
         "messages": {}
@@ -2242,6 +2242,14 @@
         "upstream_log_sha256": "577ec7c9084ce9d2c0de9c441386c71a3cea83bed517963beb9ca4de422a23f5",
         "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/frozen-manifest.json",
         "declaration_sha256": "348f0d7d997fb55418ec1e897f2cf19a68d210322bda03916ee8123f247d8968"
+      },
+      "window_preflight": {
+        "baseline_sha": "8d849ff58ae1378ba69292192fd6477f0889dcda",
+        "upstream_sha": "47c24526664ac48bb851670f39020f603bc1064b",
+        "baseline_log": "/home/work/ren2hub-native-47c2-20261227/old-oai_chat.jsonl",
+        "baseline_log_sha256": "0fedb7b90886fd217a81bdeb0e5d3579f74ee83719b1d4cb3cfc981481cffafc",
+        "upstream_log": "/home/work/ren2hub-native-47c2-20261227/new-oai_chat.jsonl",
+        "upstream_log_sha256": "6e76fb898c1b32b9e1b20aec26ead0d88882272e8a839fa407d9c2adf949fb62"
       }
     },
     {
@@ -2258,7 +2266,7 @@
         },
         "assertions": {
           "TestRestoredProbeResponsesPromptCacheOptions": [
-            "Input ('') needs to be valid json. JSON parsing error: 'unexpected end of JSON input'"
+            "Received unexpected error: conversion from Responses does not support prompt_cache_options.ttl=12h"
           ]
         },
         "messages": {}
@@ -2272,6 +2280,14 @@
         "upstream_log_sha256": "ee84a3fd5bf1671e83fb84e548c281e00326887370cf0123bd836d3feeab4e98",
         "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/frozen-manifest.json",
         "declaration_sha256": "348f0d7d997fb55418ec1e897f2cf19a68d210322bda03916ee8123f247d8968"
+      },
+      "window_preflight": {
+        "baseline_sha": "8d849ff58ae1378ba69292192fd6477f0889dcda",
+        "upstream_sha": "47c24526664ac48bb851670f39020f603bc1064b",
+        "baseline_log": "/home/work/ren2hub-native-47c2-20261227/old-oai_responses.jsonl",
+        "baseline_log_sha256": "cdf354a2bcc0ceca90b65a48b00ab9571c8a5e257d139b3dc7aa3fc7275bd476",
+        "upstream_log": "/home/work/ren2hub-native-47c2-20261227/new-oai_responses.jsonl",
+        "upstream_log_sha256": "a92d6b609f3a5f90c6b520bc7dc8b6685fe4be936a9e07983dd8bea6012be5c2"
       }
     },
     {

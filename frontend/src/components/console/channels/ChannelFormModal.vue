@@ -186,6 +186,22 @@ const clearingName = computed(() =>
     ? t(`channels.overrideNames.${confirmingClear.value}`)
     : ''
 )
+function insertClaudeCachePreset() {
+  paramOverride.value = JSON.stringify(
+    {
+      operations: [
+        {
+          mode: 'sync_fields',
+          from: 'context:claude_prompt_cache_key',
+          to: 'json:prompt_cache_key',
+        },
+      ],
+    },
+    null,
+    2
+  )
+}
+
 function clearHiddenOverride() {
   const field = confirmingClear.value
   if (!field) return
@@ -1794,6 +1810,19 @@ async function confirmMarginSave() {
               class="channel-form-textarea font-mono"
               rows="4"
             />
+            <button
+              v-if="
+                canSensitiveWrite &&
+                !redactedFields.has('param_override') &&
+                !paramOverride.trim()
+              "
+              type="button"
+              :disabled="saving"
+              class="mt-1.5 text-left text-sm font-medium text-[var(--accent-text)] hover:underline focus-ring"
+              @click="insertClaudeCachePreset"
+            >
+              {{ t('channels.insertClaudeCachePreset') }}
+            </button>
             <HiddenOverrideNotice
               v-if="redactedFields.has('param_override')"
               :name="t('channels.overrideNames.param_override')"

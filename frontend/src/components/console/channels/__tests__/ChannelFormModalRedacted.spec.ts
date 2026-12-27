@@ -12,10 +12,12 @@ import type { AdminChannel, AdminChannelUpdateInput } from '@/types/console'
 vi.mock('@/api/adminManagement', () => ({
   metadataApi: { groups: vi.fn().mockResolvedValue([]) },
 }))
+const permissions = vi.hoisted(() => ({ sensitive: true }))
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({
     isAdmin: true,
-    hasPermission: () => true,
+    hasPermission: (_: string, action: string) =>
+      action !== 'sensitive_write' || permissions.sensitive,
   }),
 }))
 vi.mock('@/stores/app', () => ({
@@ -50,6 +52,7 @@ const overrides = [
 ] as const
 
 afterEach(() => {
+  permissions.sensitive = true
   document.body.innerHTML = ''
 })
 
@@ -94,6 +97,54 @@ async function saveForm() {
 }
 
 describe('redacted channel fields', () => {
+  const preset = () =>
+    [...document.body.querySelectorAll('button')].find(
+      (button) =>
+        button.textContent?.trim() === 'Insert Claude prompt cache key preset'
+    )
+
+  it('hides the preset from users without sensitive write access', async () => {
+    permissions.sensitive = false
+    const wrapper = mountForm(newSave())
+    await flushPromises()
+    await openAdvanced()
+    expect(preset()).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('inserts an opt-in Claude cache rule only into an empty override', async () => {
+    const save = newSave()
+    const wrapper = mountForm(save)
+    await flushPromises()
+    await openAdvanced()
+    expect(preset()).toBeDefined()
+    preset()!.click()
+    await flushPromises()
+    expect(preset()).toBeUndefined()
+    await saveForm()
+    expect(JSON.parse(save.mock.calls[0]![0].param_override!)).toEqual({
+      operations: [
+        {
+          mode: 'sync_fields',
+          from: 'context:claude_prompt_cache_key',
+          to: 'json:prompt_cache_key',
+        },
+      ],
+    })
+    wrapper.unmount()
+  })
+
+  it.each([paramHidden, { ...channel, param_override: '{"temperature":0.2}' }])(
+    'does not offer the preset over hidden or existing overrides',
+    async (editing) => {
+      const wrapper = mountForm(newSave(), editing)
+      await flushPromises()
+      await openAdvanced()
+      expect(preset()).toBeUndefined()
+      wrapper.unmount()
+    }
+  )
+
   it('keeps hidden fields out of an unchanged save and hides their stand-in controls', async () => {
     const save = newSave()
     const wrapper = mountForm(save)

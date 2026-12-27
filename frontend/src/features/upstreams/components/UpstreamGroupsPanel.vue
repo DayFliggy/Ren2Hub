@@ -1,22 +1,59 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { UpstreamAccount } from '@/api/upstreams'
+import type {
+  UpstreamAccount,
+  UpstreamGroup,
+  UpstreamRemoteKey,
+} from '@/api/upstreams'
 import SectionHeading from '@/components/common/SectionHeading.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
 import { formatTime } from '@/utils/format'
+import { keyGroupIdentity } from '../lib/upstreamText'
 
-const props = defineProps<{ account: UpstreamAccount }>()
+const EXPIRY_SOON_MS = 7 * 24 * 60 * 60 * 1000
+
+const props = withDefaults(
+  defineProps<{
+    account: UpstreamAccount
+    keys?: UpstreamRemoteKey[]
+    keysLoaded?: boolean
+  }>(),
+  {
+    keys: () => [],
+    keysLoaded: false,
+  }
+)
+const emit = defineEmits<{
+  filterKeys: [group: UpstreamGroup]
+}>()
 const { t, te } = useI18n()
+
+const activeSubscriptionGroupIds = computed(() => {
+  const set = new Set<number>()
+  for (const item of props.account.subscriptions) {
+    if (item.status.toLowerCase() === 'active') set.add(item.upstream_group_id)
+  }
+  return set
+})
 
 function ratioText(ratio: string) {
   if (ratio === 'auto') return t('upstreams.detail.ratioAuto')
   return ratio === '' ? t('upstreams.detail.ratioUnknown') : `${ratio}×`
 }
 
+function groupById(id: number): UpstreamGroup | undefined {
+  return props.account.upstream_groups.find((item) => item.id === id)
+}
+
 function groupName(id: number) {
-  const group = props.account.upstream_groups.find((item) => item.id === id)
-  return group?.name ?? t('upstreams.detail.subscriptionGroup', { id })
+  return groupById(id)?.name ?? t('upstreams.detail.subscriptionGroup', { id })
+}
+
+function groupRatioById(id: number) {
+  const group = groupById(id)
+  return group ? ratioText(group.ratio) : ''
 }
 
 function isDefaultGroup(name: string) {
@@ -24,6 +61,23 @@ function isDefaultGroup(name: string) {
     props.account.site_meta.upstream_group &&
     props.account.site_meta.upstream_group === name
   )
+}
+
+const keyCounts = computed(() => {
+  const counts = new Map<number | string, number>()
+  for (const key of props.keys) {
+    const group = keyGroupIdentity(props.account, key)
+    counts.set(group, (counts.get(group) ?? 0) + 1)
+  }
+  return counts
+})
+
+function keyCountForGroup(group: UpstreamGroup) {
+  return keyCounts.value.get(group.id ?? group.name) ?? 0
+}
+
+function hasActiveSubscription(group: UpstreamGroup): boolean {
+  return Boolean(group.id && activeSubscriptionGroupIds.value.has(group.id))
 }
 
 function subStatusTone(status: string): 'success' | 'warning' | 'neutral' {
@@ -43,6 +97,14 @@ function formatExpiry(raw: string) {
   const ms = Date.parse(raw)
   return Number.isNaN(ms) ? raw : formatTime(Math.floor(ms / 1000))
 }
+
+function isExpiringSoon(raw: string, status: string): boolean {
+  if (!raw || status.toLowerCase() !== 'active') return false
+  const ms = Date.parse(raw)
+  if (Number.isNaN(ms)) return false
+  const diff = ms - Date.now()
+  return diff > 0 && diff <= EXPIRY_SOON_MS
+}
 </script>
 
 <template>
@@ -59,35 +121,76 @@ function formatExpiry(raw: string) {
       </p>
       <ul
         v-else
-        class="grid gap-2.5 @lg:grid-cols-2 @4xl:grid-cols-3"
+        class="grid gap-2.5 @lg:grid-cols-2 @3xl:grid-cols-3"
         data-upstream-groups
       >
         <li
           v-for="group in account.upstream_groups"
           :key="`${group.id ?? ''}:${group.name}`"
-          class="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5 text-sm shadow-[var(--elevation-1)] transition-colors hover:border-[var(--border-default)] hover:bg-[var(--state-hover-layer)]"
+          class="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-3 text-sm shadow-[var(--elevation-1)] transition-colors hover:border-[var(--border-default)] hover:bg-[var(--state-hover-layer)]"
+          data-upstream-group-card
         >
-          <span class="flex min-w-0 items-center gap-1.5">
-            <span
-              class="min-w-0 truncate font-medium text-[var(--text-primary)]"
-            >
-              {{ group.name }}
+          <div class="flex min-w-0 items-center justify-between gap-2">
+            <span class="flex min-w-0 items-center gap-1.5">
+              <span
+                class="min-w-0 truncate font-medium text-[var(--text-primary)]"
+                :title="group.name"
+              >
+                {{ group.name }}
+              </span>
+              <StatusChip v-if="isDefaultGroup(group.name)" tone="accent">
+                {{ t('upstreams.defaultBadge') }}
+              </StatusChip>
             </span>
-            <StatusChip v-if="isDefaultGroup(group.name)" tone="accent">
-              {{ t('upstreams.defaultBadge') }}
-            </StatusChip>
             <span
-              v-if="group.platform"
-              class="shrink-0 text-xs text-[var(--text-tertiary)]"
+              class="shrink-0 font-mono text-xs font-semibold tabular-nums text-[var(--text-secondary)]"
             >
-              {{ group.platform }}
+              {{ ratioText(group.ratio) }}
             </span>
-          </span>
-          <span
-            class="shrink-0 font-mono text-xs font-semibold tabular-nums text-[var(--text-secondary)]"
+          </div>
+          <div
+            v-if="group.platform || hasActiveSubscription(group) || keysLoaded"
+            class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-tertiary)]"
           >
-            {{ ratioText(group.ratio) }}
-          </span>
+            <div class="flex min-w-0 flex-wrap items-center gap-2">
+              <span
+                v-if="group.platform"
+                class="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[0.6875rem] text-[var(--text-secondary)]"
+              >
+                {{ group.platform }}
+              </span>
+              <span
+                v-if="hasActiveSubscription(group)"
+                class="inline-flex items-center gap-1 text-[var(--status-success-text)]"
+              >
+                <span
+                  class="h-1.5 w-1.5 rounded-full bg-[var(--status-success)]"
+                  aria-hidden="true"
+                />
+                {{ t('upstreams.detail.subscriptionActive') }}
+              </span>
+            </div>
+            <button
+              v-if="keysLoaded && keyCountForGroup(group) > 0"
+              type="button"
+              class="shrink-0 font-medium tabular-nums text-[var(--accent-text)] hover:underline focus-ring"
+              :title="t('upstreams.detail.filterGroupKeys')"
+              data-upstream-group-keys
+              @click="emit('filterKeys', group)"
+            >
+              {{
+                t('upstreams.detail.groupKeyCount', {
+                  count: keyCountForGroup(group),
+                })
+              }}
+            </button>
+            <span
+              v-else-if="keysLoaded"
+              class="shrink-0 tabular-nums text-[var(--text-tertiary)]"
+            >
+              {{ t('upstreams.detail.groupKeyCount', { count: 0 }) }}
+            </span>
+          </div>
         </li>
       </ul>
     </div>
@@ -112,17 +215,32 @@ function formatExpiry(raw: string) {
           :key="item.id"
           class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm transition-colors hover:bg-[var(--state-hover-layer)]"
         >
-          <div class="flex min-w-0 items-center gap-2">
+          <div class="flex min-w-0 flex-wrap items-center gap-2">
             <span class="truncate font-medium text-[var(--text-primary)]">
               {{ groupName(item.upstream_group_id) }}
             </span>
             <StatusChip :tone="subStatusTone(item.status)">
               {{ subStatusText(item.status) }}
             </StatusChip>
+            <span
+              v-if="groupRatioById(item.upstream_group_id)"
+              class="font-mono text-xs tabular-nums text-[var(--text-tertiary)]"
+            >
+              {{
+                t('upstreams.detail.groupRatioLabel', {
+                  ratio: groupRatioById(item.upstream_group_id),
+                })
+              }}
+            </span>
           </div>
           <span
             v-if="item.expires_at"
-            class="shrink-0 font-mono text-xs tabular-nums text-[var(--text-tertiary)]"
+            class="shrink-0 font-mono text-xs tabular-nums"
+            :class="
+              isExpiringSoon(item.expires_at, item.status)
+                ? 'font-medium text-[var(--status-warning-text)]'
+                : 'text-[var(--text-tertiary)]'
+            "
           >
             {{ t('upstreams.detail.expiresAt') }}
             {{ formatExpiry(item.expires_at) }}

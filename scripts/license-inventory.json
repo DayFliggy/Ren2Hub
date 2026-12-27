@@ -75,7 +75,7 @@
     "ecosystem": "Go",
     "name": "github.com/MoeForge/moejs",
     "license": "Apache-2.0",
-    "version": "v0.1.0"
+    "version": "v0.2.0-alpha.6"
   },
   {
     "area": "backend",

@@ -118,18 +118,35 @@ watch(
         size="compact"
         class="w-full"
       />
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
         <SegmentedToggle
           v-model="platform"
           :options="platformOptions"
           :label="t('upstreams.platformFilter')"
           size="sm"
+          class="w-full"
         />
+      </div>
+      <div class="flex min-h-8 items-center justify-between gap-2">
+        <p
+          class="text-xs tabular-nums text-[var(--text-tertiary)]"
+          aria-live="polite"
+          data-upstream-summary
+        >
+          {{
+            filtered
+              ? t('upstreams.siteFiltered', {
+                  visible: accounts.length,
+                  total,
+                })
+              : t('upstreams.siteSummary', { total })
+          }}
+        </p>
         <button
           v-if="abnormal > 0 || abnormalOnly"
           type="button"
           :aria-pressed="abnormalOnly"
-          class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-ring lg:min-h-8"
+          class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-ring lg:min-h-7"
           :class="
             abnormalOnly
               ? 'border-[var(--status-warning)] bg-[var(--status-warning-soft)] text-[var(--status-warning-text)]'
@@ -145,20 +162,6 @@ watch(
           {{ t('upstreams.abnormalOnly', { count: abnormal }) }}
         </button>
       </div>
-      <p
-        class="text-xs tabular-nums text-[var(--text-tertiary)]"
-        aria-live="polite"
-        data-upstream-summary
-      >
-        {{
-          filtered
-            ? t('upstreams.siteFiltered', {
-                visible: accounts.length,
-                total,
-              })
-            : t('upstreams.siteSummary', { total })
-        }}
-      </p>
     </div>
 
     <button

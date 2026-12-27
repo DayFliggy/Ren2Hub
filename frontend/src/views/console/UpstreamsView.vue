@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { AlertTriangle, ArrowLeft, Plus, RefreshCw } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 
@@ -41,14 +41,33 @@ const request = useLatestRequest()
 const isDesktopViewport = useMediaQuery('(min-width: 1024px)')
 
 const pageRoot = ref<HTMLElement | null>(null)
-const { width: containerWidth } = useElementSize(pageRoot)
+const { width: observedWidth } = useElementSize(pageRoot)
+const containerWidth = ref(0)
+let resizeFrame: number | null = null
+watch(observedWidth, (next) => {
+  if (typeof window === 'undefined' || !window.requestAnimationFrame) {
+    containerWidth.value = next
+    return
+  }
+  if (resizeFrame !== null) window.cancelAnimationFrame(resizeFrame)
+  resizeFrame = window.requestAnimationFrame(() => {
+    resizeFrame = null
+    containerWidth.value = next
+  })
+})
+onBeforeUnmount(() => {
+  if (resizeFrame !== null && typeof window !== 'undefined') {
+    window.cancelAnimationFrame(resizeFrame)
+    resizeFrame = null
+  }
+})
 const canSensitiveWrite = computed(() =>
   auth.hasPermission('upstream', 'sensitive_write')
 )
 
 // Keep side-by-side split only when the workspace has room for both the rail
-// and a comfortable detail column; at 200% root font size it collapses cleanly
-// to single-pane instead of squeezing the workspace.
+// and a comfortable detail column; at 1024px with sidebar open or 200% root
+// font size it collapses cleanly to single-pane instead of squeezing the rail.
 const rootFontPx = computed(() => {
   // Touch containerWidth so font-size changes that shift layout re-read it.
   void containerWidth.value
@@ -60,8 +79,10 @@ const rootFontPx = computed(() => {
 })
 const isSplit = computed(() => {
   if (!isDesktopViewport.value) return false
-  if (containerWidth.value <= 0) return true
-  return containerWidth.value >= 44 * rootFontPx.value
+  // A cached response can arrive before the first animation frame. Avoid
+  // selecting the first account while the narrow layout is still measuring.
+  const width = containerWidth.value || pageRoot.value?.clientWidth || 0
+  return !width || width >= 52 * rootFontPx.value
 })
 
 const accounts = ref<UpstreamAccount[]>([])
@@ -314,17 +335,12 @@ onMounted(() => void load())
     </ConsoleCard>
 
     <!-- Open two-column layout directly on canvas: hairline divider separates rail & workspace -->
-    <div
-      v-else
-      class="flex min-w-0 items-start"
-      :class="isSplit ? 'gap-0' : 'gap-0'"
-      data-upstream-split
-    >
+    <div v-else class="flex min-w-0 items-start" data-upstream-split>
       <aside
         class="min-w-0 flex-col"
         :class="
           isSplit
-            ? 'sticky top-4 flex w-[clamp(15rem,27%,19.5rem)] shrink-0 border-r border-[var(--border-subtle)] pr-5'
+            ? 'sticky top-4 flex w-[clamp(16.5rem,28%,20rem)] shrink-0 border-r border-[var(--border-subtle)] pr-5'
             : selectedId
               ? 'hidden'
               : 'flex w-full'

@@ -178,7 +178,8 @@ async function submit() {
   <ConsoleModal
     open
     :title="title"
-    size="md"
+    presentation="drawer"
+    size="lg"
     footer-border
     :close-disabled="busy"
     @close="emit('close')"
@@ -282,7 +283,7 @@ async function submit() {
       </p>
     </form>
     <template #footer>
-      <div class="flex flex-wrap items-center justify-end gap-2">
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end">
         <ConsoleButton
           variant="secondary"
           :disabled="busy"

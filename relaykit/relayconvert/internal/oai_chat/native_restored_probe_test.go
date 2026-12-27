@@ -13,7 +13,7 @@ import (
 
 func TestRestoredProbeChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions(t *testing.T) {
 	options := json.RawMessage(`{"ttl":"12h"}`)
-	got, err := ChatCompletionsRequestToResponsesRequest(context.Background(), &dto.GeneralOpenAIRequest{
+	got, err := ChatCompletionsRequestToResponsesRequest(context.Background(), nil, &dto.GeneralOpenAIRequest{
 		Model:              "gpt-test",
 		Messages:           []dto.Message{{Role: "user", Content: "hello"}},
 		PromptCacheOptions: options,

@@ -38,6 +38,19 @@ export function accountStatusText(status: string, t: Translate, te: HasKey) {
   return te(key) ? t(key) : t('upstreams.statuses.unknown', { status })
 }
 
+// Sub2API identifies groups by numeric ID. NewAPI inherits the site group
+// when a key has no explicit group name.
+export function keyGroupIdentity(
+  account: UpstreamAccount,
+  key: UpstreamRemoteKey
+) {
+  return (
+    key.upstream_group_id ||
+    key.upstream_group ||
+    account.site_meta.upstream_group
+  )
+}
+
 export function keyTone(status: string): Tone {
   return KEY_TONES[status] ?? 'info'
 }

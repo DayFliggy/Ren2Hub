@@ -1480,6 +1480,17 @@ func TestConvertedFailureFixedPrice(t *testing.T) {
 			}
 			require.NoError(t, model.DB.Model(fixture.channel).Updates(updates).Error)
 			recorder := fixture.relayTextEvents(t, tc.format, true, path, tc.events)
+			if !tc.gemini && len(tc.events) > 0 {
+				// A Responses error before the first client frame is a failed
+				// request. Refund the reservation without a consumption row.
+				require.Equal(t, http.StatusInternalServerError, recorder.Code)
+				var failure struct{ Error struct{ Message string } }
+				require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &failure))
+				assert.Contains(t, failure.Error.Message, "Overloaded")
+				assert.NotContains(t, recorder.Body.String(), "[DONE]")
+				assertResponsesWSAccounting(t, fixture, nil)
+				return
+			}
 			assert.Equal(t, http.StatusOK, recorder.Code)
 			assertResponsesWSAccounting(t, fixture, []int{0})
 		})

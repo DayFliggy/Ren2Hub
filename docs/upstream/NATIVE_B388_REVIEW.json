@@ -33645,11 +33645,11 @@
       ]
     },
     "relay/channel/claude/relay_responses.go": {
-      "local_sha256": "f814ac40e3ece6a72c33ee6db90d270117640ac5fa4919d974da1beaf9a9c85f",
+      "local_sha256": "2ea29a4eb924c1ddc80b5b3f6e4ff20dc0003ac2bbaf415b897ec92940244432",
       "hunks": [
         {
           "header": "@@ -29,6 +29,7 @@",
-          "sha256": "b253ad8febda5dee4c1d9cdbb57cdc2f26753112b29fc4deddd99de2a638892d",
+          "sha256": "6067156c526a5ea6d0d57418e815eef20d653163b3e62b3405ce5a5b45d228be",
           "basis": "转换前记录 Claude 路由用量。"
         }
       ]
@@ -33705,21 +33705,21 @@
       ]
     },
     "relay/channel/openai/relay_responses.go": {
-      "local_sha256": "fcbc5e2a091524df0aa5cea305723c2d890fe3274fbdd9eab1ae6bc5913192ae",
+      "local_sha256": "ec986db72e1af775ee8ecf606a538c4b5a44053c113e2e606c6320d7e5c171a0",
       "hunks": [
         {
-          "header": "@@ -38,10 +38,12 @@",
-          "sha256": "4a4e92d69ecc7458f2a27b7d3543495ea6a0f00c0380ca9d3586e7c1fdff04aa",
+          "header": "@@ -40,11 +40,13 @@",
+          "sha256": "79f69038b2185512cece452ddccae0bb11e58fd580f14152bf11a9e25ce25db7",
           "basis": "流式与非流式保留路由观测、输出保护和错误摘要，工具用量由共享解析器归并。"
         },
         {
-          "header": "@@ -60,6 +62,7 @@",
-          "sha256": "538dcc4b23f5c6d7cdc53c72d17cad74ef0ab380a4d1903e7cb1d7a204dc27e5",
+          "header": "@@ -63,6 +65,7 @@",
+          "sha256": "af90fe51f72a72b61e55b121b0f6f53506c32a0d42ba7282818d7775a9786d68",
           "basis": "OaiResponsesHandler 与 OaiResponsesStreamHandler 接入 fillResponsesTextFormat 补全缺失的 text.format（SYNC_LEDGER.md#现行本地差异）。"
         },
         {
-          "header": "@@ -69,7 +72,8 @@",
-          "sha256": "f4d6651abd7f48bb0ffbd79d2e6b543a093d9a2c8bf168b33af7101106685913",
+          "header": "@@ -72,7 +75,8 @@",
+          "sha256": "08579ec30195f6c969b90110e1cb66eb90dbd1f45e74e2adfb173013dc43e714",
           "basis": "OaiResponsesHandler 与 OaiResponsesStreamHandler 接入 fillResponsesTextFormat 补全缺失的 text.format（SYNC_LEDGER.md#现行本地差异）。"
         }
       ]
@@ -33797,21 +33797,21 @@
       "regression": "relay/channel/xunfei/route_scan_test.go:TestRouteScanBeforeAndAfterXunfeiDial"
     },
     "relay/common/override.go": {
-      "local_sha256": "6fa7daac95672c08efceedb3bc46a3b5e4cd234c2706974b42566a99ded1ac92",
+      "local_sha256": "51e74761332153bb6c982748eee4e0c1878cde34f50dbfda29d93582be3674c8",
       "hunks": [
         {
-          "header": "@@ -2191,9 +2191,6 @@",
-          "sha256": "98c125af04d8bf16312e654555497efa23d8f445c12dc49d17ef9022e2b2c6af",
+          "header": "@@ -2206,9 +2206,6 @@",
+          "sha256": "ef6cf6024564647d7e499f7a9911819e1749d7b935d9ae499ead574bc91565e9",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：relay/common/override.go#2；冻结目标推进到 3a407cc9b 后按新上游逐段重新登记，现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
         },
         {
-          "header": "@@ -2229,7 +2226,7 @@",
-          "sha256": "75372028bb55e46905cee2f3794d4cc32ca335d6c9928a2b47d9df4f1922852b",
+          "header": "@@ -2254,7 +2251,7 @@",
+          "sha256": "d57b9b882c943746c424321010f9be093f7fd94b550c27b7c6bae0def6657bc6",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：relay/common/override.go#2；冻结目标推进到 3a407cc9b 后按新上游逐段重新登记，现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
         },
         {
-          "header": "@@ -2238,7 +2235,7 @@",
-          "sha256": "4b7b4a895340e0d3d35da0a653f130c4fc8edd7548714efeb6c2ac9da1c48269",
+          "header": "@@ -2263,7 +2260,7 @@",
+          "sha256": "9acb6109b0a6cfce2ef18956c0a28e9d42665b89c22b48dd0d90b782ae309a00",
           "basis": "本轮逐段合同及必要接点见 NATIVE_B388_REVIEW.json：relay/common/override.go#2；冻结目标推进到 3a407cc9b 后按新上游逐段重新登记，现行逐段依据见 NATIVE_B388_REVIEW.json 的 current_file_reviews。 RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
         }
       ]
@@ -33987,7 +33987,7 @@
       ]
     },
     "relay/responses_websocket.go": {
-      "local_sha256": "c1e1bee9170a46dd6a575f672a37f8120d5f4c30e17230d5d466eae2f61304f5",
+      "local_sha256": "869acd99b7a3289ffcfd99396562bc0f8c004029bd728446ea79f665c31860f1",
       "hunks": [
         {
           "header": "@@ -120,9 +120,7 @@",
@@ -34051,37 +34051,37 @@
         },
         {
           "header": "@@ -545,6 +571,8 @@",
-          "sha256": "eb9e8b37ecda9842b9b2c984d1512b7dcb7912a4f23298ec2e97065a90811398",
+          "sha256": "84290850917d9f1f1fb6ca94c78f5dff6ba436680fbe7698eb90e6f3f834ff65",
           "basis": "WS 服务端事件保留统一输出观测（原审查 relay/responses_websocket.go#11）；原始帧同时交给 ObserveRouteUsage，按路由尝试记录用量字段存在性和空流的原始帧证据。"
         },
         {
-          "header": "@@ -650,19 +678,17 @@",
-          "sha256": "70d5bd058018107ab922e4b014bf0f54176a15dc9ce5789e9a4d8848b40ab077",
+          "header": "@@ -649,19 +677,17 @@",
+          "sha256": "005c4f6ad951c48e25edb47b945658fa4682e3ebbc59a4c8690b9ccd7fa1de39",
           "basis": "保留 CheckLockedTokenRoute 对当前 token 路由策略的复核；缓存读取错误不新增分类。锁定 Key 只与渠道 Key 文本比较（single-key-channel）。（原审查 relay/responses_websocket.go#12）"
         },
         {
-          "header": "@@ -692,18 +718,10 @@",
-          "sha256": "0d0d09414d986e87d17af3751cfb6109bde78a4054caba8395afcb03a0d873a8",
+          "header": "@@ -691,18 +717,10 @@",
+          "sha256": "52673fabbe2c0e8695a02625e776bb3863c6433d330309172bab486b0295ffac",
           "basis": "移除 group 复核；保留 acquirePinnedRoute 对当前原渠道策略/并发即时准入。（原审查 relay/responses_websocket.go#13）"
         },
         {
-          "header": "@@ -714,7 +732,7 @@",
-          "sha256": "78205eba206b8686626bdf030c8aff559bf49792b66f81591a1035787a508bce",
+          "header": "@@ -713,7 +731,7 @@",
+          "sha256": "3fbc8beb2f0bace98baeff4b145164cd18076e25edab3a07c149b6d9cdc522b2",
           "basis": "BeginUpstreamAttempt 重置尝试观测并移除 group。（原审查 relay/responses_websocket.go#14）"
         },
         {
-          "header": "@@ -760,7 +778,7 @@",
-          "sha256": "8fa95a21351db93609e2c49f1345e332083208841445a06469512aa19713af04",
+          "header": "@@ -759,7 +777,7 @@",
+          "sha256": "8204bdfa8a27e7d975dd243794e8b3462b9aa4ed06936c504cb02b8faf925b71",
           "basis": "请求插件入口与出站拒绝写终止错误日志前记录最终的策略决策（RecordTerminalRelayErrorLog），见 SYNC_LEDGER.md#自动选渠诊断接点。"
         },
         {
-          "header": "@@ -778,6 +796,7 @@",
-          "sha256": "875237c300fe328a5171a038e6cd648aa8284c85adfd51f6ada6ca32c2be7aa1",
+          "header": "@@ -777,6 +795,7 @@",
+          "sha256": "8cf779e978775323def5d11f104d9bf430242d5b0d53bfa5b8a022b1142651e5",
           "basis": "出站 response.create 事件构造完成后把最终事件交给 service.ObserveRouteGenerate：读取参数覆盖与出站插件之后实际发给上游的 generate，generate:false 且没有输出的原生成功在路由上记 ignored（no_generation），两条发送路径和每次重试都经过这里（逻辑在扩展文件 service/route_attempt.go 与 service/route_outcome.go）。"
         },
         {
-          "header": "@@ -1092,7 +1111,7 @@",
-          "sha256": "5e6d1aec5e74078039841cce184608c3169db85466696abfb0f6dd4bf952107a",
+          "header": "@@ -1091,7 +1110,7 @@",
+          "sha256": "012486531b747300135441797dbb457d4de3f8dd9e17d506b2f071813f81d6b4",
           "basis": "SelectChannel 调用使用无组本地路由签名。（原审查 relay/responses_websocket.go#16）"
         }
       ]
@@ -34282,7 +34282,7 @@
       ]
     },
     "controller/relay.go": {
-      "local_sha256": "cfb5199ffa66dc0fbc1c2575a2e320bf9dd13f9ce1cd7d318b8f253e61a53651",
+      "local_sha256": "e302a90a55ed1a16d7797e3319b462949a19afc13422168d305402e484aa34ec",
       "hunks": [
         {
           "header": "@@ -69,7 +69,6 @@",
@@ -34291,97 +34291,97 @@
         },
         {
           "header": "@@ -98,6 +97,7 @@",
-          "sha256": "e4b3b473758b0d270b096cf061e007873eb2e6910433cd926cd5334e7726aba2",
+          "sha256": "6fc5aab023c7a99caaa60dcd73d7983604fa39dd9d7c8c62d4678f6844e31f42",
           "basis": "统一渠道错误上下文。"
         },
         {
-          "header": "@@ -137,7 +137,7 @@",
-          "sha256": "88e310d943d348fcbfba276b083cb8c82a9ff362fabf4262a043789e89b7505a",
+          "header": "@@ -138,7 +138,7 @@",
+          "sha256": "fd95b6ab2df96ec7dccf09fc54e74c5d728931918f6066fcb537351bde626610",
           "basis": "终止日志去重。"
         },
         {
-          "header": "@@ -165,6 +165,8 @@",
-          "sha256": "74b836a20e98bf9e02a3967bdee610e3daeecbd4de3a8f120976e9357dd7e34f",
+          "header": "@@ -166,6 +166,8 @@",
+          "sha256": "4539a0df49c434b8e694360c5544a36e5efa7c344af7caf98c1930efd060e183",
           "basis": "结束路由观测并释放预扣。"
         },
         {
-          "header": "@@ -179,18 +181,11 @@",
-          "sha256": "ac2ad715f0d3ecf4dc38741f04efc423c2747d17ec196331f891ba8fa39eaa2d",
+          "header": "@@ -180,18 +182,11 @@",
+          "sha256": "e475b1473c97dc9b7d767c47b18034a167fc1a2c646b08828dfb45f3cba4ab0e",
           "basis": "按所选渠道倍率预扣，使用真实请求路径。"
         },
         {
-          "header": "@@ -204,11 +199,11 @@",
-          "sha256": "579a133562ec1f7c33905f555491ed5f35b2b5e6891c607907f6fcb5e6f4fae7",
+          "header": "@@ -205,11 +200,11 @@",
+          "sha256": "b64a4db2fa6853e48fc259d58c4a63b00a26ab2ff5831459763eff0eb9b43654",
           "basis": "保留上次上游错误与本次选路预扣。"
         },
         {
-          "header": "@@ -240,6 +235,8 @@",
-          "sha256": "561ab919e3016a205451e0326dfc9e576c16b9f3c20259b0b9f8ee1638df486b",
+          "header": "@@ -241,6 +236,8 @@",
+          "sha256": "238af100236710cd6040e473220b1aaddd248a81bbcc1e953f3ecf22c8ce82f3",
           "basis": "完成路由观测与策略状态。"
         },
         {
-          "header": "@@ -251,7 +248,7 @@",
-          "sha256": "b93276d385b62ee2d8650a419e5ddbbaa711dae4fbfcfe31114b5f38951fc7e7",
+          "header": "@@ -252,7 +249,7 @@",
+          "sha256": "aa223fc17ac9bf5f07e9e0f9696dabb91412bdd601688585724145b961fb1e67",
           "basis": "单凭据错误处置及统一重试决策。"
         },
         {
-          "header": "@@ -263,44 +260,6 @@",
-          "sha256": "f6a2ab6c3d93bd2a5d92ad2442dfc71d17caa1e1efb3ac8a036f3406d8fa5c51",
+          "header": "@@ -264,44 +261,6 @@",
+          "sha256": "7dba7ba86830136e0d6f5e9e26dea2d6b92c168b7f9cf7ff2600e61a82fc4425",
           "basis": "计数端点只转发原生请求，不走估算和预扣。实际生成保持渠道选择、并发与用量观测。"
         },
         {
-          "header": "@@ -311,37 +270,25 @@",
-          "sha256": "58acb018b18bcb06920ad7e71475de322f955ef974f98c73881d53a26f7ff8af",
+          "header": "@@ -312,37 +271,25 @@",
+          "sha256": "7b7d9718519d7cdb326a3867412fce3ecd74b108f2ac72a85f8241c586d28294",
           "basis": "令牌路由首轮复用与重试选渠。"
         },
         {
-          "header": "@@ -380,7 +327,7 @@",
-          "sha256": "4ddca939ad6443dd4fa669c2a67a695af12b174f92e6fdb3976868d9de9e8108",
+          "header": "@@ -381,7 +328,7 @@",
+          "sha256": "c46c423e34718dfe73ef49333cfa43f759840997fd170d92c4ffbd2721f49c5f",
           "basis": "沿用原任务渠道和倍率。"
         },
         {
-          "header": "@@ -436,7 +383,7 @@",
-          "sha256": "dd52c2223b495e333faada41163ffe159ef8e36d422ff3f48401ed5ef1c3bab6",
+          "header": "@@ -437,7 +384,7 @@",
+          "sha256": "eda9676094377aaf98283bb45bb7b79f4c9c9856d9030d561110e02f6e3cd7b0",
           "basis": "任务终态日志去重。"
         },
         {
-          "header": "@@ -589,11 +536,13 @@",
-          "sha256": "1f7cdfc2c1acc7865751551428a83dddf6af4380c5902ee73f47d75c20249089",
+          "header": "@@ -590,11 +537,13 @@",
+          "sha256": "062bc2e71c04610d491fb4246e97f6559aaf7cb36743c2b5d5fe0a3988b2717a",
           "basis": "释放即时并发并记录已送达尝试。"
         },
         {
-          "header": "@@ -629,7 +578,7 @@",
-          "sha256": "addfc292891e65511065743d1b9772ac6126bffcefcd08ab7ccf4a7396ccdaf3",
+          "header": "@@ -630,7 +579,7 @@",
+          "sha256": "b41e28293bce2faa0930cab649c8826cc9823ee4bba5646187466a900e0679d1",
           "basis": "入口拒绝日志去重。"
         },
         {
-          "header": "@@ -643,13 +592,15 @@",
-          "sha256": "ab8ad84640492f63a6357c5746eb887e02e2d19c11065772e3df4f81fe54aa69",
+          "header": "@@ -644,13 +593,15 @@",
+          "sha256": "d06c02773df1e680a697a8bf4d9b0bf12cbec7726a32b4bed2054cd27fdde405",
           "basis": "移除分组与 Playground 路径。"
         },
         {
-          "header": "@@ -663,8 +614,18 @@",
-          "sha256": "42e7ea37b9ce9fe761558d313cfa1ab58602c883025f1936595952464f96214e",
+          "header": "@@ -664,8 +615,18 @@",
+          "sha256": "3bf37f2b42636ff863626a80560907ae30ef0a21de7eee10e3669c5efa089abb",
           "basis": "锁定原任务渠道也申请即时并发。"
         },
         {
-          "header": "@@ -676,9 +637,20 @@",
-          "sha256": "f7e3821165d96a43f83145c69ead27417bc1be3ebca98d2235d1e99ee8ee2a32",
+          "header": "@@ -677,9 +638,20 @@",
+          "sha256": "58bc474ae30bb310ca21181460c15efb4a81b2b478f43fbd54d4386848d3753a",
           "basis": "保留实际已发请求失败原因。"
         },
         {
-          "header": "@@ -697,6 +669,15 @@",
-          "sha256": "62da0867a9f17bf012da88b4fdb0ae53e7e9cf2cb535e9e9ae32575dd8b56864",
+          "header": "@@ -698,6 +670,15 @@",
+          "sha256": "bc97d30a61bcd8f99870332ef7059dc0c9297c80fa3d658efee0a89302c340f9",
           "basis": "按已发尝试观测结果。"
         },
         {
-          "header": "@@ -708,13 +689,15 @@",
-          "sha256": "31b0292114de55f52ead192b46c45a3c6327a7dbe3c121fa83bc0c4672c1c624",
+          "header": "@@ -709,13 +690,15 @@",
+          "sha256": "31be8ef3b0b2038afd6300b0e28c59d545368591d7f1f6034b9efd73306477a8",
           "basis": "任务重试复用单凭据决策。"
         },
         {
-          "header": "@@ -779,12 +762,11 @@",
-          "sha256": "f453bd41b301de18c5a7bac7b5eef07c1af92a6afb58597cf276541458df92dc",
+          "header": "@@ -780,12 +763,11 @@",
+          "sha256": "2ecff6e3917defdd05420b5b153e34419890c5bf44c2ccc85bb2ce878129cf13",
           "basis": "任务仅记录钱包与渠道倍率。"
         }
       ]
@@ -35782,51 +35782,56 @@
       ]
     },
     "relaykit/types/error.go": {
-      "local_sha256": "12f3a4a40304fb0cb0c3d134bec5bdce6d7a84029df2196659ebdd0a171e7f29",
+      "local_sha256": "860d7a1e017c09fafe7ca49f5a43e476ec3a961dc07e059ee164ca0a701b4b92",
       "hunks": [
         {
-          "header": "@@ -91,14 +91,16 @@",
-          "sha256": "f128d6090d9f62582ad6653c980244256efb50324d4d4fc4dfb14a4fa67a5c1c",
+          "header": "@@ -91,16 +91,18 @@",
+          "sha256": "628a7053ded8ff5700b2ff864c46d29047f25cb6bc7bdd9904148cf21da24645",
+          "basis": "保留跨路由尝试的上游地址与敏感值，区分本地错误和客户端详情。"
+        },
+        {
+          "header": "@@ -131,9 +133,9 @@",
+          "sha256": "97ad2214cb62271bf26545d5b6dbd99ad753d607f30d9d8e291d55024dc06b47",
+          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
+        },
+        {
+          "header": "@@ -157,7 +159,7 @@",
+          "sha256": "9c6327b5470fc2d882e2fca70e92a5d5c94db90e0b75348dbc92013f4262294e",
+          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
+        },
+        {
+          "header": "@@ -174,11 +176,12 @@",
+          "sha256": "9cedce7218c4f249d61f9f4301f9f368976b079bd0b587ff7b2a256db67d095d",
+          "basis": "本地计数错误仅豁免调用方额外传入的地址，仍净化凭据和已绑定的地址。"
+        },
+        {
+          "header": "@@ -230,29 +233,7 @@",
+          "sha256": "4de75e9127f1d95b8fe9e3b94cd23e5240f8db51032127742ad9e025ea807a19",
+          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
+        },
+        {
+          "header": "@@ -264,13 +245,11 @@",
+          "sha256": "65e8660a9a03c9971fed033a5623a2bc9f32dae7c9e487e9b4e020e23cb8789c",
+          "basis": "结构化错误码逐字段清洗，保留合法数值和类型，网络诊断仍整体隐藏。"
+        },
+        {
+          "header": "@@ -297,13 +276,15 @@",
+          "sha256": "eb16f58a1ca7592082bc655b88ee78206ebb5ae151efd6779ef1b41e75f74b37",
+          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
+        },
+        {
+          "header": "@@ -338,7 +319,7 @@",
+          "sha256": "279e23132bcaf79cd6600f44a9f3d8005e976275703285c83402c5869d3a7ab3",
           "basis": "RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
         },
         {
-          "header": "@@ -129,9 +131,9 @@",
-          "sha256": "c496ed4835e3fd3fc8370924e86c542cdbd236d6519005b46077145709998382",
-          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
+          "header": "@@ -466,7 +447,7 @@",
+          "sha256": "6f2055e9c417594bc42d51c59f4125588433bfd65b941f1feea53f7abf602fc4",
+          "basis": "新建客户端错误时继承脱敏上下文，不改变内部计费和重试分类。"
         },
         {
-          "header": "@@ -155,7 +157,7 @@",
-          "sha256": "c8ccde8e05f6e1798679d511e71c4b6620cad9b65604b1e7124eed33ace82a97",
-          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
-        },
-        {
-          "header": "@@ -172,10 +174,7 @@",
-          "sha256": "d17a8d1610148fa6b029bfd2d71fb5530f2f78abfb140c73552167d08cb247e1",
-          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
-        },
-        {
-          "header": "@@ -223,29 +222,7 @@",
-          "sha256": "40e2acff2f55d2c482d69c48b30c5a3855247cd68559e3b8111c7dfb5c35a5cb",
-          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
-        },
-        {
-          "header": "@@ -260,10 +237,7 @@",
-          "sha256": "ab7219238659b3dfe1723ee98e193055774913c0a7712257b4c7ea74d13d452d",
-          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
-        },
-        {
-          "header": "@@ -290,13 +264,15 @@",
-          "sha256": "9edef01d43a37e061c73631f8ac8bbf5af5fe15c3b960e33b5fdd2dbea87287a",
-          "basis": "对外投影先处理网络错误再统一净化地址和凭据，内部原始原因保留给重试与计费分类，计数错误同样净化。"
-        },
-        {
-          "header": "@@ -330,7 +306,7 @@",
-          "sha256": "d892d45988f2a6308be5b7b2b14cc593e33ed5a1414f0c1618657cc18a2ff41f",
-          "basis": "RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
-        },
-        {
-          "header": "@@ -460,7 +436,7 @@",
-          "sha256": "e02eb50f5ad145e2799d8a30dbbc5062f8bb233466c0f92cfbb711955db22af3",
+          "header": "@@ -490,7 +471,7 @@",
+          "sha256": "02f796a3d3ca7f64f4667c309401f8528aa8472fceed192e9d8759f5de9dca76",
           "basis": "RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。"
         }
       ]
@@ -36827,26 +36832,26 @@
       ]
     },
     "relay/channel/claude/relay-claude.go": {
-      "local_sha256": "cf520bcdb6914ec40a0be1807a4860dd06d22b5363cf099f1f8cff777984c0c5",
+      "local_sha256": "59cd529a84e358dc2f0e31881eecf57987901979175a69a12b71c679b3e2cb68",
       "hunks": [
         {
-          "header": "@@ -436,6 +436,7 @@",
-          "sha256": "cde54588637732da7bf7e3f465affaa396506c8127d9375d212fcb99696a5ed4",
+          "header": "@@ -451,6 +451,7 @@",
+          "sha256": "1af3549659b21b8eaa1670e361aed522ffcbaf2babb5ced8e93d548cd7adb6a3",
           "basis": "流式用量进入路由观测。"
         },
         {
-          "header": "@@ -447,6 +448,7 @@",
-          "sha256": "f82d9062669a7bcad3fe6ed2f7443634191b48b996fd1025ab8e07b278bc2701",
+          "header": "@@ -462,6 +463,7 @@",
+          "sha256": "81a0ebf3a1dc192845c89442f122cf7c55e69d73b33200ed0b71b151b0845477",
           "basis": "同步用量进入路由观测。"
         }
       ]
     },
     "relay/channel/openai/helper.go": {
-      "local_sha256": "3d26547d3a0d3387342a4654e36d70f32e89d7d9419be12cb5b9e3b152f770ff",
+      "local_sha256": "7400e8c4fce21cc454900df49333476df0d9f13799234084f6ba3f34d2adcca9",
       "hunks": [
         {
-          "header": "@@ -221,7 +221,9 @@",
-          "sha256": "8a8466dca9c9271b17977264d017b1045ae14fa35fe225adbb37a7b4f07aaabe",
+          "header": "@@ -248,7 +248,9 @@",
+          "sha256": "e45302fe95f3a68eba50d0eb3f0f78e5c0c0190ca6e69af8a3278a3b148da880",
           "basis": "成功写出后记录路由输出。"
         }
       ]
@@ -36907,7 +36912,7 @@
       ]
     },
     "relay/common/relay_info.go": {
-      "local_sha256": "5bdbdbd1f186e89e05a88150fd69ca801b937c4e667aa107420d59d56556300e",
+      "local_sha256": "7e49820361ee0604adc39d3b93e981677610cf41dbf28d04d6cfe622200fd950",
       "hunks": [
         {
           "header": "@@ -59,8 +59,6 @@",
@@ -36935,59 +36940,59 @@
           "basis": "重试重置渠道相关状态。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -342,8 +313,6 @@",
-          "sha256": "dcaa89da4517ce29a35b8d17eeebbb717672066c1071eed14e53d73af8e08f2b",
+          "header": "@@ -346,8 +317,6 @@",
+          "sha256": "79f6758d714aa833e5873ec14bca2059f012d4ae26d00a2d61c818ad541659ab",
           "basis": "初始化使用单凭据。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -377,7 +346,7 @@",
-          "sha256": "fe06d7e02c61ec65ce21b38a88525e359def7053d2d69bf75f22ca51acb52408",
+          "header": "@@ -381,7 +350,7 @@",
+          "sha256": "0dc3aa06f2dd4834a069c20051c2666e161414286d4eeab9ed6ce554fdb89e9f",
           "basis": "按真实路径选择转换规则。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -426,7 +395,6 @@",
-          "sha256": "a01d2c76be7bfcfc843a7c898585389efcd8363f12021fea1e4558c1af4f94ae",
+          "header": "@@ -430,7 +399,6 @@",
+          "sha256": "a5bd494f0b1d568058307682276fae7d98aa16f47f0580326c1ac9d06e26d551",
           "basis": "移除 Playground 调试字段。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -439,8 +407,8 @@",
-          "sha256": "70a67c014ea9545946f580dcadee8fe288e9a32355e9bd42de9b9317636b7e71",
+          "header": "@@ -443,8 +411,8 @@",
+          "sha256": "e767faf20e7bd54fba6c3c46806036abebc987f7a511b3d3a7867e207e2f969a",
           "basis": "无分组日志。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -467,8 +435,8 @@",
-          "sha256": "d4e45b3574ffc5955f4280dd66b82272494e11e6d1e293e3ff64d8208828f1bc",
+          "header": "@@ -471,8 +439,8 @@",
+          "sha256": "8c5d51999d37d478bae55f71e7649414c35083dfc4701140791ac22ebd7a84b6",
           "basis": "无多凭据日志。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -509,7 +477,6 @@",
-          "sha256": "8533c60810e50a0ae67e36fc414995ae66adb01f434b83cf67a0488c736fd390",
+          "header": "@@ -513,7 +481,6 @@",
+          "sha256": "5d743b3ce34d2e252971a329d4a3a42bd9aa2efa34f143ede965e711203052cd",
           "basis": "旧 Codex 渠道退役。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -660,12 +627,6 @@",
-          "sha256": "49da3bab1ac72d68284d5c5689884acf8369fa4708354140a10e905ef9f9e326",
+          "header": "@@ -662,12 +629,6 @@",
+          "sha256": "14b4dcff6049a2498b105114c3d02b8e7bc27f7cdc30c98365cde252a2a89101",
           "basis": "无令牌分组。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -690,19 +651,16 @@",
-          "sha256": "7c0218790c11cd167320a639c89f14fb8952605e875ee5a80e0d0eb4bfe6f76d",
+          "header": "@@ -692,19 +653,16 @@",
+          "sha256": "30bb9e57b148091d20284c8884875fddd44bd39cb056fc9a5bc5f57adf3a558d",
           "basis": "构造请求时使用渠道元数据。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -724,12 +682,6 @@",
-          "sha256": "2db82399b725457f2ffd72ffdf1805306a17ff2ac2353763cf668d96275efbab",
+          "header": "@@ -726,12 +684,6 @@",
+          "sha256": "623bc0d8819506613da619455e5a212d3f3a7601dd34aab8154708b824160f67",
           "basis": "无 Playground 路径。 同步请求携带结算标识与实时操作序号。"
         },
         {
-          "header": "@@ -1069,6 +1021,12 @@",
-          "sha256": "e6110fd7d55453620a7e090962480f1a1685ba70bdccdbbdf7973342d87b2fc2",
+          "header": "@@ -1075,6 +1027,12 @@",
+          "sha256": "91d6d7f71b1f6fa56d39729f8d779561689061dc3bb37b037c882a4fdcb22412",
           "basis": "每次上游尝试重置首个有效输出计时。 同步请求携带结算标识与实时操作序号。"
         }
       ]
     },
     "relay/helper/common.go": {
-      "local_sha256": "acdac82a60cb11249dca0a689a35bfe3e0ce82f7bc705d42c77e9b9910fbef4f",
+      "local_sha256": "ff37405856a4d861bd83cb0a2f9a7773cd3d8039529d0d1ced89853a63470980",
       "hunks": [
         {
           "header": "@@ -14,6 +14,7 @@",
@@ -37592,7 +37597,7 @@
       ]
     },
     "go.mod": {
-      "local_sha256": "612255c37f5c6303d9b1ccf9479b69f08ddbd5f2a15b6aba237555a02b1b62a7",
+      "local_sha256": "fa080e3eda871915f6004fcaee0aff94df2d8d62b767d70e8caffc59e89732ca",
       "hunks": [
         {
           "header": "@@ -77,7 +77,6 @@",
@@ -37837,11 +37842,11 @@
       ]
     },
     "pluginkit/go.mod": {
-      "local_sha256": "31dba1da703ebc5476852df47d0fd7824cdbfbac801e77436acfdfa0ebbb70c5",
+      "local_sha256": "917fe5354fa0dbc10532d49c5a685d4d6a0684829e79299ef47e4902e951ebd1",
       "hunks": [
         {
           "header": "@@ -1,6 +1,6 @@",
-          "sha256": "2b7c1b58ad542de74bca79d5a98d0d4efae35f7ae70fea71706ee9c553486f72",
+          "sha256": "f5a5a45dcd8611f915cf2040667bf4fd4cdcb9794e4ab499287b7667e29fa0ea",
           "basis": "独立模块使用与应用构建和测试一致的 Go 1.26.12。"
         }
       ]
@@ -38032,92 +38037,87 @@
       ]
     },
     "relaykit/dto/openai_request.go": {
-      "local_sha256": "21b5d998c061f1e1939dd4e34c1042ff8da3bfd746c89032bccfaf7afc98ba86",
+      "local_sha256": "b7b5a60d194071ca7d8e82d2d7479818c3f59e75f64dab9f03276a2924ef2319",
       "hunks": [
         {
-          "header": "@@ -551,6 +551,7 @@",
-          "sha256": "c1599ac774fb752d780c4de0e5aadc0a4806245d27f231a05e6bda6e61dce06f",
+          "header": "@@ -566,6 +566,7 @@",
+          "sha256": "ee09ed86e2f028c04b21245f07350e753d2d6fb32c1364c528907123bc42a405",
           "basis": "保留 Chat 拒答字段，允许拒答内容在转换中得以保留。"
         }
       ]
     },
     "relaykit/dto/openai_response.go": {
-      "local_sha256": "2d6d88ec37ea47867e011710a2c4c1d7bed6a591ce34d9f6e74546033891ead1",
+      "local_sha256": "38b18fdc85b3d4389b8dcc7706d6244861e86e4a3a327ae0822b1850e4dcbd50",
       "hunks": [
         {
-          "header": "@@ -613,6 +613,7 @@",
-          "sha256": "b45c3b3411c727c14ba7bd155f6cbd0baad24460ea194362e1b1185918f0cd89",
+          "header": "@@ -630,6 +630,7 @@",
+          "sha256": "5998e6e1ebf9dbe250d33ae14f71ace4d921a7a15e4cec5e1795e94c5840c3f4",
           "basis": "保留普通和流式 Chat 响应的拒答字段。"
         },
         {
-          "header": "@@ -645,6 +646,7 @@",
-          "sha256": "1f4e6e177668c9cffae8e71c85c54ce5210c1b1bee7c5c1f59fcdcd697deb265",
+          "header": "@@ -662,6 +663,7 @@",
+          "sha256": "8d0c2e5fc51c5272f1875b8fc8fe5181a9debf4490e13c95ad963500dada5c45",
           "basis": "保留普通和流式 Chat 响应的拒答字段。"
         }
       ]
     },
     "relaykit/go.mod": {
-      "local_sha256": "4e6cdedba71f7997285412f385e4ab307c5092371fb4792cd8523fc615a61db1",
+      "local_sha256": "c8138d6ad43f3aa102de5d1eaf0a2f7e328832970197ac816870bbeae52fa61e",
       "hunks": [
         {
           "header": "@@ -1,6 +1,6 @@",
-          "sha256": "6b99f6f6f5c79706b4477e0af98ec34743ce54d9cc3718614ff8256a9103c837",
+          "sha256": "1c1d3f387d3ab610e64eafff2d337cbdb8b7ea9387976cbb96bf51d7e0a5ddde",
           "basis": "独立模块使用与应用构建和测试一致的 Go 1.26.12。"
         }
       ]
     },
     "relaykit/relayconvert/internal/oai_responses/to_oai_chat_resp.go": {
-      "local_sha256": "c6d51effa09855a37b75b04fb6add7a235c6ee4fc72fc6100577ee251037eba4",
+      "local_sha256": "e3202848ec55f3f386ce4c9f2d5816cf28a1a99c96ab58432c1bf22c5016a292",
       "hunks": [
         {
-          "header": "@@ -115,6 +115,16 @@",
-          "sha256": "77600a5417c432399df0a61a63a3c922f0fcc07b46dd44fdff82712f2e7f9cef",
+          "header": "@@ -111,6 +111,16 @@",
+          "sha256": "37c23fe767b685c15d8703d4411e853b30ee5891bb376376459b90190b74ee67",
           "basis": "保留非流式拒答内容与服务端托管工具的转换边界。"
         }
       ]
     },
     "relaykit/relayconvert/internal/oai_responses/to_oai_chat_stream_resp.go": {
-      "local_sha256": "e94f1904a248b687afb75bd728bdf7dda3b613255739a8c696e443ac375fcf21",
+      "local_sha256": "e1774b8de8b55f08b564a8a24a20e92e35d92a0cf2a617ac68113b8fb5d2b1df",
       "hunks": [
         {
-          "header": "@@ -695,6 +695,9 @@",
-          "sha256": "8ed98396bb2f4cb8a065e270f162b475cf1926e62ae1463f616c108fbf8726a3",
-          "basis": "保留拒答增量与终态补全，按已知输出索引排序并避免已交付内容重复。"
+          "header": "@@ -705,6 +705,7 @@",
+          "sha256": "8be9b7763fc17e42ab1b46e6f6eebfd9d4e176dea414fbd85afcc2b6d6b0ffb6",
+          "basis": "拒答与正文分开累计，复用原生输出索引和完成项。"
         },
         {
-          "header": "@@ -727,6 +730,14 @@",
-          "sha256": "64c1bbafaac37fcdee9a64e95d781f29624fe5e7a6ab11470f132e352408420d",
-          "basis": "保留拒答增量与终态补全，按已知输出索引排序并避免已交付内容重复。"
+          "header": "@@ -737,6 +738,14 @@",
+          "sha256": "0c4829880433869a034b5f5d47e4e890200df02bf5d95babcf7f74f8288530c5",
+          "basis": "保留拒答增量，用完成帧替换增量，避免重复。"
         },
         {
-          "header": "@@ -766,7 +777,15 @@",
-          "sha256": "607b9cf0a6f2e7dccf04c165736ed34d9ee1409b16ef15700f7aacd455823ea5",
-          "basis": "保留拒答增量与终态补全，按已知输出索引排序并避免已交付内容重复。"
+          "header": "@@ -776,7 +785,15 @@",
+          "sha256": "8d10dda75816f058aff19cd68f0811f12be2c9b6dfc6ea0a8072ea6894bac5b7",
+          "basis": "从完整消息项读取拒答内容，保持正文独立。"
         },
         {
-          "header": "@@ -788,6 +807,11 @@",
-          "sha256": "6eb55bf649d51069a43913e96a80b065509451904e45de35df5206f8e46e782f",
-          "basis": "保留拒答增量与终态补全，按已知输出索引排序并避免已交付内容重复。"
+          "header": "@@ -798,6 +815,10 @@",
+          "sha256": "92343c4016d6c384dce0cac9e16a5fa929b8590a8148e6b0869e87a13448f428",
+          "basis": "保留已完成托管项供空终帧使用，部分终帧按原生规则仅用其定位。"
         },
         {
-          "header": "@@ -826,8 +850,12 @@",
-          "sha256": "6411f0ee4ed0a8590160e3a1f9fb55b02df777271f7d61153795eca6a0141132",
-          "basis": "保留拒答增量与终态补全，按已知输出索引排序并避免已交付内容重复。"
+          "header": "@@ -996,6 +1017,15 @@",
+          "sha256": "adc3725a2186231de445e39015566c99de72c98303803c0fbdc68b6cec094f8f",
+          "basis": "仅纳入服务端处理的已知工具结果，不补出待客户端执行的动作。"
         },
         {
-          "header": "@@ -843,16 +871,21 @@",
-          "sha256": "4c002af5dd26bfa0d6b0900a296a252eab0dee8efb22f273fd7fa0463b88e94b",
-          "basis": "保留拒答增量与终态补全，按已知输出索引排序并避免已交付内容重复。"
+          "header": "@@ -1018,16 +1048,21 @@",
+          "sha256": "1a09263b9f28e2f5000a63be9f6c46a49b6f678e1677aa7046180cabec01eac6",
+          "basis": "空终帧恢复文本与拒答，沿用原生标注校验。"
         },
         {
-          "header": "@@ -877,6 +910,18 @@",
-          "sha256": "6463d347df92eee4dc83ff3c95af29b09ec1bb7b74e25b4b369189962a13fc4c",
-          "basis": "保留拒答增量与终态补全，按已知输出索引排序并避免已交付内容重复。"
-        },
-        {
-          "header": "@@ -905,6 +950,7 @@",
-          "sha256": "8f824dc062c4779aa79038b53d6cff079b260f01e9dcf565dca464aaefb4698a",
-          "basis": "保留拒答增量与终态补全，按已知输出索引排序并避免已交付内容重复。"
+          "header": "@@ -1050,6 +1085,10 @@",
+          "sha256": "4f60709bd9c2e2dc05803cfda5dd2ed60efaed4b566311581bf953af1234cf7f",
+          "basis": "仅恢复已知服务端工具和图像结果，未知项只定位，函数仍走原生完成性校验。"
         }
       ]
     },
@@ -38533,6 +38533,76 @@
           "header": "@@ -126,6 +126,10 @@",
           "sha256": "18b0bf1dff4fe29166ba9e45a86337b877b3688aa68c22aaf43a3826ed05b5f6",
           "basis": "Chat、Messages 经 OpenAI 适配器转 Responses 时，保留上游原有搜索计费，仅在供应商有效上报次数更多时补足差额。"
+        }
+      ]
+    },
+    "relay/channel/openai/chat_via_responses.go": {
+      "local_sha256": "1f0a6e1cdab63ffe00a261568dff96183bd9c8fbbb347f0d385f818fc4df53ae",
+      "hunks": [
+        {
+          "header": "@@ -33,6 +33,7 @@",
+          "sha256": "2466ab906a06b6161aa54c0a8e32d1d0c95d1afda7192a8ffe72b4e52cad8ba9",
+          "basis": "JSON 转换前按路由尝试记录 OpenAI 原始用量。"
+        },
+        {
+          "header": "@@ -56,6 +57,12 @@",
+          "sha256": "d83c39d2f762f1dcbfdb8d060c105d1284c26931cdb705f33d0e61fb2abba0d4",
+          "basis": "非流桥接依据实际响应体识别 JSON，读取失败关闭响应。"
+        },
+        {
+          "header": "@@ -84,6 +91,7 @@",
+          "sha256": "48c15a4d4f8092c39294fab33ff9ef9d1655a4e2b10dd3a5a0cb149a06aaf629",
+          "basis": "缓冲 SSE 在转换前按尝试记录原始用量。"
+        },
+        {
+          "header": "@@ -144,6 +152,10 @@",
+          "sha256": "eefd60d45ac163c15929f78549b10388e85b1ce6ed73ea79c17653db56d24b46",
+          "basis": "缓冲桥接返回 JSON 时修正响应头。"
+        },
+        {
+          "header": "@@ -192,6 +204,7 @@",
+          "sha256": "20c63890cb1f2eaca81102777fa63312d95e0ea6fa70275e696a4bd659d85e54",
+          "basis": "非流转换保留 xAI 服务端搜索的归属。"
+        },
+        {
+          "header": "@@ -282,7 +295,9 @@",
+          "sha256": "4801ea1a3dd7704b6e8b66e0c8601ae7e3afa971fca0dc60f7c37c38599f88f7",
+          "basis": "逐帧记录原始用量并维护托管搜索状态。"
+        },
+        {
+          "header": "@@ -301,6 +316,7 @@",
+          "sha256": "208c27416a68820c8b3d7b5c816d093c6e5768a53730d9dc0e57602ae5283b5d",
+          "basis": "已交付后流错误会直接写回，在记录和投影前绑定本次渠道的地址与凭据。"
+        },
+        {
+          "header": "@@ -311,6 +327,9 @@",
+          "sha256": "c358ea48792b39fd6f50eaecdfe2d5e24ec097e71bc2119ec81a2093c4410323",
+          "basis": "已计量的 xAI 托管搜索不下发为客户端函数。"
+        }
+      ]
+    },
+    "relaykit/relayconvert/internal/oai_responses/to_claude_messages_resp.go": {
+      "local_sha256": "465c71b6c21379883e87614acb6476715f0fb59be667924202f8c85ffdb6ca61",
+      "hunks": [
+        {
+          "header": "@@ -41,6 +41,10 @@",
+          "sha256": "90f8296e15a276a7105d4a36d771f98f65df5c41eaab2ca7232de1b41876dddb",
+          "basis": "Claude Messages 将 Responses 的拒答作为文本保留。"
+        }
+      ]
+    },
+    "service/responses_usage.go": {
+      "local_sha256": "8b739af1870c2cc4ee2f93d3f7c6ca783f877ccfc5771a5c5c31ef98c032fbb0",
+      "hunks": [
+        {
+          "header": "@@ -387,8 +387,8 @@",
+          "sha256": "117bddc18ed27fcf7c5ae5c368e5ddd709b0b0ceaa60d935db99a207c5c63e34",
+          "basis": "限定上游失败消息仅用于管理员日志。"
+        },
+        {
+          "header": "@@ -398,16 +398,20 @@",
+          "sha256": "a9c976aa3e14ccd9f4ffb401946f39a53f6c2264d2d2934b8a491916cef5c307",
+          "basis": "保留事件及嵌套错误详情，取消仍按原生终态单独处理。"
         }
       ]
     }

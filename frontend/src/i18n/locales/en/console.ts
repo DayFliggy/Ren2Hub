@@ -1369,6 +1369,7 @@ export default {
     tlsInsecureSkipVerify: 'Skip upstream TLS verification',
     tlsInsecureSkipVerifyHint:
       'Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.',
+    insertClaudeCachePreset: 'Insert Claude prompt cache key preset',
     parameterOverrides: 'Parameter overrides JSON',
     headerOverrides: 'Header overrides JSON',
     jsonOverridesHint:

@@ -55,7 +55,7 @@ Chat 和 Messages 转 Responses 时，零次上报或打开页面仍可能比直
 下列 PR 尚未合入冻结目标，不改变现有诊断清单。吸收前按合入版本复核。
 
 - [#8549](https://github.com/QuantumNous/new-api/pull/8549) 涉及 `UpdateOption` 的写库错误，仍需检验内存配置与持久化结果是否一致。
-- [#8580](https://github.com/QuantumNous/new-api/pull/8580) 处理 Gemini 输出前收到错误帧，[#8386](https://github.com/QuantumNous/new-api/pull/8386) 识别 Responses 标准错误事件。两者都需要收到事件，无法覆盖上述零事件场景。
+- [#8580](https://github.com/QuantumNous/new-api/pull/8580) 处理 Gemini 输出前收到错误帧，无法覆盖上述零事件场景。
 - [#8350](https://github.com/QuantumNous/new-api/pull/8350) 处理严格亲和的首次占位，尚须分别验证 HTTP 200 后流失败的写回，以及先发后完成请求覆盖后发绑定。
 - [#8457](https://github.com/QuantumNous/new-api/pull/8457) 涉及任务退款后的用量统计，不能补上 BILL-4 的退款触发。
 - [#4946](https://github.com/QuantumNous/new-api/pull/4946) 涉及 Remix 任务 ID，仍需核对 N2 的空渠道上下文。[#8622](https://github.com/QuantumNous/new-api/pull/8622) 是豆包单张参考图和百炼模型映射的草案，未涉及 Seedream 张数与结算差异。

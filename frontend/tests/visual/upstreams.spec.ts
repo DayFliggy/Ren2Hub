@@ -281,6 +281,28 @@ async function keyRowColumns(page: Page) {
     )
 }
 
+async function checkCopyToast(page: Page, mobile: boolean) {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => undefined },
+    })
+  })
+  await page.locator('[data-upstream-copy-url]').click()
+  const toast = page.locator('[data-handdrawn="toast"][role="status"]')
+  await expect(toast).toBeVisible()
+  const box = await toast.boundingBox()
+  const viewport = page.viewportSize()!
+  expect(box).not.toBeNull()
+  if (mobile) expect(box!.y).toBeGreaterThan(viewport.height / 2)
+  else {
+    expect(box!.y).toBeLessThan(viewport.height / 2)
+    expect(box!.x).toBeGreaterThan(viewport.width / 2)
+  }
+  await toast.getByRole('button').click()
+  await expect(toast).toHaveCount(0)
+}
+
 async function accountMenu(page: Page) {
   await page
     .getByRole('button', { name: `${account.name} 的操作` })
@@ -369,6 +391,7 @@ for (const theme of ['light', 'dark'] as const) {
       path: info.outputPath(`upstreams-${theme}-desktop.png`),
     })
 
+    await checkCopyToast(page, false)
     await page.locator('[data-upstream-key-channel]').first().click()
     await expect(page).toHaveURL(/[?&]tab=bindings/)
     await expect(
@@ -499,6 +522,7 @@ for (const theme of ['light', 'dark'] as const) {
       path: info.outputPath(`upstreams-${theme}-mobile-workspace.png`),
     })
 
+    await checkCopyToast(page, true)
     await tab(page, '账单').click()
     await expect(page.locator('[data-upstream-billing-balance]')).toHaveText(
       '$128.45'
@@ -551,6 +575,10 @@ for (const theme of ['light', 'dark'] as const) {
       page.locator('aside[data-handdrawn="navigation"]')
     ).toBeVisible()
     await expect(page.locator('[data-upstream-site-list]')).toBeVisible()
+    await expect(page).not.toHaveURL(/account=/)
+    await site(page, account.name).click()
+    await expect(page.locator('[data-upstream-site-list]')).toBeHidden()
+    await expect(page.locator('[data-upstream-back]')).toBeVisible()
     await expect(page.locator('[data-upstream-keys]')).toContainText(
       remoteKey.name
     )
@@ -566,7 +594,20 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('[data-upstream-keys]')).toContainText(
       remoteKey.name
     )
-    expect(await keyRowColumns(page)).toBe(7)
+    expect(await keyRowColumns(page)).toBe(6)
+    const header = page.locator('[data-upstream-keys-header]')
+    await expect(header).toBeVisible()
+    await expect(header.locator(':scope > span')).toHaveCount(6)
+    const tracks = await header.evaluate(
+      (el) => getComputedStyle(el).gridTemplateColumns
+    )
+    await expect(page.locator('[data-upstream-key-row]').first()).toHaveCSS(
+      'grid-template-columns',
+      tracks
+    )
+    await expect(
+      page.locator('[data-upstream-key-limits]').first()
+    ).toContainText('9000')
     await assertFits(page)
     await captureEvidence(page, {
       path: info.outputPath(`upstreams-${theme}-1920.png`),

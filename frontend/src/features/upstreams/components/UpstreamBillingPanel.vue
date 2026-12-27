@@ -50,14 +50,15 @@ const overviewRequest = useLatestRequest()
 const detailRequest = useLatestRequest()
 
 const DAY_COLUMNS =
-  '@3xl:grid-cols-[minmax(6.75rem,1.2fr)_minmax(4.75rem,1fr)_minmax(4.75rem,1fr)_minmax(5.25rem,1fr)_3.75rem_5rem_5.75rem]'
+  '@3xl:grid-cols-[minmax(6.75rem,1.2fr)_minmax(4.75rem,1fr)_minmax(4.75rem,1fr)_minmax(5.25rem,1fr)_4.5rem_5.25rem_5.75rem]'
 const MODEL_COLUMNS =
-  '@3xl:grid-cols-[minmax(6.5rem,1.15fr)_minmax(7rem,1.25fr)_4.75rem_minmax(4.75rem,0.9fr)_minmax(4.75rem,0.9fr)_minmax(5rem,0.95fr)_4.75rem]'
+  '@3xl:grid-cols-[minmax(6.5rem,1.1fr)_minmax(7rem,1.2fr)_6.5rem_minmax(4.75rem,0.85fr)_minmax(4.75rem,0.85fr)_minmax(5rem,0.9fr)_4.75rem]'
 
 const canRead = computed(() => auth.hasPermission('upstream', 'read'))
 const canWrite = computed(() => auth.hasPermission('upstream', 'write'))
 
 const selectedDays = ref<'7' | '14' | '30'>('7')
+const issuesOnly = ref(false)
 const overview = ref<UpstreamBillingOverview | null>(null)
 const overviewLoading = ref(false)
 const overviewError = ref('')
@@ -78,6 +79,19 @@ const rangeOptions = computed(() => [
 
 const currency = computed(() => overview.value?.currency ?? '')
 const days = computed(() => overview.value?.days ?? [])
+const issueDays = computed(() =>
+  days.value.filter(
+    (row) => row.status === 'abnormal' || row.status === 'unknown'
+  )
+)
+const visibleDays = computed(() =>
+  issuesOnly.value ? issueDays.value : days.value
+)
+watch(visibleDays, (rows) => {
+  if (selectedDay.value && !rows.some((row) => row.day === selectedDay.value)) {
+    resetDetail()
+  }
+})
 const isSyncing = computed(
   () =>
     syncSubmittingFor.value === props.account.id ||
@@ -234,6 +248,7 @@ function resetAll() {
   overviewRequest.cancel()
   syncRequestSeq.value += 1
   syncSubmittingFor.value = null
+  issuesOnly.value = false
   overview.value = null
   overviewLoading.value = false
   overviewError.value = ''
@@ -256,12 +271,6 @@ async function loadOverview() {
   overviewLoading.value = false
   if (result.ok) {
     overview.value = result.value
-    if (
-      selectedDay.value &&
-      !result.value.days.some((item) => item.day === selectedDay.value)
-    ) {
-      resetDetail()
-    }
     return
   }
   overviewError.value = upstreamErrorText(result.error, t, te)
@@ -342,6 +351,7 @@ watch(
 )
 
 watch(selectedDays, () => {
+  issuesOnly.value = false
   resetDetail()
   if (canRead.value) void loadOverview()
 })
@@ -372,17 +382,38 @@ watch(canWrite, (allowed) => {
     </ConsoleCard>
 
     <template v-else>
-      <!-- Toolbar: window range + refresh + manual sync -->
+      <!-- Toolbar: window range + anomaly filter + refresh + manual sync -->
       <div
         class="flex flex-wrap items-center justify-between gap-2.5"
         data-upstream-billing-toolbar
       >
-        <SegmentedToggle
-          v-model="selectedDays"
-          :options="rangeOptions"
-          :label="t('upstreams.billing.rangeLabel')"
-          size="sm"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <SegmentedToggle
+            v-model="selectedDays"
+            :options="rangeOptions"
+            :label="t('upstreams.billing.rangeLabel')"
+            size="sm"
+          />
+          <button
+            v-if="issueDays.length > 0 || issuesOnly"
+            type="button"
+            :aria-pressed="issuesOnly"
+            class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-ring lg:min-h-8"
+            :class="
+              issuesOnly
+                ? 'border-[var(--status-warning)] bg-[var(--status-warning-soft)] text-[var(--status-warning-text)]'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-solid)] text-[var(--text-secondary)] hover:bg-[var(--state-hover-layer)]'
+            "
+            data-upstream-billing-issues-only
+            @click="issuesOnly = !issuesOnly"
+          >
+            <span
+              class="h-1.5 w-1.5 rounded-full bg-[var(--status-warning)]"
+              aria-hidden="true"
+            />
+            {{ t('upstreams.billing.issuesOnly', { count: issueDays.length }) }}
+          </button>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
           <IconButton
             :label="t('upstreams.billing.refresh')"
@@ -561,8 +592,8 @@ watch(canWrite, (allowed) => {
             </dd>
             <dd
               v-if="summary.hasMissingEstimate"
-              class="mt-0.5 truncate text-[0.6875rem] text-[var(--status-warning-text)]"
-              :title="t('upstreams.billing.estimatedPartialHint')"
+              class="mt-0.5 text-[0.6875rem] leading-snug text-[var(--status-warning-text)]"
+              data-upstream-billing-estimate-hint
             >
               {{ t('upstreams.billing.estimatedPartialHint') }}
             </dd>
@@ -643,12 +674,27 @@ watch(canWrite, (allowed) => {
             {{ t('upstreams.billing.dailyTitle') }}
           </SectionHeading>
 
+          <ConsoleCard v-if="!visibleDays.length" :padded="false">
+            <EmptyState :title="t('upstreams.billing.noIssues')">
+              <ConsoleButton
+                class="mt-4"
+                size="sm"
+                variant="secondary"
+                data-upstream-billing-clear-filter
+                @click="issuesOnly = false"
+              >
+                {{ t('upstreams.clearFilters') }}
+              </ConsoleButton>
+            </EmptyState>
+          </ConsoleCard>
+
           <div
+            v-else
             class="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] shadow-[var(--elevation-1)]"
           >
             <div
               aria-hidden="true"
-              class="hidden items-center gap-x-2 border-b border-[var(--border-subtle)] bg-[var(--surface-table-header)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-tertiary)] @3xl:grid"
+              class="hidden items-center gap-x-3 border-b border-[var(--border-subtle)] bg-[var(--surface-table-header)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-tertiary)] @3xl:grid"
               :class="DAY_COLUMNS"
               data-upstream-billing-header
             >
@@ -662,7 +708,7 @@ watch(canWrite, (allowed) => {
               <span class="text-right">{{
                 t('upstreams.billing.difference')
               }}</span>
-              <span class="text-right">{{
+              <span class="pr-2 text-right">{{
                 t('upstreams.billing.requests')
               }}</span>
               <span>{{ t('upstreams.billing.status') }}</span>
@@ -671,7 +717,7 @@ watch(canWrite, (allowed) => {
 
             <ul class="upstream-billing-list" data-upstream-billing-days>
               <li
-                v-for="row in days"
+                v-for="row in visibleDays"
                 :key="row.day"
                 class="px-3.5 py-3 transition-colors hover:bg-[var(--state-hover-layer)]"
                 :class="
@@ -681,7 +727,7 @@ watch(canWrite, (allowed) => {
                 :data-selected="selectedDay === row.day || undefined"
               >
                 <div
-                  class="space-y-2.5 @3xl:grid @3xl:items-center @3xl:gap-x-2 @3xl:space-y-0"
+                  class="space-y-2.5 @3xl:grid @3xl:items-center @3xl:gap-x-3 @3xl:space-y-0"
                   :class="DAY_COLUMNS"
                 >
                   <!-- Date & flags -->
@@ -776,7 +822,7 @@ watch(canWrite, (allowed) => {
                     class="flex items-center justify-between gap-2 @3xl:contents"
                   >
                     <span
-                      class="font-mono text-xs tabular-nums text-[var(--text-secondary)] @3xl:text-right"
+                      class="font-mono text-xs tabular-nums text-[var(--text-secondary)] @3xl:pr-2 @3xl:text-right"
                     >
                       <span class="@3xl:hidden">
                         {{ t('upstreams.billing.requests') }}:
@@ -941,13 +987,16 @@ watch(canWrite, (allowed) => {
             <div v-else>
               <div
                 aria-hidden="true"
-                class="hidden items-center gap-x-2 border-b border-[var(--border-subtle)] bg-[var(--surface-table-header)] px-4 py-2 text-xs font-semibold text-[var(--text-tertiary)] @3xl:grid"
+                class="hidden items-center gap-x-3 border-b border-[var(--border-subtle)] bg-[var(--surface-table-header)] px-4 py-2 text-xs font-semibold text-[var(--text-tertiary)] @3xl:grid"
                 :class="MODEL_COLUMNS"
               >
                 <span>{{ t('upstreams.billing.channel') }}</span>
                 <span>{{ t('upstreams.billing.model') }}</span>
-                <span class="text-right">
-                  {{ t('upstreams.billing.requestsCompare') }}
+                <span
+                  class="text-right"
+                  :title="t('upstreams.billing.requestsCompare')"
+                >
+                  {{ t('upstreams.billing.requestsCompareShort') }}
                 </span>
                 <span class="text-right">
                   {{ t('upstreams.billing.actualCost') }}
@@ -969,7 +1018,7 @@ watch(canWrite, (allowed) => {
                   data-upstream-billing-model-row
                 >
                   <div
-                    class="space-y-2 @3xl:grid @3xl:items-center @3xl:gap-x-2 @3xl:space-y-0"
+                    class="space-y-2 @3xl:grid @3xl:items-center @3xl:gap-x-3 @3xl:space-y-0"
                     :class="MODEL_COLUMNS"
                   >
                     <!-- Channel -->

@@ -17,6 +17,7 @@ import {
   upstreamsApi,
   type UpstreamAccount,
   type UpstreamBinding,
+  type UpstreamGroup,
   type UpstreamRemoteKey,
 } from '@/api/upstreams'
 import ActionMenu, {
@@ -31,10 +32,13 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
 import { localizedAnimalName } from '@/constants/animalIdentities'
 import { useAuthStore } from '@/stores/auth'
+import { formatTime, relativeTime } from '@/utils/format'
 import {
   accountAlert,
   accountStatusText,
   accountTone,
+  balanceText,
+  nextSyncText,
   upstreamErrorText,
   type AccountAlertAction,
 } from '../lib/upstreamText'
@@ -88,6 +92,7 @@ const syncingId = ref<number | null>(null)
 const creatingWithNewKey = ref(false)
 const accountModal = ref<{ mode: AccountModalMode; id: number } | null>(null)
 const editingAnimalAccount = ref<UpstreamAccount | null>(null)
+const keysFilterQuery = ref<string | UpstreamGroup>('')
 const copiedUrl = ref(false)
 let copyTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -151,6 +156,24 @@ const animalName = computed(() => {
     locale.value
   )
 })
+const balance = computed(() => balanceText(props.account, t))
+const rechargePriceText = computed(() => {
+  const price = props.account.default_recharge_price_cny?.trim()
+  return price ? t('upstreams.metrics.rechargePriceValue', { price }) : ''
+})
+const lastSyncLabel = computed(() =>
+  props.account.last_sync_at
+    ? t('upstreams.lastSyncAt', {
+        time: relativeTime(props.account.last_sync_at, locale.value),
+      })
+    : t('upstreams.neverSynced')
+)
+const lastSyncTitle = computed(() =>
+  props.account.last_sync_at ? formatTime(props.account.last_sync_at) : ''
+)
+const nextSyncLabel = computed(() =>
+  nextSyncText(props.account, Math.floor(Date.now() / 1000), t, locale.value)
+)
 
 const keysCounted = computed(
   () => keysLoadedFor.value === props.account.id && !keysLoading.value
@@ -310,6 +333,11 @@ function showBinding(channelId: number) {
   emit('update:tab', 'bindings')
 }
 
+function filterKeysByGroup(group: UpstreamGroup) {
+  keysFilterQuery.value = group
+  emit('update:tab', 'keys')
+}
+
 function openAnimalEdit() {
   if (!canWrite.value) return
   editingAnimalAccount.value = props.account
@@ -350,6 +378,7 @@ watch(
     creatingWithNewKey.value = false
     accountModal.value = null
     editingAnimalAccount.value = null
+    keysFilterQuery.value = ''
     void loadBindings()
     void ensureKeys()
   },
@@ -437,10 +466,22 @@ watch(
               class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-tertiary)]"
             >
               <span
-                class="inline-flex max-w-full items-center truncate rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 font-medium text-[var(--text-secondary)]"
-                data-upstream-animal-name
+                class="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 text-[var(--text-tertiary)]"
+                :title="
+                  t('upstreams.animalMap.publicBadgeTitle', {
+                    name: animalName,
+                  })
+                "
               >
-                {{ animalName }}
+                <span class="shrink-0">
+                  {{ t('upstreams.animalMap.publicLabel') }}:
+                </span>
+                <span
+                  class="min-w-0 truncate font-medium text-[var(--text-secondary)]"
+                  data-upstream-animal-name
+                >
+                  {{ animalName }}
+                </span>
               </span>
               <div class="flex min-w-0 max-w-full items-center gap-1">
                 <p
@@ -465,6 +506,53 @@ watch(
                   <Copy v-else :size="13" aria-hidden="true" />
                 </button>
               </div>
+            </div>
+            <div
+              class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 text-xs text-[var(--text-tertiary)]"
+              data-upstream-header-meta
+            >
+              <span
+                class="inline-flex items-center gap-1 tabular-nums"
+                :title="balance.hint || undefined"
+              >
+                <span>{{ t('upstreams.metrics.balance') }}</span>
+                <span class="font-mono font-medium text-[var(--text-primary)]">
+                  {{ balance.text }}
+                </span>
+              </span>
+              <span
+                v-if="rechargePriceText"
+                class="inline-flex items-center gap-1 tabular-nums"
+              >
+                <span aria-hidden="true">·</span>
+                <span>{{ t('upstreams.metrics.rechargePrice') }}</span>
+                <span class="font-mono text-[var(--text-secondary)]">
+                  {{ rechargePriceText }}
+                </span>
+              </span>
+              <span
+                v-if="account.site_meta.username"
+                class="inline-flex min-w-0 items-center gap-1"
+              >
+                <span aria-hidden="true">·</span>
+                <span>{{ t('upstreams.metrics.account') }}</span>
+                <span
+                  class="max-w-36 truncate font-mono text-[var(--text-secondary)]"
+                  :title="account.site_meta.username"
+                >
+                  {{ account.site_meta.username }}
+                </span>
+              </span>
+              <span
+                class="inline-flex items-center gap-1 tabular-nums"
+                :title="lastSyncTitle || undefined"
+              >
+                <span aria-hidden="true">·</span>
+                <span>{{ lastSyncLabel }}</span>
+                <span v-if="nextSyncLabel" class="opacity-80">
+                  ({{ nextSyncLabel }})
+                </span>
+              </span>
             </div>
           </div>
         </div>
@@ -590,6 +678,7 @@ watch(
         <UpstreamKeysPanel
           v-else
           :key="account.id"
+          v-model:filter-query="keysFilterQuery"
           :account="account"
           :keys="keys"
           :bindings="bindings"
@@ -613,7 +702,13 @@ watch(
         @retry="loadBindings"
       />
       <UpstreamBillingPanel v-else-if="tab === 'billing'" :account="account" />
-      <UpstreamGroupsPanel v-else :account="account" />
+      <UpstreamGroupsPanel
+        v-else
+        :account="account"
+        :keys="keys"
+        :keys-loaded="keysCounted"
+        @filter-keys="filterKeysByGroup"
+      />
     </div>
 
     <UpstreamCreateChannelModal

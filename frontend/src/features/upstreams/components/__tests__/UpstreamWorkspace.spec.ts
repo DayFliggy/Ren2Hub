@@ -528,3 +528,103 @@ it('renders the billing panel on the billing tab without fetching remote keys', 
   expect(count('/billing')).toBe(1)
   expect(view.find('[data-upstream-billing]').exists()).toBe(true)
 })
+
+it('filters group links by the same membership as the count, keeping typed search independent', async () => {
+  signIn(null)
+  auto = false
+  const view = await mountWorkspace({ account: account(), tab: 'keys' })
+  const key = keyRows[0]!
+  calls
+    .find((call) => call.url === keysUrl(4))!
+    .resolve([
+      key,
+      { ...key, id: 24, name: 'standard-test', upstream_group: 'standard-pro' },
+      { ...key, id: 25, name: 'implicit', upstream_group: '' },
+    ])
+  await flushPromises()
+  await view.setProps({ tab: 'groups' })
+  const link = view.get('[data-upstream-group-keys]')
+  await link.trigger('click')
+  expect(view.emitted('update:tab')?.at(-1)).toEqual(['keys'])
+  await view.setProps({ tab: 'keys' })
+  const rows = view.findAll('[data-upstream-key-row]')
+  expect(rows).toHaveLength(2)
+  expect(rows[1]!.text()).toContain('implicit')
+  expect(link.text()).toContain('2')
+  const input = view.get('input[name="upstream-keys-filter"]')
+  await input.setValue('test')
+  expect(view.findAll('[data-upstream-key-row]')).toHaveLength(1)
+  expect(view.get('[data-upstream-key-row]').text()).toContain('standard-test')
+  await input.setValue('')
+  expect(view.findAll('[data-upstream-key-row]')).toHaveLength(3)
+})
+
+it('uses Sub2API group IDs for groups with the same name', async () => {
+  signIn(null)
+  auto = false
+  const view = await mountWorkspace({
+    account: account({
+      platform: 'sub2api',
+      upstream_groups: [7, 8].map((id) => ({
+        id,
+        name: 'shared',
+        ratio: '1',
+        platform: 'openai',
+      })),
+    }),
+    tab: 'keys',
+  })
+  calls
+    .find((call) => call.url === keysUrl(4))!
+    .resolve(
+      [7, 8].map((id) => ({
+        ...keyRows[0]!,
+        id,
+        name: 'remote-' + id,
+        upstream_group: 'shared',
+        upstream_group_id: id,
+      }))
+    )
+  await flushPromises()
+  await view.setProps({ tab: 'groups' })
+  const links = view.findAll('[data-upstream-group-keys]')
+  expect(links.map((link) => link.text())).toEqual(['1 个 Key', '1 个 Key'])
+  await links[1]!.trigger('click')
+  await view.setProps({ tab: 'keys' })
+  expect(view.findAll('[data-upstream-key-row]')).toHaveLength(1)
+  expect(view.get('[data-upstream-key-row]').text()).toContain('remote-8')
+})
+
+it('keeps binding drafts when filtering stale links and searching channels', async () => {
+  signIn(null)
+  auto = false
+  const view = await mountWorkspace({ account: account(), tab: 'bindings' })
+  calls
+    .find((call) => call.url.endsWith('/bindings'))!
+    .resolve([
+      bindingRows[0]!,
+      {
+        ...bindingRows[0]!,
+        id: 2,
+        channel_id: 12,
+        remote_key_id: 22,
+        stale: true,
+      },
+    ])
+  await flushPromises()
+  await view.get('input[name="upstream-ratio-factor-9"]').setValue('2')
+  await view.get('[data-upstream-bindings-issues-only]').trigger('click')
+  expect(view.get('[data-upstream-bindings-unsaved]').text()).toContain('1')
+  expect(view.find('[data-upstream-binding="12"]').exists()).toBe(true)
+  const search = view.get('[name="upstream-bindings-filter"]')
+  await search.setValue('#12')
+  expect(view.find('[data-upstream-binding="9"]').exists()).toBe(false)
+  await search.setValue('')
+  expect(view.get('[data-upstream-binding="9"]').attributes('data-dirty')).toBe(
+    'true'
+  )
+  expect(
+    view.get<HTMLInputElement>('input[name="upstream-ratio-factor-9"]').element
+      .value
+  ).toBe('2')
+})

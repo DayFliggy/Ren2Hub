@@ -574,8 +574,7 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 				service.ObserveRouteUsage(c, "openai", incoming.body)
 				service.ObserveRouteStreamOutput(c, string(incoming.body))
 			}
-			switch event.Type {
-			case "response.completed", "response.done", "response.incomplete", "response.failed", "response.cancelled", "response.canceled":
+			if event.IsTerminal() {
 				if event.Response != nil {
 					s.lastResponseID = event.Response.ID
 				}

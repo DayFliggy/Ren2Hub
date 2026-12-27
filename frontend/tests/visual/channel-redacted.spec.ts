@@ -31,6 +31,8 @@ const settings = JSON.stringify({
 // values, any other administrator receives placeholders and redacted_fields.
 for (const [theme, width] of [
   ['light', 1440],
+  ['dark', 1440],
+  ['light', 390],
   ['dark', 390],
 ] as const)
   for (const role of [100, 10] as const)
@@ -127,6 +129,10 @@ for (const [theme, width] of [
       const paramInput = dialog.getByLabel('参数覆盖 JSON', { exact: true })
       await headerInput.scrollIntoViewIfNeeded()
 
+      const preset = dialog.getByRole('button', {
+        name: '填入 Claude 提示词缓存键预设',
+      })
+      await expect(preset).toHaveCount(0)
       const waiver = dialog.getByRole('switch', { name: '无输出失败免扣费' })
       if (role === 100) {
         await expect(waiver).toHaveAttribute('aria-checked', 'true')
@@ -162,6 +168,29 @@ for (const [theme, width] of [
       await captureEvidence(dialog, {
         path: info.outputPath(`channel-hidden-${role}.png`),
       })
+
+      if (role === 100) {
+        await paramInput.fill('')
+        await expect(preset).toBeVisible()
+        await preset.scrollIntoViewIfNeeded()
+        await assertNoHorizontalOverflow(page)
+        await captureEvidence(dialog, {
+          path: info.outputPath('channel-cache-preset.png'),
+        })
+        await preset.click()
+        expect(JSON.parse(await paramInput.inputValue())).toEqual({
+          operations: [
+            {
+              mode: 'sync_fields',
+              from: 'context:claude_prompt_cache_key',
+              to: 'json:prompt_cache_key',
+            },
+          ],
+        })
+        await expect(preset).toHaveCount(0)
+        // Restoring the saved text must omit the unchanged field on submit.
+        await paramInput.fill(param)
+      }
 
       if (role === 10) {
         // Clearing a hidden override needs an explicit, confirmed action.

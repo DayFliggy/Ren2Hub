@@ -348,3 +348,33 @@ it('shows error state with retry when overview or detail fails', async () => {
   await flushPromises()
   expect(view.find('[data-upstream-billing-detail-empty]').exists()).toBe(true)
 })
+
+it('cancels hidden day details when filtering the ledger to issues', async () => {
+  signIn(null)
+  const overview = makeOverview()
+  overview.days[0]!.status = 'ok'
+  let request: AbortSignal | undefined
+  vi.spyOn(api, 'get').mockImplementation(
+    (url: string, _params?: unknown, config?: { signal?: AbortSignal }) => {
+      if (url.endsWith('/billing')) return Promise.resolve(overview) as never
+      if (!url.endsWith('/detail')) throw new Error('Unexpected endpoint')
+      request = config?.signal
+      return new Promise(() => {}) as never
+    }
+  )
+  const view = mountPanel()
+  await flushPromises()
+  await view
+    .get('[data-upstream-billing-inspect="2026-12-25"]')
+    .trigger('click')
+  expect(request?.aborted).toBe(false)
+  await view.get('[data-upstream-billing-issues-only]').trigger('click')
+  expect(view.find('[data-upstream-billing-day="2026-12-25"]').exists()).toBe(
+    false
+  )
+  expect(view.find('[data-upstream-billing-day="2026-12-24"]').exists()).toBe(
+    true
+  )
+  expect(request?.aborted).toBe(true)
+  expect(view.find('[data-upstream-billing-detail]').exists()).toBe(false)
+})
