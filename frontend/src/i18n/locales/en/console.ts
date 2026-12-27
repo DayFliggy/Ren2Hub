@@ -1679,6 +1679,8 @@ export default {
     quickFetchUpstream: 'Fetch from upstream',
     quickCopyAll: 'Copy all',
     quickClearAll: 'Clear all',
+    modelsCopied: 'Models copied',
+    removeModel: 'Remove {model}',
     upstreamFetched: 'Fetched {count} models from upstream',
     selectFetchedModels: 'Select upstream models',
     searchFetchedModels: 'Search models or providers',

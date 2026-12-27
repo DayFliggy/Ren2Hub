@@ -249,9 +249,13 @@ const zhCN = {
     currentSummary: '当前：{group} · {quota} · {expiry}',
     name: '名称',
     nameTooLong: 'NewAPI Key 名称上限 50 字节（当前 {bytes}）',
+    nameBytes: '{bytes} / 50 字节',
     nameRequired: '请填写名称',
+    sectionTitle: '远端 Key 配置',
+    sectionDesc: '设置远端密钥名称、所属分组、有效期与额度限制。',
     group: '分组',
     defaultGroup: '站点默认分组',
+    defaultGroupNamed: '站点默认分组（{name}）',
     keepGroup: '保持不变',
     expiry: '有效期',
     expiryModes: {
@@ -260,6 +264,9 @@ const zhCN = {
       date: '指定时间',
       days: '按天数',
     },
+    expiryPresetDays: '{days} 天',
+    expiryPresetYear: '1 年',
+    expiryPresetsLabel: '常用有效期',
     expiresAt: '到期时间',
     expiresInDays: '有效天数',
     expiryInvalid: '需晚于当前时间',
@@ -271,6 +278,7 @@ const zhCN = {
       limited: '限定',
     },
     remainQuota: '剩余额度（NewAPI 单位）',
+    quotaConvertedPreview: '按站点设置约合 {amount}',
     sub2apiQuota: '额度上限（USD，0 为不限）',
     quotaInvalid: '请输入非负整数',
     sub2apiQuotaInvalid: '请输入非负数',
@@ -281,27 +289,66 @@ const zhCN = {
     fromKeyTitle: '从 Key 建渠道 · {name}',
     newKeyTitle: '建 Key 并建渠道',
     sectionKey: '远端 Key',
-    sectionChannel: '本地渠道',
+    sectionKeyDesc: '在上游站点创建新密钥并自动写入本地渠道。',
+    sectionChannel: '本地渠道与模型',
+    sectionChannelDesc: '配置渠道名称、支持模型列表及接入地址。',
+    sectionRatio: '上游倍率同步',
+    sectionRatioDesc: '按上游分组倍率与系数自动换算并托管渠道倍率。',
+    proxyInherited: '将自动继承站点代理配置',
+    inactiveKeyWarning: '该远端 Key 当前为「{status}」，新建渠道将自动停用。',
     keyName: 'Key 名称',
     group: '分组',
     name: '渠道名称',
     models: '模型列表',
-    modelsPlaceholder: 'gpt-5, claude-sonnet-4-5',
-    modelsHint: '英文逗号分隔',
+    modelsPlaceholder: '输入模型名后按回车或逗号添加，如 gpt-5',
+    modelsHint: '支持逗号或换行粘贴批量添加，按回车确认。',
     modelsRequired: '至少填写一个模型',
     baseUrl: '渠道地址（可选）',
+    baseUrlRequiredLabel: '渠道地址 *',
+    baseUrlEffective: '实际生效地址：{url}',
     baseUrlHint: '留空沿用站点地址，仅可调整路径。',
     antigravityHint: '留空自动使用站点地址 + /antigravity。',
     unknownPlatformHint: '分组平台“{platform}”无默认地址，请填写。',
     baseUrlRequired: '请填写渠道地址',
+    baseUrlUnknownGroupHint: '当前未获取该分组的平台信息，请填写完整渠道地址。',
     ratioSync: '按上游倍率同步渠道倍率',
+    ratioSyncHint: '开启后本地渠道倍率将随上游有效倍率自动更新。',
+    ratioSyncNoPermission: '缺少 upstream:write 权限，无法开启倍率同步。',
+    ratioSyncInactiveKeyNote:
+      '当前远端 Key 非可用状态，渠道倍率不会立即写回，将在 Key 恢复后生效。',
+    ratioLoading: '正在读取当前渠道倍率...',
     factor: '倍率系数',
+    factorPresetsLabel: '常用倍率系数',
     factorInvalid: '系数需在 (0, 1000] 范围内',
+    ratioPreviewEffective:
+      '当前渠道有效倍率 {upstream}× × 系数 {factor} = 目标倍率 {target}×',
+    ratioPreviewManual:
+      '当前渠道使用手动上游倍率 {upstream}× × 系数 {factor} = 目标倍率 {target}×',
+    ratioPreviewEstimate:
+      '按分组快照估算：{upstream}× × 系数 {factor}，约 {target}×（实际写回受高峰倍率、手动倍率等影响）',
+    ratioPreviewOutOfRange:
+      '保留 8 位小数后的目标倍率超出 (0, 1000] 范围，请调整系数或关闭倍率同步。',
+    ratioPreviewAuto:
+      '上游分组为自动倍率，不会按分组快照直接映射，开启后需在关联渠道确认或手动映射。',
+    ratioPreviewUnknown:
+      '当前未获取分组倍率，实际倍率取决于上游同步结果或手动配置。',
+    marginSkipped: '渠道 #{id} 已创建，倍率同步保持关闭。',
+    ratioStateVerifiedOn:
+      '渠道 #{id} 已创建，服务端已开启倍率同步（系数 {factor}），请在关联渠道核对。',
+    ratioStateVerifiedOnError:
+      '渠道 #{id} 已创建，服务端已开启倍率同步，但同步异常：{text}。',
+    ratioStateUnverified:
+      '渠道 #{id} 已创建，倍率同步状态未确认，请在关联渠道检查。',
     submit: '创建渠道',
     created: '渠道 #{id} 已创建',
-    followUpFailed: '渠道 #{id} 已创建，后续配置失败：{text}',
+    followUpFailed: '渠道 #{id} 已创建，倍率同步结果待核对：{text}',
+    followUpTitle: '渠道 #{id} 已创建，倍率同步待处理',
+    retryRatioSync: '重试倍率同步',
+    finishWithoutRatioSync: '保持关闭并完成',
+    finishAndVerifyRatio: '核对状态并关闭',
     partialFailure:
-      '操作未完成：{text}。若远端 Key 已创建，可刷新列表后继续关联。',
+      '操作未完成：{text}。远端 Key 可能已创建，请先关闭并核对远端 Key 列表后再关联，避免重复创建。',
+    closeAndReviewKeys: '关闭并核对 Key',
   },
   bindForm: {
     title: '关联已有渠道 · {name}',
@@ -314,6 +361,15 @@ const zhCN = {
     channelIdInvalid: '请输入正整数渠道 ID',
     submit: '确认关联',
     bound: '已关联渠道 #{id}',
+    marginSkipped: '已关联渠道 #{id}，倍率同步保持关闭。',
+    ratioStateVerifiedOn:
+      '已关联渠道 #{id}，服务端已开启倍率同步（系数 {factor}），请在关联渠道核对。',
+    ratioStateVerifiedOnError:
+      '已关联渠道 #{id}，服务端已开启倍率同步，但同步异常：{text}。',
+    ratioStateUnverified:
+      '已关联渠道 #{id}，倍率同步状态未确认，请在关联渠道检查。',
+    followUpFailed: '已关联渠道 #{id}，倍率同步结果待核对：{text}',
+    followUpTitle: '已关联渠道 #{id}，倍率同步待处理',
   },
   bindings: {
     empty: '暂无关联渠道',
@@ -810,9 +866,13 @@ const en: typeof zhCN = {
     currentSummary: 'Current: {group} · {quota} · {expiry}',
     name: 'Name',
     nameTooLong: 'NewAPI key names max 50 bytes (now {bytes})',
+    nameBytes: '{bytes} / 50 bytes',
     nameRequired: 'Name required',
+    sectionTitle: 'Remote key configuration',
+    sectionDesc: 'Configure key name, group, expiry, and quota limits.',
     group: 'Group',
     defaultGroup: 'Account default',
+    defaultGroupNamed: 'Account default ({name})',
     keepGroup: 'Keep current',
     expiry: 'Expiry',
     expiryModes: {
@@ -821,6 +881,9 @@ const en: typeof zhCN = {
       date: 'Date',
       days: 'Days',
     },
+    expiryPresetDays: '{days}d',
+    expiryPresetYear: '1y',
+    expiryPresetsLabel: 'Expiry presets',
     expiresAt: 'Expires at',
     expiresInDays: 'Valid days',
     expiryInvalid: 'Must be in the future',
@@ -832,6 +895,7 @@ const en: typeof zhCN = {
       limited: 'Limited',
     },
     remainQuota: 'Remaining quota (NewAPI units)',
+    quotaConvertedPreview: 'Approx. {amount} via site settings',
     sub2apiQuota: 'Quota limit (USD, 0 = unlimited)',
     quotaInvalid: 'Enter a non-negative integer',
     sub2apiQuotaInvalid: 'Enter a non-negative number',
@@ -842,27 +906,74 @@ const en: typeof zhCN = {
     fromKeyTitle: 'Create channel · {name}',
     newKeyTitle: 'New key & channel',
     sectionKey: 'Remote key',
-    sectionChannel: 'Local channel',
+    sectionKeyDesc:
+      'Creates a new key upstream and writes it into the local channel.',
+    sectionChannel: 'Local channel & models',
+    sectionChannelDesc:
+      'Configure channel name, supported models, and endpoint URL.',
+    sectionRatio: 'Upstream ratio sync',
+    sectionRatioDesc:
+      'Keep channel ratio synced from upstream group ratio × factor.',
+    proxyInherited: 'Inherits site proxy settings',
+    inactiveKeyWarning:
+      'Remote key status is {status}; the new channel will start auto-disabled.',
     keyName: 'Key name',
     group: 'Group',
     name: 'Channel name',
     models: 'Models',
-    modelsPlaceholder: 'gpt-5, claude-sonnet-4-5',
-    modelsHint: 'Comma-separated',
+    modelsPlaceholder: 'Type a model and press Enter or comma, e.g. gpt-5',
+    modelsHint: 'Paste comma- or newline-separated models; press Enter to add.',
     modelsRequired: 'Enter at least one model',
     baseUrl: 'Channel URL (optional)',
+    baseUrlRequiredLabel: 'Channel URL *',
+    baseUrlEffective: 'Effective URL: {url}',
     baseUrlHint: 'Leave blank to use site URL; only the path may differ.',
     antigravityHint: 'Defaults to site URL + /antigravity.',
     unknownPlatformHint: 'Platform "{platform}" requires an explicit URL.',
     baseUrlRequired: 'Channel URL required',
+    baseUrlUnknownGroupHint:
+      'Group platform is unavailable in the snapshot; enter the full channel URL.',
     ratioSync: 'Sync channel ratio from upstream',
+    ratioSyncHint:
+      'Automatically updates channel ratio from the effective upstream ratio.',
+    ratioSyncNoPermission:
+      'Missing upstream:write permission to enable ratio sync.',
+    ratioSyncInactiveKeyNote:
+      'Remote key is inactive; channel ratio will not be written until the key is active.',
+    ratioLoading: 'Loading channel ratio...',
     factor: 'Factor',
+    factorPresetsLabel: 'Factor presets',
     factorInvalid: 'Factor must be in (0, 1000]',
+    ratioPreviewEffective:
+      'Current channel ratio {upstream}× × {factor} = target {target}×',
+    ratioPreviewManual:
+      'Manual upstream ratio {upstream}× × {factor} = target {target}×',
+    ratioPreviewEstimate:
+      'Estimated from group snapshot: {upstream}× × {factor} ~ {target}× (actual value may vary with peak or manual ratios)',
+    ratioPreviewOutOfRange:
+      'Rounded 8-decimal target ratio is outside (0, 1000]. Adjust the factor or disable ratio sync.',
+    ratioPreviewAuto:
+      'Upstream group uses auto ratio and is not mapped directly; check or map it in linked channels after sync.',
+    ratioPreviewUnknown:
+      'Group ratio unavailable in snapshot; actual ratio depends on upstream sync or manual configuration.',
+    marginSkipped: 'Channel #{id} created with ratio sync left off.',
+    ratioStateVerifiedOn:
+      'Channel #{id} created; server enabled ratio sync (factor {factor}). Review in linked channels.',
+    ratioStateVerifiedOnError:
+      'Channel #{id} created; ratio sync is enabled on server with error: {text}.',
+    ratioStateUnverified:
+      'Channel #{id} created; ratio sync state is unverified. Check linked channels.',
     submit: 'Create channel',
     created: 'Channel #{id} created',
-    followUpFailed: 'Channel #{id} created; follow-up failed: {text}',
+    followUpFailed:
+      'Channel #{id} created; ratio sync outcome needs verification: {text}',
+    followUpTitle: 'Channel #{id} created; ratio sync pending',
+    retryRatioSync: 'Retry ratio sync',
+    finishWithoutRatioSync: 'Keep off and finish',
+    finishAndVerifyRatio: 'Verify status & close',
     partialFailure:
-      'Incomplete: {text}. Refresh the key list if the remote key was created.',
+      'Incomplete: {text}. A remote key may have been created—close and review the key list before linking to avoid duplicates.',
+    closeAndReviewKeys: 'Close & review keys',
   },
   bindForm: {
     title: 'Link channel · {name}',
@@ -875,6 +986,16 @@ const en: typeof zhCN = {
     channelIdInvalid: 'Enter a positive channel ID',
     submit: 'Link',
     bound: 'Linked channel #{id}',
+    marginSkipped: 'Linked channel #{id} with ratio sync left off.',
+    ratioStateVerifiedOn:
+      'Linked channel #{id}; server enabled ratio sync (factor {factor}). Review in linked channels.',
+    ratioStateVerifiedOnError:
+      'Linked channel #{id}; ratio sync is enabled on server with error: {text}.',
+    ratioStateUnverified:
+      'Linked channel #{id}; ratio sync state is unverified. Check linked channels.',
+    followUpFailed:
+      'Linked channel #{id}; ratio sync outcome needs verification: {text}',
+    followUpTitle: 'Linked channel #{id}; ratio sync pending',
   },
   bindings: {
     empty: 'No linked channels',

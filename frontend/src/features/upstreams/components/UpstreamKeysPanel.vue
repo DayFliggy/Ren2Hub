@@ -638,6 +638,7 @@ function done() {
       :bindings="bindings"
       @close="dialog = null"
       @bound="done"
+      @partial="emit('reload')"
     />
     <ConfirmDialog
       :open="dialog?.kind === 'delete'"

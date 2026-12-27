@@ -1621,6 +1621,8 @@ export default {
     quickFetchUpstream: '从上游获取',
     quickCopyAll: '全部复制',
     quickClearAll: '清除全部',
+    modelsCopied: '已复制模型列表',
+    removeModel: '移除 {model}',
     upstreamFetched: '已从上游获取 {count} 个模型',
     selectFetchedModels: '选择上游模型',
     searchFetchedModels: '搜索模型或提供商',

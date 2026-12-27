@@ -491,10 +491,17 @@ for (const theme of ['light', 'dark'] as const) {
     await page.locator('[data-animal-reset]').click()
     await expect(name).toHaveText('虎鲸')
     await page.locator('[data-upstream-create-key-channel]:visible').click()
+    await expect(page.locator('[data-upstream-channel-context]')).toBeVisible()
     await expect(page.locator('[name="upstream-channel-models"]')).toBeVisible()
     await expect(
       page.locator('[name="upstream-channel-custom-animal"]')
     ).toHaveCount(0)
+    await page.locator('button[name="upstream-channel-ratio-sync"]').click()
+    await expect(page.locator('[data-upstream-ratio-preview]')).toBeVisible()
+    await assertNoHorizontalOverflow(page)
+    await captureEvidence(page, {
+      path: info.outputPath(`upstreams-${theme}-create-key-channel-drawer.png`),
+    })
   })
 
   test(`${theme} mobile shows the list first and opens one site at a time`, async ({
@@ -539,6 +546,20 @@ for (const theme of ['light', 'dark'] as const) {
     await page.locator('[data-upstream-back]').click()
     await expect(page).not.toHaveURL(/account=/)
     await expect(site(page, account.name)).toBeVisible()
+
+    // Open create-key-and-channel drawer on mobile and check 44px touch targets & overflow
+    await site(page, account.name).click()
+    await expect(page.locator('[data-upstream-workspace]')).toBeVisible()
+    await page.locator('[data-upstream-create-key-channel]:visible').click()
+    await expect(page.locator('[data-upstream-channel-context]')).toBeVisible()
+    await page.locator('button[name="upstream-channel-ratio-sync"]').click()
+    await expect(page.locator('[data-upstream-ratio-preview]')).toBeVisible()
+    await assertTouchTarget(page, '[data-upstream-factor-preset="1"]')
+    await assertTouchTarget(page, '[data-channel-models-copy]')
+    await assertNoHorizontalOverflow(page)
+    await captureEvidence(page, {
+      path: info.outputPath(`upstreams-${theme}-create-key-channel-mobile.png`),
+    })
   })
 
   test(`${theme} tablet keeps 44px touch targets`, async ({ page }, info) => {
