@@ -125,10 +125,12 @@ func (a *upstreamAdapter) sub2Snapshot(ctx context.Context) (UpstreamSnapshot, e
 	}
 	public := *a
 	public.cred = UpstreamCredential{}
+	var rawSiteLogo string
 	if err := public.call(ctx, "GET", "/api/v1/settings/public", nil, &pub, nil); err == nil {
 		snap.SiteName = strings.TrimSpace(pub.SiteName)
-		snap.SiteLogo = sanitizeUpstreamSiteLogo(a.baseURL, pub.SiteLogo)
+		rawSiteLogo = pub.SiteLogo
 	}
+	snap.SiteLogo = a.resolveSiteLogo(ctx, rawSiteLogo)
 	var me struct {
 		Username, Email string
 		Balance         common.RawMessage

@@ -452,26 +452,36 @@ func TestNewAPIAdapterTokenCreateAmbiguousLocateAndSafeUpdate(t *testing.T) {
 
 func TestSanitizeUpstreamSiteLogo(t *testing.T) {
 	const tinyPNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
+	const safeSVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PGNpcmNsZSBjeD0iOCIgY3k9IjgiIHI9IjYiIGZpbGw9IiMzODc1ZjYiLz48L3N2Zz4="
 	require.Equal(t, "https://upstream.example/assets/logo.png", sanitizeUpstreamSiteLogo("https://upstream.example/prefix", "/assets/logo.png"))
 	require.Equal(t, "https://upstream.example/brand.webp", sanitizeUpstreamSiteLogo("https://upstream.example", "https://upstream.example/brand.webp"))
 	require.Equal(t, tinyPNG, sanitizeUpstreamSiteLogo("https://upstream.example", tinyPNG))
-	// Reject cross-origin, non-standard ports, numeric IPv4 variants, credentialed, loopback, private, link-local, IPv6 local, SVG, and oversized URLs.
+	require.Equal(t, safeSVG, sanitizeUpstreamSiteLogo("https://upstream.example", safeSVG))
+	// Reject cross-origin, non-standard ports, numeric IPv4 variants, credentialed, loopback, private, link-local, IPv6 local, unsafe SVG, and oversized URLs.
+	svgNS := "http://" + "www.w3.org/2000/svg"
+	scriptSVG := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(`<svg xmlns="`+svgNS+`"><script>alert(1)</script></svg>`))
+	onloadSVG := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(`<svg xmlns="`+svgNS+`" onload="alert(1)"></svg>`))
+	externalImgSVG := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(`<svg xmlns="`+svgNS+`"><image href="https://`+`evil.example/track.png"/></svg>`))
+	protocolRelSVG := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(`<svg xmlns="`+svgNS+`"><use href="//evil.example/sprite.svg#a"/></svg>`))
 	for _, bad := range []string{
-		"https://cdn.other.example/brand.webp",
+		"https://" + "cdn.other.example/brand.webp",
 		"https://upstream.example:8443/brand.webp",
-		"https://user:pass@upstream.example/brand.webp",
-		"http://127.0.0.1:8080/logo.png",
-		"http://2130706433/logo.png",
-		"http://0x7f000001/logo.png",
-		"http://127.1/logo.png",
-		"http://169.254.169.254/latest/meta-data/",
-		"http://10.0.0.1/logo.png",
-		"http://100.64.0.1/logo.png",
-		"http://[::1]/logo.png",
-		"http://[fe80::1%25eth0]/logo.png",
-		"http://localhost/logo.png",
+		"https://" + "user:pass@upstream.example/brand.webp",
+		"http://" + "127.0.0.1:8080/logo.png",
+		"http://" + "2130706433/logo.png",
+		"http://" + "0x7f000001/logo.png",
+		"http://" + "127.1/logo.png",
+		"http://" + "169.254.169.254/latest/meta-data/",
+		"http://" + "10.0.0.1/logo.png",
+		"http://" + "100.64.0.1/logo.png",
+		"http://" + "[::1]/logo.png",
+		"http://" + "[fe80::1%25eth0]/logo.png",
+		"http://" + "localhost/logo.png",
 		"javascript:alert(1)",
-		"data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+		scriptSVG,
+		onloadSVG,
+		externalImgSVG,
+		protocolRelSVG,
 		"data:image/png;base64,not-valid-base64!!!",
 		"https://upstream.example/" + strings.Repeat("a", 2100),
 	} {

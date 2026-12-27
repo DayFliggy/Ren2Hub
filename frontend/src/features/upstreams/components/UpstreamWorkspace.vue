@@ -31,13 +31,10 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
 import { localizedAnimalName } from '@/constants/animalIdentities'
 import { useAuthStore } from '@/stores/auth'
-import { relativeTime } from '@/utils/format'
 import {
   accountAlert,
   accountStatusText,
   accountTone,
-  balanceText,
-  nextSyncText,
   upstreamErrorText,
   type AccountAlertAction,
 } from '../lib/upstreamText'
@@ -48,7 +45,6 @@ import UpstreamBindingsPanel from './UpstreamBindingsPanel.vue'
 import UpstreamCreateChannelModal from './UpstreamCreateChannelModal.vue'
 import UpstreamGroupsPanel from './UpstreamGroupsPanel.vue'
 import UpstreamKeysPanel from './UpstreamKeysPanel.vue'
-import UpstreamSiteLogo from './UpstreamSiteLogo.vue'
 
 export type UpstreamWorkspaceTab = 'keys' | 'bindings' | 'groups' | 'billing'
 type AccountModalMode = 'settings' | 'reauth' | 'endpoint'
@@ -148,17 +144,6 @@ const alertAllowed = computed(() => {
   if (action === 'sync') return canOperate.value && !syncing.value
   return false
 })
-const balance = computed(() => balanceText(props.account, t))
-const lastSync = computed(() =>
-  props.account.last_sync_at
-    ? t('upstreams.lastSyncAt', {
-        time: relativeTime(props.account.last_sync_at, locale.value),
-      })
-    : t('upstreams.neverSynced')
-)
-const nextSync = computed(() =>
-  nextSyncText(props.account, Math.floor(Date.now() / 1000), t, locale.value)
-)
 const animalName = computed(() => {
   const identity = props.account.identity
   return localizedAnimalName(
@@ -387,30 +372,53 @@ watch(
 
 <template>
   <div class="@container min-w-0 space-y-5" data-upstream-workspace>
-    <!-- Open-canvas site identity header + compact metric strip -->
-    <header class="space-y-4">
+    <!-- Open-canvas site identity header -->
+    <header class="space-y-3">
       <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="flex min-w-0 flex-1 basis-64 items-start gap-3">
+        <div class="flex min-w-0 flex-1 basis-64 items-start gap-3.5">
           <IconButton
             v-if="showBack"
-            class="mt-1 shrink-0"
+            class="mt-0.5 shrink-0"
             :label="t('upstreams.backToList')"
             data-upstream-back
             @click="emit('back')"
           >
             <ArrowLeft :size="17" aria-hidden="true" />
           </IconButton>
-          <UpstreamSiteLogo
-            :platform="account.platform"
-            :name="account.site_meta.site_name || account.name"
-            :base-url="account.base_url"
-            :logo-url="account.site_meta.site_logo"
-            :size="46"
-          />
-          <div class="min-w-0 flex-1">
+          <button
+            v-if="canWrite"
+            type="button"
+            class="group relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform hover:scale-[1.02] focus-ring"
+            :title="t('upstreams.animalMap.editAccountAction')"
+            :aria-label="t('upstreams.animalMap.editAccountAction')"
+            data-upstream-animal-edit
+            @click="openAnimalEdit"
+          >
+            <ChannelAnimalLogo
+              :animal-key="account.identity.animal_key"
+              :size="48"
+              class="transition-shadow group-hover:ring-2 group-hover:ring-[var(--accent)]/40"
+            />
+            <span
+              class="pointer-events-none absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-solid)] text-[var(--text-secondary)] shadow-xs transition-colors group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-contrast)]"
+              aria-hidden="true"
+            >
+              <Pencil :size="11" />
+            </span>
+          </button>
+          <span
+            v-else
+            class="inline-flex h-12 w-12 shrink-0 items-center justify-center"
+          >
+            <ChannelAnimalLogo
+              :animal-key="account.identity.animal_key"
+              :size="48"
+            />
+          </span>
+          <div class="min-w-0 flex-1 space-y-1">
             <div class="flex min-w-0 flex-wrap items-center gap-2">
               <h2
-                class="min-w-0 truncate text-lg font-semibold text-[var(--text-primary)]"
+                class="min-w-0 truncate text-lg font-semibold tracking-tight text-[var(--text-primary)]"
                 :title="account.name"
               >
                 {{ account.name }}
@@ -424,63 +432,39 @@ watch(
               <StatusChip v-if="account.has_proxy" tone="neutral">
                 {{ t('upstreams.proxyBadge') }}
               </StatusChip>
-              <button
-                v-if="canWrite"
-                type="button"
-                class="inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-low)] py-1 pl-2 pr-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-default)] hover:bg-[var(--state-hover-layer)] focus-ring xl:min-h-0 xl:min-w-0 xl:py-0.5 xl:pl-1 xl:pr-2"
-                :title="t('upstreams.animalMap.editAccountAction')"
-                :aria-label="t('upstreams.animalMap.editAccountAction')"
-                data-upstream-animal-edit
-                @click="openAnimalEdit"
-              >
-                <ChannelAnimalLogo
-                  :animal-key="account.identity.animal_key"
-                  :size="18"
-                />
-                <span class="truncate" data-upstream-animal-name>
-                  {{ animalName }}
-                </span>
-                <Pencil
-                  :size="11"
-                  class="shrink-0 text-[var(--text-tertiary)]"
-                  aria-hidden="true"
-                />
-              </button>
-              <span
-                v-else
-                class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-low)] py-0.5 pl-1 pr-2 text-xs font-medium text-[var(--text-primary)]"
-              >
-                <ChannelAnimalLogo
-                  :animal-key="account.identity.animal_key"
-                  :size="18"
-                />
-                <span class="truncate" data-upstream-animal-name>
-                  {{ animalName }}
-                </span>
-              </span>
             </div>
-            <div class="mt-0.5 flex min-w-0 items-center gap-1">
-              <p
-                class="min-w-0 break-all font-mono text-xs text-[var(--text-tertiary)]"
+            <div
+              class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-tertiary)]"
+            >
+              <span
+                class="inline-flex max-w-full items-center truncate rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 font-medium text-[var(--text-secondary)]"
+                data-upstream-animal-name
               >
-                {{ account.base_url }}
-              </p>
-              <button
-                type="button"
-                :aria-label="t('upstreams.copyUrl')"
-                :title="t('upstreams.copyUrl')"
-                class="touch-target relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-tertiary)] transition-colors hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-primary)] focus-ring"
-                data-upstream-copy-url
-                @click="copyBaseUrl"
-              >
-                <Check
-                  v-if="copiedUrl"
-                  :size="13"
-                  class="text-[var(--status-success-text)]"
-                  aria-hidden="true"
-                />
-                <Copy v-else :size="13" aria-hidden="true" />
-              </button>
+                {{ animalName }}
+              </span>
+              <div class="flex min-w-0 max-w-full items-center gap-1">
+                <p
+                  class="min-w-0 break-all font-mono text-xs text-[var(--text-tertiary)]"
+                >
+                  {{ account.base_url }}
+                </p>
+                <button
+                  type="button"
+                  :aria-label="t('upstreams.copyUrl')"
+                  :title="t('upstreams.copyUrl')"
+                  class="touch-target relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-tertiary)] transition-colors hover:bg-[var(--state-hover-layer)] hover:text-[var(--text-primary)] focus-ring"
+                  data-upstream-copy-url
+                  @click="copyBaseUrl"
+                >
+                  <Check
+                    v-if="copiedUrl"
+                    :size="13"
+                    class="text-[var(--status-success-text)]"
+                    aria-hidden="true"
+                  />
+                  <Copy v-else :size="13" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -532,85 +516,6 @@ watch(
           />
         </div>
       </div>
-
-      <!-- Semantic tonal metric strip -->
-      <dl
-        class="grid grid-cols-2 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-container-low)] @2xl:grid-cols-4 @2xl:divide-x @2xl:divide-[var(--border-subtle)]"
-        data-upstream-metrics
-      >
-        <div
-          class="min-w-0 border-b border-r border-[var(--border-subtle)] px-4 py-3 @2xl:border-b-0 @2xl:border-r-0"
-        >
-          <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
-            {{ t('upstreams.metrics.balance') }}
-          </dt>
-          <dd
-            class="display-number mt-1 truncate text-lg leading-tight text-[var(--accent-text)]"
-            :title="balance.hint || balance.text"
-            data-upstream-balance
-          >
-            {{ balance.text }}
-          </dd>
-        </div>
-
-        <div
-          class="min-w-0 border-b border-[var(--border-subtle)] px-4 py-3 @2xl:border-b-0"
-        >
-          <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
-            {{ t('upstreams.metrics.account') }}
-          </dt>
-          <dd
-            class="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
-          >
-            <span class="min-w-0 truncate">
-              {{ account.site_meta.username || '—' }}
-            </span>
-            <span
-              v-if="account.site_meta.upstream_group"
-              class="shrink-0 rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[0.6875rem] text-[var(--text-secondary)]"
-            >
-              {{ account.site_meta.upstream_group }}
-            </span>
-          </dd>
-        </div>
-
-        <div
-          class="min-w-0 border-r border-[var(--border-subtle)] px-4 py-3 @2xl:border-r-0"
-        >
-          <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
-            {{ t('upstreams.metrics.sync') }}
-          </dt>
-          <dd
-            class="mt-1.5 truncate text-xs font-medium tabular-nums text-[var(--text-primary)]"
-          >
-            {{ lastSync }}
-          </dd>
-          <dd
-            v-if="nextSync"
-            class="mt-0.5 truncate text-[0.6875rem] tabular-nums text-[var(--text-tertiary)]"
-            data-upstream-next-sync
-          >
-            {{ nextSync }}
-          </dd>
-        </div>
-
-        <div class="min-w-0 px-4 py-3">
-          <dt class="text-[0.6875rem] font-medium text-[var(--text-tertiary)]">
-            {{ t('upstreams.metrics.rechargePrice') }}
-          </dt>
-          <dd
-            class="mt-1.5 truncate text-sm font-medium tabular-nums text-[var(--text-primary)]"
-          >
-            {{
-              account.default_recharge_price_cny
-                ? t('upstreams.metrics.rechargePriceValue', {
-                    price: account.default_recharge_price_cny,
-                  })
-                : '—'
-            }}
-          </dd>
-        </div>
-      </dl>
 
       <!-- Attention banner only when action/recovery is needed -->
       <div

@@ -234,6 +234,10 @@ func TestLegacyNewAPILogin(t *testing.T) {
 					logouts.Add(1)
 					fmt.Fprint(w, `{"success":true}`)
 				default:
+					if r.Method == http.MethodGet && !strings.HasPrefix(r.URL.Path, "/api/") {
+						http.NotFound(w, r)
+						return
+					}
 					t.Error("unexpected endpoint", r.URL.Path)
 					w.WriteHeader(404)
 				}

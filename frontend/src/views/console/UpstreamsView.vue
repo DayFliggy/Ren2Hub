@@ -372,15 +372,12 @@ onMounted(() => void load())
           aria-hidden="true"
           data-upstream-workspace-loading
         >
-          <SkeletonBlock rounded="md" class="h-8 w-1/2" />
-          <SkeletonBlock rounded="md" class="h-4 w-2/3" />
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <SkeletonBlock
-              v-for="idx in 4"
-              :key="idx"
-              rounded="xl"
-              class="h-16"
-            />
+          <div class="flex items-center gap-3.5">
+            <SkeletonBlock rounded="xl" class="h-12 w-12 shrink-0" />
+            <div class="min-w-0 flex-1 space-y-2">
+              <SkeletonBlock rounded="md" class="h-6 w-1/3" />
+              <SkeletonBlock rounded="md" class="h-4 w-1/2" />
+            </div>
           </div>
           <SkeletonBlock rounded="md" class="h-10" />
           <SkeletonBlock

@@ -3,7 +3,6 @@ package service
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -271,145 +270,6 @@ type UpstreamCapabilities struct {
 	LegacyNewAPI           bool   `json:"legacy_newapi,omitempty"`
 }
 
-const (
-	maxUpstreamLogoURLLen  = 2048
-	maxUpstreamLogoDataLen = 16384
-)
-
-var allowedRasterLogoPrefixes = []string{
-	"data:image/png;base64,",
-	"data:image/jpeg;base64,",
-	"data:image/jpg;base64,",
-	"data:image/webp;base64,",
-	"data:image/gif;base64,",
-	"data:image/x-icon;base64,",
-	"data:image/vnd.microsoft.icon;base64,",
-}
-
-func isNumericIPv4Variant(host string) bool {
-	// Reject decimal/hex/octal single-number or shorthand IPv4 hosts such as
-	// 2130706433, 0x7f000001, 0177.0.0.1, or 127.1 that clients may resolve
-	// as loopback/private addresses even though net.ParseIP rejects them.
-	if host == "" {
-		return false
-	}
-	parts := strings.Split(host, ".")
-	if len(parts) > 4 {
-		return false
-	}
-	allNumeric := true
-	for _, part := range parts {
-		if part == "" {
-			return true
-		}
-		if strings.HasPrefix(part, "0x") || strings.HasPrefix(part, "0X") {
-			if _, err := strconv.ParseUint(part[2:], 16, 64); err != nil {
-				allNumeric = false
-				break
-			}
-			continue
-		}
-		if _, err := strconv.ParseUint(part, 0, 64); err != nil {
-			allNumeric = false
-			break
-		}
-	}
-	return allNumeric
-}
-
-func isDisallowedLogoHost(host string) bool {
-	h := strings.TrimSpace(strings.ToLower(strings.TrimSuffix(host, ".")))
-	if h == "" || h == "localhost" || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".local") || strings.HasSuffix(h, ".internal") {
-		return true
-	}
-	if strings.ContainsAny(h, "%@\\/") {
-		return true
-	}
-	if ip := net.ParseIP(h); ip != nil {
-		if ip4 := ip.To4(); ip4 != nil {
-			// Also block CGNAT 100.64.0.0/10.
-			if ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127 {
-				return true
-			}
-		}
-		return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified()
-	}
-	return isNumericIPv4Variant(h)
-}
-
-func sameLogoOrigin(baseURL string, target *url.URL) bool {
-	base, err := url.Parse(baseURL)
-	if err != nil || !base.IsAbs() {
-		return false
-	}
-	return strings.EqualFold(base.Scheme, target.Scheme) && strings.EqualFold(base.Host, target.Host)
-}
-
-// sanitizeUpstreamSiteLogo validates and resolves an upstream-reported site logo.
-// To prevent browser-side SSRF / third-party tracking, remote URLs must stay on
-// the configured upstream origin itself (or a validated small raster base64 data
-// URI); cross-origin URLs, non-standard ports, private/loopback/numeric-variant
-// hosts, SVG data URIs, and script schemes are rejected.
-func sanitizeUpstreamSiteLogo(baseURL, raw string) string {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
-		return ""
-	}
-	lower := strings.ToLower(trimmed)
-	if strings.HasPrefix(lower, "data:") {
-		if len(trimmed) > maxUpstreamLogoDataLen {
-			return ""
-		}
-		for _, prefix := range allowedRasterLogoPrefixes {
-			if strings.HasPrefix(lower, prefix) {
-				payload := trimmed[len(prefix):]
-				if payload == "" {
-					return ""
-				}
-				if _, err := base64.StdEncoding.DecodeString(payload); err != nil {
-					return ""
-				}
-				return prefix + payload
-			}
-		}
-		return ""
-	}
-	if len(trimmed) > maxUpstreamLogoURLLen {
-		return ""
-	}
-	parsed, err := url.Parse(trimmed)
-	if err != nil {
-		return ""
-	}
-	if !parsed.IsAbs() {
-		base, baseErr := url.Parse(baseURL)
-		if baseErr != nil || !base.IsAbs() {
-			return ""
-		}
-		parsed = base.ResolveReference(parsed)
-	}
-	if parsed.Scheme != "http" && parsed.Scheme != "https" {
-		return ""
-	}
-	if parsed.Host == "" || parsed.User != nil {
-		return ""
-	}
-	if port := parsed.Port(); port != "" && port != "80" && port != "443" {
-		return ""
-	}
-	if isDisallowedLogoHost(parsed.Hostname()) {
-		return ""
-	}
-	if !sameLogoOrigin(baseURL, parsed) {
-		return ""
-	}
-	out := parsed.String()
-	if len(out) > maxUpstreamLogoURLLen {
-		return ""
-	}
-	return out
-}
-
 type newAPIPublicStatus struct {
 	SystemName                     string `json:"system_name"`
 	Logo                           string `json:"logo"`
@@ -428,6 +288,9 @@ func (a *upstreamAdapter) publicStatus(ctx context.Context) (newAPIPublicStatus,
 	return status, err
 }
 func (a *upstreamAdapter) Probe(ctx context.Context) (UpstreamCapabilities, error) {
+	return a.probe(ctx, true)
+}
+func (a *upstreamAdapter) probe(ctx context.Context, fetchLogo bool) (UpstreamCapabilities, error) {
 	result := UpstreamCapabilities{Platform: a.platform}
 	if a.platform == "newapi" {
 		status, err := a.publicStatus(ctx)
@@ -439,7 +302,9 @@ func (a *upstreamAdapter) Probe(ctx context.Context) (UpstreamCapabilities, erro
 		}
 		result.Version = status.Version
 		result.SiteName = status.SystemName
-		result.SiteLogo = sanitizeUpstreamSiteLogo(a.baseURL, status.Logo)
+		if fetchLogo {
+			result.SiteLogo = a.resolveSiteLogo(ctx, status.Logo)
+		}
 		result.PasswordLoginEncryptionEnabled = status.PasswordLoginEncryptionEnabled
 		result.UpstreamQuotaDisplay = status.UpstreamQuotaDisplay
 		result.TurnstileEnabled = *status.TurnstileEnabled
@@ -473,7 +338,9 @@ func (a *upstreamAdapter) Probe(ctx context.Context) (UpstreamCapabilities, erro
 	}
 	result.Version = settings.Version
 	result.SiteName = settings.SiteName
-	result.SiteLogo = sanitizeUpstreamSiteLogo(a.baseURL, settings.SiteLogo)
+	if fetchLogo {
+		result.SiteLogo = a.resolveSiteLogo(ctx, settings.SiteLogo)
+	}
 	result.TOTPEnabled = settings.TOTPEnabled
 	result.BackendModeEnabled = settings.BackendModeEnabled
 	result.TurnstileEnabled = *settings.TurnstileEnabled

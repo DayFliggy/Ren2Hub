@@ -83,7 +83,7 @@ func (a *upstreamAdapter) newAPIPasswordKey(ctx context.Context) (newAPIPassword
 // Older NewAPI sites replace the user's existing key on GET /api/user/token.
 // Use a separate, short-lived login only to look up the ID for key import.
 func (a *upstreamAdapter) legacyNewAPILogin(ctx context.Context, user, password string) (int, bool, error) {
-	caps, err := a.Probe(ctx)
+	caps, err := a.probe(ctx, false)
 	if err != nil {
 		return 0, false, err
 	}
@@ -220,7 +220,7 @@ func (a *upstreamAdapter) newAPISnapshot(ctx context.Context) (UpstreamSnapshot,
 	}
 	s.UpstreamQuotaDisplay = status.UpstreamQuotaDisplay
 	s.SiteName = strings.TrimSpace(status.SystemName)
-	s.SiteLogo = sanitizeUpstreamSiteLogo(a.baseURL, status.Logo)
+	s.SiteLogo = a.resolveSiteLogo(ctx, status.Logo)
 	var me struct {
 		ID              int
 		Username, Group string

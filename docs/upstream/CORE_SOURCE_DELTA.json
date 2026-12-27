@@ -5,7 +5,7 @@
   "counts": {
     "upstream_equal": 825,
     "adapted": 377,
-    "extension": 599,
+    "extension": 601,
     "removed": 49
   },
   "files": [
@@ -15924,7 +15924,7 @@
       "path": "service/upstream_adapter.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "9c2c41e48bac849616929d31cd05b632f34ec2857fe5e91abc57c27caeb5b00c",
+      "local_sha256": "9db70790696ecb62184ab088fbed417c076f0cc47643774e880e918dfdcf8bfb",
       "reasons": [
         "upstream-management"
       ],
@@ -15937,7 +15937,7 @@
       "path": "service/upstream_adapter_newapi.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "a43ec9a3c7d643b7cdc222ba58f96d02df3508773074ace245bc441320666a32",
+      "local_sha256": "7a961f011e7f1c42db38e8a8d71ab2ea41993fd4535729b69a972b26d3172fd2",
       "reasons": [
         "upstream-management"
       ],
@@ -15950,7 +15950,7 @@
       "path": "service/upstream_adapter_sub2api.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "12d184fe9b787db83d6fdd5c7dfbef1dff3f18f2b314e5736c3e84dbc13da66f",
+      "local_sha256": "dda1cf827e801e793ac80ad9b3bf083caf053a1dc7697d5c360a14fcad2ef72f",
       "reasons": [
         "upstream-management"
       ],
@@ -15963,7 +15963,7 @@
       "path": "service/upstream_adapter_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "107618ce82186a32a42149b4b1a10e99ffa3b6dbb398e5cbeda86745a0d9de0b"
+      "local_sha256": "2deb7cbfd8a2904b99c82808dd588be73e970ea64b68e28b0ef5cb8ef912e944"
     },
     {
       "path": "service/upstream_auth_flow.go",
@@ -15982,7 +15982,7 @@
       "path": "service/upstream_auth_flow_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "11372ee140d8167cac443b2f54abc74f69c8dc3677a0a9b2c984a09246a26f61"
+      "local_sha256": "e4b7fb43294c4e291a872a6516caf0a6f821fc3bb848f054ac67641109dc4728"
     },
     {
       "path": "service/upstream_boundary_test.go",
@@ -16028,6 +16028,25 @@
         "basis": "RELAY-4/5/6/8：响应与透传凭据过滤、错误各字符串与日志统一净化、内部分类保留原文、读取失败关闭响应体。",
         "method": "审阅与上游差异及调用方语义；批准逻辑放扩展文件，原生保留必要接点，并以失败/恢复/权限回归验证。"
       }
+    },
+    {
+      "path": "service/upstream_site_logo.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "fb0eaef96dcaff619da83b8bf888acd429f010a8cf074a31545d0d698b60cfda",
+      "reasons": [
+        "upstream-management"
+      ],
+      "review": {
+        "target": "370cdc90939cbd6b2e4d30fd525c33a4abb0cba5",
+        "basis": "上游管理 v2：站点 Logo 抓取、缩放、SVG 安全校验与多源回退解析，见 SYNC_LEDGER.md。"
+      }
+    },
+    {
+      "path": "service/upstream_site_logo_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "1fa1f8bc1b72faaa76b8c54336d29bc2673717c3bda2702aa2ae64bbd21722fc"
     },
     {
       "path": "service/upstream_sync_test.go",

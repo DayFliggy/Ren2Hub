@@ -346,11 +346,16 @@ for (const theme of ['light', 'dark'] as const) {
       'aria-current',
       'page'
     )
-    await expect(page.locator('[data-upstream-balance]')).toHaveText(
-      '300.00 额度'
-    )
+    await expect(site(page, account.name)).toContainText('300.00 额度')
     await expect(
-      page.locator('[data-upstream-site-logo]').first()
+      site(page, account.name).locator('[data-upstream-site-logo]')
+    ).toBeVisible()
+    await expect(page.locator('[data-upstream-metrics]')).toHaveCount(0)
+    await expect(
+      page.locator('[data-upstream-workspace] [data-upstream-site-logo]')
+    ).toHaveCount(0)
+    await expect(
+      page.locator('[data-upstream-animal-edit] [data-animal-logo]')
     ).toBeVisible()
     await expect(page.locator('[data-upstream-keys]')).toContainText(
       remoteKey.name
@@ -387,9 +392,7 @@ for (const theme of ['light', 'dark'] as const) {
       /account=7&tab=bindings|tab=bindings&account=7/
     )
     await expect(page.locator('[data-upstream-animal-name]')).toHaveText('虎鲸')
-    await expect(page.locator('[data-upstream-balance]')).toHaveText(
-      '12.50 USD'
-    )
+    await expect(site(page, brokenSite.name)).toContainText('12.50 USD')
     const banner = page.locator('[data-upstream-banner]')
     await expect(banner).toContainText('上游凭据已失效，请重新授权')
     await expect(banner.locator('[data-upstream-alert-action]')).toBeEnabled()

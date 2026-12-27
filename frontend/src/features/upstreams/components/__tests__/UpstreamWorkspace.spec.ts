@@ -202,8 +202,15 @@ function menuState(view: VueWrapper) {
 it('lets upstream writers edit without channel access and closes the editor on account switch', async () => {
   signIn({ upstream: { read: true, write: true } })
   const view = await mountWorkspace({ account: account(), tab: 'keys' })
+  expect(view.find('[data-upstream-metrics]').exists()).toBe(false)
+  expect(view.find('[data-upstream-site-logo]').exists()).toBe(false)
   expect(view.get('[data-upstream-animal-name]').text()).toBe('雪豹专线')
-  expect(view.get('[data-upstream-balance]').text()).toBe('300.00 额度')
+  expect(
+    view
+      .get('[data-upstream-animal-edit]')
+      .find('[data-animal-logo="snow_leopard"]')
+      .exists()
+  ).toBe(true)
   await view.get('[data-upstream-animal-edit]').trigger('click')
   expect(view.findComponent({ name: 'ChannelAnimalEditModal' }).exists()).toBe(
     true
@@ -236,6 +243,7 @@ it('closes the animal editor if the operator loses upstream write access', async
   await flushPromises()
   expect(editor().exists()).toBe(false)
   expect(view.find('[data-upstream-animal-edit]').exists()).toBe(false)
+  expect(view.find('[data-animal-logo="snow_leopard"]').exists()).toBe(true)
   expect(view.get('[data-upstream-animal-name]').text()).toBe('雪豹专线')
 })
 
