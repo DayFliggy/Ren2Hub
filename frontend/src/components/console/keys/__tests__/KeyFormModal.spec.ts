@@ -33,10 +33,34 @@ beforeEach(async () => {
 
 afterEach(() => vi.restoreAllMocks())
 
+function tokenDetailPayload(e: TokenSummary) {
+  return {
+    id: e.id,
+    name: e.name,
+    key: e.key_preview ?? 'sk-****1234',
+    type: e.type ?? 'auto',
+    selected_only: e.selected_only ?? false,
+    route_channel_count: e.route_channel_count ?? 0,
+    status: e.status ?? 1,
+    used_quota: Number(e.used_quota ?? 0),
+    remain_quota: e.remain_quota,
+    unlimited_quota: e.unlimited,
+    model_limits_enabled: (e.model_limits?.length ?? 0) > 0,
+    model_limits: (e.model_limits ?? []).join(','),
+    allow_ips: (e.ip_limits ?? []).join('\n'),
+    allow_user_quota_query: e.allow_user_quota_query ?? false,
+    expired_time: e.expired_time,
+    created_time: e.created_time ?? 1_722_000_000,
+  }
+}
+
 function mountForm(
   editing: TokenSummary | null = null,
   pinia?: ReturnType<typeof createPinia>
 ) {
+  if (editing && !vi.isMockFunction(api.get)) {
+    vi.spyOn(api, 'get').mockResolvedValue(tokenDetailPayload(editing))
+  }
   return mount(KeyFormModal, {
     attachTo: document.body,
     global: { plugins: pinia ? [i18n, pinia] : [i18n] },
@@ -78,6 +102,7 @@ describe('KeyFormModal', () => {
         expired_time: -1,
       } as unknown as TokenSummary)
       try {
+        await flushPromises()
         expect(
           document.querySelector<HTMLInputElement>('[name="token-quota"]')
             ?.value
@@ -241,6 +266,7 @@ describe('KeyFormModal', () => {
       expired_time: -1,
     } as unknown as TokenSummary
     const wrapper = mountForm(editing)
+    await flushPromises()
     const submit = async () => {
       const button = [...document.body.querySelectorAll('button')].find(
         (item) => item.textContent?.trim() === i18n.global.t('common.confirm')
@@ -763,6 +789,498 @@ describe('KeyFormModal routing policy', () => {
       expect(document.querySelector('[data-key-form-routing]')).toBeNull()
     } finally {
       hiddenWrapper.unmount()
+    }
+  })
+})
+
+describe('KeyFormModal enhancements', () => {
+  let activePinia: ReturnType<typeof createPinia>
+  beforeEach(() => {
+    activePinia = createPinia()
+    setActivePinia(activePinia)
+  })
+  afterEach(() => {
+    setActivePinia(undefined as unknown as ReturnType<typeof createPinia>)
+  })
+
+  it('validates empty name, >50 UTF-8 byte names, and invalid batch count inline', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(null)
+    const wrapper = mountForm(null, activePinia)
+    try {
+      const confirm = [...document.body.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === i18n.global.t('common.confirm')
+      )!
+      // Empty name
+      confirm.click()
+      await flushPromises()
+      expect(post).not.toHaveBeenCalled()
+      expect(document.querySelector('[data-key-name-error]')).not.toBeNull()
+
+      // 17 Chinese chars = 51 UTF-8 bytes (> 50)
+      const nameInput = document.querySelector<HTMLInputElement>(
+        '[name="token-name"]'
+      )!
+      nameInput.value = '一'.repeat(17)
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+      confirm.click()
+      await flushPromises()
+      expect(post).not.toHaveBeenCalled()
+      expect(
+        document.querySelector('[data-key-name-error]')?.textContent
+      ).toContain('51')
+
+      // Valid name + out-of-range batch count
+      nameInput.value = 'valid-key'
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }))
+      const batchInput = document.querySelector<HTMLInputElement>(
+        '[name="token-batch-count"]'
+      )!
+      batchInput.value = '21'
+      batchInput.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+      confirm.click()
+      await flushPromises()
+      expect(post).not.toHaveBeenCalled()
+      expect(document.querySelector('[data-key-batch-error]')).not.toBeNull()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('applies expiry presets and submits a valid future epoch timestamp', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(null)
+    const wrapper = mountForm()
+    try {
+      const nameInput = document.querySelector<HTMLInputElement>(
+        '[name="token-name"]'
+      )!
+      nameInput.value = 'preset-key'
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }))
+
+      const expiryToggle = document.querySelector<HTMLButtonElement>(
+        `button[role="switch"][aria-label="${i18n.global.t('keys.expireLabel')}"]`
+      )!
+      expiryToggle.click()
+      await nextTick()
+
+      const presetBtn = document.querySelector<HTMLButtonElement>(
+        '[data-key-expiry-preset="7d"]'
+      )!
+      const beforeSec = Math.floor(Date.now() / 1000)
+      presetBtn.click()
+      await nextTick()
+
+      const confirm = [...document.body.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === i18n.global.t('common.confirm')
+      )!
+      confirm.click()
+      await flushPromises()
+
+      expect(post).toHaveBeenCalledTimes(1)
+      const payload = post.mock.calls[0]![1] as { expired_time: number }
+      expect(payload.expired_time).toBeGreaterThanOrEqual(beforeSec + 6 * 86400)
+      expect(payload.expired_time).toBeLessThanOrEqual(beforeSec + 8 * 86400)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('supports TOKENS display mode without USD conversion and shows CNY preview in CNY mode', async () => {
+    configureQuotaDisplay({
+      quota_display_type: 'TOKENS',
+      quota_per_unit: 500_000,
+    })
+    const post = vi.spyOn(api, 'post').mockResolvedValue(null)
+    const wrapper = mountForm()
+    try {
+      const nameInput = document.querySelector<HTMLInputElement>(
+        '[name="token-name"]'
+      )!
+      nameInput.value = 'tokens-mode'
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }))
+      const unlimitedToggle = document.querySelector<HTMLButtonElement>(
+        `button[role="switch"][aria-label="${i18n.global.t('keys.unlimitedQuota')}"]`
+      )!
+      unlimitedToggle.click()
+      await nextTick()
+
+      const quotaInput = document.querySelector<HTMLInputElement>(
+        '[name="token-quota"]'
+      )!
+      quotaInput.value = '12.5'
+      quotaInput.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+      const confirm = [...document.body.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === i18n.global.t('common.confirm')
+      )!
+      confirm.click()
+      await flushPromises()
+      expect(post).not.toHaveBeenCalled()
+      expect(document.querySelector('[data-key-quota-error]')).not.toBeNull()
+
+      quotaInput.value = '250000'
+      quotaInput.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+      confirm.click()
+      await flushPromises()
+      expect(post).toHaveBeenCalledWith(
+        '/api/token/',
+        expect.objectContaining({
+          remain_quota: 250000,
+          unlimited_quota: false,
+        })
+      )
+    } finally {
+      wrapper.unmount()
+      configureQuotaDisplay({
+        quota_display_type: 'USD',
+        quota_per_unit: 500_000,
+      })
+    }
+
+    // CNY preview
+    configureQuotaDisplay({
+      quota_display_type: 'CNY',
+      quota_per_unit: 500_000,
+      usd_exchange_rate: 7,
+    })
+    const cnyWrapper = mountForm()
+    try {
+      const unlimitedToggle = document.querySelector<HTMLButtonElement>(
+        `button[role="switch"][aria-label="${i18n.global.t('keys.unlimitedQuota')}"]`
+      )!
+      unlimitedToggle.click()
+      await nextTick()
+      const quotaInput = document.querySelector<HTMLInputElement>(
+        '[name="token-quota"]'
+      )!
+      quotaInput.value = '10'
+      quotaInput.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+      expect(
+        document.querySelector('[data-key-quota-preview]')?.textContent
+      ).toContain('¥70.00')
+    } finally {
+      cnyWrapper.unmount()
+      configureQuotaDisplay({
+        quota_display_type: 'USD',
+        quota_per_unit: 500_000,
+      })
+    }
+  })
+
+  it('creates batch keys sequentially within 50-byte UTF-8 limit and reports partial failure cleanly', async () => {
+    const post = vi
+      .spyOn(api, 'post')
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new ApiError('quota exceeded', { status: 400 }))
+    const wrapper = mountForm()
+    try {
+      const encoder = new TextEncoder()
+      const baseName = '测试令牌'.repeat(4) // 16 chars = 48 UTF-8 bytes
+      const nameInput = document.querySelector<HTMLInputElement>(
+        '[name="token-name"]'
+      )!
+      nameInput.value = baseName
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }))
+      const batchInput = document.querySelector<HTMLInputElement>(
+        '[name="token-batch-count"]'
+      )!
+      batchInput.value = '3'
+      batchInput.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+
+      const confirm = [...document.body.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === i18n.global.t('common.confirm')
+      )!
+      confirm.click()
+      await flushPromises()
+
+      expect(post).toHaveBeenCalledTimes(3)
+      const names = post.mock.calls.map((c) => (c[1] as { name: string }).name)
+      expect(names[0]).toBe(baseName)
+      for (const n of names) {
+        expect(encoder.encode(n).length).toBeLessThanOrEqual(50)
+      }
+      expect(names[1]).not.toBe(baseName)
+      expect(wrapper.emitted('saved')).toEqual([[]])
+      expect(wrapper.emitted('close')).toBeUndefined()
+
+      // Resuming after partial failure creates only the remaining 1 key (total 4 calls, 3 succeeded)
+      expect(
+        document.body.querySelector('[data-key-batch-recovery]')
+      ).not.toBeNull()
+      post.mockResolvedValueOnce({ id: 3 })
+      const resumeBtn = document.body.querySelector<HTMLButtonElement>(
+        '[data-key-batch-resume]'
+      )!
+      expect(resumeBtn).not.toBeNull()
+      resumeBtn.click()
+      await flushPromises()
+
+      expect(post).toHaveBeenCalledTimes(4)
+      expect(wrapper.emitted('saved')).toHaveLength(2)
+      expect(wrapper.emitted('close')).toEqual([[]])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('merges late GET /api/token/:id detail per field without overwriting user edits or stale untouched fields', async () => {
+    let resolveDetail!: (v: unknown) => void
+    vi.spyOn(api, 'get').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDetail = resolve
+        })
+    )
+    const put = vi.spyOn(api, 'put').mockResolvedValue({})
+
+    const wrapper = mountForm(
+      {
+        id: 7,
+        name: 'cached-name',
+        key_preview: 'sk-****1234',
+        type: 'auto',
+        selected_only: false,
+        route_channel_count: 0,
+        status: 1,
+        used_quota: '0',
+        remain_quota: 500_000,
+        unlimited: false,
+        model_limits: [],
+        ip_limits: [],
+        expired_time: -1,
+        created_time: 1_722_000_000,
+      },
+      activePinia
+    )
+    try {
+      await nextTick()
+      const confirm = [...document.body.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === i18n.global.t('common.confirm')
+      ) as HTMLButtonElement
+      // Confirm stays disabled while detail is in flight
+      expect(confirm.disabled).toBe(true)
+
+      // User edits only the name before detail returns
+      const nameInput = document.querySelector<HTMLInputElement>(
+        '[name="token-name"]'
+      )!
+      nameInput.value = 'renamed-by-user'
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+
+      // Fresh detail arrives with updated remain_quota and model_limits
+      resolveDetail({
+        id: 7,
+        name: 'server-name',
+        key: 'sk-****1234',
+        type: 'auto',
+        selected_only: false,
+        route_channel_count: 0,
+        status: 1,
+        used_quota: 0,
+        remain_quota: 200_000,
+        unlimited_quota: false,
+        model_limits_enabled: true,
+        model_limits: 'gpt-4o',
+        allow_ips: '10.0.0.2',
+        allow_user_quota_query: true,
+        expired_time: -1,
+        created_time: 1_722_000_000,
+      })
+      await flushPromises()
+
+      expect(confirm.disabled).toBe(false)
+      expect(nameInput.value).toBe('renamed-by-user')
+
+      confirm.click()
+      await flushPromises()
+      expect(put).toHaveBeenCalledWith(
+        '/api/token/',
+        expect.objectContaining({
+          id: 7,
+          name: 'renamed-by-user',
+          remain_quota: 200_000,
+          model_limits_enabled: true,
+          model_limits: 'gpt-4o',
+          allow_ips: '10.0.0.2',
+        })
+      )
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('blocks saving when editing detail fetch fails and resumes after retry succeeds', async () => {
+    const putSpy = vi.spyOn(api, 'put').mockResolvedValue({})
+    const getSpy = vi
+      .spyOn(api, 'get')
+      .mockRejectedValueOnce(new ApiError('network error', { status: 502 }))
+      .mockResolvedValueOnce({
+        id: 7,
+        name: 'reloaded-name',
+        key: 'sk-****1234',
+        type: 'auto',
+        selected_only: false,
+        route_channel_count: 0,
+        status: 1,
+        used_quota: 0,
+        remain_quota: 250_000,
+        unlimited_quota: false,
+        model_limits_enabled: false,
+        model_limits: '',
+        allow_ips: '',
+        allow_user_quota_query: true,
+        expired_time: -1,
+        created_time: 1_722_000_000,
+      })
+
+    const wrapper = mountForm(
+      {
+        id: 7,
+        name: 'cached-name',
+        key_preview: 'sk-****1234',
+        type: 'auto',
+        selected_only: false,
+        route_channel_count: 0,
+        status: 1,
+        used_quota: '0',
+        remain_quota: 500_000,
+        unlimited: false,
+        model_limits: [],
+        ip_limits: [],
+        expired_time: -1,
+        created_time: 1_722_000_000,
+      },
+      activePinia
+    )
+    try {
+      await flushPromises()
+      expect(
+        document.body.querySelector('[data-key-detail-error]')
+      ).not.toBeNull()
+      const confirmBtn = [...document.body.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === i18n.global.t('common.confirm')
+      ) as HTMLButtonElement
+      expect(confirmBtn.disabled).toBe(true)
+      confirmBtn.click()
+      await flushPromises()
+      expect(putSpy).not.toHaveBeenCalled()
+
+      const retryBtn = document.body.querySelector<HTMLButtonElement>(
+        '[data-key-detail-retry]'
+      )!
+      retryBtn.click()
+      await flushPromises()
+      expect(getSpy).toHaveBeenCalledTimes(2)
+      expect(document.body.querySelector('[data-key-detail-error]')).toBeNull()
+      expect(confirmBtn.disabled).toBe(false)
+      expect(
+        document.querySelector<HTMLInputElement>('[name="token-name"]')?.value
+      ).toBe('reloaded-name')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('refuses blind resume when a batch creation request times out with uncertain outcome', async () => {
+    const post = vi
+      .spyOn(api, 'post')
+      .mockResolvedValueOnce({ id: 1 })
+      .mockRejectedValueOnce(new ApiError('request timeout', { status: 504 }))
+
+    const wrapper = mountForm(null, activePinia)
+    try {
+      const nameInput = document.querySelector<HTMLInputElement>(
+        '[name="token-name"]'
+      )!
+      nameInput.value = 'batch-timeout'
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }))
+      const batchInput = document.querySelector<HTMLInputElement>(
+        '[name="token-batch-count"]'
+      )!
+      batchInput.value = '3'
+      batchInput.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+
+      const confirm = [...document.body.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === i18n.global.t('common.confirm')
+      )!
+      confirm.click()
+      await flushPromises()
+
+      expect(post).toHaveBeenCalledTimes(2)
+      expect(
+        document.body.querySelector('[data-key-batch-recovery]')?.textContent
+      ).toContain('结果未知')
+      expect(document.body.querySelector('[data-key-batch-resume]')).toBeNull()
+      expect(
+        document.body.querySelector('[data-key-batch-close]')
+      ).not.toBeNull()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('refreshes editing token detail via GET /api/token/:id and hides batch creation in edit mode', async () => {
+    const getSpy = vi.spyOn(api, 'get').mockResolvedValue({
+      id: 7,
+      name: 'fresh-name',
+      key: 'sk-****1234',
+      type: 'auto',
+      selected_only: false,
+      route_channel_count: 0,
+      status: 1,
+      used_quota: 0,
+      remain_quota: 500_000,
+      unlimited_quota: false,
+      model_limits_enabled: true,
+      model_limits: 'gpt-4o',
+      allow_ips: '10.0.0.1',
+      allow_user_quota_query: true,
+      expired_time: -1,
+      created_time: 1_722_000_000,
+    })
+    const wrapper = mountForm(
+      {
+        id: 7,
+        name: 'stale-name',
+        key_preview: 'sk-****1234',
+        type: 'auto',
+        selected_only: false,
+        route_channel_count: 0,
+        status: 1,
+        used_quota: '0',
+        remain_quota: 0,
+        unlimited: true,
+        model_limits: [],
+        ip_limits: [],
+        expired_time: -1,
+        created_time: 1_722_000_000,
+      },
+      activePinia
+    )
+    try {
+      await flushPromises()
+      expect(getSpy).toHaveBeenCalledWith(
+        '/api/token/7',
+        undefined,
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      )
+      expect(document.querySelector('[name="token-batch-count"]')).toBeNull()
+      expect(
+        document.querySelector<HTMLInputElement>('[name="token-name"]')?.value
+      ).toBe('fresh-name')
+      expect(
+        document.querySelector<HTMLTextAreaElement>('[name="token-ip-limits"]')
+          ?.value
+      ).toBe('10.0.0.1')
+    } finally {
+      wrapper.unmount()
     }
   })
 })

@@ -14,6 +14,8 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/relaykit/dto"
 	"gorm.io/gorm"
 )
 
@@ -113,6 +115,184 @@ func withManagedAdapter[T any](ctx context.Context, id int, run func(*upstreamAd
 }
 func ListManagedKeys(ctx context.Context, id int) ([]UpstreamRemoteKey, error) {
 	return withManagedAdapter(ctx, id, func(a *upstreamAdapter) ([]UpstreamRemoteKey, error) { return a.ListKeys(ctx) })
+}
+
+// UpstreamModelFetchInput specifies optional scope hints when discovering models
+// from a managed upstream account prior to creating a local channel.
+const (
+	UpstreamModelSourceKey          = "key"
+	UpstreamModelSourceGroupCatalog = "group_catalog"
+	maxChannelModelNameBytes        = 255
+)
+
+type UpstreamModelFetchInput struct {
+	KeyID   int
+	Group   string
+	GroupID int
+	BaseURL string
+}
+
+type UpstreamModelFetchResult struct {
+	Models    []string `json:"models"`
+	Source    string   `json:"source"`
+	Truncated bool     `json:"truncated"`
+}
+
+func normalizeAndValidateChannelModels(raw string) (string, error) {
+	seen := make(map[string]struct{})
+	out := make([]string, 0)
+	for _, part := range strings.Split(raw, ",") {
+		m := strings.TrimSpace(part)
+		if m == "" {
+			continue
+		}
+		if len(m) > maxChannelModelNameBytes {
+			return "", errors.New("invalid_channel_model_too_long")
+		}
+		if hasControlRune(m) {
+			return "", errors.New("invalid_upstream_request")
+		}
+		if _, ok := seen[m]; ok {
+			continue
+		}
+		seen[m] = struct{}{}
+		out = append(out, m)
+	}
+	if len(out) == 0 {
+		return "", errors.New("invalid_upstream_request")
+	}
+	return strings.Join(out, ","), nil
+}
+
+func validateSingleManagedChannelKey(raw string) (string, error) {
+	key := strings.TrimSpace(raw)
+	if key == "" || strings.ContainsAny(key, "\r\n") {
+		return "", remoteError("upstream_invalid_response")
+	}
+	return key, nil
+}
+
+func resolveSub2APIChannelBaseURL(accountBaseURL string, groups []UpstreamGroup, groupID int) (string, error) {
+	platform := ""
+	for _, g := range groups {
+		if g.ID == groupID {
+			platform = g.Platform
+			break
+		}
+	}
+	switch platform {
+	case "antigravity":
+		return strings.TrimRight(accountBaseURL, "/") + "/antigravity", nil
+	case "openai", "anthropic", "gemini", "composite":
+		return accountBaseURL, nil
+	default:
+		return "", errors.New("upstream_channel_base_url_required")
+	}
+}
+
+func FetchManagedUpstreamModels(ctx context.Context, id int, in UpstreamModelFetchInput) (UpstreamModelFetchResult, error) {
+	baseURL := strings.TrimSpace(in.BaseURL)
+	return withManagedAdapter(ctx, id, func(ad *upstreamAdapter) (UpstreamModelFetchResult, error) {
+		var zero UpstreamModelFetchResult
+		a, err := model.GetUpstreamAccount(id)
+		if err != nil {
+			return zero, err
+		}
+		if baseURL != "" {
+			if !sameUpstreamOrigin(a.BaseURL, baseURL) {
+				return zero, errors.New("invalid_base_url")
+			}
+			if err := validateUpstreamEndpoint(a.Platform, baseURL, a.ProxyURL); err != nil {
+				return zero, err
+			}
+		}
+		// Key-scoped fetch always verifies the key itself via /v1/models and never
+		// silently falls back to a group catalog that may include unauthorized models.
+		if in.KeyID > 0 {
+			key, err := ad.GetKey(ctx, in.KeyID)
+			if err != nil {
+				return zero, err
+			}
+			if key.Status != "active" {
+				return zero, errors.New("upstream_key_inactive")
+			}
+			targetURL := baseURL
+			if targetURL == "" {
+				if a.Platform == "sub2api" {
+					groups := []UpstreamGroup{}
+					if snap, ok := cachedAccountSnapshot(a); ok {
+						groups = snap.Groups
+					}
+					resolved, resolveErr := resolveSub2APIChannelBaseURL(a.BaseURL, groups, key.UpstreamGroupID)
+					if resolveErr != nil {
+						snap, snapErr := ad.Snapshot(ctx)
+						if snapErr != nil {
+							return zero, snapErr
+						}
+						resolved, resolveErr = resolveSub2APIChannelBaseURL(a.BaseURL, snap.Groups, key.UpstreamGroupID)
+					}
+					if resolveErr != nil {
+						return zero, resolveErr
+					}
+					targetURL = resolved
+				} else {
+					targetURL = a.BaseURL
+				}
+			}
+			raw, err := ad.Reveal(ctx, key.ID)
+			if err != nil {
+				return zero, err
+			}
+			if a.Platform == "newapi" {
+				raw = "sk-" + normalizeNewAPIKey(raw)
+			}
+			models, truncated, err := ad.fetchOpenAIModelList(ctx, targetURL, raw)
+			if err != nil {
+				return zero, err
+			}
+			return UpstreamModelFetchResult{
+				Models:    models,
+				Source:    UpstreamModelSourceKey,
+				Truncated: truncated,
+			}, nil
+		}
+
+		// Keyless fetch queries the upstream group catalog and marks the source explicitly.
+		if a.Platform == "newapi" {
+			group := strings.TrimSpace(in.Group)
+			if group == "" {
+				if snap, ok := cachedAccountSnapshot(a); ok {
+					group = strings.TrimSpace(snap.UserGroup)
+				}
+			}
+			models, truncated, err := ad.newAPIModels(ctx, group)
+			if err != nil {
+				return zero, err
+			}
+			return UpstreamModelFetchResult{
+				Models:    models,
+				Source:    UpstreamModelSourceGroupCatalog,
+				Truncated: truncated,
+			}, nil
+		}
+
+		// Sub2API keyless catalog via /api/v1/channels/available (opt-in on upstream).
+		models, truncated, err := ad.sub2AvailableModels(ctx, in.GroupID, in.Group)
+		if err != nil {
+			if err.Error() == "upstream_http_404" || err.Error() == "upstream_http_501" {
+				return zero, errors.New("upstream_models_key_required")
+			}
+			return zero, err
+		}
+		if len(models) == 0 {
+			return zero, errors.New("upstream_models_key_required")
+		}
+		return UpstreamModelFetchResult{
+			Models:    models,
+			Source:    UpstreamModelSourceGroupCatalog,
+			Truncated: truncated,
+		}, nil
+	})
 }
 func CreateManagedKey(ctx context.Context, id int, in UpstreamKeyInput) (UpstreamRemoteKey, error) {
 	return withManagedAdapter(ctx, id, func(a *upstreamAdapter) (UpstreamRemoteKey, error) { return a.CreateKey(ctx, in) })
@@ -467,14 +647,175 @@ func BindManagedChannel(ctx context.Context, id, keyID, channelID int) error {
 	})
 	return err
 }
+
+type UpstreamChannelCreateOptions struct {
+	ModelMapping                       string   `json:"model_mapping,omitempty"`
+	Priority                           *int64   `json:"priority,omitempty"`
+	Weight                             *uint    `json:"weight,omitempty"`
+	MaxConcurrency                     *int     `json:"max_concurrency,omitempty"`
+	TestModel                          string   `json:"test_model,omitempty"`
+	AutoBan                            *int     `json:"auto_ban,omitempty"`
+	Tag                                string   `json:"tag,omitempty"`
+	Remark                             string   `json:"remark,omitempty"`
+	HeaderOverride                     string   `json:"header_override,omitempty"`
+	ParamOverride                      string   `json:"param_override,omitempty"`
+	StatusCodeMapping                  string   `json:"status_code_mapping,omitempty"`
+	SystemPrompt                       string   `json:"system_prompt,omitempty"`
+	SystemPromptOverride               bool     `json:"system_prompt_override,omitempty"`
+	UpstreamModelUpdateCheckEnabled    bool     `json:"upstream_model_update_check_enabled,omitempty"`
+	UpstreamModelUpdateAutoSyncEnabled bool     `json:"upstream_model_update_auto_sync_enabled,omitempty"`
+	TaskExtendPluginKeys               []string `json:"task_extend_plugin_keys,omitempty"`
+}
+
+func validateAndApplyUpstreamChannelOptions(ch *model.Channel, platform, accountProxyURL string, opts *UpstreamChannelCreateOptions) error {
+	setting := dto.ChannelSettings{}
+	hasSetting := false
+	if accountProxyURL != "" {
+		setting.Proxy = accountProxyURL
+		hasSetting = true
+	}
+	if opts != nil {
+		if mm := strings.TrimSpace(opts.ModelMapping); mm != "" {
+			var parsed map[string]string
+			if err := common.UnmarshalJsonStr(mm, &parsed); err != nil {
+				return errors.New("invalid_upstream_request")
+			}
+			ch.ModelMapping = &mm
+		}
+		if opts.Priority != nil {
+			v := *opts.Priority
+			ch.Priority = &v
+		}
+		if opts.Weight != nil {
+			if *opts.Weight > 1_000_000 {
+				return errors.New("invalid_upstream_request")
+			}
+			v := *opts.Weight
+			ch.Weight = &v
+		}
+		if opts.MaxConcurrency != nil {
+			if *opts.MaxConcurrency < 0 {
+				return errors.New("invalid_upstream_request")
+			}
+			ch.MaxConcurrency = *opts.MaxConcurrency
+		}
+		if tm := strings.TrimSpace(opts.TestModel); tm != "" {
+			ch.TestModel = &tm
+		}
+		if opts.AutoBan != nil {
+			if *opts.AutoBan != 0 && *opts.AutoBan != 1 {
+				return errors.New("invalid_upstream_request")
+			}
+			v := *opts.AutoBan
+			ch.AutoBan = &v
+		}
+		if tag := strings.TrimSpace(opts.Tag); tag != "" {
+			ch.Tag = &tag
+		}
+		if remark := strings.TrimSpace(opts.Remark); remark != "" {
+			if len([]rune(remark)) > 255 {
+				return errors.New("invalid_upstream_request")
+			}
+			ch.Remark = &remark
+		}
+		if ho := strings.TrimSpace(opts.HeaderOverride); ho != "" {
+			var parsed map[string]any
+			if err := common.UnmarshalJsonStr(ho, &parsed); err != nil {
+				return errors.New("invalid_upstream_request")
+			}
+			ch.HeaderOverride = &ho
+		}
+		if po := strings.TrimSpace(opts.ParamOverride); po != "" {
+			var parsed map[string]any
+			if err := common.UnmarshalJsonStr(po, &parsed); err != nil {
+				return errors.New("invalid_upstream_request")
+			}
+			ch.ParamOverride = &po
+		}
+		if scm := strings.TrimSpace(opts.StatusCodeMapping); scm != "" {
+			if len(scm) > 1024 {
+				return errors.New("invalid_upstream_request")
+			}
+			var parsed map[string]any
+			if err := common.UnmarshalJsonStr(scm, &parsed); err != nil {
+				return errors.New("invalid_upstream_request")
+			}
+			ch.StatusCodeMapping = &scm
+		}
+		if opts.SystemPrompt != "" {
+			setting.SystemPrompt = opts.SystemPrompt
+			hasSetting = true
+		}
+		if opts.SystemPromptOverride {
+			setting.SystemPromptOverride = true
+			hasSetting = true
+		}
+		if len(opts.TaskExtendPluginKeys) > 0 {
+			if platform != "newapi" || len(opts.TaskExtendPluginKeys) > 32 {
+				return errors.New("invalid_upstream_request")
+			}
+			bound := make(map[string]struct{}, len(opts.TaskExtendPluginKeys))
+			cleaned := make([]string, 0, len(opts.TaskExtendPluginKeys))
+			for _, key := range opts.TaskExtendPluginKeys {
+				if key == "" || key != strings.TrimSpace(key) || len(key) > 30 {
+					return errors.New("invalid_upstream_request")
+				}
+				if _, dup := bound[key]; dup {
+					return errors.New("invalid_upstream_request")
+				}
+				plugin, ok := jsplugin.DefaultRegistry.Get(key)
+				if !ok || !plugin.Meta.SupportsUpstream(jsplugin.UpstreamKindNewAPI) {
+					return errors.New("invalid_upstream_request")
+				}
+				bound[key] = struct{}{}
+				cleaned = append(cleaned, key)
+			}
+			setting.TaskExtendPluginKeys = cleaned
+			hasSetting = true
+		}
+		if opts.UpstreamModelUpdateCheckEnabled {
+			other := dto.ChannelOtherSettings{
+				UpstreamModelUpdateCheckEnabled:    true,
+				UpstreamModelUpdateAutoSyncEnabled: opts.UpstreamModelUpdateAutoSyncEnabled,
+			}
+			ch.SetOtherSettings(other)
+		}
+	}
+	if hasSetting {
+		ch.SetSetting(setting)
+	}
+	if ch.ChannelRatio == "" {
+		ch.ChannelRatio = "1"
+	}
+	if err := ch.ValidateRoutingFields(); err != nil {
+		return errors.New("invalid_upstream_request")
+	}
+	return nil
+}
+
 func CreateManagedChannel(ctx context.Context, id, keyID int, newKey *UpstreamKeyInput, name, models, baseURL string) (int, error) {
-	if strings.TrimSpace(name) == "" || strings.TrimSpace(models) == "" {
+	return CreateManagedChannelWithOptions(ctx, id, keyID, newKey, name, models, baseURL, nil)
+}
+
+func CreateManagedChannelWithOptions(ctx context.Context, id, keyID int, newKey *UpstreamKeyInput, name, models, baseURL string, opts *UpstreamChannelCreateOptions) (int, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
 		return 0, errors.New("invalid_upstream_request")
 	}
+	normalizedModels, err := normalizeAndValidateChannelModels(models)
+	if err != nil {
+		return 0, err
+	}
+	models = normalizedModels
 	// Creating a key has remote side effects. Never replay the composite operation.
 	defer lockManagedAccount(id)()
 	a, err := model.GetUpstreamAccount(id)
 	if err != nil {
+		return 0, err
+	}
+	// Validate optional channel fields before creating any remote key.
+	probeChannel := &model.Channel{ChannelRatio: "1"}
+	if err := validateAndApplyUpstreamChannelOptions(probeChannel, a.Platform, a.ProxyURL, opts); err != nil {
 		return 0, err
 	}
 	ad, err := adapterForAccount(ctx, a, false)
@@ -503,25 +844,21 @@ func CreateManagedChannel(ctx context.Context, id, keyID int, newKey *UpstreamKe
 		return 0, err
 	}
 	if baseURL == "" {
-		baseURL = a.BaseURL
 		if a.Platform == "sub2api" {
-			platform := ""
-			for _, g := range snapshot.Groups {
-				if g.ID == key.UpstreamGroupID {
-					platform = g.Platform
-					break
-				}
+			resolved, resolveErr := resolveSub2APIChannelBaseURL(a.BaseURL, snapshot.Groups, key.UpstreamGroupID)
+			if resolveErr != nil {
+				return 0, resolveErr
 			}
-			switch platform {
-			case "antigravity":
-				baseURL += "/antigravity"
-			case "openai", "anthropic", "gemini", "composite":
-			default:
-				return 0, errors.New("upstream_channel_base_url_required")
-			}
+			baseURL = resolved
+		} else {
+			baseURL = a.BaseURL
 		}
 	}
 	raw, err := ad.Reveal(ctx, key.ID)
+	if err != nil {
+		return 0, err
+	}
+	raw, err = validateSingleManagedChannelKey(raw)
 	if err != nil {
 		return 0, err
 	}
@@ -530,18 +867,13 @@ func CreateManagedChannel(ctx context.Context, id, keyID int, newKey *UpstreamKe
 		kind = constant.ChannelTypeNewAPI
 		raw = "sk-" + normalizeNewAPIKey(raw)
 	}
-	ch := &model.Channel{Type: kind, Name: name, Models: models, BaseURL: &baseURL, Key: raw, Status: common.ChannelStatusEnabled, CreatedTime: time.Now().Unix()}
+	ch := &model.Channel{Type: kind, Name: name, Models: models, BaseURL: &baseURL, Key: raw, Status: common.ChannelStatusEnabled, CreatedTime: time.Now().Unix(), ChannelRatio: "1"}
+	if err := validateAndApplyUpstreamChannelOptions(ch, a.Platform, a.ProxyURL, opts); err != nil {
+		return 0, err
+	}
 	if key.Status != "active" {
 		ch.Status = common.ChannelStatusAutoDisabled
 		ch.SetOtherInfo(map[string]any{"status_reason": "Upstream key " + key.Status, "status_time": time.Now().Unix()})
-	}
-	if a.ProxyURL != "" {
-		data, err := common.Marshal(map[string]string{"proxy": a.ProxyURL})
-		if err != nil {
-			return 0, err
-		}
-		v := string(data)
-		ch.Setting = &v
 	}
 	b := &model.UpstreamChannelBinding{AccountID: id, RemoteKeyID: key.ID, RemoteStatus: key.Status}
 	err = model.CreateBoundUpstreamChannel(b, ch, upstreamRatioFingerprint)

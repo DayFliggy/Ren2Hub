@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FormField from '@/components/common/FormField.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import { channelProviderMessages } from '@/i18n/channelProviders'
+import { isVertexRegionValidJsonWithDefault } from '@/utils/channelModelMapping'
 
 defineProps<{ channelType: number; disabled: boolean }>()
+const azureApiVersion = defineModel<string>('azureApiVersion', { default: '' })
+const azureResponsesVersion = defineModel<string>('azureResponsesVersion', {
+  default: '',
+})
 const awsKeyType = defineModel<string>('awsKeyType', { required: true })
 const awsApiType = defineModel<string>('awsApiType', { required: true })
 const vertexKeyType = defineModel<string>('vertexKeyType', { required: true })
@@ -16,11 +22,49 @@ const vertexProjectId = defineModel<string>('vertexProjectId', {
 })
 const vertexRegion = defineModel<string>('vertexRegion', { required: true })
 const { t } = useI18n({ useScope: 'local', messages: channelProviderMessages })
+
+const showVertexJsonWarning = computed(
+  () =>
+    vertexRegion.value.trim().length > 0 &&
+    !isVertexRegionValidJsonWithDefault(vertexRegion.value)
+)
+
+function wrapVertexRegionJson() {
+  const trimmed = vertexRegion.value.trim()
+  if (!trimmed) return
+  vertexRegion.value = JSON.stringify({ default: trimmed })
+}
 </script>
 
 <template>
-  <div v-if="channelType === 33 || channelType === 41" class="grid gap-4">
-    <template v-if="channelType === 33">
+  <div
+    v-if="channelType === 3 || channelType === 33 || channelType === 41"
+    class="grid gap-4"
+  >
+    <template v-if="channelType === 3">
+      <FormField :label="t('azureApiVersion')" :hint="t('azureApiVersionHint')">
+        <TextInput
+          v-model="azureApiVersion"
+          name="channel-azure-api-version"
+          :disabled="disabled"
+          placeholder="2024-06-01"
+          autocomplete="off"
+        />
+      </FormField>
+      <FormField
+        :label="t('azureResponsesVersion')"
+        :hint="t('azureResponsesVersionHint')"
+      >
+        <TextInput
+          v-model="azureResponsesVersion"
+          name="channel-azure-responses-version"
+          :disabled="disabled"
+          placeholder="preview"
+          autocomplete="off"
+        />
+      </FormField>
+    </template>
+    <template v-else-if="channelType === 33">
       <FormField :label="t('awsApiType')" :hint="t('awsHint')">
         <select
           id="channel-aws-api-type"
@@ -102,7 +146,7 @@ const { t } = useI18n({ useScope: 'local', messages: channelProviderMessages })
           :aria-describedby="
             !vertexRegion.trim() ? 'channel-vertex-region-error' : undefined
           "
-          placeholder="global"
+          placeholder='{"default": "us-central1"}'
           autocomplete="off"
         ></textarea>
       </FormField>
@@ -114,6 +158,23 @@ const { t } = useI18n({ useScope: 'local', messages: channelProviderMessages })
       >
         {{ t('regionRequired') }}
       </p>
+      <div
+        v-else-if="showVertexJsonWarning"
+        role="status"
+        data-vertex-region-json-hint
+        class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--status-warning)] bg-[var(--status-warning-soft)] px-3 py-2 text-xs text-[var(--status-warning-text)]"
+      >
+        <span>{{ t('regionJsonWarning') }}</span>
+        <button
+          type="button"
+          :disabled="disabled"
+          data-vertex-region-wrap
+          class="inline-flex min-h-11 items-center rounded-md border border-current px-2.5 py-1 text-xs font-medium transition-colors hover:bg-[var(--state-hover-layer)] focus-ring lg:min-h-8 pointer-coarse:min-h-11"
+          @click="wrapVertexRegionJson"
+        >
+          {{ t('regionWrapJson') }}
+        </button>
+      </div>
     </template>
   </div>
 </template>

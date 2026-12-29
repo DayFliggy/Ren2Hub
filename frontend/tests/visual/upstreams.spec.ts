@@ -296,8 +296,12 @@ async function checkCopyToast(page: Page, mobile: boolean) {
   expect(box).not.toBeNull()
   if (mobile) expect(box!.y).toBeGreaterThan(viewport.height / 2)
   else {
+    // Desktop toasts sit centered below the topbar so they never cover topbar
+    // controls, page top-right actions, or right-side drawer close buttons.
+    expect(box!.y).toBeGreaterThanOrEqual(64)
     expect(box!.y).toBeLessThan(viewport.height / 2)
-    expect(box!.x).toBeGreaterThan(viewport.width / 2)
+    expect(box!.x + box!.width / 2).toBeGreaterThan(viewport.width * 0.35)
+    expect(box!.x + box!.width / 2).toBeLessThan(viewport.width * 0.65)
   }
   await toast.getByRole('button').click()
   await expect(toast).toHaveCount(0)

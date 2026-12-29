@@ -559,7 +559,7 @@ export function useAdminChannels() {
   ): Promise<boolean> {
     if (isRetiredChannelType(input.type)) return Promise.resolve(false)
     return runCrudAction('create', null, async (signal) => {
-      await api.post<AdminChannelCreateResult>(
+      const created = await api.post<AdminChannelCreateResult>(
         '/api/channel/',
         {
           mode: options?.batchKeys ? 'batch' : 'single',
@@ -568,6 +568,9 @@ export function useAdminChannels() {
         { signal }
       )
       toast.success(t('channels.created'))
+      if (created && typeof created === 'object') {
+        options?.onCreated?.(created)
+      }
       if (page.value !== 1) page.value = 1
       else await load({ background: true })
     })
@@ -652,7 +655,11 @@ export function useAdminChannels() {
   async function fetchUpstreamModels(
     params: AdminChannelFetchModelsParams
   ): Promise<string[]> {
-    const saved = 'channelId' in params && params.advancedCustom === undefined
+    const saved =
+      'channelId' in params &&
+      params.advancedCustom === undefined &&
+      params.headerOverride === undefined &&
+      params.proxy === undefined
     if (!allowed(saved ? 'operate' : 'sensitive_write'))
       throw new ApiError(t('channels.permissionDenied'), { status: 403 })
     const channelType =
@@ -661,20 +668,29 @@ export function useAdminChannels() {
         : params.type
     if (channelType !== undefined && isRetiredChannelType(channelType))
       throw new Error(t('channels.retiredHint'))
-    const models =
-      'channelId' in params && params.advancedCustom === undefined
-        ? await api.get<string[]>(
-            `/api/channel/fetch_models/${params.channelId}`
-          )
-        : await api.post<string[]>('/api/channel/fetch_models', {
-            ...('channelId' in params
-              ? { channel_id: params.channelId }
-              : { type: params.type, key: params.key }),
-            base_url: params.baseUrl,
-            ...(params.advancedCustom === undefined
-              ? {}
-              : { advanced_custom: params.advancedCustom }),
-          })
+    const models = saved
+      ? await api.get<string[]>(
+          `/api/channel/fetch_models/${(params as { channelId: number }).channelId}`
+        )
+      : await api.post<string[]>('/api/channel/fetch_models', {
+          ...('channelId' in params
+            ? { channel_id: params.channelId }
+            : {
+                type: params.type,
+                key: params.key,
+                ...(params.taskPluginKey
+                  ? { task_plugin_key: params.taskPluginKey }
+                  : {}),
+              }),
+          base_url: params.baseUrl,
+          ...(params.advancedCustom === undefined
+            ? {}
+            : { advanced_custom: params.advancedCustom }),
+          ...(params.headerOverride === undefined
+            ? {}
+            : { header_override: params.headerOverride }),
+          ...(params.proxy === undefined ? {} : { proxy: params.proxy }),
+        })
     return parseStringArray(models, '/api/channel/fetch_models')
   }
 

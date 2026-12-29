@@ -321,4 +321,128 @@ describe('task plugin channel edits', () => {
     expect(query('select[multiple]')).toBeNull()
     expect(await saveAs('renamed', save)).not.toHaveProperty('setting')
   })
+
+  it('syncs declared plugin models when binding and unbinding task plugins on a New API channel', async () => {
+    pluginOptions.push({
+      key: 'video-ext',
+      name: 'video-ext',
+      models: ['video-gen-1', 'video-gen-2'],
+      upstreams: ['new_api'],
+      baseUrl: 'https://video.example.com',
+    })
+    try {
+      const save = await openForm(
+        channel({
+          type: 60,
+          models: 'gpt-4o',
+          setting: '{}',
+        })
+      )
+      const select = query<HTMLSelectElement>('select[multiple]')!
+      for (const option of select.options) {
+        option.selected = option.value === 'video-ext'
+      }
+      select.dispatchEvent(new Event('change'))
+      await flushPromises()
+
+      const payload = await saveAs('with-video-ext', save)
+      expect(payload.models).toBe('gpt-4o,video-gen-1,video-gen-2')
+      expect(JSON.parse(payload.setting)).toEqual({
+        task_extend_plugin_keys: ['video-ext'],
+      })
+    } finally {
+      pluginOptions.pop()
+    }
+  })
+
+  it('passes taskPluginKey, headerOverride, and proxy when previewing models on an unsaved type 61 channel', async () => {
+    const fetchModels = vi.fn().mockResolvedValue(['plugin-model-a'])
+    const save = vi.fn().mockResolvedValue(true)
+    const mounted = mount(ChannelFormModal, {
+      attachTo: document.body,
+      props: { open: true, editing: null, save, fetchModels },
+      global: {
+        plugins: [
+          createI18n({
+            legacy: false,
+            locale: 'en',
+            missingWarn: false,
+            fallbackWarn: false,
+          }),
+        ],
+      },
+    })
+    await flushPromises()
+    try {
+      // Switch type to 61 (Task Plugin)
+      query<HTMLButtonElement>('button[aria-expanded]')!.click()
+      await flushPromises()
+      ;[
+        ...document.body.querySelectorAll<HTMLElement>(
+          '[role="listbox"] [role="option"]'
+        ),
+      ]
+        .find((option) =>
+          /Task Plugin$/.test(option.textContent?.trim() ?? '')
+        )!
+        .click()
+      await flushPromises()
+
+      // Bind contract-plugin
+      const select = query<HTMLSelectElement>('select[multiple]')!
+      for (const option of select.options) {
+        option.selected = option.value === 'contract-plugin'
+      }
+      select.dispatchEvent(new Event('change'))
+      await flushPromises()
+
+      // Fill key, proxy, and header override
+      const keyInput = query<HTMLInputElement>(
+        'input[name="admin-channel-key"]'
+      )!
+      keyInput.value = 'plugin-secret-key'
+      keyInput.dispatchEvent(new Event('input'))
+
+      // Open advanced section to fill proxy and header override
+      const advBtn = [
+        ...document.body.querySelectorAll<HTMLButtonElement>(
+          '[role="dialog"] button[aria-expanded]'
+        ),
+      ].find((btn) => btn.textContent?.includes('channels.sectionAdvanced'))!
+      advBtn.click()
+      await flushPromises()
+
+      const proxyInput = query<HTMLInputElement>(
+        'input[name="admin-channel-proxy"]'
+      )!
+      proxyInput.value = 'http://127.0.0.1:7890'
+      proxyInput.dispatchEvent(new Event('input'))
+
+      const headerArea = query<HTMLTextAreaElement>(
+        'textarea[aria-label="channels.headerOverrides"]'
+      )!
+      headerArea.value = '{"X-Test":"1"}'
+      headerArea.dispatchEvent(new Event('input'))
+      await flushPromises()
+
+      const fetchBtn = [
+        ...document.body.querySelectorAll<HTMLButtonElement>(
+          '[role="dialog"] button'
+        ),
+      ].find((btn) => btn.textContent?.includes('channels.quickFetchUpstream'))!
+      fetchBtn.click()
+      await flushPromises()
+
+      expect(fetchModels).toHaveBeenCalledWith({
+        type: 61,
+        key: 'plugin-secret-key',
+        baseUrl: 'https://plugin.example.com',
+        taskPluginKey: 'contract-plugin',
+        headerOverride: '{"X-Test":"1"}',
+        proxy: 'http://127.0.0.1:7890',
+      })
+    } finally {
+      mounted.unmount()
+    }
+  })
 })

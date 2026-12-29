@@ -11,6 +11,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -232,4 +233,79 @@ func TestLegacyNewAPIAuthErrors(t *testing.T) {
 		require.Contains(t, res.Body.String(), code)
 		require.NotContains(t, res.Body.String(), "fixture")
 	}
+}
+
+func TestFetchManagedUpstreamModelsController(t *testing.T) {
+	setupTaskPluginBindChannelTest(t)
+	allowUpstreamTestServer(t)
+	require.NoError(t, model.DB.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
+	engine := contractEngine(1, common.RoleRootUser)
+	engine.POST("/api/admin/upstreams/:id/models", FetchManagedUpstreamModels)
+	engine.POST("/api/admin/upstreams/:id/keys/:key_id/models", FetchManagedUpstreamModels)
+
+	// Unknown JSON field rejected with 400
+	w := contractRequest(t, engine, "POST", "/api/admin/upstreams/1/models", []byte(`{"unknown":true}`))
+	require.Equal(t, http.StatusBadRequest, w.Code)
+
+	// Negative group_id rejected with 400
+	w = contractRequest(t, engine, "POST", "/api/admin/upstreams/1/models", []byte(`{"group_id":-1}`))
+	require.Equal(t, http.StatusBadRequest, w.Code)
+
+	// Invalid key_id rejected with 400
+	w = contractRequest(t, engine, "POST", "/api/admin/upstreams/1/keys/0/models", nil)
+	require.Equal(t, http.StatusBadRequest, w.Code)
+
+	// Non-existent account returns 404 even with empty body
+	w = contractRequest(t, engine, "POST", "/api/admin/upstreams/999/models", nil)
+	require.Equal(t, http.StatusNotFound, w.Code)
+
+	// upstream_models_key_required and invalid_channel_model_too_long map to 400
+	for _, code := range []string{"upstream_models_key_required", "invalid_channel_model_too_long"} {
+		wRec := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(wRec)
+		writeUpstreamResult(ctx, nil, errors.New(code))
+		require.Equal(t, http.StatusBadRequest, wRec.Code)
+		require.Contains(t, wRec.Body.String(), code)
+	}
+
+	// upstream_key_inactive maps to 409
+	wInactive := httptest.NewRecorder()
+	ctxInactive, _ := gin.CreateTestContext(wInactive)
+	writeUpstreamResult(ctxInactive, nil, errors.New("upstream_key_inactive"))
+	require.Equal(t, http.StatusConflict, wInactive.Code)
+	require.Contains(t, wInactive.Body.String(), "upstream_key_inactive")
+
+	// UpstreamRemoteError(upstream_http_503) maps to 502 upstream_remote_error
+	wRemote := httptest.NewRecorder()
+	ctxRemote, _ := gin.CreateTestContext(wRemote)
+	writeUpstreamResult(ctxRemote, nil, &service.UpstreamRemoteError{Code: "upstream_http_503"})
+	require.Equal(t, http.StatusBadGateway, wRemote.Code)
+	require.Contains(t, wRemote.Body.String(), "upstream_remote_error")
+}
+
+func TestCreateManagedChannelControllerOptionsAndValidation(t *testing.T) {
+	setupTaskPluginBindChannelTest(t)
+	allowUpstreamTestServer(t)
+	require.NoError(t, model.DB.AutoMigrate(&model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
+
+	// Non-root admin without task_plugin:bind cannot submit task_extend_plugin_keys
+	adminEngine := contractEngine(4, common.RoleAdminUser)
+	adminEngine.POST("/api/admin/upstreams/:id/keys/:key_id/channel", CreateManagedChannel)
+	w := contractRequest(t, adminEngine, "POST", "/api/admin/upstreams/1/keys/7/channel", []byte(`{"name":"x","models":"gpt-5","task_extend_plugin_keys":["kling"]}`))
+	require.Equal(t, http.StatusForbidden, w.Code)
+	require.Contains(t, w.Body.String(), "task_plugin_bind_required")
+
+	// Payload > 64 KiB (e.g., 5000 models) is accepted by the 1 MiB body limit instead of failing JSON decode with 400.
+	rootEngine := contractEngine(1, common.RoleRootUser)
+	rootEngine.POST("/api/admin/upstreams/:id/keys/:key_id/channel", CreateManagedChannel)
+	models := make([]string, 5000)
+	for i := range models {
+		models[i] = fmt.Sprintf("model-name-%04d", i)
+	}
+	bigBody, err := common.Marshal(gin.H{"name": "big", "models": strings.Join(models, ",")})
+	require.NoError(t, err)
+	require.Greater(t, len(bigBody), 65536)
+	wBig := contractRequest(t, rootEngine, "POST", "/api/admin/upstreams/999/keys/7/channel", bigBody)
+	// Account 999 does not exist, proving the 80 KiB body passed decoding and reached the service layer (404, not 400).
+	require.Equal(t, http.StatusNotFound, wBig.Code)
 }

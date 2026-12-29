@@ -7,7 +7,12 @@ import TextInput from '@/components/common/TextInput.vue'
 import VendorLogo from '@/components/console/models/VendorLogo.vue'
 import { resolveModelProvider } from '@/utils/modelProvider'
 
-const props = defineProps<{ open: boolean; models: string[] }>()
+const props = defineProps<{
+  open: boolean
+  models: string[]
+  notice?: string
+  warning?: string
+}>()
 const emit = defineEmits<{ close: []; apply: [models: string[]] }>()
 const { t } = useI18n()
 const search = ref('')
@@ -56,6 +61,22 @@ function toggle(models: string[], checked: boolean) {
       :aria-label="t('channels.searchFetchedModels')"
       :placeholder="t('channels.searchFetchedModels')"
     />
+    <p
+      v-if="notice"
+      role="status"
+      data-fetched-models-notice
+      class="mt-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)]"
+    >
+      {{ notice }}
+    </p>
+    <p
+      v-if="warning"
+      role="status"
+      data-fetched-models-warning
+      class="mt-2 rounded-lg border border-[var(--status-warning)] bg-[var(--status-warning-soft)] px-3 py-2 text-xs leading-relaxed text-[var(--status-warning-text)]"
+    >
+      {{ warning }}
+    </p>
     <p class="my-3 text-sm text-[var(--text-secondary)]">
       {{ t('channels.fetchedSelectionHint', { count: selected.length }) }}
     </p>

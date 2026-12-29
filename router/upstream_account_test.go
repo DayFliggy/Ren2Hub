@@ -74,7 +74,7 @@ func TestUpstreamRoutesAuthzPermissionsAndRetiredGroups(t *testing.T) {
 		{"POST", "/auth/verify", admin, `{"challenge":"fixture","code":"004200"}`, 403},
 		{"PATCH", "/1", admin, `{"base_url":"https://new.invalid"}`, 400},
 		{"POST", "/1/keys", admin, `{"name":"x"}`, 403},
-		{"POST", "/1/keys/7/bind", patRaw, `{"channel_id":8}`, 403}, {"POST", "/1/keys/7/channel", patRaw, `{"name":"x"}`, 403},
+		{"POST", "/1/keys/7/bind", patRaw, `{"channel_id":8}`, 403}, {"POST", "/1/keys/7/models", patRaw, `{}`, 403}, {"POST", "/1/models", patRaw, `{}`, 403}, {"POST", "/1/keys/7/channel", patRaw, `{"name":"x"}`, 403},
 		{"POST", "/1/channels", patRaw, `{"name":"x","new_key":{"name":"x"}}`, 403}, {"PATCH", "/1/bindings/8", patRaw, `{"ratio_sync_enabled":true}`, 403}, {"POST", "/1/bindings/8/reverify", patRaw, "", 403}, {"DELETE", "/1/bindings/8", patRaw, "", 403},
 	} {
 		w := call(tc.method, tc.path, tc.bearer, tc.body)
@@ -92,6 +92,8 @@ func TestUpstreamRoutesAuthzPermissionsAndRetiredGroups(t *testing.T) {
 	for _, bearer := range []string{patRaw, channelPAT, session} {
 		for _, op := range []struct{ method, path, body string }{
 			{"POST", "/1/keys/7/bind", fmt.Sprintf(`{"channel_id":%d}`, ch.Id)},
+			{"POST", "/1/keys/7/models", `{}`},
+			{"POST", "/1/models", `{}`},
 			{"POST", "/1/keys/7/channel", `{"name":"new","models":"m"}`},
 			{"POST", "/1/channels", `{"name":"new","models":"m","new_key":{"name":"new"}}`},
 			{"PATCH", fmt.Sprintf("/1/bindings/%d", ch.Id), `{"ratio_sync_enabled":true}`},

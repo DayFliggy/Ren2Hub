@@ -189,3 +189,43 @@ func (a *upstreamAdapter) sub2Snapshot(ctx context.Context) (UpstreamSnapshot, e
 	}
 	return snap, nil
 }
+
+func (a *upstreamAdapter) sub2AvailableModels(ctx context.Context, groupID int, groupName string) ([]string, bool, error) {
+	var channels []struct {
+		Platforms []struct {
+			Groups []struct {
+				ID   int    `json:"id"`
+				Name string `json:"name"`
+			} `json:"groups"`
+			SupportedModels []struct {
+				Name string `json:"name"`
+			} `json:"supported_models"`
+		} `json:"platforms"`
+	}
+	if err := a.call(ctx, http.MethodGet, "/api/v1/channels/available", nil, &channels, nil); err != nil {
+		return nil, false, err
+	}
+	targetName := strings.TrimSpace(groupName)
+	var models []string
+	for _, ch := range channels {
+		for _, sec := range ch.Platforms {
+			matched := groupID <= 0 && targetName == ""
+			if !matched {
+				for _, g := range sec.Groups {
+					if (groupID > 0 && g.ID == groupID) || (groupID <= 0 && targetName != "" && g.Name == targetName) {
+						matched = true
+						break
+					}
+				}
+			}
+			if !matched {
+				continue
+			}
+			for _, m := range sec.SupportedModels {
+				models = append(models, m.Name)
+			}
+		}
+	}
+	normalized, truncated := normalizeUpstreamModelIDs(models)
+	return normalized, truncated, nil
+}

@@ -158,6 +158,36 @@ export interface UpstreamChannelInput {
   name: string
   models: string
   base_url?: string
+  model_mapping?: string
+  priority?: number
+  weight?: number
+  max_concurrency?: number
+  test_model?: string
+  auto_ban?: number
+  tag?: string
+  remark?: string
+  header_override?: string
+  param_override?: string
+  status_code_mapping?: string
+  system_prompt?: string
+  system_prompt_override?: boolean
+  upstream_model_update_check_enabled?: boolean
+  upstream_model_update_auto_sync_enabled?: boolean
+  task_extend_plugin_keys?: string[]
+}
+
+export interface UpstreamModelFetchInput {
+  group?: string
+  group_id?: number
+  base_url?: string
+}
+
+export type UpstreamModelSource = 'key' | 'group_catalog'
+
+export interface UpstreamModelFetchResult {
+  models: string[]
+  source: UpstreamModelSource
+  truncated: boolean
 }
 
 export interface UpstreamBindingUpdate {
@@ -684,6 +714,22 @@ export function parseUpstreamBillingDetail(
   }
 }
 
+export function parseUpstreamModelFetchResult(
+  value: unknown,
+  endpoint = root
+): UpstreamModelFetchResult {
+  if (!isRecord(value)) invalidResponse(endpoint)
+  const source = value.source
+  if (source !== 'key' && source !== 'group_catalog') {
+    invalidResponse(endpoint)
+  }
+  return {
+    models: parseStringArray(value.models, endpoint),
+    source,
+    truncated: requiredBoolean(value.truncated, endpoint),
+  }
+}
+
 export function parseUpstreamBillingSyncResult(
   value: unknown,
   endpoint = root
@@ -898,6 +944,29 @@ export const upstreamsApi = {
       { channel_id: positiveId(channelId, root) },
       signal
     )
+  },
+  async fetchModels(
+    id: number,
+    input?: UpstreamModelFetchInput,
+    signal?: AbortSignal
+  ): Promise<UpstreamModelFetchResult> {
+    const url = accountPath(id, '/models')
+    const value = await call(() =>
+      api.post<unknown>(url, input ?? {}, remote(signal))
+    )
+    return parseUpstreamModelFetchResult(value, url)
+  },
+  async fetchModelsForKey(
+    id: number,
+    keyId: number,
+    input?: Pick<UpstreamModelFetchInput, 'base_url'>,
+    signal?: AbortSignal
+  ): Promise<UpstreamModelFetchResult> {
+    const url = keyPath(id, keyId, '/models')
+    const value = await call(() =>
+      api.post<unknown>(url, input ?? {}, remote(signal))
+    )
+    return parseUpstreamModelFetchResult(value, url)
   },
   async createChannelFromKey(
     id: number,

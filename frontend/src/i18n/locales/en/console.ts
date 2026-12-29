@@ -813,7 +813,33 @@ export default {
     advancedTitle: 'Advanced settings',
     advancedSummary: 'Balance queries, model and IP restrictions',
     advancedConfigured: '{count} configured',
+    sectionBasic: 'Basic information',
+    sectionBasicDesc: 'Give this API key a clear name for identification.',
+    sectionLimits: 'Expiration & quota',
+    sectionLimitsDesc:
+      'Optionally cap when this key expires and how much quota it can spend.',
+    sectionRouting: 'Routing policy',
+    sectionRoutingDesc:
+      'Configure routing mode and maximum channel multiplier for this key.',
+    sectionBatch: 'Batch creation',
+    sectionBatchDesc:
+      'Create multiple keys with the same settings; extra keys get a random suffix.',
     nameLabel: 'Name',
+    nameBytes: '{bytes} / 50 bytes',
+    nameRequired: 'Enter a key name',
+    nameTooLong: 'Key name max 50 bytes (now {bytes})',
+    batchCountLabel: 'Quantity',
+    batchCountHint:
+      '1 to 20 keys; the first keeps the name, extras add a random suffix.',
+    batchCountInvalid: 'Enter a whole number between 1 and 20',
+    batchCreated: 'Created {count} keys',
+    batchPartialCreated:
+      'Created {created} of {total} keys; remaining failed: {error}',
+    batchResumeRemaining: 'Create remaining {remaining}',
+    batchUncertainOutcome:
+      'Outcome for key #{index} is uncertain (timeout or network error). Confirmed {created} of {total}. Close and check the key list before retrying to avoid duplicates.',
+    detailLoadFailed:
+      'Could not refresh latest key details. Retry loading before saving.',
     allowUserQuotaQuery: 'Allow querying account balance',
     allowUserQuotaQueryHint:
       'Anyone holding this key can query your account’s available and used quota.',
@@ -821,12 +847,28 @@ export default {
     modelsLabel: 'Model limits (empty = no limit)',
     modelsPlaceholder: 'Search models…',
     quotaLabel: 'Quota',
+    quotaTokensLabel: 'Available budget (Tokens)',
+    quotaTokensPlaceholder: 'e.g. 500000',
+    quotaDisplayPreview: 'Approx. {amount} in site display currency',
+    quotaInvalid: 'Enter a valid non-negative quota amount',
+    quotaTokensInvalid: 'Enter a non-negative integer in Tokens mode',
     unlimitedQuota: 'Unlimited quota',
     ipLabel: 'IP limits (one per line, optional)',
     ipPlaceholder: '120.244.0.0/16',
+    ipSecurityHint:
+      'Do not rely solely on IP restrictions; client IPs can be spoofed. Combine with Nginx, CDN, or gateway controls.',
     expireLabel: 'Expires',
+    expiryPresetsLabel: 'Expiry presets',
+    expiryPresets: {
+      '1h': '1 hour',
+      '1d': '1 day',
+      '7d': '7 days',
+      '1m': '1 month',
+      '1y': '1 year',
+    },
     neverExpire: 'Never',
     expireInvalid: 'Enter a valid expiration time or turn expiration off.',
+    fixHighlightedFields: 'Please fix the highlighted fields before saving',
     revealTitle: 'Full key',
     revealNote: 'Store the full key securely.',
     created: 'Key created',
@@ -1372,6 +1414,71 @@ export default {
     insertClaudeCachePreset: 'Insert Claude prompt cache key preset',
     parameterOverrides: 'Parameter overrides JSON',
     headerOverrides: 'Header overrides JSON',
+    statusCodeMapping: 'Status code mapping JSON',
+    statusCodeMappingHint:
+      'Optional JSON mapping upstream HTTP status codes, e.g. {\'{\'}"400": "500"{\'}\'}.',
+    invalidStatusCodeMapping:
+      'Status code mapping must be a valid JSON object with HTTP status codes (100–599) as strings or numbers.',
+    proxyUrl: 'HTTP / SOCKS proxy URL',
+    proxyUrlHint:
+      'Optional, e.g. http://127.0.0.1:7890 or socks5://127.0.0.1:1080; leave blank for direct.',
+    systemPrompt: 'System prompt',
+    systemPromptHint:
+      'Optional system prompt injected into requests routed through this channel.',
+    systemPromptOverride: 'Override client system prompt',
+    systemPromptOverrideHint:
+      'Replace the incoming system prompt instead of prepending.',
+    testModel: 'Test model',
+    testModelHint:
+      'Optional default model used for channel tests; defaults to the first model when blank.',
+    autoBan: 'Auto-disable on upstream errors',
+    autoBanHint:
+      'Automatically disable this channel when upstream returns auth or quota exhaustion errors.',
+    channelTag: 'Channel tag',
+    channelTagHint: 'Optional tag for grouping and filtering channels.',
+    channelRemark: 'Channel remark',
+    channelRemarkHint: 'Optional note visible to admins only (max 255 chars).',
+    remarkTooLong: 'Remark must not exceed 255 characters.',
+    upstreamModelCheckEnabled: 'Check upstream model changes',
+    upstreamModelCheckEnabledHint:
+      'Periodically compare upstream available models to detect additions and removals.',
+    upstreamModelAutoSyncEnabled: 'Auto-sync upstream models',
+    upstreamModelAutoSyncEnabledHint:
+      'Automatically apply detected upstream model updates (requires change detection).',
+    dedupeBatchKeys: 'Deduplicate keys',
+    dedupeBatchKeysDone:
+      'Removed {removed} duplicate or blank keys; {total} remaining.',
+    dedupeBatchKeysNone: 'No duplicate keys found.',
+    importVertexJsonFiles: 'Import JSON files',
+    vertexJsonFilesImported:
+      'Imported {count} Vertex service-account JSON entries.',
+    vertexJsonFilesInvalid: 'File #{index} is not a valid JSON object.',
+    vertexJsonFilesReadFailed:
+      'Failed to read selected JSON files. Please retry.',
+    advancedGroupRouting: 'Routing & capacity',
+    advancedGroupConnection: 'Connection & overrides',
+    advancedGroupOperations: 'Operations & model sync',
+    quickFillVendorModels: 'Fill vendor models',
+    vendorModelsFilled: 'Filled {count} vendor models',
+    vendorModelsNotFound: 'No matching prefill group found for this vendor',
+    missingMappingModelsWarning:
+      'These mapped aliases are missing from the models list and cannot be routed: {models}',
+    appendMissingMappingModels: 'Add missing to models',
+    missingMappingConfirmTitle: 'Add missing mapped aliases?',
+    missingMappingConfirmBody:
+      'Model mapping includes aliases not in the models list ({models}). Missing aliases cannot be routed. Add them before saving?',
+    missingMappingConfirmAppend: 'Add and save',
+    batchRedirect: 'Batch redirect',
+    batchRedirectAddPrefix: 'Add prefix alias',
+    batchRedirectStripPrefix: 'Strip prefix alias',
+    batchRedirectPrefixPlaceholder: 'e.g. openai/ or pro-',
+    batchRedirectApply: 'Generate mappings',
+    batchRedirectApplied: 'Generated {count} mappings and added aliases',
+    batchRedirectPartial:
+      'Generated {count} mappings (skipped {conflicts} conflicts and {cycles} cycles)',
+    batchRedirectSkippedOnly:
+      'No mappings added (skipped {conflicts} conflicts and {cycles} cycles)',
+    batchRedirectNoMatch: 'No models matched the batch redirect rule',
     jsonOverridesHint:
       'Enter a JSON object; leave empty to clear overrides. The server validates on save.',
     invalidOverrides: 'Overrides must be valid JSON objects.',
@@ -1652,7 +1759,8 @@ export default {
     sectionModels: 'Models',
     sectionModelsDesc: 'Published models and model remapping rules.',
     sectionAdvanced: 'Advanced settings',
-    sectionAdvancedDesc: 'Routing priority, weight and capacity ratios.',
+    sectionAdvancedDesc:
+      'Routing priority, proxy overrides, system prompt, and model auto-sync.',
     // Basic section
     enabledLabel: 'Enabled',
     enabledDesc: 'Enable or disable this channel',
@@ -1708,6 +1816,10 @@ export default {
     modelMappingInvalidJson: 'Model mapping is not valid JSON',
     modelMappingNotObject: 'Model mapping must be a JSON object',
     modelMappingValueNotString: 'Model mapping values must be strings: {key}',
+    modelMappingEmptySource: 'A mapping row is missing its source model name',
+    modelMappingEmptyTarget: 'Mapping "{key}" requires a target model name',
+    modelMappingDuplicateKey: 'Duplicate source model mapping: {key}',
+    modelMappingCycleError: 'Model mapping contains a cycle: {cycle}',
     addMapping: '+ Add mapping',
     // Advanced section
     channelRatioHint: 'Channel billing ratio. 1.0 = normal, 0.5 = half price.',

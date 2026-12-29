@@ -37,11 +37,11 @@ func writeUpstreamResult(c *gin.Context, data any, err error) {
 	code := err.Error()
 	status := http.StatusInternalServerError
 	switch code {
-	case "remote_key_already_bound", "remote_key_locate_ambiguous", "upstream_account_changed", "channel_changed", "credential_undecryptable", "reauth_required", "account_inactive", "remote_pat_limit":
+	case "remote_key_already_bound", "remote_key_locate_ambiguous", "upstream_account_changed", "channel_changed", "credential_undecryptable", "reauth_required", "account_inactive", "remote_pat_limit", "upstream_key_inactive":
 		status = http.StatusConflict
 	case "remote_key_not_found":
 		status = http.StatusNotFound
-	case "channel_key_mismatch", "invalid_base_url", "invalid_proxy_url", "invalid_upstream_request", "unsupported_platform", "challenge_invalid", "invalid_ratio_sync_factor", "invalid_recharge_price_cny", "invalid_key_name", "invalid_account_name", "invalid_credentials", "invalid_expires_at", "invalid_expired_time", "invalid_verification_code", "upstream_channel_base_url_required":
+	case "channel_key_mismatch", "invalid_base_url", "invalid_proxy_url", "invalid_upstream_request", "unsupported_platform", "challenge_invalid", "invalid_ratio_sync_factor", "invalid_recharge_price_cny", "invalid_key_name", "invalid_account_name", "invalid_credentials", "invalid_expires_at", "invalid_expired_time", "invalid_verification_code", "upstream_channel_base_url_required", "upstream_models_key_required", "invalid_channel_model_too_long":
 		status = http.StatusBadRequest
 	case "legacy_user_mismatch", "newapi_password_key_missing", "legacy_login_unavailable":
 		status = http.StatusBadRequest
@@ -69,8 +69,17 @@ func writeUpstreamResult(c *gin.Context, data any, err error) {
 	upstreamFailure(c, status, code)
 }
 
+const (
+	defaultUpstreamBodyLimit = 65536
+	channelUpstreamBodyLimit = 1 << 20 // 1 MiB: accommodates up to 5000 models plus mappings and overrides
+)
+
 func upstreamBody(c *gin.Context, dst any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(c.Writer, c.Request.Body, 65536))
+	return upstreamBodyWithLimit(c, dst, defaultUpstreamBodyLimit)
+}
+
+func upstreamBodyWithLimit(c *gin.Context, dst any, limit int64) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(c.Writer, c.Request.Body, limit))
 	dec.DisallowUnknownFields()
 	// Decode through a pointer so JSON null cannot pass as an empty object.
 	if err := dec.Decode(&dst); err != nil || dst == nil || dec.Decode(&struct{}{}) != io.EOF {
@@ -400,6 +409,56 @@ func BindManagedChannel(c *gin.Context) {
 	}
 	writeUpstreamResult(c, nil, service.BindManagedChannel(c.Request.Context(), id, key, body.ChannelID))
 }
+func optionalUpstreamBody(c *gin.Context, dst any) bool {
+	if c.Request.Body == nil || c.Request.ContentLength == 0 {
+		return true
+	}
+	raw, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, 65536))
+	if err != nil {
+		upstreamFailure(c, 400, "invalid_upstream_request")
+		return false
+	}
+	if len(strings.TrimSpace(string(raw))) == 0 {
+		return true
+	}
+	dec := json.NewDecoder(strings.NewReader(string(raw)))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&dst); err != nil || dst == nil || dec.Decode(&struct{}{}) != io.EOF {
+		upstreamFailure(c, 400, "invalid_upstream_request")
+		return false
+	}
+	return true
+}
+
+func FetchManagedUpstreamModels(c *gin.Context) {
+	extra := ""
+	if c.Param("key_id") != "" {
+		extra = "key_id"
+	}
+	id, keyID, ok := upstreamIDs(c, extra)
+	if !ok {
+		return
+	}
+	var body struct {
+		Group   string `json:"group"`
+		GroupID int    `json:"group_id"`
+		BaseURL string `json:"base_url"`
+	}
+	if !optionalUpstreamBody(c, &body) {
+		return
+	}
+	if body.GroupID < 0 {
+		upstreamFailure(c, 400, "invalid_upstream_request")
+		return
+	}
+	models, err := service.FetchManagedUpstreamModels(c.Request.Context(), id, service.UpstreamModelFetchInput{
+		KeyID:   keyID,
+		Group:   body.Group,
+		GroupID: body.GroupID,
+		BaseURL: body.BaseURL,
+	})
+	writeUpstreamResult(c, models, err)
+}
 func CreateManagedChannel(c *gin.Context) {
 	extra := ""
 	if c.Param("key_id") != "" {
@@ -410,19 +469,57 @@ func CreateManagedChannel(c *gin.Context) {
 		return
 	}
 	var body struct {
-		Name    string                    `json:"name"`
-		Models  string                    `json:"models"`
-		BaseURL string                    `json:"base_url"`
-		NewKey  *service.UpstreamKeyInput `json:"new_key"`
+		Name                               string                    `json:"name"`
+		Models                             string                    `json:"models"`
+		BaseURL                            string                    `json:"base_url"`
+		NewKey                             *service.UpstreamKeyInput `json:"new_key"`
+		ModelMapping                       string                    `json:"model_mapping"`
+		Priority                           *int64                    `json:"priority"`
+		Weight                             *uint                     `json:"weight"`
+		MaxConcurrency                     *int                      `json:"max_concurrency"`
+		TestModel                          string                    `json:"test_model"`
+		AutoBan                            *int                      `json:"auto_ban"`
+		Tag                                string                    `json:"tag"`
+		Remark                             string                    `json:"remark"`
+		HeaderOverride                     string                    `json:"header_override"`
+		ParamOverride                      string                    `json:"param_override"`
+		StatusCodeMapping                  string                    `json:"status_code_mapping"`
+		SystemPrompt                       string                    `json:"system_prompt"`
+		SystemPromptOverride               bool                      `json:"system_prompt_override"`
+		UpstreamModelUpdateCheckEnabled    bool                      `json:"upstream_model_update_check_enabled"`
+		UpstreamModelUpdateAutoSyncEnabled bool                      `json:"upstream_model_update_auto_sync_enabled"`
+		TaskExtendPluginKeys               []string                  `json:"task_extend_plugin_keys"`
 	}
-	if !upstreamBody(c, &body) {
+	if !upstreamBodyWithLimit(c, &body, channelUpstreamBodyLimit) {
 		return
 	}
 	if (key == 0) != (body.NewKey != nil) {
 		upstreamFailure(c, 400, "invalid_upstream_request")
 		return
 	}
-	channelID, err := service.CreateManagedChannel(c.Request.Context(), id, key, body.NewKey, body.Name, body.Models, body.BaseURL)
+	if len(body.TaskExtendPluginKeys) > 0 && !middleware.CanWithAccessToken(c, authz.TaskPluginBind) {
+		upstreamFailure(c, 403, "task_plugin_bind_required")
+		return
+	}
+	opts := &service.UpstreamChannelCreateOptions{
+		ModelMapping:                       body.ModelMapping,
+		Priority:                           body.Priority,
+		Weight:                             body.Weight,
+		MaxConcurrency:                     body.MaxConcurrency,
+		TestModel:                          body.TestModel,
+		AutoBan:                            body.AutoBan,
+		Tag:                                body.Tag,
+		Remark:                             body.Remark,
+		HeaderOverride:                     body.HeaderOverride,
+		ParamOverride:                      body.ParamOverride,
+		StatusCodeMapping:                  body.StatusCodeMapping,
+		SystemPrompt:                       body.SystemPrompt,
+		SystemPromptOverride:               body.SystemPromptOverride,
+		UpstreamModelUpdateCheckEnabled:    body.UpstreamModelUpdateCheckEnabled,
+		UpstreamModelUpdateAutoSyncEnabled: body.UpstreamModelUpdateAutoSyncEnabled,
+		TaskExtendPluginKeys:               body.TaskExtendPluginKeys,
+	}
+	channelID, err := service.CreateManagedChannelWithOptions(c.Request.Context(), id, key, body.NewKey, body.Name, body.Models, body.BaseURL, opts)
 	writeUpstreamResult(c, gin.H{"channel_id": channelID}, err)
 }
 func EditManagedBinding(c *gin.Context) {

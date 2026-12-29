@@ -23,6 +23,17 @@ import { useAuthStore } from '@/stores/auth'
 import UpstreamCreateChannelModal from '../UpstreamCreateChannelModal.vue'
 import fixture from '../../../../../tests/fixtures/native/upstreams.get.json'
 
+vi.mock('@/features/task-plugins/api', () => ({
+  getTaskPluginOptions: vi.fn().mockResolvedValue([
+    {
+      key: 'kling',
+      name: 'Kling',
+      models: ['kling-v1'],
+      upstreams: ['new_api'],
+    },
+  ]),
+}))
+
 function makeAccount(patch: Partial<UpstreamAccount> = {}): UpstreamAccount {
   const base = structuredClone(
     fixture.list.data[0]
@@ -511,5 +522,388 @@ describe('UpstreamCreateChannelModal', () => {
 
     closeBtn!.click()
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('fetches upstream models from an existing key and appends selected models via picker', async () => {
+    const fetchSpy = vi
+      .spyOn(upstreamsApi, 'fetchModelsForKey')
+      .mockResolvedValue({
+        models: ['gpt-5', 'claude-4', 'o4-mini'],
+        source: 'key',
+        truncated: false,
+      })
+
+    wrapper = mount(UpstreamCreateChannelModal, {
+      attachTo: document.body,
+      props: {
+        account: makeAccount({ platform: 'newapi' }),
+        remoteKey: makeKey({ id: 42 }),
+      },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+
+    const modelInput = document.body.querySelector<HTMLInputElement>(
+      'input[name="upstream-channel-models"]'
+    )!
+    modelInput.value = 'gpt-5'
+    modelInput.dispatchEvent(new Event('input'))
+    modelInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    await flushPromises()
+
+    const fetchBtn = document.body.querySelector<HTMLButtonElement>(
+      '[data-upstream-fetch-models]'
+    )!
+    expect(fetchBtn.disabled).toBe(false)
+    fetchBtn.click()
+    await flushPromises()
+
+    expect(fetchSpy).toHaveBeenCalledWith(4, 42, {}, expect.any(AbortSignal))
+    expect(
+      document.body.querySelector('[data-fetched-models-notice]')
+    ).toBeNull()
+    expect(
+      document.body.querySelector('[data-fetched-models-warning]')
+    ).toBeNull()
+
+    // Picker modal opens with all fetched models checked by default; uncheck o4-mini and apply
+    const o4Label = [...document.body.querySelectorAll('label')].find((el) =>
+      el.textContent?.includes('o4-mini')
+    )
+    const o4Checkbox = o4Label?.querySelector<HTMLInputElement>(
+      'input[type="checkbox"]'
+    )
+    expect(o4Checkbox).not.toBeNull()
+    o4Checkbox?.click()
+    await flushPromises()
+    const confirmBtn = document.body.querySelector<HTMLButtonElement>(
+      '[data-apply-fetched-models]'
+    )!
+    confirmBtn.click()
+    await flushPromises()
+
+    // Both gpt-5 and claude-4 are now selected without duplicating gpt-5 or adding o4-mini
+    const chips = [
+      ...document.body.querySelectorAll('[data-channel-model-chip]'),
+    ].map((el) => el.textContent?.trim())
+    expect(chips.some((c) => c?.includes('gpt-5'))).toBe(true)
+    expect(chips.some((c) => c?.includes('claude-4'))).toBe(true)
+    expect(chips.some((c) => c?.includes('o4-mini'))).toBe(false)
+    expect(chips.filter((c) => c?.includes('gpt-5'))).toHaveLength(1)
+  })
+
+  it('fetches upstream models in keyless mode with selected group, shows catalog notice and truncation warning, and surfaces key_required error', async () => {
+    const fetchSpy = vi
+      .spyOn(upstreamsApi, 'fetchModels')
+      .mockResolvedValueOnce({
+        models: ['gemini-2.5-pro'],
+        source: 'group_catalog',
+        truncated: true,
+      })
+      .mockRejectedValueOnce(
+        new ApiError('upstream_models_key_required', {
+          status: 400,
+          code: 'upstream_models_key_required',
+        })
+      )
+
+    wrapper = mount(UpstreamCreateChannelModal, {
+      attachTo: document.body,
+      props: {
+        account: makeAccount({
+          platform: 'sub2api',
+          upstream_groups: [
+            { id: 10, name: 'OpenAI', platform: 'openai', ratio: '1' },
+            { id: 11, name: 'AntiGroup', platform: 'antigravity', ratio: '2' },
+          ],
+        }),
+        remoteKey: null,
+      },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+
+    // Select AntiGroup (id=11) through the FilterSelect dropdown
+    const groupTrigger = [
+      ...document.body.querySelectorAll<HTMLButtonElement>(
+        'button[aria-haspopup="listbox"]'
+      ),
+    ].find((btn) => btn.textContent?.includes('默认分组'))!
+    expect(groupTrigger).toBeDefined()
+    groupTrigger.click()
+    await flushPromises()
+    const antiOption = [
+      ...document.body.querySelectorAll('[role="option"]'),
+    ].find((el) => el.textContent?.includes('AntiGroup')) as
+      HTMLElement | undefined
+    expect(antiOption).toBeDefined()
+    antiOption!.click()
+    await flushPromises()
+
+    const fetchBtn = document.body.querySelector<HTMLButtonElement>(
+      '[data-upstream-fetch-models]'
+    )!
+    fetchBtn.click()
+    await flushPromises()
+
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      4,
+      { group_id: 11 },
+      expect.any(AbortSignal)
+    )
+    expect(
+      document.body.querySelector('[data-fetched-models-notice]')?.textContent
+    ).toContain('上游分组目录')
+    expect(
+      document.body.querySelector('[data-fetched-models-warning]')?.textContent
+    ).toContain('5000')
+
+    // Close picker and trigger second fetch which returns upstream_models_key_required
+    const cancelButtons = [...document.body.querySelectorAll('button')].filter(
+      (btn) => btn.textContent?.trim() === '取消'
+    )
+    cancelButtons[cancelButtons.length - 1]?.click()
+    await flushPromises()
+
+    fetchBtn.click()
+    await flushPromises()
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      4,
+      { group_id: 11 },
+      expect.any(AbortSignal)
+    )
+    expect(
+      useToast().toasts.some((item) =>
+        item.message.includes('未开放无 Key 模型列表')
+      )
+    ).toBe(true)
+  })
+
+  it('cancels in-flight model fetch and ignores stale results when base URL changes', async () => {
+    let resolveFirst!: (v: {
+      models: string[]
+      source: 'key'
+      truncated: boolean
+    }) => void
+    let abortedSignal: AbortSignal | undefined
+    vi.spyOn(upstreamsApi, 'fetchModelsForKey').mockImplementationOnce(
+      (_id, _keyId, _input, signal) => {
+        abortedSignal = signal
+        return new Promise((resolve) => {
+          resolveFirst = resolve
+        })
+      }
+    )
+
+    wrapper = mount(UpstreamCreateChannelModal, {
+      attachTo: document.body,
+      props: {
+        account: makeAccount({ platform: 'newapi' }),
+        remoteKey: makeKey({ id: 42 }),
+      },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+
+    const baseUrlInput = document.body.querySelector<HTMLInputElement>(
+      'input[name="upstream-channel-base-url"]'
+    )!
+    baseUrlInput.value = 'https://upstream.example.com/a'
+    baseUrlInput.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    const fetchBtn = document.body.querySelector<HTMLButtonElement>(
+      '[data-upstream-fetch-models]'
+    )!
+    fetchBtn.click()
+    await flushPromises()
+    expect(abortedSignal?.aborted).toBe(false)
+
+    baseUrlInput.value = 'https://upstream.example.com/b'
+    baseUrlInput.dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(abortedSignal?.aborted).toBe(true)
+
+    resolveFirst({
+      models: ['stale-model-from-a'],
+      source: 'key',
+      truncated: false,
+    })
+    await flushPromises()
+    expect(
+      document.body.querySelector('[data-apply-fetched-models]')
+    ).toBeNull()
+  })
+
+  it('submits model mapping, appended missing aliases, advanced channel options, and NewAPI task plugins', async () => {
+    const createSpy = vi
+      .spyOn(upstreamsApi, 'createChannelFromKey')
+      .mockResolvedValue(88)
+
+    wrapper = mount(UpstreamCreateChannelModal, {
+      attachTo: document.body,
+      props: {
+        account: makeAccount({ platform: 'newapi' }),
+        remoteKey: makeKey({ id: 42 }),
+      },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+
+    // Enter one base model
+    const modelInput = document.body.querySelector<HTMLInputElement>(
+      'input[name="upstream-channel-models"]'
+    )!
+    modelInput.value = 'gpt-5'
+    modelInput.dispatchEvent(new Event('input'))
+    modelInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    await flushPromises()
+
+    // Switch mapping editor to JSON and add a missing alias
+    const jsonTab = [...document.body.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'JSON'
+    )!
+    jsonTab.click()
+    await flushPromises()
+    const mappingArea = document.body.querySelector<HTMLTextAreaElement>(
+      'textarea[name="upstream-channel-model-mapping"]'
+    )!
+    mappingArea.value = '{"alias-gpt":"gpt-5"}'
+    mappingArea.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    // Expand advanced settings and fill options + bind NewAPI plugin
+    document.body
+      .querySelector<HTMLButtonElement>('[data-upstream-advanced-toggle]')!
+      .click()
+    await flushPromises()
+
+    const setVal = (selector: string, val: string) => {
+      const el = document.body.querySelector<
+        HTMLInputElement | HTMLTextAreaElement
+      >(selector)!
+      el.value = val
+      el.dispatchEvent(new Event('input'))
+    }
+    setVal('input[name="upstream-channel-priority"]', '10')
+    setVal('input[name="upstream-channel-max-concurrency"]', '8')
+    setVal('input[name="upstream-channel-tag"]', 'vip')
+    setVal('textarea[name="upstream-channel-header-override"]', '{"X-A":"1"}')
+
+    const pluginSelect = document.body.querySelector<HTMLSelectElement>(
+      'select[name="upstream-channel-task-plugins"]'
+    )!
+    for (const opt of pluginSelect.options) {
+      opt.selected = opt.value === 'kling'
+    }
+    pluginSelect.dispatchEvent(new Event('change'))
+    await flushPromises()
+
+    // Submit triggers missing alias confirmation
+    document.body
+      .querySelector<HTMLButtonElement>('[data-upstream-channel-submit]')!
+      .click()
+    await flushPromises()
+    expect(createSpy).not.toHaveBeenCalled()
+
+    const confirmAppend = [...document.body.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === '补全并保存'
+    )!
+    confirmAppend.click()
+    await flushPromises()
+
+    expect(createSpy).toHaveBeenCalledWith(4, 42, {
+      name: 'plus',
+      models: 'gpt-5,kling-v1,alias-gpt',
+      model_mapping: '{"alias-gpt":"gpt-5"}',
+      priority: 10,
+      max_concurrency: 8,
+      tag: 'vip',
+      header_override: '{"X-A":"1"}',
+      task_extend_plugin_keys: ['kling'],
+    })
+    expect(wrapper.emitted('created')).toEqual([[88]])
+  })
+
+  it('rejects invalid advanced numeric inputs instead of silently omitting them and cancels in-flight model fetch on submit', async () => {
+    let resolveFetch!: (v: {
+      models: string[]
+      source: 'key'
+      truncated: boolean
+    }) => void
+    vi.spyOn(upstreamsApi, 'fetchModelsForKey').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve
+        })
+    )
+    const createSpy = vi
+      .spyOn(upstreamsApi, 'createChannelFromKey')
+      .mockResolvedValue(99)
+
+    wrapper = mount(UpstreamCreateChannelModal, {
+      attachTo: document.body,
+      props: {
+        account: makeAccount({ platform: 'newapi' }),
+        remoteKey: makeKey({ id: 42 }),
+      },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+
+    const modelInput = document.body.querySelector<HTMLInputElement>(
+      'input[name="upstream-channel-models"]'
+    )!
+    modelInput.value = 'gpt-5'
+    modelInput.dispatchEvent(new Event('input'))
+    modelInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    await flushPromises()
+
+    // Invalid maxConcurrency = -1 must block submission rather than omitting max_concurrency
+    document.body
+      .querySelector<HTMLButtonElement>('[data-upstream-advanced-toggle]')!
+      .click()
+    await flushPromises()
+    const concInput = document.body.querySelector<HTMLInputElement>(
+      'input[name="upstream-channel-max-concurrency"]'
+    )!
+    concInput.value = '-1'
+    concInput.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    document.body
+      .querySelector<HTMLButtonElement>('[data-upstream-channel-submit]')!
+      .click()
+    await flushPromises()
+    expect(createSpy).not.toHaveBeenCalled()
+
+    // Fix concurrency back to 0, start a model fetch, and immediately submit
+    concInput.value = '0'
+    concInput.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    document.body
+      .querySelector<HTMLButtonElement>('[data-upstream-fetch-models]')!
+      .click()
+    await flushPromises()
+
+    document.body
+      .querySelector<HTMLButtonElement>('[data-upstream-channel-submit]')!
+      .click()
+    await flushPromises()
+
+    // Late model fetch resolves after submission started: picker must not open
+    resolveFetch({
+      models: ['late-model'],
+      source: 'key',
+      truncated: false,
+    })
+    await flushPromises()
+    expect(
+      document.body.querySelector('[data-apply-fetched-models]')
+    ).toBeNull()
+    expect(createSpy).toHaveBeenCalledTimes(1)
   })
 })

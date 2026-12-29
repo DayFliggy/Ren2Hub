@@ -161,4 +161,120 @@ describe('channel model mapping', () => {
       expect(save).not.toHaveBeenCalled()
     }
   )
+
+  it('warns on missing mapping aliases and appends them on confirm before saving', async () => {
+    const save = await open('')
+    button('channels.modelMappingJson').click()
+    await flushPromises()
+
+    const mapping = '{"local-alias":"gpt-4o"}'
+    await typeMapping(mapping)
+
+    const notice = document.body.querySelector('[data-missing-mapping-models]')
+    expect(notice?.textContent).toContain(
+      'channels.missingMappingModelsWarning'
+    )
+
+    // Submitting prompts to append missing aliases rather than silently saving unroutable aliases
+    button('channels.saveChannel').click()
+    await flushPromises()
+    expect(save).not.toHaveBeenCalled()
+
+    const confirmAppend = [
+      ...document.body.querySelectorAll<HTMLButtonElement>('button'),
+    ].find(
+      (btn) =>
+        btn.textContent?.trim() === 'channels.missingMappingConfirmAppend'
+    )!
+    expect(confirmAppend).toBeDefined()
+    confirmAppend.click()
+    await flushPromises()
+
+    expect(save).toHaveBeenCalledOnce()
+    expect(save.mock.calls[0]![0].models).toBe('gpt-4o,local-alias')
+    expect(save.mock.calls[0]![0].model_mapping).toBe(mapping)
+  })
+
+  it('generates batch prefix redirects and adds aliases to models', async () => {
+    const save = await open('')
+    document.body
+      .querySelector<HTMLButtonElement>('[data-batch-redirect-toggle]')!
+      .click()
+    await flushPromises()
+
+    const prefixInput = document.body.querySelector<HTMLInputElement>(
+      'input[name="batch-redirect-prefix"]'
+    )!
+    prefixInput.value = 'pro/'
+    prefixInput.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    document.body
+      .querySelector<HTMLButtonElement>('[data-apply-batch-redirect]')!
+      .click()
+    await flushPromises()
+
+    expect(
+      document.body.querySelector('[data-missing-mapping-models]')
+    ).toBeNull()
+    button('channels.saveChannel').click()
+    await flushPromises()
+
+    expect(save).toHaveBeenCalledOnce()
+    expect(save.mock.calls[0]![0].models).toBe('gpt-4o,pro/gpt-4o')
+    expect(JSON.parse(save.mock.calls[0]![0].model_mapping)).toEqual({
+      'pro/gpt-4o': 'gpt-4o',
+    })
+  })
+
+  it('preserves existing visual mapping rows while typing a prefix that temporarily duplicates a key', async () => {
+    const save = await open('{"gpt":"x"}')
+    button('channels.addMapping').click()
+    await flushPromises()
+
+    const fromInputs = () => [
+      ...document.body.querySelectorAll<HTMLInputElement>(
+        '[role="dialog"] input[placeholder="gpt-4"]'
+      ),
+    ]
+    const toInputs = () => [
+      ...document.body.querySelectorAll<HTMLInputElement>(
+        '[role="dialog"] input[placeholder="gpt-4-turbo"]'
+      ),
+    ]
+
+    expect(fromInputs()).toHaveLength(2)
+    expect(toInputs()[0]!.value).toBe('x')
+
+    // Type g -> gp -> gpt -> gpt-4 into the second row
+    for (const partial of ['g', 'gp', 'gpt']) {
+      fromInputs()[1]!.value = partial
+      fromInputs()[1]!.dispatchEvent(new Event('input'))
+      await flushPromises()
+      expect(fromInputs()).toHaveLength(2)
+      expect(toInputs()[0]!.value).toBe('x')
+    }
+
+    // Complete second row as gpt-4 -> y
+    fromInputs()[1]!.value = 'gpt-4'
+    fromInputs()[1]!.dispatchEvent(new Event('input'))
+    toInputs()[1]!.value = 'y'
+    toInputs()[1]!.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    expect(button('channels.saveChannel').disabled).toBe(false)
+    // Add both aliases via missing-models button and save
+    document.body
+      .querySelector<HTMLButtonElement>('[data-append-missing-mapping-models]')!
+      .click()
+    await flushPromises()
+    button('channels.saveChannel').click()
+    await flushPromises()
+
+    expect(save).toHaveBeenCalledOnce()
+    expect(JSON.parse(save.mock.calls[0]![0].model_mapping)).toEqual({
+      gpt: 'x',
+      'gpt-4': 'y',
+    })
+  })
 })

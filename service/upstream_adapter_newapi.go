@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -394,4 +395,28 @@ func (a *upstreamAdapter) updateNewAPIKey(ctx context.Context, id int, in Upstre
 		return e
 	}
 	return a.call(ctx, "PUT", "/api/token/", body, nil, nil)
+}
+
+func (a *upstreamAdapter) newAPIModels(ctx context.Context, group string) ([]string, bool, error) {
+	path := "/api/user/models"
+	if trimmed := strings.TrimSpace(group); trimmed != "" {
+		path += "?group=" + url.QueryEscape(trimmed)
+	}
+	var raw common.RawMessage
+	if err := a.call(ctx, http.MethodGet, path, nil, &raw, nil); err != nil {
+		return nil, false, err
+	}
+	var direct []string
+	if err := common.Unmarshal(raw, &direct); err == nil {
+		models, truncated := normalizeUpstreamModelIDs(direct)
+		return models, truncated, nil
+	}
+	var wrapped struct {
+		Models *[]string `json:"models"`
+	}
+	if err := common.Unmarshal(raw, &wrapped); err == nil && wrapped.Models != nil {
+		models, truncated := normalizeUpstreamModelIDs(*wrapped.Models)
+		return models, truncated, nil
+	}
+	return nil, false, remoteError("upstream_invalid_response")
 }

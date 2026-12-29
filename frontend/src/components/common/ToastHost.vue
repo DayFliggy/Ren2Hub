@@ -19,7 +19,7 @@ const toneVar: Record<ToastType, string> = {
        stay clickable and announced. -->
   <Teleport to="body">
     <div
-      class="pointer-events-none fixed inset-x-4 bottom-5 z-[var(--z-toast)] flex flex-col gap-2 sm:bottom-auto sm:left-auto sm:right-5 sm:top-5 sm:w-80"
+      class="pointer-events-none fixed inset-x-4 bottom-20 z-[var(--z-toast)] flex flex-col gap-2 sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-[4.75rem] sm:w-96 sm:-translate-x-1/2"
     >
       <TransitionGroup name="toast">
         <div
@@ -75,12 +75,12 @@ const toneVar: Record<ToastType, string> = {
   opacity: 0;
   transform: translateY(16px);
 }
-/* From sm the stack sits in the top-right corner and slides in sideways;
-   below it spans the width, so it rises from the bottom edge. */
+/* From sm the stack sits centered below the topbar and drops in vertically;
+   below it sits above modal footers and rises from the bottom. */
 @media (min-width: 640px) {
   .toast-enter-from,
   .toast-leave-to {
-    transform: translateX(16px);
+    transform: translateY(-12px);
   }
 }
 </style>

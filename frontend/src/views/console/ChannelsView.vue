@@ -50,6 +50,7 @@ import ChannelMobileList from '@/components/console/channels/ChannelMobileList.v
 import ChannelModelSyncDialog from '@/components/console/channels/ChannelModelSyncDialog.vue'
 import ChannelProviderStatus from '@/components/console/channels/ChannelProviderStatus.vue'
 import ChannelStatusBadge from '@/components/console/channels/ChannelStatusBadge.vue'
+import PluginLoginDialog from '@/features/channels/components/PluginLoginDialog.vue'
 import ChannelTestModal from '@/components/console/channels/ChannelTestModal.vue'
 import ChannelTestPickerDialog from '@/components/console/channels/ChannelTestPickerDialog.vue'
 import ChannelToolbarMenu from '@/components/console/channels/ChannelToolbarMenu.vue'
@@ -218,6 +219,7 @@ const {
 } = useChannelProfitSummaries(rows, canRead)
 const editingUpstreamRatio = ref<AdminChannel | null>(null)
 const bindingUpstreamChannel = ref<AdminChannel | null>(null)
+const postCreateLoginChannelId = ref<number | null>(null)
 
 const route = useRoute()
 const router = useRouter()
@@ -2088,6 +2090,22 @@ function routeQualitySummary(row: AdminChannelTableRow) {
       :fetch-models="fetchUpstreamModels"
       @close="closeForm"
       @open-upstream-ratio="openRatioFromForm"
+      @login-created="
+        (channelId) => {
+          postCreateLoginChannelId = channelId
+        }
+      "
+    />
+    <PluginLoginDialog
+      v-if="postCreateLoginChannelId !== null"
+      :channel-id="postCreateLoginChannelId"
+      @close="postCreateLoginChannelId = null"
+      @done="
+        () => {
+          postCreateLoginChannelId = null
+          void load({ background: true })
+        }
+      "
     />
     <ChannelModelSyncDialog
       :channel="syncingModels"

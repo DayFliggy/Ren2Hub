@@ -1,5 +1,11 @@
 export const channelProviderMessages = {
   'zh-CN': {
+    azureApiVersion: 'Azure 默认 API 版本',
+    azureApiVersionHint:
+      '例如 2024-06-01 或 2025-01-01-preview，留空使用上游默认。',
+    azureResponsesVersion: 'Azure Responses API 版本',
+    azureResponsesVersionHint:
+      '仅用于 Responses 接口，例如 preview 或 2025-04-01-preview。',
     awsApiType: 'AWS 接口',
     awsKeyType: 'AWS 凭证类型',
     awsAccessKey: 'Access Key / Secret Access Key',
@@ -21,10 +27,19 @@ export const channelProviderMessages = {
       '标准 Vertex API 填写项目 ID；Express 模式留空。服务账号使用 JSON 中的项目。',
     region: 'Vertex 区域',
     regionHint:
-      '例如 global、us、eu 或 us-central1，也可填写按模型映射的 JSON。',
+      '后端要求包含 "default" 字段的 JSON 对象，例如 {\'{\'}"default": "us-central1"{\'}\'}。',
+    regionJsonWarning:
+      '当前输入不是包含 "default" 字段的 JSON 对象，后端可能会拒绝保存。',
+    regionWrapJson: '包装为默认区域 JSON',
     regionRequired: '请填写 Vertex 区域。',
   },
   en: {
+    azureApiVersion: 'Azure default API version',
+    azureApiVersionHint:
+      'For example 2024-06-01 or 2025-01-01-preview; leave empty for default.',
+    azureResponsesVersion: 'Azure Responses API version',
+    azureResponsesVersionHint:
+      'Used for the Responses API only, e.g. preview or 2025-04-01-preview.',
     awsApiType: 'AWS API',
     awsKeyType: 'AWS credential type',
     awsAccessKey: 'Access Key / Secret Access Key',
@@ -46,7 +61,10 @@ export const channelProviderMessages = {
       'Enter the project for the standard Vertex API; leave empty for express mode. Service accounts use the project in their JSON.',
     region: 'Vertex region',
     regionHint:
-      'For example global, us, eu or us-central1, or a per-model JSON map.',
+      'Backend expects a JSON object with a "default" field, e.g. {\'{\'}"default": "us-central1"{\'}\'}.',
+    regionJsonWarning:
+      'Current value is not a JSON object with a "default" field and may be rejected by the backend.',
+    regionWrapJson: 'Wrap as default region JSON',
     regionRequired: 'Enter a Vertex region.',
   },
 }

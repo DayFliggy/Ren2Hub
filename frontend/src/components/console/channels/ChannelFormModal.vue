@@ -45,6 +45,13 @@ import type { TaskPluginOption } from '@/features/task-plugins/types'
 import { metadataApi, type PrefillGroup } from '@/api/adminManagement'
 import { appendModelNames } from '@/utils/modelEndpoints'
 import { isValidChannelRatio } from '@/utils/channelRatio'
+import {
+  dedupeBatchKeys,
+  findMissingMappingModels,
+  isValidStatusCodeMapping,
+  parseVertexJsonFiles,
+  reconcileBoundPluginModels,
+} from '@/utils/channelModelMapping'
 import { parseModelMapping } from '@/utils/modelMapping'
 import { useAuthStore } from '@/stores/auth'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -54,6 +61,7 @@ import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
 import FormField from '@/components/common/FormField.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import AdvancedChannelEditor from './AdvancedChannelEditor.vue'
+import ChannelModelMappingEditor from './ChannelModelMappingEditor.vue'
 import ProviderChannelSettings from './ProviderChannelSettings.vue'
 import FetchedModelsDialog from './FetchedModelsDialog.vue'
 import HiddenOverrideNotice from './HiddenOverrideNotice.vue'
@@ -103,6 +111,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: []
   'open-upstream-ratio': []
+  'login-created': [channelId: number]
 }>()
 
 const { t, locale } = useI18n()
@@ -134,18 +143,35 @@ const advancedOpen = ref(false)
 const originalSetting = ref<Record<string, unknown>>({})
 const originalOtherSettings = ref<Record<string, unknown>>({})
 const settingsError = ref('')
+const azureApiVersion = ref('')
+const azureResponsesVersion = ref('')
 const awsApiType = ref('invoke_model')
 const awsKeyType = ref('ak_sk')
 const vertexKeyType = ref('json')
 const vertexApiVersion = ref('')
 const vertexProjectId = ref('')
 const vertexRegion = ref('')
+const proxyUrl = ref('')
+const systemPrompt = ref('')
+const systemPromptOverride = ref(false)
+const statusCodeMapping = ref('')
+const testModel = ref('')
+const autoBan = ref(true)
+const channelTag = ref('')
+const channelRemark = ref('')
+const upstreamModelCheckEnabled = ref(false)
+const upstreamModelAutoSyncEnabled = ref(false)
 const responsesWebSocket = ref(false)
 const passThroughBody = ref(false)
 const noChargeEmptyFailure = ref(false)
 const tlsInsecureSkipVerify = ref(false)
 const paramOverride = ref('')
 const headerOverride = ref('')
+const missingMappingConfirm = ref<string[] | null>(null)
+const vertexFileInput = ref<HTMLInputElement | null>(null)
+const mappingEditorRef = ref<InstanceType<
+  typeof ChannelModelMappingEditor
+> | null>(null)
 const fieldSettings = reactive<Partial<Record<ChannelSettingField, boolean>>>(
   {}
 )
@@ -154,6 +180,10 @@ const visibleFieldSettings = computed(() =>
     (field.types as readonly number[]).includes(form.type)
   )
 )
+const validStatusCodeMapping = computed(() =>
+  isValidStatusCodeMapping(statusCodeMapping.value)
+)
+const validRemark = computed(() => channelRemark.value.length <= 255)
 const validOverrides = computed(() => {
   try {
     parseChannelObject(paramOverride.value)
@@ -307,7 +337,22 @@ const taskPluginBaseUrlTrust = computed(() =>
 // loading is never treated as a change.
 let boundKeyBeforeChange: string | undefined
 let initialBoundPluginKey: string | undefined
+let prevExtendPluginKeys: string[] = []
+let autoAddedPluginModels: string[] = []
 function selectPluginKeys() {
+  if (form.type === 60) {
+    const reconciled = reconcileBoundPluginModels(
+      form.models,
+      prevExtendPluginKeys,
+      pluginKeys.value,
+      pluginOptions.value,
+      autoAddedPluginModels
+    )
+    form.models = reconciled.models
+    autoAddedPluginModels = reconciled.autoAdded
+    prevExtendPluginKeys = [...pluginKeys.value]
+    return
+  }
   if (form.type !== 61) return
   pluginKeys.value = pluginKeys.value.slice(-1)
   if (pluginKeys.value[0] !== boundKeyBeforeChange) {
@@ -394,8 +439,6 @@ const form = reactive({
 })
 
 // ── Model mapping ──────────────────────────────────────────────────────────
-const mappingRows = ref<Array<{ from: string; to: string }>>([])
-const modelMappingTab = ref<'visual' | 'json'>('visual')
 const modelMappingJson = ref('')
 
 // modelMappingJson is the submitted text. Visual rows always serialize to a
@@ -404,43 +447,6 @@ const mappingError = computed(() => {
   const parsed = parseModelMapping(modelMappingJson.value)
   return parsed.ok ? '' : t(parsed.error.key, parsed.error.params ?? {})
 })
-
-function syncJsonFromRows() {
-  const obj: Record<string, string> = {}
-  for (const row of mappingRows.value) {
-    if (row.from.trim()) obj[row.from.trim()] = row.to.trim()
-  }
-  modelMappingJson.value = Object.keys(obj).length
-    ? JSON.stringify(obj, null, 2)
-    : ''
-}
-
-function syncRowsFromJson(): boolean {
-  const parsed = parseModelMapping(modelMappingJson.value)
-  if (!parsed.ok) return false
-  mappingRows.value = parsed.rows
-  return true
-}
-
-function addMappingRow() {
-  mappingRows.value.push({ from: '', to: '' })
-  if (modelMappingTab.value !== 'visual') modelMappingTab.value = 'visual'
-}
-
-function removeMappingRow(index: number) {
-  mappingRows.value.splice(index, 1)
-  syncJsonFromRows()
-}
-
-// Invalid JSON keeps the JSON tab open so switching never overwrites the text.
-function onSwitchToVisual() {
-  if (syncRowsFromJson()) modelMappingTab.value = 'visual'
-}
-
-function onSwitchToJson() {
-  if (modelMappingTab.value === 'visual') syncJsonFromRows()
-  modelMappingTab.value = 'json'
-}
 
 // ── Model tags ─────────────────────────────────────────────────────────────
 const modelTags = computed(() =>
@@ -529,7 +535,28 @@ const fetchModelsButton = ref<HTMLButtonElement | null>(null)
 const fetchedModels = ref<string[]>([])
 const modelPickerOpen = ref(false)
 let fetchEpoch = 0
+let vertexImportEpoch = 0
+function invalidateUpstreamPreview() {
+  fetchEpoch++
+  fetchingUpstream.value = false
+  modelPickerOpen.value = false
+}
+watch(
+  [
+    () => form.type,
+    () => form.key,
+    () => form.baseUrl,
+    () => pluginKeys.value.join(','),
+    () => advancedConfig.value,
+    () => headerOverride.value,
+    () => proxyUrl.value,
+  ],
+  () => {
+    invalidateUpstreamPreview()
+  }
+)
 function applyFetchedModels(models: string[]) {
+  if (saving.value) return
   form.models = appendModelNames(
     modelTags.value.filter((model) => !fetchedModels.value.includes(model)),
     models
@@ -544,7 +571,8 @@ const canFetchUpstream = computed(() =>
           ? 'sensitive_write'
           : 'operate'
       )
-    : canSensitiveWrite.value && form.key.trim().length > 0
+    : canSensitiveWrite.value &&
+      (form.key.trim().length > 0 || (form.type === 61 && loginPlugin.value))
 )
 
 /**
@@ -552,9 +580,37 @@ const canFetchUpstream = computed(() =>
  * unsaved ones probe with the key/address currently in the form.
  */
 async function fetchUpstream() {
-  if (fetchingUpstream.value || !canFetchUpstream.value) return
+  if (fetchingUpstream.value || saving.value || !canFetchUpstream.value) return
   fetchingUpstream.value = true
   const epoch = ++fetchEpoch
+  const origHeader =
+    typeof props.editing?.header_override === 'string'
+      ? props.editing.header_override.trim()
+      : ''
+  const nextHeader = headerOverride.value.trim()
+  const previewHeaderOverride =
+    canSensitiveWrite.value && !redactedFields.value.has('header_override')
+      ? props.editing !== null
+        ? nextHeader !== origHeader
+          ? nextHeader
+          : undefined
+        : nextHeader || undefined
+      : clearedOverrides.header_override
+        ? ''
+        : undefined
+  const origProxy =
+    typeof originalSetting.value.proxy === 'string'
+      ? originalSetting.value.proxy.trim()
+      : ''
+  const nextProxy = proxyUrl.value.trim()
+  const previewProxy =
+    canSensitiveWrite.value && !settingHidden.value
+      ? props.editing !== null
+        ? nextProxy !== origProxy
+          ? nextProxy
+          : undefined
+        : nextProxy || undefined
+      : undefined
   try {
     const models = await props.fetchModels(
       props.editing !== null
@@ -563,25 +619,41 @@ async function fetchUpstream() {
             ...(isAdvancedChannel.value &&
             canSensitiveWrite.value &&
             !settingsHidden.value
-              ? { advancedCustom: advancedConfig.value, baseUrl: form.baseUrl }
+              ? {
+                  advancedCustom: advancedConfig.value,
+                  baseUrl: form.baseUrl,
+                  ...(previewHeaderOverride !== undefined
+                    ? { headerOverride: previewHeaderOverride }
+                    : {}),
+                  ...(previewProxy !== undefined
+                    ? { proxy: previewProxy }
+                    : {}),
+                }
               : {}),
           }
         : {
             type: form.type,
             key: form.key.trim(),
             baseUrl: form.baseUrl.trim(),
+            ...(form.type === 61 && pluginKeys.value[0]
+              ? { taskPluginKey: pluginKeys.value[0] }
+              : {}),
             ...(isAdvancedChannel.value
               ? { advancedCustom: advancedConfig.value }
               : {}),
+            ...(previewHeaderOverride !== undefined
+              ? { headerOverride: previewHeaderOverride }
+              : {}),
+            ...(previewProxy !== undefined ? { proxy: previewProxy } : {}),
           }
     )
-    if (epoch !== fetchEpoch || !props.open) return
+    if (epoch !== fetchEpoch || !props.open || saving.value) return
     fetchedModels.value = [...new Set(models)]
     // Loading disables and blurs the trigger. Restore it before the nested
     // modal records its opener, so both cancellation and apply return focus.
     fetchingUpstream.value = false
     await nextTick()
-    if (epoch !== fetchEpoch || !props.open) return
+    if (epoch !== fetchEpoch || !props.open || saving.value) return
     fetchModelsButton.value?.focus()
     modelPickerOpen.value = true
     toast.success(t('channels.upstreamFetched', { count: models.length }))
@@ -599,6 +671,84 @@ async function fetchUpstream() {
   } finally {
     if (epoch === fetchEpoch) fetchingUpstream.value = false
   }
+}
+
+function fillVendorModels() {
+  const vendor = adminChannelTypeVendor(form.type).toLowerCase()
+  const label = selectedTypeMeta.value.label.toLowerCase()
+  const matched = prefillGroups.value.filter((group) => {
+    const name = group.name.toLowerCase()
+    return (
+      name.includes(vendor) ||
+      vendor.includes(name) ||
+      name.includes(label) ||
+      label.includes(name)
+    )
+  })
+  const items = matched.flatMap((group) => group.items)
+  if (!items.length) {
+    toast.info(t('channels.vendorModelsNotFound'))
+    return
+  }
+  const before = modelTags.value.length
+  form.models = appendModelNames(modelTags.value, items).join(',')
+  const added = modelTags.value.length - before
+  toast.success(
+    t('channels.vendorModelsFilled', {
+      count: added > 0 ? added : items.length,
+    })
+  )
+}
+
+function runDedupeBatchKeys() {
+  const isVertexJson = form.type === 41 && vertexKeyType.value !== 'api_key'
+  const res = dedupeBatchKeys(form.key, isVertexJson)
+  form.key = res.value
+  if (res.removedCount > 0) {
+    toast.success(
+      t('channels.dedupeBatchKeysDone', {
+        removed: res.removedCount,
+        total: res.totalCount,
+      })
+    )
+  } else {
+    toast.info(t('channels.dedupeBatchKeysNone'))
+  }
+}
+
+async function onImportVertexFiles(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = input.files ? Array.from(input.files) : []
+  input.value = ''
+  if (!files.length) return
+  const epoch = ++vertexImportEpoch
+  const expectedType = form.type
+  let contents: string[]
+  try {
+    contents = await Promise.all(files.map((file) => file.text()))
+  } catch {
+    if (epoch === vertexImportEpoch && props.open) {
+      toast.error(t('channels.vertexJsonFilesReadFailed'))
+    }
+    return
+  }
+  if (
+    epoch !== vertexImportEpoch ||
+    !props.open ||
+    form.type !== expectedType ||
+    saving.value
+  ) {
+    return
+  }
+  const parsed = parseVertexJsonFiles(contents)
+  if (!parsed.ok) {
+    toast.error(
+      t('channels.vertexJsonFilesInvalid', { index: parsed.errorIndex + 1 })
+    )
+    return
+  }
+  form.key = parsed.json
+  toast.success(t('channels.vertexJsonFilesImported', { count: parsed.count }))
 }
 
 async function copyAllModels() {
@@ -629,8 +779,11 @@ const valid = computed(
     !settingsError.value &&
     pluginConfigValid.value &&
     !mappingError.value &&
+    !(mappingEditorRef.value?.hasError ?? false) &&
     validAdvancedConfig.value &&
     validOverrides.value &&
+    validStatusCodeMapping.value &&
+    validRemark.value &&
     form.name.trim().length > 0 &&
     (![60, 61, 62, 63].includes(form.type) || form.baseUrl.trim().length > 0) &&
     (props.editing !== null ||
@@ -662,9 +815,9 @@ watch(loginPlugin, (value) => {
 watch(
   () => [props.open, props.editing?.id] as const,
   ([open]) => {
-    fetchEpoch++
-    fetchingUpstream.value = false
-    modelPickerOpen.value = false
+    invalidateUpstreamPreview()
+    vertexImportEpoch++
+    autoAddedPluginModels = []
     if (!open) return
     const ch = props.editing
     form.name = ch?.name ?? ''
@@ -685,10 +838,21 @@ watch(
     form.weight = ch?.weight ?? 0
     form.channel_ratio = ch?.channel_ratio ?? '1'
     form.max_concurrency = ch?.max_concurrency ?? 0
+    statusCodeMapping.value =
+      typeof ch?.status_code_mapping === 'string' ? ch.status_code_mapping : ''
+    testModel.value = typeof ch?.test_model === 'string' ? ch.test_model : ''
+    autoBan.value = ch?.auto_ban === undefined ? true : ch.auto_ban !== 0
+    channelTag.value = typeof ch?.tag === 'string' ? ch.tag : ''
+    channelRemark.value = typeof ch?.remark === 'string' ? ch.remark : ''
+    missingMappingConfirm.value = null
     settingsError.value = ''
     try {
       const setting = parseChannelObject(ch?.setting)
       originalSetting.value = setting
+      proxyUrl.value = typeof setting.proxy === 'string' ? setting.proxy : ''
+      systemPrompt.value =
+        typeof setting.system_prompt === 'string' ? setting.system_prompt : ''
+      systemPromptOverride.value = setting.system_prompt_override === true
       requestPlugins.value = Array.isArray(setting.request_plugins)
         ? setting.request_plugins.filter(
             (id): id is string => typeof id === 'string'
@@ -696,6 +860,16 @@ watch(
         : []
       const otherSettings = parseChannelObject(ch?.settings)
       originalOtherSettings.value = otherSettings
+      azureApiVersion.value =
+        form.type === 3 && typeof ch?.other === 'string' ? ch.other : ''
+      azureResponsesVersion.value =
+        typeof otherSettings.azure_responses_version === 'string'
+          ? otherSettings.azure_responses_version
+          : ''
+      upstreamModelCheckEnabled.value =
+        otherSettings.upstream_model_update_check_enabled === true
+      upstreamModelAutoSyncEnabled.value =
+        otherSettings.upstream_model_update_auto_sync_enabled === true
       // plugin_config belongs to settings (relaykit ChannelOtherSettings);
       // setting keeps only the binding and request plugins. Clone the parsed
       // object, not the reactive proxy, which structuredClone rejects.
@@ -753,13 +927,12 @@ watch(
     }
     boundKeyBeforeChange = pluginKeys.value[0]
     initialBoundPluginKey = pluginKeys.value[0]
+    prevExtendPluginKeys = form.type === 60 ? [...pluginKeys.value] : []
     // A stored mapping the relay cannot decode stays verbatim in the JSON tab
     // with its error, so saving can neither clear nor rewrite it.
     modelMappingJson.value =
       typeof ch?.model_mapping === 'string' ? ch.model_mapping : ''
-    const mapping = parseModelMapping(modelMappingJson.value)
-    mappingRows.value = mapping.ok ? mapping.rows : []
-    modelMappingTab.value = mapping.ok ? 'visual' : 'json'
+    mappingEditorRef.value?.resetTabForValue(modelMappingJson.value)
     typeSearch.value = ''
     typeDropdownOpen.value = false
     advancedOpen.value = false
@@ -773,16 +946,29 @@ function close() {
   if (!saving.value) emit('close')
 }
 
-async function submit() {
+async function submit(options: { skipMissingMappingCheck?: boolean } = {}) {
   if (
     !valid.value ||
     saving.value ||
     !auth.hasPermission('channel', props.editing ? 'write' : 'sensitive_write')
   )
     return
+  if (mappingEditorRef.value && !mappingEditorRef.value.syncJsonFromRows()) {
+    return
+  }
+  invalidateUpstreamPreview()
+  if (!options.skipMissingMappingCheck) {
+    const missing = findMissingMappingModels(
+      form.models,
+      modelMappingJson.value
+    )
+    if (missing.length > 0) {
+      missingMappingConfirm.value = missing
+      return
+    }
+  }
   saving.value = true
   try {
-    if (modelMappingTab.value === 'visual') syncJsonFromRows()
     const base: Omit<AdminChannelCreateInput, 'status' | 'key'> & {
       key?: string
     } = {
@@ -796,11 +982,79 @@ async function submit() {
       channel_ratio: form.channel_ratio,
       max_concurrency: form.max_concurrency,
     }
+    const origStatusCodeMapping =
+      typeof props.editing?.status_code_mapping === 'string'
+        ? props.editing.status_code_mapping
+        : ''
+    if (statusCodeMapping.value.trim() !== origStatusCodeMapping.trim()) {
+      base.status_code_mapping = statusCodeMapping.value.trim()
+    }
+    const origTestModel =
+      typeof props.editing?.test_model === 'string'
+        ? props.editing.test_model
+        : ''
+    if (testModel.value.trim() !== origTestModel.trim()) {
+      base.test_model = testModel.value.trim()
+    }
+    const origAutoBan =
+      props.editing?.auto_ban === undefined
+        ? true
+        : props.editing.auto_ban !== 0
+    if (autoBan.value !== origAutoBan) {
+      base.auto_ban = autoBan.value ? 1 : 0
+    }
+    const origTag =
+      typeof props.editing?.tag === 'string' ? props.editing.tag : ''
+    if (channelTag.value.trim() !== origTag.trim()) {
+      base.tag = channelTag.value.trim()
+    }
+    const origRemark =
+      typeof props.editing?.remark === 'string' ? props.editing.remark : ''
+    if (channelRemark.value.trim() !== origRemark.trim()) {
+      base.remark = channelRemark.value.trim()
+    }
     const settings = { ...originalSetting.value }
     // validateChannel requires the Vertex region on every type 41 update that
     // carries the sensitive group, even when the region is unchanged.
     if (canSensitiveWrite.value && form.type === 41)
       base.other = vertexRegion.value.trim()
+    else if (
+      canSensitiveWrite.value &&
+      form.type === 3 &&
+      azureApiVersion.value.trim() !==
+        (typeof props.editing?.other === 'string'
+          ? props.editing.other.trim()
+          : '')
+    )
+      base.other = azureApiVersion.value.trim()
+    if (
+      canSensitiveWrite.value &&
+      !settingHidden.value &&
+      proxyUrl.value.trim() !==
+        (typeof settings.proxy === 'string' ? settings.proxy.trim() : '')
+    ) {
+      if (proxyUrl.value.trim()) settings.proxy = proxyUrl.value.trim()
+      else delete settings.proxy
+    }
+    if (
+      canSensitiveWrite.value &&
+      !settingHidden.value &&
+      systemPrompt.value !==
+        (typeof settings.system_prompt === 'string'
+          ? settings.system_prompt
+          : '')
+    ) {
+      if (systemPrompt.value) settings.system_prompt = systemPrompt.value
+      else delete settings.system_prompt
+    }
+    if (
+      canSensitiveWrite.value &&
+      !settingHidden.value &&
+      systemPromptOverride.value !== (settings.system_prompt_override === true)
+    ) {
+      if (systemPromptOverride.value) settings.system_prompt_override = true
+      else delete settings.system_prompt_override
+    }
     if (
       canSensitiveWrite.value &&
       passThroughBody.value !== (settings.pass_through_body_enabled === true)
@@ -856,6 +1110,32 @@ async function submit() {
     }
     if (canSensitiveWrite.value && !settingsHidden.value) {
       const otherSettings = { ...originalOtherSettings.value }
+      if (form.type === 3) {
+        const nextAzureResp = azureResponsesVersion.value.trim()
+        if (nextAzureResp !== (otherSettings.azure_responses_version ?? '')) {
+          if (nextAzureResp)
+            otherSettings.azure_responses_version = nextAzureResp
+          else delete otherSettings.azure_responses_version
+        }
+      }
+      if (
+        upstreamModelCheckEnabled.value !==
+        (otherSettings.upstream_model_update_check_enabled === true)
+      ) {
+        if (upstreamModelCheckEnabled.value)
+          otherSettings.upstream_model_update_check_enabled = true
+        else delete otherSettings.upstream_model_update_check_enabled
+      }
+      const effectiveAutoSync =
+        upstreamModelCheckEnabled.value && upstreamModelAutoSyncEnabled.value
+      if (
+        effectiveAutoSync !==
+        (otherSettings.upstream_model_update_auto_sync_enabled === true)
+      ) {
+        if (effectiveAutoSync)
+          otherSettings.upstream_model_update_auto_sync_enabled = true
+        else delete otherSettings.upstream_model_update_auto_sync_enabled
+      }
       if (form.type === 33) {
         if (awsApiType.value !== (otherSettings.aws_api_type || 'invoke_model'))
           otherSettings.aws_api_type = awsApiType.value
@@ -908,15 +1188,43 @@ async function submit() {
     }
 
     if (props.editing === null) {
+      const submittedType = form.type
+      const submittedLoginPlugin = loginPlugin.value
+      const submittedAddMode = form.addMode
+      let submittedKey = submittedLoginPlugin ? '' : form.key.trim()
+      if (submittedAddMode === 'multi' && submittedKey) {
+        const deduped = dedupeBatchKeys(
+          submittedKey,
+          submittedType === 41 && vertexKeyType.value !== 'api_key'
+        )
+        submittedKey = deduped.value
+      }
+      let createdChannelId: number | null = null
       const input: AdminChannelCreateInput = {
         ...base,
-        key: loginPlugin.value ? '' : form.key.trim(),
+        key: submittedKey,
         status: form.enabled ? 1 : 2,
       }
       const created = await props.save(input, {
-        batchKeys: form.addMode === 'multi',
+        batchKeys: submittedAddMode === 'multi',
+        onCreated: (res) => {
+          const firstId = res.ids?.[0] ?? res.id
+          if (typeof firstId === 'number' && firstId > 0) {
+            createdChannelId = firstId
+          }
+        },
       })
-      if (created) emit('close')
+      if (created) {
+        emit('close')
+        if (
+          submittedType === 61 &&
+          submittedLoginPlugin &&
+          submittedAddMode === 'single' &&
+          createdChannelId !== null
+        ) {
+          emit('login-created', createdChannelId)
+        }
+      }
       return
     }
 
@@ -954,6 +1262,12 @@ async function submit() {
   } finally {
     saving.value = false
   }
+}
+
+async function confirmAppendMissingAndSave() {
+  missingMappingConfirm.value = null
+  mappingEditorRef.value?.appendMissingModels()
+  await submit({ skipMissingMappingCheck: true })
 }
 
 async function confirmMarginSave() {
@@ -1218,6 +1532,8 @@ async function confirmMarginSave() {
 
         <div class="channel-form-section-body">
           <ProviderChannelSettings
+            v-model:azure-api-version="azureApiVersion"
+            v-model:azure-responses-version="azureResponsesVersion"
             v-model:aws-api-type="awsApiType"
             v-model:aws-key-type="awsKeyType"
             v-model:vertex-key-type="vertexKeyType"
@@ -1402,7 +1718,7 @@ async function confirmMarginSave() {
                 <textarea
                   v-model="form.key"
                   name="admin-channel-key-multi"
-                  :disabled="!canSensitiveWrite"
+                  :disabled="!canSensitiveWrite || saving"
                   rows="4"
                   class="channel-form-textarea focus-ring"
                   :placeholder="t('channels.apiKeyPlaceholder')"
@@ -1410,6 +1726,40 @@ async function confirmMarginSave() {
                 />
               </template>
             </FormField>
+            <div
+              v-if="form.addMode === 'multi'"
+              class="flex flex-wrap items-center gap-2"
+            >
+              <button
+                type="button"
+                class="channel-form-quick-action"
+                :disabled="!canSensitiveWrite || saving || !form.key.trim()"
+                data-dedupe-batch-keys
+                @click="runDedupeBatchKeys"
+              >
+                {{ t('channels.dedupeBatchKeys') }}
+              </button>
+              <template v-if="form.type === 41 && vertexKeyType !== 'api_key'">
+                <input
+                  ref="vertexFileInput"
+                  type="file"
+                  accept=".json,application/json"
+                  multiple
+                  class="hidden"
+                  data-vertex-json-file-input
+                  @change="onImportVertexFiles"
+                />
+                <button
+                  type="button"
+                  class="channel-form-quick-action"
+                  :disabled="!canSensitiveWrite || saving"
+                  data-import-vertex-json
+                  @click="vertexFileInput?.click()"
+                >
+                  {{ t('channels.importVertexJsonFiles') }}
+                </button>
+              </template>
+            </div>
           </div>
         </div>
       </section>
@@ -1574,6 +1924,16 @@ async function confirmMarginSave() {
                   }}
                 </button>
                 <button
+                  v-if="canUsePrefill && prefillGroups.length > 0"
+                  type="button"
+                  class="channel-form-quick-action"
+                  :disabled="saving"
+                  data-fill-vendor-models
+                  @click="fillVendorModels"
+                >
+                  {{ t('channels.quickFillVendorModels') }}
+                </button>
+                <button
                   type="button"
                   class="channel-form-quick-action"
                   :disabled="modelTags.length === 0"
@@ -1594,120 +1954,12 @@ async function confirmMarginSave() {
           </div>
 
           <!-- Model mapping -->
-          <div>
-            <div class="mb-2 flex items-center justify-between">
-              <div>
-                <p class="text-sm font-medium text-[var(--text-secondary)]">
-                  {{ t('channels.modelMapping') }}
-                </p>
-                <p class="text-xs text-[var(--text-tertiary)]">
-                  {{ t('channels.modelMappingDesc') }}
-                </p>
-              </div>
-              <div
-                class="flex gap-1 rounded-lg bg-[var(--surface-hover)] p-0.5"
-              >
-                <button
-                  type="button"
-                  class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
-                  :class="
-                    modelMappingTab === 'visual'
-                      ? 'bg-[var(--surface-solid)] text-[var(--text-primary)] shadow-xs'
-                      : 'text-[var(--text-tertiary)]'
-                  "
-                  @click="onSwitchToVisual"
-                >
-                  {{ t('channels.modelMappingVisual') }}
-                </button>
-                <button
-                  type="button"
-                  class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
-                  :class="
-                    modelMappingTab === 'json'
-                      ? 'bg-[var(--surface-solid)] text-[var(--text-primary)] shadow-xs'
-                      : 'text-[var(--text-tertiary)]'
-                  "
-                  @click="onSwitchToJson"
-                >
-                  {{ t('channels.modelMappingJson') }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Visual mapping editor -->
-            <template v-if="modelMappingTab === 'visual'">
-              <div
-                v-if="mappingRows.length === 0"
-                class="rounded-xl border [border-style:var(--row-divider-style)] border-[var(--border-subtle)] px-4 py-5 text-center text-sm text-[var(--text-tertiary)]"
-              >
-                {{ t('channels.modelMappingEmpty') }}
-              </div>
-              <div v-else class="sibling-space-y-2">
-                <div
-                  v-for="(row, index) in mappingRows"
-                  :key="index"
-                  class="flex items-center gap-2"
-                >
-                  <input
-                    v-model="row.from"
-                    type="text"
-                    class="channel-form-input flex-1"
-                    placeholder="gpt-4"
-                    @change="syncJsonFromRows"
-                  />
-                  <span class="shrink-0 text-xs text-[var(--text-tertiary)]"
-                    >→</span
-                  >
-                  <input
-                    v-model="row.to"
-                    type="text"
-                    class="channel-form-input flex-1"
-                    placeholder="gpt-4-turbo"
-                    @change="syncJsonFromRows"
-                  />
-                  <button
-                    type="button"
-                    class="shrink-0 rounded-lg p-1.5 text-[var(--text-tertiary)] hover:bg-[var(--surface-muted)] hover:text-[var(--status-danger)]"
-                    @click="removeMappingRow(index)"
-                  >
-                    <X :size="13" />
-                  </button>
-                </div>
-              </div>
-              <button
-                type="button"
-                class="mt-2 w-full rounded-xl border [border-style:var(--row-divider-style)] border-[var(--border-subtle)] py-2 text-sm text-[var(--text-tertiary)] hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)] transition-colors"
-                @click="addMappingRow"
-              >
-                {{ t('channels.addMapping') }}
-              </button>
-            </template>
-
-            <!-- JSON mapping editor -->
-            <template v-else>
-              <textarea
-                v-model="modelMappingJson"
-                name="admin-channel-model-mapping"
-                rows="5"
-                class="channel-form-textarea focus-ring font-mono text-xs"
-                placeholder='{"gpt-4": "gpt-4-turbo"}'
-                :aria-label="t('channels.modelMapping')"
-                :aria-invalid="mappingError ? 'true' : undefined"
-                :aria-describedby="
-                  mappingError ? 'admin-channel-model-mapping-error' : undefined
-                "
-                @blur="syncRowsFromJson"
-              />
-              <p
-                v-if="mappingError"
-                id="admin-channel-model-mapping-error"
-                role="alert"
-                class="mt-1 text-xs text-[var(--status-danger-text)]"
-              >
-                {{ mappingError }}
-              </p>
-            </template>
-          </div>
+          <ChannelModelMappingEditor
+            ref="mappingEditorRef"
+            v-model:models="form.models"
+            v-model:mapping="modelMappingJson"
+            :disabled="saving"
+          />
         </div>
       </section>
 
@@ -1742,224 +1994,467 @@ async function confirmMarginSave() {
           />
         </button>
 
-        <div
-          v-show="advancedOpen"
-          class="channel-form-section-body sibling-space-y-4"
-        >
+        <div v-show="advancedOpen" class="channel-form-section-body space-y-5">
           <p v-if="settingHidden" class="text-sm text-[var(--text-secondary)]">
             {{ t('channels.redactedSettingHidden') }}
           </p>
           <p v-if="settingsHidden" class="text-sm text-[var(--text-secondary)]">
             {{ t('channels.redactedSettingsHidden') }}
           </p>
-          <FormField
-            v-for="field in settingsHidden ? [] : visibleFieldSettings"
-            :key="field.key"
-            :label="t(`channels.fieldSettingsLabels.${field.key}`)"
-            :hint="t(`channels.fieldSettingsHints.${field.key}`)"
-          >
-            <ConsoleToggle
-              :model-value="fieldSettings[field.key] === true"
-              :label="t(`channels.fieldSettingsLabels.${field.key}`)"
-              :disabled="saving || !canSensitiveWrite"
-              @update:model-value="fieldSettings[field.key] = $event"
-            />
-          </FormField>
-          <FormField
-            v-if="!settingHidden"
-            :label="t('channels.passThroughBody')"
-            :hint="t('channels.passThroughBodyHint')"
-            ><ConsoleToggle
-              v-model="passThroughBody"
-              :label="t('channels.passThroughBody')"
-              :disabled="saving || !canSensitiveWrite"
-          /></FormField>
-          <FormField
-            v-if="!settingHidden"
-            :label="t('channels.noChargeEmptyFailure')"
-            :hint="t('channels.noChargeEmptyFailureHint')"
-            ><ConsoleToggle
-              v-model="noChargeEmptyFailure"
-              :label="t('channels.noChargeEmptyFailure')"
-              :disabled="saving || !canSensitiveWrite"
-          /></FormField>
-          <FormField
-            v-if="!settingHidden"
-            :label="t('channels.tlsInsecureSkipVerify')"
-            :hint="t('channels.tlsInsecureSkipVerifyHint')"
-            ><ConsoleToggle
-              v-model="tlsInsecureSkipVerify"
-              :label="t('channels.tlsInsecureSkipVerify')"
-              :disabled="saving || !canSensitiveWrite"
-          /></FormField>
-          <ChannelRequestPlugins
-            v-if="hasTaskPluginBind && !settingHidden"
-            v-model="requestPlugins"
-            :disabled="saving || !canSensitiveWrite"
-          />
-          <FormField
-            :label="t('channels.parameterOverrides')"
-            :hint="t('channels.jsonOverridesHint')"
-          >
-            <textarea
-              v-model="paramOverride"
-              :disabled="
-                saving || !canSensitiveWrite || clearedOverrides.param_override
-              "
-              :aria-label="t('channels.parameterOverrides')"
-              class="channel-form-textarea font-mono"
-              rows="4"
-            />
-            <button
-              v-if="
-                canSensitiveWrite &&
-                !redactedFields.has('param_override') &&
-                !paramOverride.trim()
-              "
-              type="button"
-              :disabled="saving"
-              class="mt-1.5 text-left text-sm font-medium text-[var(--accent-text)] hover:underline focus-ring"
-              @click="insertClaudeCachePreset"
+
+          <!-- Sub-group 1: Routing & capacity -->
+          <div class="space-y-3">
+            <p
+              class="text-xs font-semibold uppercase tracking-wide text-[var(--text-tertiary)]"
             >
-              {{ t('channels.insertClaudeCachePreset') }}
-            </button>
-            <HiddenOverrideNotice
-              v-if="redactedFields.has('param_override')"
-              :name="t('channels.overrideNames.param_override')"
-              :cleared="clearedOverrides.param_override"
-              :can-write="canSensitiveWrite"
-              :disabled="saving"
-              @clear="confirmingClear = 'param_override'"
-              @keep="clearedOverrides.param_override = false"
-            />
-          </FormField>
-          <FormField
-            :label="t('channels.headerOverrides')"
-            :hint="t('channels.jsonOverridesHint')"
-          >
-            <textarea
-              v-model="headerOverride"
-              :disabled="
-                saving || !canSensitiveWrite || clearedOverrides.header_override
-              "
-              :aria-label="t('channels.headerOverrides')"
-              class="channel-form-textarea font-mono"
-              rows="4"
-            />
-            <HiddenOverrideNotice
-              v-if="redactedFields.has('header_override')"
-              :name="t('channels.overrideNames.header_override')"
-              :cleared="clearedOverrides.header_override"
-              :can-write="canSensitiveWrite"
-              :disabled="saving"
-              @clear="confirmingClear = 'header_override'"
-              @keep="clearedOverrides.header_override = false"
-            />
-          </FormField>
-          <p
-            v-if="!validOverrides"
-            role="alert"
-            class="text-sm text-[var(--status-danger-text)]"
-          >
-            {{ t('channels.invalidOverrides') }}
-          </p>
-          <FormField
-            v-if="supportsResponsesWebSocket && !settingHidden"
-            :label="t('channels.responsesWebSocket')"
-            :hint="t('channels.responsesWebSocketHint')"
-          >
-            <ConsoleToggle
-              v-model="responsesWebSocket"
-              :label="t('channels.responsesWebSocket')"
-              :disabled="saving || !canSensitiveWrite"
-            />
-          </FormField>
-          <FormField
-            v-if="isAdvancedChannel && !settingsHidden"
-            group
-            :label="t('channels.advancedRoutes')"
-            :hint="
-              t(
-                form.type === 58
-                  ? 'channels.advancedRoutesHint'
-                  : 'channels.advancedPresetHint'
-              )
-            "
-          >
-            <AdvancedChannelEditor
-              v-model="advancedConfig"
-              :disabled="saving || !canSensitiveWrite || form.type !== 58"
-            />
-          </FormField>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <FormField :label="t('channels.priority')">
-              <input
-                v-model.number="form.priority"
-                type="number"
-                :min="Number.MIN_SAFE_INTEGER"
-                :max="Number.MAX_SAFE_INTEGER"
-                step="1"
-                name="admin-channel-priority"
-                :aria-label="t('channels.priority')"
-                class="channel-form-number focus-ring"
-              />
-            </FormField>
-            <FormField :label="t('channels.weight')">
-              <input
-                v-model.number="form.weight"
-                type="number"
-                min="0"
-                max="1000000"
-                step="1"
-                name="admin-channel-weight"
-                :aria-label="t('channels.weight')"
-                class="channel-form-number focus-ring"
-              />
-            </FormField>
-            <FormField
-              :label="t('channels.maxConcurrency')"
-              :hint="t('channels.maxConcurrencyHint')"
-            >
-              <input
-                v-model.number="form.max_concurrency"
-                type="number"
-                min="0"
-                step="1"
-                name="channel-max-concurrency"
-                class="channel-form-number focus-ring"
-              />
-            </FormField>
-            <!-- The multiplier changes every user's price, so sensitive write
-              permission remains required even alongside ordinary settings. -->
-            <FormField
-              :label="t('channels.channelRatio')"
-              :hint="
-                ratioManaged
-                  ? t('upstreams.channelLink.ratioManaged', {
-                      factor: binding?.ratio_sync_factor ?? '',
-                    })
-                  : canSensitiveWrite
-                    ? ''
-                    : t('channels.channelRatioReadOnly')
-              "
-            >
-              <div class="relative">
+              {{ t('channels.advancedGroupRouting') }}
+            </p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <FormField :label="t('channels.priority')">
                 <input
-                  v-model="form.channel_ratio"
-                  type="text"
-                  inputmode="decimal"
-                  name="channel-ratio"
-                  :disabled="!canSensitiveWrite || ratioManaged"
-                  :data-upstream-managed="ratioManaged ? '' : undefined"
-                  class="channel-form-number channel-form-number--ratio focus-ring"
+                  v-model.number="form.priority"
+                  type="number"
+                  :min="Number.MIN_SAFE_INTEGER"
+                  :max="Number.MAX_SAFE_INTEGER"
+                  step="1"
+                  name="admin-channel-priority"
+                  :aria-label="t('channels.priority')"
+                  class="channel-form-number focus-ring"
                 />
-                <span
-                  class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-[var(--text-tertiary)]"
-                  aria-hidden="true"
-                  >×</span
-                >
-              </div>
+              </FormField>
+              <FormField :label="t('channels.weight')">
+                <input
+                  v-model.number="form.weight"
+                  type="number"
+                  min="0"
+                  max="1000000"
+                  step="1"
+                  name="admin-channel-weight"
+                  :aria-label="t('channels.weight')"
+                  class="channel-form-number focus-ring"
+                />
+              </FormField>
+              <FormField
+                :label="t('channels.maxConcurrency')"
+                :hint="t('channels.maxConcurrencyHint')"
+              >
+                <input
+                  v-model.number="form.max_concurrency"
+                  type="number"
+                  min="0"
+                  step="1"
+                  name="channel-max-concurrency"
+                  class="channel-form-number focus-ring"
+                />
+              </FormField>
+              <!-- The multiplier changes every user's price, so sensitive write
+                permission remains required even alongside ordinary settings. -->
+              <FormField
+                :label="t('channels.channelRatio')"
+                :hint="
+                  ratioManaged
+                    ? t('upstreams.channelLink.ratioManaged', {
+                        factor: binding?.ratio_sync_factor ?? '',
+                      })
+                    : canSensitiveWrite
+                      ? ''
+                      : t('channels.channelRatioReadOnly')
+                "
+              >
+                <div class="relative">
+                  <input
+                    v-model="form.channel_ratio"
+                    type="text"
+                    inputmode="decimal"
+                    name="channel-ratio"
+                    :disabled="!canSensitiveWrite || ratioManaged"
+                    :data-upstream-managed="ratioManaged ? '' : undefined"
+                    class="channel-form-number channel-form-number--ratio focus-ring"
+                  />
+                  <span
+                    class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-[var(--text-tertiary)]"
+                    aria-hidden="true"
+                    >×</span
+                  >
+                </div>
+              </FormField>
+            </div>
+          </div>
+
+          <!-- Sub-group 2: Connection, overrides & protocol options -->
+          <div class="space-y-4 border-t border-[var(--border-subtle)] pt-4">
+            <p
+              class="text-xs font-semibold uppercase tracking-wide text-[var(--text-tertiary)]"
+            >
+              {{ t('channels.advancedGroupConnection') }}
+            </p>
+            <FormField
+              v-if="!settingHidden"
+              :label="t('channels.proxyUrl')"
+              :hint="t('channels.proxyUrlHint')"
+            >
+              <TextInput
+                v-model="proxyUrl"
+                name="admin-channel-proxy"
+                :disabled="saving || !canSensitiveWrite"
+                placeholder="http://127.0.0.1:7890"
+                autocomplete="off"
+              />
             </FormField>
+            <FormField
+              v-if="!settingHidden"
+              :label="t('channels.systemPrompt')"
+              :hint="t('channels.systemPromptHint')"
+            >
+              <textarea
+                v-model="systemPrompt"
+                name="admin-channel-system-prompt"
+                :disabled="saving || !canSensitiveWrite"
+                rows="3"
+                class="channel-form-textarea"
+              />
+            </FormField>
+            <div>
+              <FormField
+                :label="t('channels.statusCodeMapping')"
+                :hint="t('channels.statusCodeMappingHint')"
+              >
+                <textarea
+                  v-model="statusCodeMapping"
+                  name="admin-channel-status-code-mapping"
+                  :disabled="saving"
+                  :aria-label="t('channels.statusCodeMapping')"
+                  :aria-invalid="!validStatusCodeMapping || undefined"
+                  placeholder='{"400": "500"}'
+                  class="channel-form-textarea font-mono"
+                  rows="3"
+                />
+              </FormField>
+              <p
+                v-if="!validStatusCodeMapping"
+                role="alert"
+                class="mt-1 text-xs text-[var(--status-danger-text)]"
+              >
+                {{ t('channels.invalidStatusCodeMapping') }}
+              </p>
+            </div>
+            <div>
+              <FormField
+                :label="t('channels.parameterOverrides')"
+                :hint="t('channels.jsonOverridesHint')"
+              >
+                <textarea
+                  v-model="paramOverride"
+                  :disabled="
+                    saving ||
+                    !canSensitiveWrite ||
+                    clearedOverrides.param_override
+                  "
+                  :aria-label="t('channels.parameterOverrides')"
+                  class="channel-form-textarea font-mono"
+                  rows="4"
+                />
+              </FormField>
+              <button
+                v-if="
+                  canSensitiveWrite &&
+                  !redactedFields.has('param_override') &&
+                  !paramOverride.trim()
+                "
+                type="button"
+                :disabled="saving"
+                class="mt-1.5 text-left text-sm font-medium text-[var(--accent-text)] hover:underline focus-ring"
+                @click="insertClaudeCachePreset"
+              >
+                {{ t('channels.insertClaudeCachePreset') }}
+              </button>
+              <HiddenOverrideNotice
+                v-if="redactedFields.has('param_override')"
+                :name="t('channels.overrideNames.param_override')"
+                :cleared="clearedOverrides.param_override"
+                :can-write="canSensitiveWrite"
+                :disabled="saving"
+                @clear="confirmingClear = 'param_override'"
+                @keep="clearedOverrides.param_override = false"
+              />
+            </div>
+            <div>
+              <FormField
+                :label="t('channels.headerOverrides')"
+                :hint="t('channels.jsonOverridesHint')"
+              >
+                <textarea
+                  v-model="headerOverride"
+                  :disabled="
+                    saving ||
+                    !canSensitiveWrite ||
+                    clearedOverrides.header_override
+                  "
+                  :aria-label="t('channels.headerOverrides')"
+                  class="channel-form-textarea font-mono"
+                  rows="4"
+                />
+              </FormField>
+              <HiddenOverrideNotice
+                v-if="redactedFields.has('header_override')"
+                :name="t('channels.overrideNames.header_override')"
+                :cleared="clearedOverrides.header_override"
+                :can-write="canSensitiveWrite"
+                :disabled="saving"
+                @clear="confirmingClear = 'header_override'"
+                @keep="clearedOverrides.header_override = false"
+              />
+            </div>
+            <p
+              v-if="!validOverrides"
+              role="alert"
+              class="text-sm text-[var(--status-danger-text)]"
+            >
+              {{ t('channels.invalidOverrides') }}
+            </p>
+            <ChannelRequestPlugins
+              v-if="hasTaskPluginBind && !settingHidden"
+              v-model="requestPlugins"
+              :disabled="saving || !canSensitiveWrite"
+            />
+            <FormField
+              v-if="isAdvancedChannel && !settingsHidden"
+              group
+              :label="t('channels.advancedRoutes')"
+              :hint="
+                t(
+                  form.type === 58
+                    ? 'channels.advancedRoutesHint'
+                    : 'channels.advancedPresetHint'
+                )
+              "
+            >
+              <AdvancedChannelEditor
+                v-model="advancedConfig"
+                :disabled="saving || !canSensitiveWrite || form.type !== 58"
+              />
+            </FormField>
+            <div class="space-y-2">
+              <div
+                v-if="!settingHidden"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.systemPromptOverride') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.systemPromptOverrideHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="systemPromptOverride"
+                  :label="t('channels.systemPromptOverride')"
+                  :disabled="saving || !canSensitiveWrite"
+                />
+              </div>
+              <div
+                v-if="!settingHidden"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.passThroughBody') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.passThroughBodyHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="passThroughBody"
+                  :label="t('channels.passThroughBody')"
+                  :disabled="saving || !canSensitiveWrite"
+                />
+              </div>
+              <div
+                v-if="!settingHidden"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.noChargeEmptyFailure') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.noChargeEmptyFailureHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="noChargeEmptyFailure"
+                  :label="t('channels.noChargeEmptyFailure')"
+                  :disabled="saving || !canSensitiveWrite"
+                />
+              </div>
+              <div
+                v-if="!settingHidden"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.tlsInsecureSkipVerify') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.tlsInsecureSkipVerifyHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="tlsInsecureSkipVerify"
+                  :label="t('channels.tlsInsecureSkipVerify')"
+                  :disabled="saving || !canSensitiveWrite"
+                />
+              </div>
+              <div
+                v-if="supportsResponsesWebSocket && !settingHidden"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.responsesWebSocket') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.responsesWebSocketHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="responsesWebSocket"
+                  :label="t('channels.responsesWebSocket')"
+                  :disabled="saving || !canSensitiveWrite"
+                />
+              </div>
+              <div
+                v-for="field in settingsHidden ? [] : visibleFieldSettings"
+                :key="field.key"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t(`channels.fieldSettingsLabels.${field.key}`) }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t(`channels.fieldSettingsHints.${field.key}`) }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  :model-value="fieldSettings[field.key] === true"
+                  :label="t(`channels.fieldSettingsLabels.${field.key}`)"
+                  :disabled="saving || !canSensitiveWrite"
+                  @update:model-value="fieldSettings[field.key] = $event"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-group 3: Operations & upstream model sync -->
+          <div class="space-y-4 border-t border-[var(--border-subtle)] pt-4">
+            <p
+              class="text-xs font-semibold uppercase tracking-wide text-[var(--text-tertiary)]"
+            >
+              {{ t('channels.advancedGroupOperations') }}
+            </p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <FormField
+                :label="t('channels.testModel')"
+                :hint="t('channels.testModelHint')"
+              >
+                <TextInput
+                  v-model="testModel"
+                  name="admin-channel-test-model"
+                  :disabled="saving"
+                  autocomplete="off"
+                />
+              </FormField>
+              <FormField
+                :label="t('channels.channelTag')"
+                :hint="t('channels.channelTagHint')"
+              >
+                <TextInput
+                  v-model="channelTag"
+                  name="admin-channel-tag"
+                  :disabled="saving"
+                  autocomplete="off"
+                />
+              </FormField>
+            </div>
+            <div>
+              <FormField
+                :label="t('channels.channelRemark')"
+                :hint="t('channels.channelRemarkHint')"
+              >
+                <TextInput
+                  v-model="channelRemark"
+                  name="admin-channel-remark"
+                  :disabled="saving"
+                  :aria-invalid="!validRemark || undefined"
+                  autocomplete="off"
+                />
+              </FormField>
+              <p
+                v-if="!validRemark"
+                role="alert"
+                class="mt-1 text-xs text-[var(--status-danger-text)]"
+              >
+                {{ t('channels.remarkTooLong') }}
+              </p>
+            </div>
+            <div class="space-y-2">
+              <div
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.autoBan') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.autoBanHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="autoBan"
+                  :label="t('channels.autoBan')"
+                  :disabled="saving"
+                />
+              </div>
+              <div
+                v-if="!settingsHidden"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.upstreamModelCheckEnabled') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.upstreamModelCheckEnabledHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="upstreamModelCheckEnabled"
+                  :label="t('channels.upstreamModelCheckEnabled')"
+                  :disabled="saving || !canSensitiveWrite"
+                />
+              </div>
+              <div
+                v-if="!settingsHidden && upstreamModelCheckEnabled"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.upstreamModelAutoSyncEnabled') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.upstreamModelAutoSyncEnabledHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="upstreamModelAutoSyncEnabled"
+                  :label="t('channels.upstreamModelAutoSyncEnabled')"
+                  :disabled="saving || !canSensitiveWrite"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1979,13 +2474,27 @@ async function confirmMarginSave() {
           size="md"
           :loading="saving"
           :disabled="!valid"
-          @click="submit"
+          @click="submit()"
         >
           {{ t('channels.saveChannel') }}
         </ConsoleButton>
       </div>
     </template>
   </ConsoleModal>
+  <ConfirmDialog
+    :open="open && missingMappingConfirm !== null"
+    :title="t('channels.missingMappingConfirmTitle')"
+    :message="
+      t('channels.missingMappingConfirmBody', {
+        models: (missingMappingConfirm ?? []).join(', '),
+      })
+    "
+    :confirm-text="t('channels.missingMappingConfirmAppend')"
+    :cancel-text="t('common.cancel')"
+    :loading="saving"
+    @confirm="confirmAppendMissingAndSave"
+    @cancel="missingMappingConfirm = null"
+  />
   <ConfirmDialog
     :open="open && confirmingClear !== null"
     :title="t('channels.clearHiddenOverride', { field: clearingName })"
@@ -2106,6 +2615,10 @@ async function confirmMarginSave() {
   opacity: 0.6;
 }
 .channel-form-quick-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
   border: 1px solid var(--border-subtle);
   border-radius: 0.5rem;
   background: var(--surface-solid);
@@ -2116,6 +2629,12 @@ async function confirmMarginSave() {
     background-color 0.15s,
     color 0.15s;
 }
+@media (max-width: 1023px), (pointer: coarse) {
+  .channel-form-quick-action {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+  }
+}
 .channel-form-quick-action:hover:not(:disabled) {
   background: var(--surface-hover);
   color: var(--text-primary);
@@ -2123,19 +2642,6 @@ async function confirmMarginSave() {
 .channel-form-quick-action:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-.channel-form-input {
-  height: 2.25rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 0.625rem;
-  background: var(--surface-solid);
-  padding: 0 0.75rem;
-  color: var(--text-primary);
-  font-size: 0.8125rem;
-  outline: none;
-}
-.channel-form-input:focus {
-  border-color: var(--border-strong);
 }
 .channel-form-textarea {
   width: 100%;
@@ -2154,7 +2660,6 @@ async function confirmMarginSave() {
 }
 :global(html.dark .channel-type-trigger),
 :global(html.dark .channel-form-number),
-:global(html.dark .channel-form-input),
 :global(html.dark .channel-form-textarea) {
   border-color: var(--outline);
   border-radius: var(--shape-control);

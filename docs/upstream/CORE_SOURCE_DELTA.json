@@ -5,7 +5,7 @@
   "counts": {
     "upstream_equal": 832,
     "adapted": 378,
-    "extension": 601,
+    "extension": 602,
     "removed": 49
   },
   "files": [
@@ -3557,7 +3557,7 @@
       "path": "controller/upstream_account.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "c4cf3ae6697175506c890887bab509c4fa2609573ea92d7d3b9c424814025f67",
+      "local_sha256": "1fc9ad4afff64b43feb1a2277ca3315aea534f017694675cf3b00e8336b9b548",
       "reasons": [
         "upstream-management"
       ],
@@ -3570,7 +3570,7 @@
       "path": "controller/upstream_account_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "8a6b8ae5916fb88bb1e565fa39f1192f72db103129bb62bf3dc52d190e3225cc"
+      "local_sha256": "a2163dc4323a7198f49fa7e57f16ae3fea596fe036d25a4a65c94dafe572d95b"
     },
     {
       "path": "controller/uptime_kuma.go",
@@ -12720,7 +12720,7 @@
       "path": "router/extensions.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "5c4751fcd22d45d4d653875c2ce0401c8129c7d26f15d211edb246b329c84610",
+      "local_sha256": "85bc4a215a5f2988eb44aadd9b2764af27658740cc7930e3ce7cd5e44c9ef290",
       "reasons": [
         "affiliate",
         "announcements",
@@ -13101,7 +13101,7 @@
       "path": "router/upstream_account_test.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "117d4541af8190d0af60cef996c7f1d204e36ea9d3a3cd981759823daaf0410e"
+      "local_sha256": "0426f0a8d14e184d70f5314e96439d4295b958f57a4b40c25b5d1a5b6c042d62"
     },
     {
       "path": "router/user_data_boundary_test.go",
@@ -15962,7 +15962,7 @@
       "path": "service/upstream_account.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "18bad3e08c60cac5d992aef0b2a7bba221497a9f6bceb66a368e2fac2a0755d7",
+      "local_sha256": "80e9099a5fb42215188fa325a783b38fb6132843d42af36efdb539f2efbf6c5e",
       "reasons": [
         "upstream-management"
       ],
@@ -15975,7 +15975,7 @@
       "path": "service/upstream_adapter.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "9db70790696ecb62184ab088fbed417c076f0cc47643774e880e918dfdcf8bfb",
+      "local_sha256": "b30db57d125f47c584dbeccb039616a21c63d2229242448786aadbb4e6ab2135",
       "reasons": [
         "upstream-management"
       ],
@@ -15988,7 +15988,7 @@
       "path": "service/upstream_adapter_newapi.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "7a961f011e7f1c42db38e8a8d71ab2ea41993fd4535729b69a972b26d3172fd2",
+      "local_sha256": "e94118484b4d7c4bfcf3a2c3c7ba3bba5ba2484fefa28628f016df2d07952a8c",
       "reasons": [
         "upstream-management"
       ],
@@ -16001,7 +16001,7 @@
       "path": "service/upstream_adapter_sub2api.go",
       "status": "extension",
       "upstream_sha256": null,
-      "local_sha256": "dda1cf827e801e793ac80ad9b3bf083caf053a1dc7697d5c360a14fcad2ef72f",
+      "local_sha256": "85e806f7cfaf14cf251c8429da9b1db4674d56bb1e3bad22b1c32b79e1c14dfe",
       "reasons": [
         "upstream-management"
       ],
@@ -16059,6 +16059,12 @@
       "status": "extension",
       "upstream_sha256": null,
       "local_sha256": "21652a2c3ab9c02d3cae62a77077d3447339af4e9aa79bbc28b92bd18b7deccc"
+    },
+    {
+      "path": "service/upstream_models_test.go",
+      "status": "extension",
+      "upstream_sha256": null,
+      "local_sha256": "9489c8fa5f693c9eaa9d9936e76996885b99569098a59f62fe71897d9c6793b2"
     },
     {
       "path": "service/upstream_pagination_test.go",

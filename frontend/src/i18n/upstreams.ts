@@ -303,6 +303,22 @@ const zhCN = {
     modelsPlaceholder: '输入模型名后按回车或逗号添加，如 gpt-5',
     modelsHint: '支持逗号或换行粘贴批量添加，按回车确认。',
     modelsRequired: '至少填写一个模型',
+    fetchUpstreamModels: '从上游获取模型',
+    upstreamModelsFetched: '已从上游获取 {count} 个模型',
+    upstreamModelsEmpty: '上游未返回可用模型，请手动输入或使用预填分组。',
+    upstreamModelsGroupCatalogNotice:
+      '以下列表来自上游分组目录，尚未经当前远端 Key 实测权限验证，请按需勾选。',
+    upstreamModelsTruncatedWarning:
+      '上游返回模型超过 5000 个上限，列表已截断，部分模型未展示。',
+    modelTooLong: '模型名称超过 255 字节上限：{model}',
+    advancedToggle: '高级渠道配置（可选）',
+    advancedHint:
+      '配置优先级、权重、并发上限、标签、覆盖、系统提示词与模型自动同步。',
+    invalidPriority: '优先级必须为整数',
+    invalidWeight: '权重必须为 0 到 1000000 的整数',
+    invalidMaxConcurrency: '并发上限必须为大于等于 0 的整数',
+    payloadTooLarge: '提交内容超过 1 MB 上限，请减少模型数量或精简覆盖配置',
+    pluginsLoadFailed: '任务插件列表加载失败，暂不可绑定插件',
     baseUrl: '渠道地址（可选）',
     baseUrlRequiredLabel: '渠道地址 *',
     baseUrlEffective: '实际生效地址：{url}',
@@ -578,6 +594,11 @@ const zhCN = {
     channel_identity_operation_failed: '动物映射操作失败',
     channel_key_mismatch: '渠道 Key 与远端 Key 不一致',
     upstream_channel_base_url_required: '该分组需指定渠道地址',
+    upstream_models_key_required:
+      '当前上游站点未开放无 Key 模型列表，请先创建远端 Key 或从已有 Key 获取模型。',
+    upstream_key_inactive: '所选远端 Key 当前未启用，无法直接实测其可用模型',
+    invalid_channel_model_too_long: '渠道模型名称超过 255 字节上限',
+    task_plugin_bind_required: '缺少任务插件绑定权限',
     channel_sensitive_write_required: '缺少渠道敏感写入权限',
     not_found: '记录不存在',
     remote_key_not_found: '远端 Key 不存在',
@@ -924,6 +945,25 @@ const en: typeof zhCN = {
     modelsPlaceholder: 'Type a model and press Enter or comma, e.g. gpt-5',
     modelsHint: 'Paste comma- or newline-separated models; press Enter to add.',
     modelsRequired: 'Enter at least one model',
+    fetchUpstreamModels: 'Fetch from upstream',
+    upstreamModelsFetched: 'Fetched {count} models from upstream',
+    upstreamModelsEmpty:
+      'No models returned from upstream. Enter models manually or use a prefill group.',
+    upstreamModelsGroupCatalogNotice:
+      'Loaded from the upstream group catalog and not verified against a specific remote key yet.',
+    upstreamModelsTruncatedWarning:
+      'Upstream returned more than 5000 models; the list has been truncated.',
+    modelTooLong: 'Model name exceeds 255 bytes: {model}',
+    advancedToggle: 'Advanced channel settings (optional)',
+    advancedHint:
+      'Configure priority, weight, concurrency, tags, overrides, system prompt, and model auto-sync.',
+    invalidPriority: 'Priority must be an integer',
+    invalidWeight: 'Weight must be an integer between 0 and 1000000',
+    invalidMaxConcurrency: 'Max concurrency must be an integer >= 0',
+    payloadTooLarge:
+      'Request payload exceeds the 1 MB limit. Reduce selected models or overrides.',
+    pluginsLoadFailed:
+      'Failed to load task plugins; plugin binding is temporarily unavailable.',
     baseUrl: 'Channel URL (optional)',
     baseUrlRequiredLabel: 'Channel URL *',
     baseUrlEffective: 'Effective URL: {url}',
@@ -1212,6 +1252,12 @@ const en: typeof zhCN = {
     channel_identity_operation_failed: 'Animal identity operation failed',
     channel_key_mismatch: 'Channel key does not match remote key',
     upstream_channel_base_url_required: 'This group requires a channel URL',
+    upstream_models_key_required:
+      'This upstream site does not expose a keyless model list. Create a remote key first or fetch from an existing key.',
+    upstream_key_inactive:
+      'The selected remote key is inactive and cannot be queried directly for models',
+    invalid_channel_model_too_long: 'Model name exceeds the 255-byte limit',
+    task_plugin_bind_required: 'Task plugin bind permission required',
     channel_sensitive_write_required:
       'Channel sensitive write permission required',
     not_found: 'Not found',

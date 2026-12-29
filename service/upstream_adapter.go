@@ -230,6 +230,99 @@ func (a *upstreamAdapter) callWithBudget(ctx context.Context, method, path strin
 	}
 	return nil
 }
+
+const maxUpstreamFetchedModels = 5000
+
+func hasControlRune(s string) bool {
+	for _, r := range s {
+		if r < 0x20 || r == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
+func isValidChannelModelName(id string) bool {
+	if id == "" || len(id) > maxChannelModelNameBytes {
+		return false
+	}
+	if strings.ContainsRune(id, ',') || hasControlRune(id) {
+		return false
+	}
+	return true
+}
+
+func normalizeUpstreamModelIDs(ids []string) ([]string, bool) {
+	seen := make(map[string]struct{}, min(len(ids), maxUpstreamFetchedModels))
+	out := make([]string, 0, min(len(ids), maxUpstreamFetchedModels))
+	for _, raw := range ids {
+		id := strings.TrimSpace(raw)
+		if !isValidChannelModelName(id) {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		if len(out) >= maxUpstreamFetchedModels {
+			return out, true
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out, false
+}
+
+func (a *upstreamAdapter) fetchOpenAIModelList(ctx context.Context, targetBaseURL, bearerKey string) ([]string, bool, error) {
+	base := strings.TrimRight(strings.TrimSpace(targetBaseURL), "/")
+	if base == "" {
+		base = a.baseURL
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/v1/models", nil)
+	if err != nil {
+		return nil, false, remoteError("invalid_base_url")
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "Ren2Hub-Upstream/1.0")
+	if strings.TrimSpace(bearerKey) != "" {
+		req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(bearerKey))
+	}
+	resp, err := a.client.Do(req)
+	if err != nil {
+		var n net.Error
+		if errors.As(err, &n) && n.Timeout() {
+			return nil, false, remoteError("upstream_timeout")
+		}
+		return nil, false, remoteError("upstream_unreachable")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return nil, false, &UpstreamRemoteError{Code: "upstream_rate_limited", RetryAfter: upstreamRatioRetryAfter(resp.Header, time.Now())}
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, int64(upstreamRatioPricingBodyLimit)+1))
+	if err != nil || len(b) > upstreamRatioPricingBodyLimit {
+		return nil, false, remoteError("upstream_invalid_response")
+	}
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return nil, false, remoteError("upstream_auth_failed")
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, false, remoteError(fmt.Sprintf("upstream_http_%d", resp.StatusCode))
+	}
+	var payload struct {
+		Data *[]struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := common.Unmarshal(b, &payload); err != nil || payload.Data == nil {
+		return nil, false, remoteError("upstream_invalid_response")
+	}
+	ids := make([]string, 0, len(*payload.Data))
+	for _, item := range *payload.Data {
+		ids = append(ids, item.ID)
+	}
+	models, truncated := normalizeUpstreamModelIDs(ids)
+	return models, truncated, nil
+}
 func lastNumericID(path string) int {
 	i, _ := strconv.Atoi(path[strings.LastIndex(path, "/")+1:])
 	return i

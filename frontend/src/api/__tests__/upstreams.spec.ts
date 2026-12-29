@@ -574,4 +574,61 @@ describe('upstream requests', () => {
     )
     await expect(upstreamsApi.syncBilling(0)).rejects.toThrow(RangeError)
   })
+
+  it('fetches upstream models via keyed and keyless endpoints and validates inputs', async () => {
+    const post = vi
+      .spyOn(api, 'post')
+      .mockResolvedValueOnce({
+        models: ['gpt-5', 'claude-4'],
+        source: 'key',
+        truncated: false,
+      })
+      .mockResolvedValueOnce({
+        models: ['gemini-2.5-pro'],
+        source: 'group_catalog',
+        truncated: true,
+      })
+      .mockResolvedValueOnce({
+        models: ['bad'],
+        source: 'unknown',
+        truncated: false,
+      })
+
+    const fromKey = await upstreamsApi.fetchModelsForKey(4, 12, {
+      base_url: 'https://api.example.invalid/custom',
+    })
+    expect(fromKey).toEqual({
+      models: ['gpt-5', 'claude-4'],
+      source: 'key',
+      truncated: false,
+    })
+    expect(post).toHaveBeenNthCalledWith(
+      1,
+      '/api/admin/upstreams/4/keys/12/models',
+      { base_url: 'https://api.example.invalid/custom' },
+      expect.objectContaining({ timeoutMs: expect.any(Number) })
+    )
+
+    const fromGroup = await upstreamsApi.fetchModels(4, {
+      group_id: 10,
+      group: 'standard',
+    })
+    expect(fromGroup).toEqual({
+      models: ['gemini-2.5-pro'],
+      source: 'group_catalog',
+      truncated: true,
+    })
+    expect(post).toHaveBeenNthCalledWith(
+      2,
+      '/api/admin/upstreams/4/models',
+      { group_id: 10, group: 'standard' },
+      expect.objectContaining({ timeoutMs: expect.any(Number) })
+    )
+
+    await expect(upstreamsApi.fetchModels(4)).rejects.toThrow(ApiError)
+    await expect(upstreamsApi.fetchModels(0)).rejects.toThrow(RangeError)
+    await expect(upstreamsApi.fetchModelsForKey(4, 0)).rejects.toThrow(
+      RangeError
+    )
+  })
 })

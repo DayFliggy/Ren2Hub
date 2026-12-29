@@ -98,6 +98,8 @@ func registerUpstreamRoutes(api *gin.RouterGroup) {
 	handlePermissionRoute(up, http.MethodDelete, "/:id/keys/:key_id", authz.UpstreamSensitiveWrite, controller.DeleteManagedKey)
 	handlePermissionRoute(up, http.MethodGet, "/:id/bindings", authz.UpstreamRead, controller.ListManagedBindings)
 	handlePermissionRoute(up, http.MethodPost, "/:id/keys/:key_id/bind", authz.UpstreamWrite, controller.RequireUpstreamChannelWrite, controller.BindManagedChannel)
+	handlePermissionRoute(up, http.MethodPost, "/:id/keys/:key_id/models", authz.UpstreamWrite, controller.RequireUpstreamChannelWrite, controller.FetchManagedUpstreamModels)
+	handlePermissionRoute(up, http.MethodPost, "/:id/models", authz.UpstreamSensitiveWrite, controller.RequireUpstreamChannelWrite, controller.FetchManagedUpstreamModels)
 	handlePermissionRoute(up, http.MethodPost, "/:id/keys/:key_id/channel", authz.UpstreamWrite, controller.RequireUpstreamChannelWrite, controller.CreateManagedChannel)
 	handlePermissionRoute(up, http.MethodPost, "/:id/channels", authz.UpstreamSensitiveWrite, controller.RequireUpstreamChannelWrite, controller.CreateManagedChannel)
 	handlePermissionRoute(up, http.MethodPatch, "/:id/bindings/:channel_id", authz.UpstreamWrite, controller.RequireUpstreamChannelWrite, controller.EditManagedBinding)

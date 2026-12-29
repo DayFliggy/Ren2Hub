@@ -10,6 +10,18 @@ const quotaDisplay = reactive({
   symbol: '¤',
   customRate: 1,
 })
+export interface QuotaDisplayConfig {
+  readonly type: string
+  readonly perUnit: number
+  readonly cnyRate: number
+  readonly symbol: string
+  readonly customRate: number
+}
+
+export function getQuotaDisplayConfig(): QuotaDisplayConfig {
+  return quotaDisplay
+}
+
 export function configureQuotaDisplay(status: {
   quota_display_type?: string
   quota_per_unit?: number

@@ -68,6 +68,11 @@ export interface AdminChannel extends Record<string, unknown> {
   base_url: string
   models: string
   model_mapping: string
+  status_code_mapping?: string
+  test_model?: string
+  auto_ban?: number
+  tag?: string
+  remark?: string
   other_info?: string
   /** Hidden fields arrive without a value; an unchanged save omits them. */
   redacted_fields?: readonly ChannelRedactedField[]
@@ -81,6 +86,11 @@ export interface AdminChannelCreateInput {
   settings?: string
   param_override?: string
   header_override?: string
+  status_code_mapping?: string
+  test_model?: string
+  auto_ban?: number
+  tag?: string
+  remark?: string
   name: string
   type: number
   status: Extract<AdminChannelStatus, 1 | 2>
@@ -96,6 +106,7 @@ export interface AdminChannelCreateInput {
 
 export interface AdminChannelCreateOptions {
   batchKeys?: boolean
+  onCreated?: (result: AdminChannelCreateResult) => void
 }
 
 export interface AdminChannelSaveOptions extends AdminChannelCreateOptions {
@@ -127,8 +138,22 @@ export type AdminChannelUpdateInput = Omit<
 
 /** Params for discovering a channel's model list from its upstream. */
 export type AdminChannelFetchModelsParams =
-  | { channelId: number; advancedCustom?: string; baseUrl?: string }
-  | { type: number; key: string; baseUrl: string; advancedCustom?: string }
+  | {
+      channelId: number
+      advancedCustom?: string
+      baseUrl?: string
+      headerOverride?: string
+      proxy?: string
+    }
+  | {
+      type: number
+      key: string
+      baseUrl: string
+      taskPluginKey?: string
+      advancedCustom?: string
+      headerOverride?: string
+      proxy?: string
+    }
 
 export interface AdminChannelPage {
   items: AdminChannel[]

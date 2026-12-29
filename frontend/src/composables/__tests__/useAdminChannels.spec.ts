@@ -435,6 +435,45 @@ describe('native channel management', () => {
     expect(toast.error).toHaveBeenCalledWith('batch rolled back')
     expect(get).not.toHaveBeenCalled()
   })
+
+  it('forwards task_plugin_key, header_override, and proxy in fetchUpstreamModels and invokes onCreated', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue(page)
+    const post = vi
+      .spyOn(api, 'post')
+      .mockResolvedValueOnce(['plugin-m1'])
+      .mockResolvedValueOnce({
+        id: 205,
+        ids: [205],
+        results: [{ input_index: 0, channel_id: 205 }],
+      })
+    const state = await setup()
+
+    const models = await state.fetchUpstreamModels({
+      type: 61,
+      key: 'sk-plugin',
+      baseUrl: 'https://plugin.invalid',
+      taskPluginKey: 'my-plugin',
+      headerOverride: '{"X-Custom":"1"}',
+      proxy: 'http://127.0.0.1:7890',
+    })
+    expect(models).toEqual(['plugin-m1'])
+    expect(post).toHaveBeenNthCalledWith(1, '/api/channel/fetch_models', {
+      type: 61,
+      key: 'sk-plugin',
+      task_plugin_key: 'my-plugin',
+      base_url: 'https://plugin.invalid',
+      header_override: '{"X-Custom":"1"}',
+      proxy: 'http://127.0.0.1:7890',
+    })
+
+    const onCreated = vi.fn()
+    expect(await state.createChannel(input, { onCreated })).toBe(true)
+    expect(onCreated).toHaveBeenCalledWith({
+      id: 205,
+      ids: [205],
+      results: [{ input_index: 0, channel_id: 205 }],
+    })
+  })
   it('filters by model through native search, which the plain list ignores', async () => {
     const get = vi.spyOn(api, 'get').mockResolvedValue(page)
     const state = await setup()
