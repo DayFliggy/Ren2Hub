@@ -513,10 +513,9 @@
       "source": "controller/topup_logging_test.go",
       "test": "TestEpayNotifyLogsExcludeCredentials",
       "archive": "scripts/testing/fixtures/known_upstream_restored/archive/funds/controller/topup_logging_test.go.fixture",
-      "disposition": "拆分原生差异诊断；仍适用的资金/权限合同保留为常规测试",
-      "diagnostic_tests": [
-        "TestRestoredNativeEpayNotifyLogsExcludeCredentials"
-      ],
+      "disposition": "易支付回调日志脱敏和方法标记已转回普通回归",
+      "diagnostic_tests": [],
+      "regression_tests": ["TestEpayNotifyLogsExcludeCredentials"],
       "archive_sha256": "2688f453e44ded5d0dff2d35b2ed68be14f80c4f1828ffbbdca2d8597eb42175",
       "original_assertions_preserved_in_archive": true
     },
@@ -1616,10 +1615,9 @@
             "source": "controller/topup_logging_test.go",
             "test": "TestEpayNotifyLogsExcludeCredentials",
             "archive": "scripts/testing/fixtures/known_upstream_restored/archive/funds/controller/topup_logging_test.go.fixture",
-            "disposition": "拆分原生差异诊断；仍适用的资金/权限合同保留为常规测试",
-            "diagnostic_tests": [
-              "TestRestoredNativeEpayNotifyLogsExcludeCredentials"
-            ],
+            "disposition": "易支付回调日志脱敏和方法标记已转回普通回归",
+            "diagnostic_tests": [],
+            "regression_tests": ["TestEpayNotifyLogsExcludeCredentials"],
             "archive_sha256": "2688f453e44ded5d0dff2d35b2ed68be14f80c4f1828ffbbdca2d8597eb42175",
             "original_assertions_preserved_in_archive": true
           }

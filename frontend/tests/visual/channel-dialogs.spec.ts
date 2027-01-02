@@ -104,6 +104,14 @@ async function configureChannels(page: Page): Promise<() => void> {
 
   await page.route('**/api/channel/test/*', async (route) => {
     await testGate
+    if (new URL(route.request().url()).searchParams.get('model') === 'model-06')
+      return route.fulfill({
+        json: {
+          success: false,
+          error_code: 'channel_test_unsupported',
+          message: 'unsupported',
+        },
+      })
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -295,11 +303,270 @@ for (const [theme, viewport] of [
       channelDialog.locator('[data-channel-model-row-spinner]')
     ).toHaveCount(0)
 
+    await expect(channelDialog.locator('tbody')).toContainText('已跳过')
+    await expect(
+      channelDialog.getByRole('button', { name: /删除失败模型/ })
+    ).toBeDisabled()
     await assertNoHorizontalOverflow(page)
     await footer.getByRole('button', { name: '关闭' }).click()
     await expect(channelDialog).toHaveCount(0)
     // Check the resting page after transient test-result notifications leave.
     await expect(page.locator('[data-handdrawn="toast"]')).toHaveCount(0)
     await assertInteractiveCentersVisible(page)
+  })
+}
+
+for (const scenario of [
+  { theme: 'light' as VisualTheme, viewport: 'desktop', redacted: false },
+  { theme: 'dark' as VisualTheme, viewport: 'mobile', redacted: true },
+] as const) {
+  test(`${scenario.theme} ${scenario.viewport} plugin channel test modal merges image endpoint${scenario.redacted ? ' with redacted settings' : ''}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(
+      scenario.viewport === 'desktop'
+        ? { width: 1440, height: 900 }
+        : { width: 390, height: 844 }
+    )
+    await configureStablePage(page, {
+      theme: scenario.theme,
+      authenticated: true,
+      user: scenario.redacted
+        ? {
+            role: 10,
+            permissions: {
+              admin_permissions: {
+                channel: { read: true, write: false, operate: true },
+                task_plugin: { bind: true },
+              },
+            },
+          }
+        : { role: 100 },
+    })
+    const pluginChannel = {
+      id: 201,
+      name: 'Mixed Plugin Channel',
+      type: 61,
+      lab: { id: 'plugin', name: 'Plugin', source: 'vendor' },
+      status: 1,
+      priority: 0,
+      weight: 10,
+      in_flight: 0,
+      max_concurrency: 0,
+      channel_ratio: '1',
+      used_quota: 0,
+      balance: 0,
+      response_time: 0,
+      test_time: 0,
+      base_url: 'https://plugin.example.invalid',
+      models: 'gpt-5,image-alias',
+      model_mapping: JSON.stringify({ 'image-alias': '  FLUX-PRO  ' }),
+      setting: JSON.stringify({ task_plugin_key: 'mixed-plugin' }),
+      ...(scenario.redacted
+        ? {
+            redacted_fields: ['settings'],
+            settings: JSON.stringify({ __ren2hub_redacted__: true }),
+          }
+        : {
+            settings: JSON.stringify({ plugin_routes: {} }),
+          }),
+    }
+    await page.route(/\/api\/channel\/(?:\?.*)?$/, (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          message: '',
+          data: {
+            items: [pluginChannel],
+            total: 1,
+            page: 1,
+            page_size: 20,
+            type_counts: { '61': 1 },
+          },
+        },
+      })
+    )
+    await page.route('**/api/channel/labs', (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: {
+            total: 1,
+            items: [
+              { id: 'plugin', name: 'Plugin', source: 'vendor', count: 1 },
+            ],
+          },
+        },
+      })
+    )
+    await page.route('**/api/task_plugin_options', (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: [
+            {
+              key: 'mixed-plugin',
+              name: 'Mixed Plugin',
+              provider: true,
+              task: true,
+              models: ['gpt-5', 'Flux-Pro'],
+              relayPaths: ['/v1/chat/completions', '/v1/responses'],
+              imageGenerationModels: ['Flux-Pro'],
+              relayRoutes: [
+                {
+                  key: '/v1/chat/completions',
+                  incoming_path: '/v1/chat/completions',
+                  upstream_path: '/chat',
+                  default_enabled: true,
+                },
+                {
+                  key: '/v1/responses',
+                  incoming_path: '/v1/responses',
+                  upstream_path: '/responses',
+                  default_enabled: false,
+                },
+              ],
+            },
+          ],
+        },
+      })
+    )
+    await page.route('**/api/channel/test/*', (route) =>
+      route.fulfill({
+        json: {
+          success: false,
+          code: '',
+          error_code: 'channel_test_unsupported',
+          message:
+            'Channel tests only support synchronous image generation for task endpoints',
+          message_key:
+            'Channel tests only support synchronous image generation for task endpoints',
+        },
+      })
+    )
+
+    await page.goto('/channels', { waitUntil: 'domcontentloaded' })
+    await waitForStablePage(page)
+
+    await page.locator('[aria-label="测试响应"]:visible').first().click()
+    const channelDialog = page.getByRole('dialog', {
+      name: '测试渠道连接：Mixed Plugin Channel',
+    })
+    await expect(channelDialog).toBeVisible()
+    await expectInsideViewport(page, '[role="dialog"][aria-modal="true"]')
+
+    await channelDialog.getByRole('combobox', { name: /^端点类型 / }).click()
+    const expectedEndpoints = scenario.redacted
+      ? [
+          '自动检测（默认）',
+          'OpenAI (/v1/chat/completions)',
+          'OpenAI Responses (/v1/responses)',
+          'Image Generation (/v1/images/generations)',
+        ]
+      : [
+          '自动检测（默认）',
+          'OpenAI (/v1/chat/completions)',
+          'Image Generation (/v1/images/generations)',
+        ]
+    await expect(page.getByRole('option')).toHaveText(expectedEndpoints)
+    await page
+      .getByRole('option', {
+        name: 'Image Generation (/v1/images/generations)',
+        exact: true,
+      })
+      .click()
+
+    const submission = page.waitForRequest('**/api/channel/test/201?*')
+    await channelDialog
+      .getByRole('button', { name: '测试模型 image-alias' })
+      .click()
+    const params = new URL((await submission).url()).searchParams
+    expect(params.get('model')).toBe('image-alias')
+    expect(params.get('endpoint_type')).toBe('image-generation')
+    await expect(channelDialog.locator('tbody')).toContainText('已跳过')
+    if (scenario.redacted) {
+      await expect(
+        channelDialog.getByRole('button', { name: /删除失败模型/ })
+      ).toHaveCount(0)
+    } else {
+      await expect(
+        channelDialog.getByRole('button', { name: /删除失败模型/ })
+      ).toBeDisabled()
+    }
+    await assertNoHorizontalOverflow(page)
+  })
+}
+
+for (const scenario of [
+  { theme: 'light' as VisualTheme, viewport: 'desktop' },
+  { theme: 'dark' as VisualTheme, viewport: 'mobile' },
+] as const) {
+  test(`${scenario.theme} ${scenario.viewport} channel priority order modal previews and saves`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(
+      scenario.viewport === 'desktop'
+        ? { width: 1440, height: 900 }
+        : { width: 390, height: 844 }
+    )
+    await configureStablePage(page, {
+      theme: scenario.theme,
+      authenticated: true,
+    })
+    await configureChannels(page)
+    await page.route('**/api/channel/priority/order', (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: {
+            revision: 'rev-1',
+            items: [
+              { id: 101, priority: 10 },
+              { id: 102, priority: 5 },
+            ],
+            changes: [],
+          },
+        },
+      })
+    )
+    await page.route('**/api/channel/priority/reorder', async (route) => {
+      const body = route.request().postDataJSON() as { preview?: boolean }
+      await route.fulfill({
+        json: {
+          success: true,
+          data: {
+            revision: body.preview ? 'rev-1' : 'rev-2',
+            items: [
+              { id: 102, priority: 20 },
+              { id: 101, priority: 10 },
+            ],
+            changes: [{ id: 102, previous: 5, priority: 20 }],
+          },
+        },
+      })
+    })
+
+    await page.goto('/channels', { waitUntil: 'domcontentloaded' })
+    await waitForStablePage(page)
+
+    await page.locator('[data-channel-priority-order-trigger]').click()
+    const dialog = page.locator('[role="dialog"][aria-modal="true"]')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.locator('[data-priority-item]')).toHaveCount(2)
+    await expectInsideViewport(page, '[role="dialog"][aria-modal="true"]')
+
+    await dialog.locator('[data-priority-up="102"]').click()
+    await expect(dialog.locator('[data-priority-preview]')).toBeVisible()
+    await assertNoHorizontalOverflow(page)
+    await page.screenshot({
+      path: `/home/work/RenAI-Workspace/Ren2Hub/.local-tests/channel-acceptance-visual/priority-order-${scenario.theme}-${scenario.viewport}.png`,
+      fullPage: false,
+    })
+
+    await dialog.locator('[data-priority-preview-confirm]').click()
+    await expect(dialog.locator('[data-priority-preview]')).toHaveCount(0)
+    await expect(
+      dialog.locator('[data-priority-item]').first()
+    ).toHaveAttribute('data-priority-item', '102')
   })
 }

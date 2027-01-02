@@ -83,6 +83,36 @@ describe('API client request scope', () => {
       data: { fields: ['example'] },
     })
   })
+
+  it('falls back to error_code when code is absent or empty on business errors', async () => {
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce({
+        success: false,
+        code: '',
+        error_code: 'channel_test_unsupported',
+        message:
+          'Channel tests only support synchronous image generation for task endpoints',
+      })
+      .mockResolvedValueOnce({
+        success: false,
+        error_code: 'channel_test_unsupported',
+        message: 'No supported test endpoint is enabled for this model.',
+      })
+    const client = createApiClient({ request } as unknown as ApiTransport)
+    await expect(
+      client.getEnvelope('/api/channel/test/7')
+    ).rejects.toMatchObject({
+      business: true,
+      code: 'channel_test_unsupported',
+    })
+    await expect(
+      client.getEnvelope('/api/channel/test/8')
+    ).rejects.toMatchObject({
+      business: true,
+      code: 'channel_test_unsupported',
+    })
+  })
   it('translates a business error message key in the console language', async () => {
     mergeServerMessages('zh-CN', {
       'Channel {{id}} is busy': '渠道 {{id}} 正忙',

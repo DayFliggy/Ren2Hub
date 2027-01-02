@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -16,12 +19,80 @@ import (
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/QuantumNous/new-api/types"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestChannelTagPagination(t *testing.T) {
+	for _, dialect := range []struct{ kind, env string }{{"sqlite", ""}, {"mysql", "TEST_MYSQL_DSN"}, {"postgres", "TEST_POSTGRES_DSN"}} {
+		t.Run(dialect.kind, func(t *testing.T) {
+			if dialect.env != "" && os.Getenv(dialect.env) == "" {
+				t.Skip("set " + dialect.env + " to run this database")
+			}
+			db := modelManagementDB(t, dialect.kind, os.Getenv(dialect.env))
+			channels := []model.Channel{
+				{Id: 1, Tag: new("b"), Name: "hit-b", Models: "target", Type: 1},
+				{Id: 2, Tag: new("a"), Name: "hit-a", Models: "target", Type: 1},
+				{Id: 3, Tag: new("a"), Name: "sibling", Models: "other", Type: 1},
+				{Id: 4, Tag: new("a"), Name: "another type", Type: 2},
+				{Id: 6, Tag: new("0-disabled"), Name: "hit-disabled", Models: "target", Type: 1, Status: common.ChannelStatusAutoDisabled},
+				{Id: 7, Tag: new("0-other"), Name: "hit-other", Models: "target", Type: 2},
+				{Id: 8, Tag: new("c"), Name: "hit-c", Models: "other", Type: 1},
+				{Id: 9, Tag: new(""), Name: "hit-empty", Models: "target", Type: 1},
+				{Id: 10, Name: "hit-untagged", Models: "target", Type: 1},
+			}
+			require.NoError(t, db.Create(&channels).Error)
+
+			const filters = "status=enabled&type=1&sort_by=id"
+			const search = "/api/channel/search?keyword=hit&model=target&" + filters
+			const tags = search + "&tag_mode=true&page_size=1"
+			tagCounts := map[int]int{1: 3, 2: 2}
+			for _, tc := range []struct {
+				name    string
+				handler gin.HandlerFunc
+				path    string
+				total   int
+				ids     []int
+				counts  map[int]int
+			}{
+				{"list", GetAllChannels, "/api/channel/?" + filters + "&tag_mode=true&page_size=1", 3, []int{3, 2}, map[int]int{1: 6, 2: 2}},
+				{"first tag", SearchChannels, tags + "&p=1", 2, []int{3, 2}, tagCounts},
+				{"second tag", SearchChannels, tags + "&p=2", 2, []int{1}, tagCounts},
+				{"past last tag", SearchChannels, tags + "&p=3", 2, []int{}, tagCounts},
+				{"overflowing offset", SearchChannels, fmt.Sprintf("%s&tag_mode=true&page_size=2&p=%d", search, math.MaxInt), 2, []int{}, tagCounts},
+				{"no matches", SearchChannels, "/api/channel/search?tag_mode=true&keyword=missing", 0, []int{}, map[int]int{}},
+				{"sort within tags", SearchChannels, search + "&tag_mode=true&page_size=2&sort_order=asc", 2, []int{2, 3, 1}, tagCounts},
+				{"individual channels", SearchChannels, search + "&page_size=1&p=2", 4, []int{9}, map[int]int{1: 4, 2: 1}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					var result struct {
+						Success bool
+						Data    struct {
+							Total      int
+							Items      []model.Channel
+							TypeCounts map[int]int `json:"type_counts"`
+						}
+					}
+					recorder := modelManagementRequest(t, tc.handler, http.MethodGet, tc.path, nil, &result)
+					require.True(t, result.Success, recorder.Body.String())
+					assert.Equal(t, tc.total, result.Data.Total)
+					ids := make([]int, len(result.Data.Items))
+					for i, item := range result.Data.Items {
+						ids[i] = item.Id
+					}
+					assert.Equal(t, tc.ids, ids)
+					assert.Equal(t, tc.counts, result.Data.TypeCounts)
+				})
+			}
+		})
+	}
+}
 
 func TestGetChannelDefaultBaseURLsUsesBuiltInDefaults(t *testing.T) {
 	originalBaseURLs := constant.ChannelBaseURLs
@@ -356,7 +427,7 @@ func TestSelectChannelsForAutomaticTestPassiveRecoveryOnlyUsesAutoDisabled(t *te
 		{Id: 3, Status: common.ChannelStatusManuallyDisabled},
 	}
 
-	selected := selectChannelsForAutomaticTest(channels, operation_setting.ChannelTestModePassiveRecovery)
+	selected := selectChannelsForAutomaticTest(channels, channelTestTaskPayload{Mode: operation_setting.ChannelTestModePassiveRecovery})
 
 	require.Len(t, selected, 1)
 	require.Equal(t, 2, selected[0].Id)
@@ -369,7 +440,7 @@ func TestSelectChannelsForAutomaticTestScheduledSkipsManualDisabled(t *testing.T
 		{Id: 3, Status: common.ChannelStatusManuallyDisabled},
 	}
 
-	selected := selectChannelsForAutomaticTest(channels, operation_setting.ChannelTestModeScheduledAll)
+	selected := selectChannelsForAutomaticTest(channels, channelTestTaskPayload{Mode: operation_setting.ChannelTestModeScheduledAll})
 
 	require.Len(t, selected, 2)
 	require.Equal(t, 1, selected[0].Id)
@@ -387,7 +458,7 @@ func TestSelectChannelsForAutomaticTestAutoBanOnlyUsesEligibleChannels(t *testin
 		{Id: 5, Status: common.ChannelStatusEnabled},
 	}
 
-	selected := selectChannelsForAutomaticTest(channels, operation_setting.ChannelTestModeAutoBanOnly)
+	selected := selectChannelsForAutomaticTest(channels, channelTestTaskPayload{Mode: operation_setting.ChannelTestModeAutoBanOnly})
 
 	require.Len(t, selected, 2)
 	require.Equal(t, 1, selected[0].Id)
@@ -515,4 +586,228 @@ func TestTestAllChannelsRejectsExistingActiveTask(t *testing.T) {
 	require.Equal(t, http.StatusConflict, recorder.Code)
 	require.Contains(t, recorder.Body.String(), existing.TaskID)
 	require.Contains(t, recorder.Body.String(), "A channel test task is already running or queued")
+}
+
+func TestChannelTestSchedulesCarryIndependentStartTimes(t *testing.T) {
+	settings := &operation_setting.MonitorSetting{
+		AutoTestChannelEnabled: true, AutoTestChannelMinutes: 5,
+		ChannelRecoveryMinutes: 2, ChannelTestMode: operation_setting.ChannelTestModeScheduledAll,
+	}
+	channels := []*model.Channel{
+		{Id: 1, Status: common.ChannelStatusEnabled},
+		{Id: 2, Status: common.ChannelStatusAutoDisabled},
+		{Id: 3, Status: common.ChannelStatusManuallyDisabled},
+	}
+	// A legacy row has no payload or recorded start. After a long round
+	// recovery is already due when its lease is released.
+	latest := &model.SystemTask{CreatedAt: 1000, UpdatedAt: 1120}
+	for _, step := range []struct {
+		now, started int64
+		want         []*model.Channel
+	}{
+		{1120, 1130, channels[1:2]},
+		{1240, 0, nil}, // queued for ten seconds, so the next start is 1250
+		{1250, 1250, channels[1:2]},
+		{1300, 1300, channels[:1]},
+		{1370, 1370, channels[1:2]},
+		{1600, 1600, channels[:2]}, // coalesce overdue work, no catch-up loop
+	} {
+		payload, due := nextChannelTest(settings, latest, step.now)
+		require.Equal(t, step.want != nil, due, "at %d", step.now)
+		if !due {
+			continue
+		}
+		assert.Equal(t, step.want, selectChannelsForAutomaticTest(channels, payload), "at %d", step.now)
+		encoded, err := common.Marshal(payload)
+		require.NoError(t, err)
+		result, err := common.Marshal(channelTestSummary{StartedAt: step.started})
+		require.NoError(t, err)
+		latest = &model.SystemTask{CreatedAt: step.now, UpdatedAt: step.started + 30, Payload: string(encoded), Result: string(result)}
+	}
+
+	settings.ChannelTestMode = operation_setting.ChannelTestModePassiveRecovery
+	passive, due := nextChannelTest(settings, nil, 2000)
+	require.True(t, due)
+	assert.Equal(t, channels[1:2], selectChannelsForAutomaticTest(channels, passive))
+	settings.ChannelTestMode = operation_setting.ChannelTestModeAutoBanOnly
+	filtered, due := nextChannelTest(settings, latest, 1720)
+	require.True(t, due)
+	assert.Empty(t, selectChannelsForAutomaticTest(channels, filtered))
+}
+
+func TestChannelMonitorOptionsAndLegacyRunner(t *testing.T) {
+	t.Setenv("CHANNEL_TEST_ENABLED", "true")
+	t.Setenv("CHANNEL_TEST_FREQUENCY", "10")
+	current := config.GlobalConfig.Get("monitor_setting").(*operation_setting.MonitorSetting)
+	previous, options := *current, common.OptionMap
+	t.Cleanup(func() {
+		*current, common.OptionMap = previous, options
+	})
+	*current = operation_setting.MonitorSetting{
+		AutoTestChannelMinutes: 5, ChannelRecoveryMinutes: 2,
+		ChannelTestMode: operation_setting.ChannelTestModeAutoBanOnly, ChannelTestConcurrency: 10,
+	}
+	common.OptionMap = map[string]string{"monitor_setting.auto_test_channel_minutes": "5"}
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	GetOptions(ctx)
+	var response struct {
+		Data    []model.Option                            `json:"data"`
+		Monitor operation_setting.EffectiveMonitorSetting `json:"channel_monitor"`
+	}
+	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+	assert.Contains(t, response.Data, model.Option{Key: "monitor_setting.auto_test_channel_minutes", Value: "5"})
+	assert.True(t, response.Monitor.AutoTestChannelEnabled)
+	assert.Equal(t, "CHANNEL_TEST_ENABLED", response.Monitor.EnabledBy)
+	assert.Equal(t, "CHANNEL_TEST_FREQUENCY", response.Monitor.IntervalBy)
+	assert.Equal(t, 10.0, response.Monitor.AutoTestChannelMinutes)
+	assert.Equal(t, 2.0, response.Monitor.ChannelRecoveryMinutes)
+	assert.Equal(t, "auto_ban_only", response.Monitor.ChannelTestMode)
+
+	payload, due := (channelTestHandler{}).NextRun(&model.SystemTask{CreatedAt: 1000}, 1120)
+	require.True(t, due)
+	encoded, err := common.Marshal(payload)
+	require.NoError(t, err)
+	var legacy struct {
+		Mode string `json:"mode"`
+	}
+	require.NoError(t, common.Unmarshal(encoded, &legacy))
+	assert.Equal(t, "passive_recovery", legacy.Mode)
+}
+
+func TestChannelTestModelSelection(t *testing.T) {
+	channel := &model.Channel{Models: "default-model,other-model"}
+	assert.Equal(t, "default-model", resolveChannelTestModel(channel, ""))
+	channel.TestModel = new(" configured-model ")
+	assert.Equal(t, "configured-model", resolveChannelTestModel(channel, ""))
+	assert.Equal(t, "manual", resolveChannelTestModel(channel, "manual"))
+	assert.Equal(t, "gpt-4o-mini", resolveChannelTestModel(&model.Channel{}, ""))
+}
+
+func TestChannelRecoveryDatabaseMatrix(t *testing.T) {
+	for _, dialect := range []struct{ kind, env string }{{"sqlite", ""}, {"mysql", "TEST_MYSQL_DSN"}, {"postgres", "TEST_POSTGRES_DSN"}} {
+		t.Run(dialect.kind, func(t *testing.T) {
+			if dialect.env != "" && os.Getenv(dialect.env) == "" {
+				t.Skip("set " + dialect.env + " to run this database")
+			}
+			db := modelManagementDB(t, dialect.kind, os.Getenv(dialect.env))
+			disable, enable := common.AutomaticDisableChannelEnabled, common.AutomaticEnableChannelEnabled
+			t.Cleanup(func() {
+				common.AutomaticDisableChannelEnabled, common.AutomaticEnableChannelEnabled = disable, enable
+			})
+			common.AutomaticDisableChannelEnabled, common.AutomaticEnableChannelEnabled = true, true
+			channel := &model.Channel{Name: "probe", Type: 1, Status: common.ChannelStatusAutoDisabled, Models: "probe-a,probe-b", Key: "fixture-key"}
+			require.NoError(t, channel.Insert())
+			result := testResult{model: "mapped-a"}
+			slow := applyChannelHealthCheck(channel, result, 49000, false, 20000)
+			assert.Equal(t, 1, slow.Failed)
+			assert.Equal(t, []channelRecoveryFailure{{
+				ChannelID: channel.Id, Model: "mapped-a", Reason: "slow", ElapsedMS: 49000, ThresholdMS: 20000,
+			}}, slow.RecoveryFailures)
+			local := applyChannelHealthCheck(channel, testResult{localErr: fmt.Errorf("missing user")}, 1, false, 20000)
+			assert.Equal(t, 1, local.Failed)
+			assert.Zero(t, local.Succeeded)
+			common.AutomaticEnableChannelEnabled = false
+			off := applyChannelHealthCheck(channel, result, 1, false, 20000)
+			require.Len(t, off.RecoveryFailures, 1)
+			assert.Equal(t, "disabled", off.RecoveryFailures[0].Reason)
+			common.AutomaticEnableChannelEnabled = true
+			var current model.Channel
+			require.NoError(t, db.First(&current, channel.Id).Error)
+			assert.Equal(t, common.ChannelStatusAutoDisabled, current.Status)
+			ok := applyChannelHealthCheck(channel, result, 20000, false, 20000)
+			assert.Equal(t, 1, ok.Enabled)
+			assert.Empty(t, ok.RecoveryFailures)
+			require.NoError(t, db.First(&current, channel.Id).Error)
+			assert.Equal(t, common.ChannelStatusEnabled, current.Status)
+			// Simulate the operator disabling it while the last probe was in flight.
+			require.NoError(t, db.Model(&current).Update("status", common.ChannelStatusManuallyDisabled).Error)
+			stale := applyChannelHealthCheck(channel, result, 2000, false, 20000)
+			assert.Zero(t, stale.Enabled)
+			require.Len(t, stale.RecoveryFailures, 1)
+			assert.Equal(t, "unchanged", stale.RecoveryFailures[0].Reason)
+			require.NoError(t, db.First(&current, channel.Id).Error)
+			assert.Equal(t, common.ChannelStatusManuallyDisabled, current.Status)
+		})
+	}
+}
+
+func TestChannelRecoveryTaskRecordsActualProbe(t *testing.T) {
+	setupChannelCreateTest(t)
+	require.NoError(t, model.DB.AutoMigrate(&model.SystemTask{}, &model.SystemTaskLock{}))
+	fetch := system_setting.GetFetchSetting()
+	previousFetch, previousRatios := *fetch, ratio_setting.ModelRatio2JSONString()
+	t.Cleanup(func() {
+		*fetch = previousFetch
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(previousRatios))
+	})
+	fetch.AllowPrivateIp = true
+	fetch.AllowedPorts = []string{"1-65535"}
+	service.InitHttpClient()
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{"gpt-4o-mini":1,"probe":1}`))
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Model string `json:"model"`
+		}
+		assert.NoError(t, common.DecodeJson(r.Body, &request))
+		assert.Equal(t, "gpt-4o-mini", request.Model)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(524)
+		_, _ = w.Write([]byte(`{"error":{"message":"private upstream details"}}`))
+	}))
+	t.Cleanup(upstream.Close)
+	channel := model.Channel{
+		Name: "recovery", Type: constant.ChannelTypeOpenAI, Status: common.ChannelStatusAutoDisabled,
+		Key: "fixture-key", BaseURL: &upstream.URL, Models: "probe,other",
+		ModelMapping: new(`{"probe":"gpt-4o-mini"}`),
+	}
+	require.NoError(t, channel.Insert())
+	handler := channelTestHandler{}
+	task, err := model.CreateSystemTask(handler.Type(), channelTestTaskPayload{Mode: operation_setting.ChannelTestModePassiveRecovery, Recover: true}, nil)
+	require.NoError(t, err)
+	claimed, ok, err := model.ClaimSystemTask(task.ID, task.Type, "worker", common.GetTimestamp()+60)
+	require.NoError(t, err)
+	require.True(t, ok)
+	handler.Run(t.Context(), claimed, "worker")
+	stored, err := model.GetSystemTaskByTaskID(task.TaskID)
+	require.NoError(t, err)
+	require.NotNil(t, stored)
+	require.Equal(t, model.SystemTaskStatusSucceeded, stored.Status, stored.Error)
+	var result channelTestSummary
+	require.NoError(t, common.UnmarshalJsonStr(stored.Result, &result))
+	assert.NotZero(t, result.StartedAt)
+	assert.Equal(t, 1, result.Failed)
+	require.Len(t, result.RecoveryFailures, 1)
+	failure := result.RecoveryFailures[0]
+	assert.Equal(t, channel.Id, failure.ChannelID)
+	assert.Equal(t, "gpt-4o-mini", failure.Model)
+	assert.Equal(t, "upstream", failure.Reason)
+	assert.Equal(t, 524, failure.StatusCode)
+	assert.NotContains(t, stored.Result, "private upstream details")
+	assert.NotContains(t, stored.Result, channel.Key)
+}
+
+func TestChannelRecoveryFailureLimit(t *testing.T) {
+	previous := common.RequestInterval
+	common.RequestInterval = 0
+	t.Cleanup(func() { common.RequestInterval = previous })
+	channels := make([]*model.Channel, 53)
+	for i := range channels {
+		channels[i] = &model.Channel{Id: i + 1, Status: common.ChannelStatusAutoDisabled, Key: "fixture-private"}
+	}
+	result := runChannelTestWorkers(t.Context(), channels, 4, func(_ context.Context, ch *model.Channel) channelTestSummary {
+		return applyChannelHealthCheck(ch, testResult{unsupported: true, model: strings.Repeat("测", 80), localErr: fmt.Errorf("fixture-sensitive-body")}, 5, false, 0)
+	}, nil)
+	require.Len(t, result.RecoveryFailures, 50)
+	require.Equal(t, 3, result.OmittedFailures)
+	require.Equal(t, 53, result.Unsupported)
+	require.Zero(t, result.Tested)
+	for _, entry := range result.RecoveryFailures {
+		require.Equal(t, "unsupported", entry.Reason)
+		require.Equal(t, strings.Repeat("测", 42)+"…", entry.Model)
+	}
+	payload, err := common.Marshal(result)
+	require.NoError(t, err)
+	require.NotContains(t, string(payload), "fixture-")
+	require.Less(t, len(payload), 65536)
 }

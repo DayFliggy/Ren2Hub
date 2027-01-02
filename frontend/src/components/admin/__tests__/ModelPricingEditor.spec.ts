@@ -327,6 +327,44 @@ describe('manual model price editor', () => {
       wrapper.unmount()
     }
   )
+  it('shows the saved channel scope and the serving provider until the draft changes', async () => {
+    const wrapper = setup()
+    await wrapper.setProps({
+      entry: {
+        model_name: 'test-model',
+        version: 'empty',
+        configured: {},
+        effective: {},
+        ordinary_channel_ids: [17],
+        ordinary_priced: false,
+        plugin_variants: [
+          {
+            plugin_key: 'provider',
+            plugin_name: 'Task provider',
+            usage_schema: {},
+            configured: '',
+            effective: '',
+            compatible: true,
+            channel_ids: [31, 32],
+            price_source: 'per_call',
+            price_model: 'mapped-model',
+          },
+        ],
+      },
+    })
+    const summary = () => wrapper.get('.pricing-preview').text()
+    expect(summary()).toContain('Channel IDs: 17')
+    await wrapper
+      .findAll('label')
+      .find((label) => label.text().startsWith('Plugin pricing'))!
+      .get('select')
+      .setValue('provider')
+    expect(summary()).toContain('Channel IDs: 31, 32')
+    expect(summary()).toContain('mapped-model')
+    await wrapper.get('.price-expression textarea').setValue('u("seconds") * 2')
+    expect(summary()).not.toContain('mapped-model')
+    wrapper.unmount()
+  })
   it('creates only a plugin price for an unconfigured task model', async () => {
     const wrapper = setup()
     await wrapper.setProps({

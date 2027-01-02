@@ -8,6 +8,30 @@ The inventory covers direct dependencies, including additional license files sup
 
 Full upstream license texts below preserve their copyright statements and bundled-component terms; only line endings and trailing whitespace are normalized for this document. Identical texts are included once and linked from every applicable row. Upstream `NOTICE` files are reproduced in `NOTICE`; they supplement these licenses.
 
+## Chinese holiday data
+
+The shared calendar in `pkg/billingexpr/holiday-cn.json` uses [holiday-cn](https://github.com/NateScarlet/holiday-cn) data, release 2026.11.05.
+
+Copyright (c) 2019 NateScarlet
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## MPL-2.0 source availability
 
 The unmodified `github.com/go-sql-driver/mysql v1.7.0` module is distributed under MPL-2.0. Its complete license, including the exhibits, is reproduced in its linked text below. Source for the exact dependency version is available from [the upstream v1.7.0 tag](https://github.com/go-sql-driver/mysql/tree/v1.7.0) and [the Go module source archive](https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.7.0.zip). `go mod download github.com/go-sql-driver/mysql@v1.7.0` retrieves that source version.

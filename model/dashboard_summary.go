@@ -7,8 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// DashboardQuotaRow 是 quota_data 按小时 × 模型的汇总。quota_data 只记录合计
-// token，没有输入/输出拆分。
+// DashboardQuotaRow 是 quota_data 按小时 × 模型的汇总。缓存比率只使用成对记录的计数。
 type DashboardQuotaRow struct {
 	CreatedAt           int64
 	ModelName           string
@@ -17,6 +16,8 @@ type DashboardQuotaRow struct {
 	Tokens              int64
 	CacheReadTokens     int64
 	CacheCreationTokens int64
+	InputTokens         int64
+	CacheRateReadTokens int64
 }
 
 // DashboardLatencyRow 汇总所选范围消费日志的 use_time（秒）。
@@ -73,7 +74,7 @@ func ReadDashboardQuota(ctx context.Context, scope DashboardScope, start, end in
 	}
 	rows := []DashboardQuotaRow{}
 	err := scope.apply(DB.WithContext(ctx).Table("quota_data"), "user_id").
-		Select("created_at, model_name, COALESCE(SUM(count),0) AS requests, COALESCE(SUM(quota),0) AS quota, COALESCE(SUM(token_used),0) AS tokens, COALESCE(SUM(cache_read_tokens),0) AS cache_read_tokens, COALESCE(SUM(cache_creation_tokens),0) AS cache_creation_tokens").
+		Select("created_at, model_name, COALESCE(SUM(count),0) AS requests, COALESCE(SUM(quota),0) AS quota, COALESCE(SUM(token_used),0) AS tokens, COALESCE(SUM(cache_read_tokens),0) AS cache_read_tokens, COALESCE(SUM(cache_creation_tokens),0) AS cache_creation_tokens, COALESCE(SUM(input_tokens),0) AS input_tokens, COALESCE(SUM(cache_rate_read_tokens),0) AS cache_rate_read_tokens").
 		Where("created_at >= ? AND created_at < ?", start, end).
 		Group("created_at, model_name").
 		Order("created_at, model_name").

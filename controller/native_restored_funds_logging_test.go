@@ -1,5 +1,3 @@
-//go:build known_upstream_restored
-
 package controller
 
 import (
@@ -16,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestRestoredNativeEpayNotifyLogsExcludeCredentials(t *testing.T) {
-	restoredCompliance(t)
+func TestEpayNotifyLogsExcludeCredentials(t *testing.T) {
+	confirmPaymentComplianceForTest(t)
 	oldAddress, oldID, oldKey := operation_setting.PayAddress, operation_setting.EpayId, operation_setting.EpayKey
 	oldMethods := operation_setting.PayMethods
 	common.LogWriterMu.Lock()

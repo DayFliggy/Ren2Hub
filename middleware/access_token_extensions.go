@@ -22,8 +22,8 @@ func declareExtensionAccessTokenRoute(method, fullPath string, rule accessTokenR
 		}
 		return
 	}
-	permissionRouteRulesMu.Lock()
-	defer permissionRouteRulesMu.Unlock()
+	dashboardRoutesMu.Lock()
+	defer dashboardRoutesMu.Unlock()
 	if existing, ok := permissionRouteRules[key]; ok && existing != rule {
 		panic(fmt.Sprintf("conflicting access token route %s", key))
 	}

@@ -49,6 +49,7 @@ func setupModelListControllerTestDB(t *testing.T) *gorm.DB {
 	model.LOG_DB = db
 
 	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Channel{}, &model.Ability{}, &model.Model{}, &model.Vendor{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}, &model.Option{}))
+	require.NoError(t, db.AutoMigrate(&model.ChannelIdentity{}, &model.UpstreamAccountIdentity{}, &model.UpstreamAccount{}, &model.UpstreamChannelBinding{}, &model.QuotaData{}))
 
 	t.Cleanup(func() {
 		sqlDB, err := db.DB()
@@ -233,6 +234,15 @@ func TestListModelsIncludesTieredBillingModel(t *testing.T) {
 	require.True(t, ok)
 	require.Empty(t, missingExprPricing.BillingMode)
 	require.Empty(t, missingExprPricing.BillingExpr)
+	var public struct{ Data []model.Pricing }
+	modelManagementRequest(t, GetPricing, http.MethodGet, "/api/pricing", nil, &public)
+	prices := pricingByModelName(public.Data)
+	require.Len(t, prices, 4)
+	assert.False(t, prices["zz-tiered-visible-model"].PriceUnavailable)
+	for _, name := range []string{"zz-tiered-empty-expr-model", "zz-tiered-missing-expr-model", "zz-unpriced-model"} {
+		assert.True(t, prices[name].PriceUnavailable, name)
+		assert.Zero(t, prices[name].ModelRatio, name)
+	}
 }
 
 func TestListModelsUsesAdvancedCustomEndpointTypesFromPricingCache(t *testing.T) {

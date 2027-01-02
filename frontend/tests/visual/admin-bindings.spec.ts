@@ -13,7 +13,7 @@ for (const [theme, width] of [
     await configureStablePage(page, { theme })
     let removed = false
     let emailRemoved = false
-    const deletes: string[] = []
+    const clearMethods: string[] = []
     await page.route('**/api/user/2', (route) =>
       route.fulfill({
         json: {
@@ -39,13 +39,15 @@ for (const [theme, width] of [
         },
       })
     )
-    await page.route('**/api/user/2/bindings/github', (route) => {
+    await page.route('**/api/user/2/bindings/github/clear', (route) => {
       expect(route.request().headers()['x-security-proof']).toBe('visual-proof')
-      deletes.push(route.request().method())
+      clearMethods.push(route.request().method())
       removed = true
       return route.fulfill({ json: { success: true } })
     })
-    await page.route('**/api/user/2/bindings/email', (route) => {
+    await page.route('**/api/user/2/bindings/email/clear', (route) => {
+      expect(route.request().headers()['x-security-proof']).toBe('visual-proof')
+      clearMethods.push(route.request().method())
       emailRemoved = true
       return route.fulfill({ json: { success: true } })
     })
@@ -97,7 +99,7 @@ for (const [theme, width] of [
       name: '解绑账户身份',
       exact: true,
     })
-    expect(deletes).toEqual([])
+    expect(clearMethods).toEqual([])
     await expect(confirmation).toContainText('member')
     await assertNoHorizontalOverflow(page)
     await captureEvidence(page, {
@@ -117,7 +119,7 @@ for (const [theme, width] of [
     await expect(
       bindings.getByRole('button', { name: '解绑 GitHub', exact: true })
     ).toHaveCount(0)
-    expect(deletes).toEqual(['DELETE'])
+    expect(clearMethods).toEqual(['POST'])
     await bindings
       .getByRole('button', { name: '解绑 Email', exact: true })
       .click()
@@ -130,6 +132,7 @@ for (const [theme, width] of [
       .getByRole('button', { name: '确认', exact: true })
       .click()
     await expect(confirmation).toHaveCount(0)
+    expect(clearMethods).toEqual(['POST', 'POST'])
     await page.keyboard.press('Escape')
     await expect(bindings).toHaveCount(0)
     await expect(

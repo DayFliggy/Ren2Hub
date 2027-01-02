@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   parsePerfMetricsSummary,
+  parsePerfMetricsDetail,
   parsePerfMetricsSummaryResult,
 } from '../liveContracts'
 const mocks = vi.hoisted(() => ({ session: vi.fn(), public: vi.fn() }))
@@ -16,6 +17,76 @@ describe('home native performance and pricing contracts', () => {
     { model_name: 'one', avg_latency_ms: 100, avg_tps: 0, success_rate: 100 },
     { model_name: 'two', avg_latency_ms: 900, avg_tps: 0, success_rate: 100 },
   ]
+  it('parses optional avg_ttft_ms on summary and models and rejects invalid values', () => {
+    const parsed = parsePerfMetricsSummaryResult({
+      models: [
+        {
+          model_name: 'one',
+          avg_ttft_ms: 145,
+          avg_latency_ms: 500,
+          avg_tps: 42.5,
+          success_rate: 99.5,
+        },
+      ],
+      summary: {
+        avg_latency_ms: 500,
+        avg_ttft_ms: 145,
+        success_rate: 99.5,
+        avg_tps: 42.5,
+      },
+    })
+    expect(parsed.summary?.avg_ttft_ms).toBe(145)
+    expect(parsed.models[0]?.avg_ttft_ms).toBe(145)
+    expect(() =>
+      parsePerfMetricsSummaryResult({
+        models: [],
+        summary: { avg_latency_ms: 100, avg_ttft_ms: -5 },
+      })
+    ).toThrow()
+  })
+  it('preserves optional avg_ttft_ms in parsePerfMetricsDetail summary and rejects negative values', () => {
+    const withTtft = parsePerfMetricsDetail({
+      model_name: 'one',
+      summary: {
+        avg_ttft_ms: 88,
+        avg_latency_ms: 500,
+        success_rate: 99,
+        avg_tps: 30,
+      },
+      series: [],
+      window_start: 1,
+      window_end: 2,
+    })
+    expect(withTtft.summary?.avg_ttft_ms).toBe(88)
+
+    const withoutTtft = parsePerfMetricsDetail({
+      model_name: 'one',
+      summary: {
+        avg_latency_ms: 500,
+        success_rate: 99,
+        avg_tps: 30,
+      },
+      series: [],
+      window_start: 1,
+      window_end: 2,
+    })
+    expect(withoutTtft.summary?.avg_ttft_ms).toBeUndefined()
+
+    expect(() =>
+      parsePerfMetricsDetail({
+        model_name: 'one',
+        summary: {
+          avg_ttft_ms: -1,
+          avg_latency_ms: 500,
+          success_rate: 99,
+          avg_tps: 30,
+        },
+        series: [],
+        window_start: 1,
+        window_end: 2,
+      })
+    ).toThrow()
+  })
   it('uses the weighted global summary independently of per-model averages', () => {
     const input = { models, summary: { avg_latency_ms: 180 } }
     expect(parsePerfMetricsSummaryResult(input).summary?.avg_latency_ms).toBe(

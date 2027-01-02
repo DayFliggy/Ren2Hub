@@ -47,6 +47,8 @@ type (
 	MediaSource            = pluginkit.MediaSource
 	MediaText              = pluginkit.MediaText
 	Meta                   = pluginkit.Meta
+	OIDCVerifier           = pluginkit.OIDCVerifier
+	OIDCVerifyRequest      = pluginkit.OIDCVerifyRequest
 	Options                = pluginkit.Options
 	ParamOverrideFunc      = pluginkit.ParamOverrideFunc
 	PrepareInput           = pluginkit.PrepareInput
@@ -180,4 +182,5 @@ var (
 	ValidateServiceURL          = pluginkit.ValidateServiceURL
 	ValidateV1Meta              = pluginkit.ValidateV1Meta
 	WithFetcher                 = pluginkit.WithFetcher
+	WithOIDCVerifier            = pluginkit.WithOIDCVerifier
 )

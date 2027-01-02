@@ -14,6 +14,8 @@ export interface UsageDistributionPoint {
   requests: number
   consume: string
   tokens: number
+  input_tokens?: number
+  cache_rate_read_tokens?: number
 }
 export function useUsageDistribution(
   scope: MaybeRefOrGetter<DashboardScope> = 'self'

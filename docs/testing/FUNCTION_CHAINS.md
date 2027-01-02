@@ -21,6 +21,8 @@
 
 ## 支付回调与入账
 
+`TestDashboardPOSTAuthorizationAndAudit` 通过真实路由核对 Root 和 PAT 范围。三库运行 `TestEpayRSAModeCreatesOrdersServerSide`、`TestEpayRSAModeSignsOrdersAndVerifiesCallbacks` 与 `TestVerifiedTopUpReceiptDatabaseMatrix`，覆盖网关建单、缺签、错签、早到回调、通信中断和重复入账。Vue 用 `EpayRsaProbeIntegration.spec.ts` 和 `PersonalAccessTokensPanel.spec.ts` 检查过期探测及验证后的延迟写入。
+
 - Stripe 会话绑定与回执核验用 `--go 'controller:^(TestStripeFractionalCheckout|TestStripeQuoteDisplayUnits|TestStripePaidWebhookRetries|TestStripeReceiptUsesFrozenSubtotalBeforeTaxAndPromotion|TestRestoredNativeStripeReceiptCasesKeepWalletUnchanged|TestStripeWebhookCreditsFrozenQuotaAcrossSettlementCurrencies)$'` 验证。缺失或错配的会话不入账，重放不能重复加额。
 - 入口与权限：`--go 'router:^(TestAccessTokenRouteRulesCoverEveryDashboardRoute|TestExtensionsSessionOwnershipAndPATScopes)$' 'middleware:^TestTopUpReadRoutesAcceptOnlyGrantedBillingScope$'`。回调路由只断言已注册且免 PAT；GMPay 回调另有经真实 `registerExtensionRoutes` 的 `--go 'router:^TestGmpayNotifyRouteCreditsSwitchedPaymentOnce$'`（切换币种的父订单回调、空链上交易号、重复回调只入账一次）。
 - 合同两侧：缺口，没有生产侧夹具，回调、充值记录、GMPay 订单、兑换码和 `/api/user/manage` 都没有 `TestFrontendContract*`；前端的 Vitest 和视觉 spec 用内联模拟，不算合同证据。真实 HTTP 合同在候选的 `management` 部分：`contracts/extensions.py` 的 `run_gmpay`（非法签名、金额不符、回调与人工补单并发只入账一次、迟到回调、切换币种后空链上交易号的父订单回调只入账一次）和 `contracts/payment_runtime.py` 的 `run_epay_rsa`。
@@ -56,7 +58,23 @@
 - Redis 故障恢复及批次落库：`--go 'model:^(TestQuotaReservePendingFlushFailureRetainsDebit|TestQuotaReserveWaitsForBatchFlush|TestQuotaReserveRejectsStaleAuthenticationHydration)$'`。批次失败保留待扣额，认证水合不能恢复旧余额；批次与预扣的同余额互斥另以手工 `go test -race` 运行上述测试，未登记到固定 race 组。
 - 跨渠道任务身份：`--go 'service:^(TestTaskPollingKeepsSameUpstreamIDOnSeparateChannels|TestTaskPollingBatchKeepsSameUpstreamIDOnSeparateChannels|TestTaskPollingChannelIdentitySettlesEachWalletOnce)$'`，同时纳入 `TestTaskPollingContractDatabaseMatrix`；同平台同上游 ID 按渠道分别处理、保存结果和结算，重复轮询不再次结算。缺渠道退款仍为冻结的已知问题。
 
+## 渠道报价、探测与控制台写入
+
+- `--db TestSharedModelPluginPricingDatabaseMatrix TestPerCallPricingKeepsSharedUsageUnits TestSetupRefreshesCachedSelfUsePricing TestMixedPluginPricingAndChannelTests TestImagePluginPricingDatabaseMatrix TestTaskPluginChangesReportPricingIssuesOfServingPlugin TestSwitchedOffPluginPricesAreNotPricingIssues` 覆盖插件绑定、公开缺价与显式零价、自用模式缓存、原服务方单位、Token 端点和自动巡检零生图派发。`ModelPricingEditor.spec.ts`、`LogBillingDetail.spec.ts` 覆盖预览和历史用量。
+- `--go 'service:^TestModelCatalogAndTokenRoutingFollowProviderPluginRouteToggles$' 'controller:^(TestListModelsIncludesTieredBillingModel|TestFrontendContractModelCatalogHealth)$'` 核对插件路由全关、异常配置只读、普通表达式缺失与模型目录夹具。消费方见 API 层 `modelMarket.spec.ts` 和 `models.spec.ts`。
+- `--go 'controller:^(TestChannelHealthProbeOutcomes|TestScheduledTestReenablesAutoDisabledChannel)$'` 区分不支持、本地失败和健康恢复。`ChannelTestModal.spec.ts` 和 `ChannelTestPickerDialog.spec.ts` 验证关闭再打开后旧批次不会继续派发或覆盖新结果。单渠道测试还覆盖跳过项保护、测试与删除互斥、连续删除不恢复已移除的模型。`plugin-routes.spec.ts` 和 `channelModelMapping.spec.ts` 验证插件手动生图候选只匹配已发布模型及其最终映射目标。
+- `--db TestChannelTagPagination TestChannelAutoEndpointResponsesPolicy TestExecuteTaskSubmissionRefundsWhenFinalReserveFails` 覆盖标签展开、自动端点选择及最终预扣失败退款。`--go 'controller:^TestTaskPreConsumeFailureIsLocalAndDoesNotRetryOrLogChannelError$'` 断言本地错误不重试、不计渠道故障。
+- `--go 'router:^TestDashboard(POSTAliases|POSTAuthorizationAndAudit|CacheEntryPointHeaders)$'` 覆盖 POST 别名、权限、审计与入口缓存。`admin-bindings.spec.ts` 验证解绑前的确认和二次验证。
+- `--go 'pkg/billingexpr:^TestChinaHolidayRule$' 'relay:^Test(MessagesChatCacheControlByEndpoint|ResponsesPromptCacheByDestination)$'` 核对节假日和出站缓存选项。前端由 `draft.spec.ts`、`ChannelFormModalPassthrough.spec.ts` 和 `ChannelFormModalRedacted.spec.ts` 验证表达式、三态设置和字段权限。
+
+## 巡检和统计
+
+- `TestChannelTestSchedulesCarryIndependentStartTimes`、`TestChannelRecoveryFailureLimit` 和三库 `TestChannelRecoveryDatabaseMatrix`、`TestChannelRecoveryTaskRecordsActualProbe` 覆盖独立计时、摘要上限、真实模拟响应和手动停用竞争。`TestImagePluginPricingDatabaseMatrix` 区分自动跳过和手动计价。`TestChannelPriorityDatabaseMatrix` 与 `ChannelPriorityOrderModal.spec.ts` 校验版本冲突和预览提交。
+- 三库 `TestCoreEmptyDatabaseInitialization` 覆盖旧表增列、重复启动及省略新列的回退写入。`TestGetFlowQuotaDataUsesQuotaDataRoleSpecificDimensions` 检查角色维度及新旧小时桶，`TestPerformanceAggregationAndFlush` 核对首字样本加权。看板路由用 `TestDashboardSummaryRouteScopes`，界面用 `dashboard-scope.spec.ts`。
+
 ## 中继协议与计量
+
+`TestHeaderlessSSEStreamConversionAndNDJSONFallback`、`TestConvertRequestClientErrorReturns4xxWithoutRetryOrBan` 和 `TestNoRetryAfterSSEDelivery` 分别覆盖缺响应类型的事件流、转换失败和写出后停止重试。`TestPluginOIDCVerifier` 与 `TestReloginRefreshRacingWithSuccessfulLoginPreservesEnabledChannel` 核对登录验证和并发轮换。`TestConflictingFieldMultipartQuotedEscape` 区分转义文件名与扩展字段。未修复的转换诊断见[等待上游](../upstream/WAITING_UPSTREAM.md#协议转换待修复项)。
 
 - `--go 'controller:^TestResponsesSearchBillingAcrossFormats$' 'relay/channel/openai:^(TestConvertedWebSearchUsage|TestOpenAIResponsesWebSearchBilling|TestAzureHostedWebSearch|TestOaiStreamHandlerClaudeMessageFraming)$'` 核对直连 Responses 和 Chat、Messages 转换的 JSON、SSE 结算，以及转换时将 SSE 缓冲为 JSON 的结算。断言搜索漏计补差、上报零次或较低次数、打开页面、无效计数和重复输出项对应的钱包、令牌与消费日志。另测模型自带次数、计数上限及 Claude 起始事件和终态用量。
 - `--go 'model:^TestDashboardShutdownDuringPeriodicSave$'` 验证写入阻塞时按期取消、连接恢复后再落库收尾增量。`--db TestChannelMetricsDatabases` 验证三库首次插入与同一统计桶的累加。

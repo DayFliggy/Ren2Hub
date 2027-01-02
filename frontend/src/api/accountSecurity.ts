@@ -146,7 +146,11 @@ export const accountSecurityApi = {
     )
   },
   removePasskey: (proof: string) =>
-    api.delete<unknown>('/api/user/passkey', undefined, proofOptions(proof)),
+    api.post<unknown>(
+      '/api/user/passkey/remove',
+      undefined,
+      proofOptions(proof)
+    ),
   async setupTwoFactor(proof: string) {
     const endpoint = '/api/user/2fa/setup'
     const row = record(
@@ -200,9 +204,9 @@ export const accountSecurityApi = {
     )
   },
   async unbindOauth(id: number, proof: string) {
-    const endpoint = `/api/user/oauth/bindings/${id}`
+    const endpoint = `/api/user/oauth/bindings/${id}/unbind`
     return parseSecurityChange(
-      await api.delete(endpoint, undefined, proofOptions(proof)),
+      await api.post(endpoint, undefined, proofOptions(proof)),
       endpoint
     )
   },

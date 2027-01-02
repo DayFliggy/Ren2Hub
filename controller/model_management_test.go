@@ -16,6 +16,8 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/i18n"
+	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
@@ -24,6 +26,7 @@ import (
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/config"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -108,6 +111,69 @@ func modelManagementRequest(t *testing.T, handler gin.HandlerFunc, method, path 
 		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), output), recorder.Body.String())
 	}
 	return recorder
+}
+
+func TestSetupRefreshesCachedSelfUsePricing(t *testing.T) {
+	for _, dialect := range []struct{ kind, env string }{{"sqlite", ""}, {"mysql", "TEST_MYSQL_DSN"}, {"postgres", "TEST_POSTGRES_DSN"}} {
+		t.Run(dialect.kind, func(t *testing.T) {
+			if dialect.env != "" && os.Getenv(dialect.env) == "" {
+				t.Skip("set " + dialect.env + " to run this database")
+			}
+			db := modelManagementDB(t, dialect.kind, os.Getenv(dialect.env))
+			require.NoError(t, db.AutoMigrate(&model.Setup{}, &model.SystemTask{}, &model.QuotaData{}))
+			previousSetup, previousSelfUse, previousDemo := constant.Setup, operation_setting.SelfUseModeEnabled, operation_setting.DemoSiteEnabled
+			constant.Setup, operation_setting.SelfUseModeEnabled = false, false
+			t.Cleanup(func() {
+				constant.Setup, operation_setting.SelfUseModeEnabled, operation_setting.DemoSiteEnabled = previousSetup, previousSelfUse, previousDemo
+				model.InvalidatePricingCache()
+			})
+
+			// Resetting setup retains the administrator and the existing channels.
+			require.NoError(t, db.Create(&model.User{Username: "setup-admin", Role: common.RoleRootUser}).Error)
+			const name = "setup-unpriced"
+			source := taskPluginControllerModelSource("setup-dual", "1.0.0", name)
+			source = strings.Replace(source, "fetchMode:", `relay: [{incoming_path: "/v1/chat/completions", upstream_path: "/v1/chat/completions"}], fetchMode:`, 1)
+			_, err := jsplugin.DefaultRegistry.Register(source, jsplugin.Options{})
+			require.NoError(t, err)
+			t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("setup-dual") })
+			channel := model.Channel{Type: constant.ChannelTypeTaskPlugin, Name: name, Status: common.ChannelStatusEnabled, Models: name}
+			channel.SetSetting(dto.ChannelSettings{TaskPluginKey: "setup-dual"})
+			require.NoError(t, db.Create(&channel).Error)
+			require.NoError(t, db.Create(&model.Ability{ChannelId: channel.Id, Model: name, Enabled: true}).Error)
+			model.InvalidatePricingCache()
+			before := model.GetPricing()
+			require.Len(t, before, 1)
+			require.False(t, before[0].OrdinaryPricing)
+			const plain = "ordinary-without-price"
+			ordinary := model.Channel{Type: constant.ChannelTypeOpenAI, Name: plain, Status: common.ChannelStatusEnabled, Models: plain + ",ordinary-zero,ordinary-configured"}
+			require.NoError(t, db.Create(&ordinary).Error)
+			require.NoError(t, ordinary.AddAbilities(db))
+			require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{"ordinary-zero":0,"ordinary-configured":37.5}`))
+			model.InvalidatePricingCache()
+			publicPrices := func() map[string]model.Pricing {
+				t.Helper()
+				var response struct{ Data []model.Pricing }
+				modelManagementRequest(t, GetPricing, http.MethodGet, "/api/pricing", nil, &response)
+				require.Len(t, response.Data, 4)
+				return pricingByModelName(response.Data)
+			}
+			prices := publicPrices()
+			assert.True(t, prices[plain].PriceUnavailable)
+			assert.Zero(t, prices[plain].ModelRatio)
+			assert.False(t, prices["ordinary-zero"].PriceUnavailable)
+			assert.Zero(t, prices["ordinary-zero"].ModelRatio)
+			assert.False(t, prices["ordinary-configured"].PriceUnavailable)
+			assert.Equal(t, 37.5, prices["ordinary-configured"].ModelRatio)
+			var result struct{ Success bool }
+			response := modelManagementRequest(t, PostSetup, http.MethodPost, "/api/setup", SetupRequest{SelfUseModeEnabled: true}, &result)
+			require.True(t, result.Success, response.Body.String())
+			require.True(t, operation_setting.SelfUseModeEnabled)
+			after := publicPrices()
+			assert.False(t, after[plain].PriceUnavailable)
+			assert.Equal(t, 37.5, after[plain].ModelRatio)
+			assert.True(t, after[name].OrdinaryPricing, "setup must refresh the warm pricing cache on the next read")
+		})
+	}
 }
 
 func TestModelPricingConversionDatabaseMatrix(t *testing.T) {
@@ -1269,6 +1335,8 @@ func TestVendorManagementDatabaseMatrix(t *testing.T) {
 				assert.Error(t, after.Update(), "deleted vendors cannot acquire new references")
 				priceAfter, err := model.GetModelPricingSnapshot([]string{one.ModelName})
 				require.NoError(t, err)
+				assert.Equal(t, []int{channel.Id}, priceAfter.Entries[0].OrdinaryChannelIDs)
+				priceBefore.Entries[0].OrdinaryChannelIDs = []int{channel.Id}
 				assert.Equal(t, priceBefore.Entries[0], priceAfter.Entries[0], "assignment and merge preserve model pricing")
 				var retainedChannel model.Channel
 				require.NoError(t, db.First(&retainedChannel, channel.Id).Error)
@@ -1434,6 +1502,10 @@ func TestModelDeletionDatabaseMatrix(t *testing.T) {
 					require.NotEmpty(t, cached)
 					pricingAfter, err := model.GetModelPricingSnapshot([]string{name, second.ModelName})
 					require.NoError(t, err)
+					for i := range pricingBefore.Entries {
+						assert.NotEmpty(t, pricingBefore.Entries[i].OrdinaryChannelIDs)
+						pricingBefore.Entries[i].OrdinaryChannelIDs = []int{}
+					}
 					assert.Equal(t, pricingBefore, pricingAfter)
 					require.NoError(t, db.Model(&model.Model{}).Where("id IN ?", []int{first.Id, second.Id}).Count(&count).Error)
 					assert.Zero(t, count)
@@ -1519,6 +1591,50 @@ func TestModelDeletionDatabaseMatrix(t *testing.T) {
 				_, err := model.DeleteModelMetadata(ids, true, false)
 				assert.Error(t, err)
 			}
+		})
+	}
+}
+
+func TestPerCallPricingKeepsSharedUsageUnits(t *testing.T) {
+	for _, dialect := range []struct{ kind, env string }{{"sqlite", ""}, {"mysql", "TEST_MYSQL_DSN"}, {"postgres", "TEST_POSTGRES_DSN"}} {
+		t.Run(dialect.kind, func(t *testing.T) {
+			if dialect.env != "" && os.Getenv(dialect.env) == "" {
+				t.Skip("set " + dialect.env + " to run this database")
+			}
+			db := modelManagementDB(t, dialect.kind, os.Getenv(dialect.env))
+			require.NoError(t, db.AutoMigrate(&model.QuotaData{}))
+			t.Cleanup(model.InvalidatePricingCache)
+			const name = "shared-per-call"
+			require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{"shared-per-call":0.25}`))
+			for _, key := range []string{"archived-relay", "remaining-task"} {
+				source := taskPluginControllerModelSource(key, "1.0.0", name)
+				fields := `usageSchema: {amount:{type:"number",unit:"credit"}}`
+				if key == "archived-relay" {
+					fields = `usageSchema: {amount:{type:"number",unit:"second"}}, relay:[{incoming_path:"/v1/chat/completions",upstream_path:"/v1/chat/completions"}]`
+				}
+				_, err := jsplugin.DefaultRegistry.Register(strings.Replace(source, "fetchMode:", fields+", fetchMode:", 1), jsplugin.Options{})
+				require.NoError(t, err)
+				t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister(key) })
+				channel := model.Channel{Name: key, Type: constant.ChannelTypeTaskPlugin, Models: name, Status: common.ChannelStatusEnabled}
+				channel.SetSetting(dto.ChannelSettings{TaskPluginKey: key})
+				require.NoError(t, db.Create(&channel).Error)
+				require.NoError(t, db.Create(&model.Ability{ChannelId: channel.Id, Model: name, Enabled: key == "remaining-task"}).Error)
+			}
+			model.InvalidatePricingCache()
+			visible := []model.Pricing{model.GetPricing()[0].ForChannels(nil)}
+			require.Len(t, visible, 1)
+			assert.Equal(t, 0.25, visible[0].ModelPrice)
+			assert.Empty(t, visible[0].BillingPluginVariants)
+			assert.Equal(t, "credit", visible[0].BillingPluginUsageSchemas["remaining-task"]["amount"].Unit)
+			assert.Equal(t, "second", visible[0].BillingPluginUsageSchemas["archived-relay"]["amount"].Unit)
+			require.NoError(t, jsplugin.DefaultRegistry.Unregister("archived-relay"))
+			model.InvalidatePricingCache()
+			var response struct{ Data []model.Pricing }
+			modelManagementRequest(t, GetPricing, http.MethodGet, "/api/pricing", nil, &response)
+			require.Len(t, response.Data, 1)
+			assert.Empty(t, response.Data[0].BillingPluginVariants)
+			assert.NotContains(t, response.Data[0].BillingPluginUsageSchemas, "archived-relay")
+			assert.Equal(t, "credit", response.Data[0].BillingPluginUsageSchemas["remaining-task"]["amount"].Unit)
 		})
 	}
 }
@@ -1624,6 +1740,64 @@ func TestSharedModelPluginPricingDatabaseMatrix(t *testing.T) {
 			final, err := model.GetModelPricingSnapshot([]string{name})
 			require.NoError(t, err)
 			assert.Equal(t, variant, final.Entries[0].PluginVariants[1].Effective)
+			t.Run("provider channels and historical units", func(t *testing.T) {
+				// A legacy per-request price can coexist with a task expression.
+				previousPrices := ratio_setting.ModelPrice2JSONString()
+				t.Cleanup(func() { require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(previousPrices)) })
+				require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{"shared-model::priced":0.25}`))
+				previousCache := common.MemoryCacheEnabled
+				common.MemoryCacheEnabled = true
+				t.Cleanup(func() {
+					common.MemoryCacheEnabled = previousCache
+					model.InvalidatePricingCache()
+				})
+				var ids []int
+				for i, group := range []string{"default", "vip"} {
+					channel := model.Channel{Type: constant.ChannelTypeTaskPlugin, Name: group, Key: "sample", Status: common.ChannelStatusEnabled, Models: name}
+					channel.SetSetting(dto.ChannelSettings{TaskPluginKey: []string{"matrix-alpha", "matrix-beta"}[i]})
+					require.NoError(t, db.Create(&channel).Error)
+					require.NoError(t, db.Create(&model.Ability{ChannelId: channel.Id, Model: name, Enabled: true}).Error)
+					ids = append(ids, channel.Id)
+					if i == 0 {
+						// The channel cache has not caught up with the second ability.
+						model.InitChannelCache()
+					}
+				}
+				prices := model.GetPricing()
+				both := []model.Pricing{prices[0].ForChannels(nil)}
+				require.Len(t, both, 1)
+				assert.Len(t, both[0].BillingPluginVariants, 2)
+				for i, key := range []string{"matrix-alpha", "matrix-beta"} {
+					visible := []model.Pricing{prices[0].ForChannels([]int{ids[i]})}
+					require.Len(t, visible, 1)
+					require.Len(t, visible[0].BillingPluginVariants, 1)
+					assert.Equal(t, key, visible[0].BillingPluginVariants[0].PluginKey)
+					assert.Len(t, prices[0].BillingPluginVariants, 2)
+					assert.NotContains(t, visible[0].BillingPluginUsageSchemas, key)
+				}
+				require.NoError(t, db.Model(&model.Ability{}).Where(map[string]any{"channel_id": ids[1], "model": name}).Update("enabled", false).Error)
+				model.InitChannelCache()
+				visible := []model.Pricing{model.GetPricing()[0].ForChannels(nil)}
+				require.Len(t, visible, 1)
+				require.Len(t, visible[0].BillingPluginVariants, 1)
+				assert.Equal(t, "credit", visible[0].BillingPluginUsageSchemas["matrix-beta"]["credits"].Unit)
+				require.NoError(t, db.Model(&model.Channel{}).Where("name = ?", "default").Update("setting", "{}").Error)
+				model.InvalidatePricingCache()
+				unbound := []model.Pricing{model.GetPricing()[0].ForChannels(nil)}
+				require.Len(t, unbound, 1)
+				assert.Empty(t, unbound[0].BillingPluginVariants)
+				assert.Empty(t, unbound[0].BillingExpr)
+				assert.Empty(t, unbound[0].BillingMode)
+				assert.True(t, unbound[0].PriceUnavailable)
+				assert.False(t, model.GetPricing()[0].PriceUnavailable)
+				assert.NotEqual(t, 1, unbound[0].QuotaType)
+				assert.Zero(t, unbound[0].ModelPrice)
+				assert.Equal(t, 0.25, model.GetPricing()[0].ModelPrice)
+				assert.Equal(t, 1, model.GetPricing()[0].QuotaType)
+				assert.Equal(t, "second", unbound[0].BillingPluginUsageSchemas["matrix-alpha"]["seconds"].Unit)
+				assert.Equal(t, base, model.GetPricing()[0].BillingExpr, "a filtered response must not clear the cached expression")
+			})
+
 			// A provider may disappear without making every legacy price save fail.
 			require.NoError(t, jsplugin.DefaultRegistry.Unregister("matrix-beta"))
 			stale, err := model.GetModelPricingSnapshot([]string{name})
@@ -1686,4 +1860,394 @@ export function parseTaskResult(){return {};}
 			assert.Equal(t, "{}", final.Options[billing_setting.PluginBillingExprOption])
 		})
 	}
+}
+
+func TestImagePluginPricingDatabaseMatrix(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	withSelfUseModeDisabled(t)
+	for _, dialect := range []struct{ kind, env string }{{"sqlite", ""}, {"mysql", "TEST_MYSQL_DSN"}, {"postgres", "TEST_POSTGRES_DSN"}} {
+		t.Run(dialect.kind, func(t *testing.T) {
+			if dialect.env != "" && os.Getenv(dialect.env) == "" {
+				t.Skip("set " + dialect.env + " to run this database")
+			}
+			db := modelManagementDB(t, dialect.kind, os.Getenv(dialect.env))
+
+			require.NoError(t, db.AutoMigrate(&model.Log{}, &model.Token{}, &model.Task{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}, &model.ProfitControlConfigVersion{}, &model.ChannelIdentity{}, &model.UpstreamAccountIdentity{}, &model.UpstreamAccount{}, &model.UpstreamChannelBinding{}, &model.SystemTask{}))
+			previousBatch, previousExport := common.BatchUpdateEnabled, common.DataExportEnabled
+			common.BatchUpdateEnabled = false
+			t.Cleanup(func() {
+				common.BatchUpdateEnabled, common.DataExportEnabled = previousBatch, previousExport
+				model.InvalidatePricingCache()
+			})
+			const name = "doubao-seedream-5-5-261028"
+			const imagePrice = `tier("base", u("images_above_1_5k") * 0.6 + u("images_up_to_1_5k") * 0.3 + u("input_images") * 0.02)`
+			const tokenPrice = `tier("base", p * 0.6 + c * 0.6 + img * 0.02 + img_o * 0.6)`
+			const override = billing_setting.PluginBillingExprOption
+			source, err := os.ReadFile("../plugins/tasks/doubao/plugin.js")
+			require.NoError(t, err)
+			_, err = jsplugin.DefaultRegistry.Register(string(source), jsplugin.Options{})
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, jsplugin.DefaultRegistry.Unregister("doubao")) })
+			require.NoError(t, db.Create(&model.User{Id: 1001, Username: "pricing-test", Status: common.UserStatusEnabled, Quota: 5000000}).Error)
+			token := model.Token{UserId: 1001, Key: "pricing-fixture-only", RemainQuota: 5000000}
+			require.NoError(t, db.Create(&token).Error)
+			service.InitHttpClient()
+			var imageCalls atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, "/api/v3/images/generations", r.URL.Path)
+				imageCalls.Add(1)
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"data":[{"url":"https://example.invalid/image.png","size":"2048x2048"}],"usage":{"input_tokens":1,"output_tokens":16384,"total_tokens":16385}}`))
+			}))
+			t.Cleanup(server.Close)
+			channel := model.Channel{Id: 10, Type: constant.ChannelTypeVolcEngine, Name: "probe", Status: common.ChannelStatusEnabled, Models: name, Key: "test", BaseURL: &server.URL}
+			require.NoError(t, db.Create(&channel).Error)
+			require.NoError(t, db.Create(&model.Ability{Model: name, ChannelId: channel.Id, Enabled: true}).Error)
+			previousLog := common.LogConsumeEnabled
+			common.LogConsumeEnabled = true
+			common.DataExportEnabled = false
+			t.Cleanup(func() { common.LogConsumeEnabled = previousLog })
+			const path = "/v1/images/generations"
+			router := gin.New()
+			router.POST(path, func(c *gin.Context) {
+				common.SetContextKey(c, constant.ContextKeyUserId, 1001)
+				common.SetContextKey(c, constant.ContextKeyTokenId, token.Id)
+				common.SetContextKey(c, constant.ContextKeyTokenKey, token.Key)
+				c.Set("token_name", "pricing-probe")
+				c.Set("username", "pricing-test")
+				c.Set(common.RequestIdKey, common.GetUUID())
+			}, middleware.RouteTaskPluginEndpoint(), middleware.PrepareTaskPluginEndpoint(), middleware.Distribute(), func(c *gin.Context) {
+				assert.Equal(t, "doubao", c.GetString("task_plugin_key"))
+				RelayTaskPluginEndpoint(c, func(c *gin.Context) { t.Error("unexpected ordinary relay"); c.Status(500) })
+			})
+			other := model.Channel{Id: 11, Type: constant.ChannelTypeOpenAI, Name: "ordinary", Status: common.ChannelStatusEnabled, Models: name}
+			require.NoError(t, db.Create(&other).Error)
+			require.NoError(t, db.Create(&model.Ability{Model: name, ChannelId: other.Id, Enabled: true}).Error)
+			// Keep the ordinary offer visible, but exercise the image provider deterministically.
+			require.NoError(t, db.Create(&model.TokenRouteProfile{TokenID: token.Id, Mode: model.TokenRouteOrdered, SelectedOnly: true, Version: 1}).Error)
+			require.NoError(t, db.Create(&model.TokenRouteEntry{TokenID: token.Id, ChannelID: channel.Id, Enabled: true}).Error)
+			remaining := 5000000
+			for _, dual := range []bool{false, true} {
+				require.NoError(t, db.Save(&channel).Error)
+
+				snapshot, err := model.GetModelPricingSnapshot([]string{name})
+				require.NoError(t, err)
+				prices := model.PricingValues{override: map[string]any{"doubao": imagePrice}}
+				if dual {
+					prices["billing_setting.billing_mode"] = billing_setting.BillingModeTieredExpr
+					prices["billing_setting.billing_expr"] = tokenPrice
+				}
+				require.NoError(t, model.UpdateModelPricing([]model.ModelPricingChange{{ModelName: name, ExpectedVersion: snapshot.Entries[0].Version, Pricing: prices}}))
+				draft, err := model.PreviewModelPricingEntry(name, prices)
+				require.NoError(t, err)
+				require.Len(t, draft.PluginVariants, 1)
+				variant := draft.PluginVariants[0]
+				assert.Equal(t, []int{10}, variant.ChannelIDs)
+				assert.Equal(t, []int{11}, draft.OrdinaryChannelIDs)
+				assert.Equal(t, "plugin", variant.PriceSource)
+				assert.Equal(t, imagePrice, variant.Effective)
+				assert.Empty(t, variant.Issue)
+				assert.Equal(t, dual, draft.OrdinaryPriced)
+				model.InvalidatePricingCache()
+				item := model.GetPricing()[0]
+				assert.False(t, item.ForChannels([]int{10}).PriceUnavailable)
+				assert.Equal(t, dual, !item.ForChannels([]int{11}).PriceUnavailable)
+				assert.True(t, item.ForChannels([]int{}).PriceUnavailable)
+				req := httptest.NewRecorder()
+				ctx, _ := gin.CreateTestContext(req)
+				ctx.Request = httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+				ctx.Set("id", 1001)
+				ListModels(ctx, constant.ChannelTypeOpenAI)
+				_, listed := decodeListModelsResponse(t, req)[name]
+				assert.True(t, listed, "the image price alone should make this model visible")
+				request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"model":"doubao-seedream-5-5-261028","prompt":"cat","size":"2K","response_format":"url"}`))
+				request.Header.Set("Content-Type", "application/json")
+				rec := httptest.NewRecorder()
+				router.ServeHTTP(rec, request)
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				var bill model.Log
+				require.NoError(t, db.Where("user_id = ? AND token_name = ?", 1001, "pricing-probe").Last(&bill).Error)
+				require.Equal(t, 300000, bill.Quota)
+				remaining -= 300000
+				var user model.User
+				require.NoError(t, db.First(&user, 1001).Error)
+				require.Equal(t, remaining, user.Quota)
+
+				pluginChannel := channel
+				pluginChannel.Type = constant.ChannelTypeTaskPlugin
+				pluginChannel.SetSetting(dto.ChannelSettings{TaskPluginKey: "doubao"})
+				for _, probe := range []struct {
+					channel  *model.Channel
+					endpoint string
+				}{
+					{&channel, string(constant.EndpointTypeImageGeneration)},
+					{&channel, ""},
+					{&pluginChannel, string(constant.EndpointTypeImageGeneration)},
+				} {
+					require.NoError(t, db.Save(probe.channel).Error)
+					before := imageCalls.Load()
+					assert.Equal(t, channelTestSummary{Skipped: 1}, testChannelForHealthCheck(t.Context(), probe.channel, 1001, false, 10000))
+					var unchanged model.Channel
+					require.NoError(t, db.First(&unchanged, probe.channel.Id).Error)
+					assert.Equal(t, probe.channel.Status, unchanged.Status)
+					assert.Equal(t, probe.channel.TestTime, unchanged.TestTime)
+					assert.Equal(t, probe.channel.ResponseTime, unchanged.ResponseTime)
+					assert.Equal(t, before, imageCalls.Load(), "a health check must not submit an image")
+					r := testChannel(t.Context(), probe.channel, 1001, name, probe.endpoint, false)
+					assert.Equal(t, before+1, imageCalls.Load(), "a manual probe submits one image")
+					require.NoError(t, db.First(&user, 1001).Error)
+					require.Equal(t, remaining, user.Quota, "channel test should not debit wallet")
+					if assert.NoError(t, r.localErr) {
+						log, exists := common.GetContextKeyType[*model.RecordConsumeLogParams](r.context, constant.ContextKeyConsumeLog)
+						require.True(t, exists)
+						assert.Equal(t, "Model test", log.TokenName)
+						details := log.Other.Snapshot()
+						assert.Equal(t, true, details["is_channel_test"])
+						assert.Equal(t, true, details["is_task"])
+						assert.Contains(t, details, "usage_facts")
+						assert.Equal(t, "plugin", details["admin_info"].(map[string]any)["task_price_source"])
+						assert.Equal(t, bill.Quota, log.Quota, "channel tests must use the image price")
+					}
+				}
+			}
+			require.NoError(t, db.Save(&channel).Error)
+			// A token-only price remains available to ordinary channels, and
+			// cannot turn into a free task or an unrelated test estimate.
+			saved, err := model.GetModelPricingSnapshot([]string{name})
+			require.NoError(t, err)
+			tokens := model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": tokenPrice}
+			require.NoError(t, model.UpdateModelPricing([]model.ModelPricingChange{{ModelName: name, ExpectedVersion: saved.Entries[0].Version, Pricing: tokens}}))
+			model.InvalidatePricingCache()
+			assert.True(t, model.GetPricing()[0].ForChannels([]int{10}).PriceUnavailable)
+			issues, err := model.GetModelPricingIssues("doubao")
+			require.NoError(t, err)
+			require.Len(t, issues, 1)
+			assert.Equal(t, model.ModelPricingIssueUnconfigured, issues[0].Reason)
+			test := testChannel(t.Context(), &channel, 1001, name, string(constant.EndpointTypeImageGeneration), false)
+			require.Error(t, test.localErr)
+			require.NotNil(t, test.newAPIError)
+			assert.Equal(t, types.ErrorCodeModelPriceError, test.newAPIError.GetErrorCode())
+			_, logged := common.GetContextKeyType[*model.RecordConsumeLogParams](test.context, constant.ContextKeyConsumeLog)
+			assert.False(t, logged)
+
+		})
+	}
+}
+
+// A mixed provider advertises its whole model catalog. Only selected models
+// have a task submission route. A generic chat route also accepts custom IDs.
+func TestMixedPluginPricingAndChannelTests(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	withSelfUseModeDisabled(t)
+	const source = `
+export const meta = {
+ apiVersion: 1, key: "mixed-probe", name: "Mixed", version: "1.0.0", author: {name:"Test"},
+ models: ["text", "picture", "both", "speech"], fetchMode: "per_task",
+ protocols: [{name: "openai_image", models: ["picture", "both"]}],
+ routes: [{method:"POST", path:"/speech", type:"submit", models:["speech"], decode:"speech",render:"spoken"}],
+ relay: [
+   {incoming_path:"/v1/chat/completions",upstream_path:"/chat",models:["both"]},
+   {incoming_path:"/v1/chat/completions",upstream_path:"/chat"}
+ ],
+ usageProfiles: [{models:["picture","both"],schema:{images:{type:"number",unit:"count",description:{en:"Image generation unit price",zh:"图片生成单价"}}}}]
+};
+export function buildSubmitRequest(ctx){return {method:"POST",url:ctx.baseUrl+"/generate",body:ctx.requestBody}}
+export function parseSubmitResponse(ctx){return {taskId:ctx.publicTaskId,taskData:{},immediate:{status:"SUCCESS"}}}
+export function buildQueryRequest(){return {}}
+export function parseTaskResult(){return {}}
+export function extractUsage(){return {images:1}}
+export const native = {speech(){}, spoken(){}}
+export const protocols = {openai_image:{decodeRequest(ctx){return {kind:"submit",model:ctx.model,action:"text_to_image",requestBody:ctx.body.value}},render(){return {body:{}}}}}
+`
+	_, err := jsplugin.DefaultRegistry.Register(source, jsplugin.Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, jsplugin.DefaultRegistry.Unregister("mixed-probe")) })
+	for _, dialect := range []struct{ kind, env string }{{"sqlite", ""}, {"mysql", "TEST_MYSQL_DSN"}, {"postgres", "TEST_POSTGRES_DSN"}} {
+		t.Run(dialect.kind, func(t *testing.T) {
+			if dialect.env != "" && os.Getenv(dialect.env) == "" {
+				t.Skip("set " + dialect.env + " to run this database")
+			}
+			db := modelManagementDB(t, dialect.kind, os.Getenv(dialect.env))
+			previousLog, previousExport := common.LogConsumeEnabled, common.DataExportEnabled
+			common.LogConsumeEnabled, common.DataExportEnabled = true, false
+			t.Cleanup(func() {
+				common.LogConsumeEnabled, common.DataExportEnabled = previousLog, previousExport
+				model.InvalidatePricingCache()
+			})
+			require.NoError(t, db.AutoMigrate(&model.Log{}, &model.Token{}, &model.Task{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}, &model.ChannelIdentity{}, &model.UpstreamAccountIdentity{}, &model.UpstreamAccount{}, &model.UpstreamChannelBinding{}))
+			require.NoError(t, db.Create(&model.User{Id: 1001, Username: "mixed-test", Status: common.UserStatusEnabled, Quota: 5000000}).Error)
+			service.InitHttpClient()
+			var calls atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				w.Header().Set("Content-Type", "application/json")
+				if r.URL.Path == "/chat" {
+					_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"ok"}}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}`))
+					return
+				}
+				assert.Equal(t, "/generate", r.URL.Path)
+				_, _ = w.Write([]byte(`{"ok":true}`))
+			}))
+			t.Cleanup(server.Close)
+			names := []string{"text", "picture", "both", "speech"}
+			channel := model.Channel{Id: 17, Type: constant.ChannelTypeTaskPlugin, Name: "mixed", Status: common.ChannelStatusEnabled, Models: strings.Join(names, ","), Key: "test", BaseURL: &server.URL}
+			channel.SetSetting(dto.ChannelSettings{TaskPluginKey: "mixed-probe"})
+			require.NoError(t, db.Create(&channel).Error)
+			for _, name := range names {
+				require.NoError(t, db.Create(&model.Ability{Model: name, ChannelId: channel.Id, Enabled: true}).Error)
+			}
+			const tokenPrice = `tier("base", p * 2 + c * 4)`
+			const imagePrice = `tier("base", u("images") * 0.6)`
+			snap, err := model.GetModelPricingSnapshot(names)
+			require.NoError(t, err)
+			require.Len(t, snap.Entries, len(names))
+			var changes []model.ModelPricingChange
+			for _, entry := range snap.Entries {
+				rates := model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": tokenPrice}
+				switch entry.ModelName {
+				case "text":
+					assert.Equal(t, []int{17}, entry.OrdinaryChannelIDs)
+					assert.Empty(t, entry.PluginVariants)
+					assert.Empty(t, entry.UsageSchema)
+				case "picture":
+					assert.Empty(t, entry.OrdinaryChannelIDs)
+					require.Len(t, entry.PluginVariants, 1)
+					assert.Equal(t, []int{17}, entry.PluginVariants[0].ChannelIDs)
+					rates["billing_setting.billing_expr"] = imagePrice
+				case "both":
+					assert.Equal(t, []int{17}, entry.OrdinaryChannelIDs)
+					require.Len(t, entry.PluginVariants, 1)
+					assert.Equal(t, []int{17}, entry.PluginVariants[0].ChannelIDs)
+					rates[billing_setting.PluginBillingExprOption] = map[string]any{"mixed-probe": imagePrice}
+				case "speech":
+					assert.Empty(t, entry.OrdinaryChannelIDs)
+					require.Len(t, entry.PluginVariants, 1)
+					continue
+				}
+				changes = append(changes, model.ModelPricingChange{ModelName: entry.ModelName, ExpectedVersion: entry.Version, Pricing: rates})
+			}
+			require.NoError(t, model.UpdateModelPricing(changes))
+			issues, err := model.GetModelPricingIssues("mixed-probe")
+			require.NoError(t, err)
+			require.Len(t, issues, 1)
+			assert.Equal(t, "speech", issues[0].ModelName)
+			model.InvalidatePricingCache()
+			model.GetPricing()
+			assert.Equal(t, []constant.EndpointType{constant.EndpointTypeImageGeneration}, model.GetModelSupportEndpointTypes("picture"))
+			assert.ElementsMatch(t, []constant.EndpointType{constant.EndpointTypeOpenAI, constant.EndpointTypeImageGeneration}, model.GetModelSupportEndpointTypes("both"))
+			token := model.Token{UserId: 1001, Key: "mixed-catalog-fixture"}
+			require.NoError(t, db.Create(&token).Error)
+			require.NoError(t, db.Create(&model.TokenRouteProfile{TokenID: token.Id, Mode: model.TokenRouteOrdered, SelectedOnly: true, Version: 1}).Error)
+			require.NoError(t, db.Create(&model.TokenRouteEntry{TokenID: token.Id, ChannelID: channel.Id, Enabled: true}).Error)
+			checkEndpoints := func(both ...constant.EndpointType) {
+				t.Helper()
+				routes, err := service.TokenRouteChannels(t.Context(), 1001, token.Id)
+				require.NoError(t, err)
+				require.NotEmpty(t, routes)
+				assert.ElementsMatch(t, both, routes[0].SupportedEndpoints["both"])
+				assert.Empty(t, routes[0].SupportedEndpoints["speech"])
+				rec := httptest.NewRecorder()
+				ctx, _ := gin.CreateTestContext(rec)
+				ctx.Request = httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+				ctx.Set("id", 1001)
+				common.SetContextKey(ctx, constant.ContextKeyTokenId, token.Id)
+				ListModels(ctx, constant.ChannelTypeOpenAI)
+				got := map[string][]constant.EndpointType{}
+				for _, item := range decodeListModelsPayload(t, rec).Data {
+					got[item.Id] = item.SupportedEndpointTypes
+				}
+				assert.Equal(t, []constant.EndpointType{constant.EndpointTypeImageGeneration}, got["picture"])
+				assert.ElementsMatch(t, both, got["both"])
+				assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, got["text"])
+				assert.NotContains(t, got, "speech")
+			}
+			checkEndpoints(constant.EndpointTypeOpenAI, constant.EndpointTypeImageGeneration)
+
+			for _, tc := range []struct {
+				model, endpoint, path string
+				quota                 int
+			}{
+				{"text", "", "/v1/chat/completions", 20},
+				{"picture", "", "/v1/images/generations", 300000},
+				{"both", "", "/v1/chat/completions", 20},
+				{"both", "image-generation", "/v1/images/generations", 300000},
+			} {
+				r := testChannel(t.Context(), &channel, 1001, tc.model, tc.endpoint, false)
+				require.NoError(t, r.localErr, tc.model)
+				assert.Equal(t, tc.path, r.context.Request.URL.Path)
+				log, ok := common.GetContextKeyType[*model.RecordConsumeLogParams](r.context, constant.ContextKeyConsumeLog)
+				require.True(t, ok)
+				assert.Equal(t, tc.quota, log.Quota)
+			}
+
+			before := calls.Load()
+			for _, tc := range []struct{ model, endpoint string }{{"speech", ""}, {"picture", "openai"}, {"text", "image-generation"}} {
+				r := testChannel(t.Context(), &channel, 1001, tc.model, tc.endpoint, false)
+				require.Error(t, r.localErr)
+				assert.True(t, r.unsupported)
+			}
+			channel.OtherSettings = `{"plugin_routes":{"/v1/chat/completions|both":false}}`
+			require.NoError(t, db.Save(&channel).Error)
+			snap, err = model.GetModelPricingSnapshot([]string{"both"})
+			require.NoError(t, err)
+			require.Len(t, snap.Entries, 1)
+			assert.Empty(t, snap.Entries[0].OrdinaryChannelIDs, "disabled explicit route must not fall through to catch-all chat")
+			other := model.Channel{Id: 18, Type: constant.ChannelTypeOpenAI, Name: "not-selected", Status: common.ChannelStatusEnabled, Models: "both,picture"}
+			require.NoError(t, db.Create(&other).Error)
+			require.NoError(t, other.AddAbilities(db))
+			model.InvalidatePricingCache()
+			checkEndpoints(constant.EndpointTypeImageGeneration)
+			testModel := "both"
+			channel.TestModel = &testModel
+			require.NoError(t, db.Save(&channel).Error)
+			assert.Zero(t, testChannelForHealthCheck(t.Context(), &channel, 1001, false, 0).Tested)
+			assert.Equal(t, before, calls.Load(), "unsupported tests must stop before submission")
+			channel.OtherSettings = `{"plugin_routes":{"/v1/chat/completions":false,"/v1/chat/completions|both":false}}`
+			channel.ModelMapping = common.GetPointer(`{"art-alias":"picture"}`)
+			channel.Models += ",art-alias"
+			require.NoError(t, db.Save(&channel).Error)
+			require.NoError(t, db.Create(&model.Ability{ChannelId: channel.Id, Model: "art-alias", Enabled: true}).Error)
+			model.InitChannelCache()
+			public := pricingByModelName(model.GetPricing())
+			assert.Empty(t, public["text"].SupportedEndpointTypes)
+			routes, err := service.TokenRouteChannels(t.Context(), 1001, token.Id)
+			require.NoError(t, err)
+			require.NotEmpty(t, routes)
+			assert.Empty(t, routes[0].SupportedEndpoints["text"])
+			assert.Equal(t, []constant.EndpointType{constant.EndpointTypeImageGeneration}, routes[0].SupportedEndpoints["art-alias"])
+			assert.Equal(t, []constant.EndpointType{constant.EndpointTypeImageGeneration}, public["art-alias"].SupportedEndpointTypes)
+		})
+	}
+}
+
+func TestChannelHealthProbeOutcomes(t *testing.T) {
+	db := modelManagementDB(t, "sqlite", "")
+	channel := model.Channel{Id: 450, Type: constant.ChannelTypeSunoAPI, Name: "not-probeable", Models: "audio", Status: common.ChannelStatusEnabled, TestTime: 17, ResponseTime: 111}
+	require.NoError(t, db.Create(&channel).Error)
+	var response struct {
+		Success   bool
+		ErrorCode string `json:"error_code"`
+	}
+	modelManagementRequest(t, func(c *gin.Context) {
+		c.Set("id", 1)
+		c.Params = gin.Params{{Key: "id", Value: strconv.Itoa(channel.Id)}}
+		TestChannel(c)
+	}, http.MethodGet, "/api/channel/test/450", nil, &response)
+	assert.False(t, response.Success)
+	assert.Equal(t, "channel_test_unsupported", response.ErrorCode)
+	assert.Equal(t, channelTestSummary{Unsupported: 1}, testChannelForHealthCheck(t.Context(), &channel, 1, true, 10000))
+	var saved model.Channel
+	require.NoError(t, db.First(&saved, channel.Id).Error)
+	assert.EqualValues(t, 17, saved.TestTime)
+	assert.Equal(t, 111, saved.ResponseTime)
+	// Missing local users prevent dispatch and must not count as healthy responses.
+	require.NoError(t, db.Model(&channel).Update("type", constant.ChannelTypeOpenAI).Error)
+	assert.Equal(t, channelTestSummary{Tested: 1, Failed: 1}, testChannelForHealthCheck(t.Context(), &channel, 1, true, 10000))
+	require.NoError(t, db.First(&saved, channel.Id).Error)
+	assert.EqualValues(t, 17, saved.TestTime)
+	assert.Equal(t, common.ChannelStatusEnabled, saved.Status)
+	require.NoError(t, db.Create(&model.User{Id: 1, Username: "compact-probe", Status: common.UserStatusEnabled}).Error)
+	require.NoError(t, db.Model(&channel).Update("type", constant.ChannelTypeAnthropic).Error)
+	probe := testChannel(t.Context(), &channel, 1, "claude", string(constant.EndpointTypeOpenAIResponseCompact), false)
+	assert.True(t, probe.unsupported, "unsupported compaction cannot mark a model for deletion")
 }

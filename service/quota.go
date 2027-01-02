@@ -262,6 +262,8 @@ func PostWssConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, mod
 		UseTimeSeconds:   int(useTimeSeconds),
 		IsStream:         relayInfo.IsStream,
 		Other:            other,
+
+		AnalyticsCacheReadTokens: &usage.InputTokenDetails.CachedTokens,
 	})
 }
 
@@ -371,6 +373,8 @@ func PostAudioConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, u
 		UseTimeSeconds:   int(useTimeSeconds),
 		IsStream:         relayInfo.IsStream,
 		Other:            other,
+
+		AnalyticsCacheReadTokens: &usage.PromptTokensDetails.CachedTokens,
 	})
 	relayInfo.PerformanceOutputTokens = int64(usage.CompletionTokens)
 }

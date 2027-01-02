@@ -16,7 +16,20 @@ import (
 // dashboardBucketSeconds 与 quota_data 的写入粒度一致（LogQuotaData 只精确到小时）。
 const dashboardBucketSeconds = 3600
 
+type DashboardCacheRate struct {
+	InputTokens         int64 `json:"input_tokens"`
+	CacheRateReadTokens int64 `json:"cache_rate_read_tokens"`
+}
+
+func (rate *DashboardCacheRate) addSample(row model.DashboardQuotaRow) {
+	if row.InputTokens > 0 && row.CacheRateReadTokens >= 0 && row.CacheRateReadTokens <= row.InputTokens {
+		rate.InputTokens += row.InputTokens
+		rate.CacheRateReadTokens += row.CacheRateReadTokens
+	}
+}
+
 type DashboardKPI struct {
+	DashboardCacheRate
 	TotalTokens   int64    `json:"totalTokens"`
 	TotalQuota    int64    `json:"totalQuota,string"`
 	TotalRequests int64    `json:"totalRequests"`
@@ -28,6 +41,7 @@ type DashboardComparison struct {
 	RequestsDelta *float64 `json:"requestsDelta"`
 }
 type DashboardModel struct {
+	DashboardCacheRate
 	Model      string   `json:"model"`
 	Tokens     int64    `json:"tokens"`
 	Quota      int64    `json:"quota,string"`
@@ -38,21 +52,23 @@ type DashboardModel struct {
 
 // DashboardHour 是一个小时桶，Ts 为桶起点的 Unix 秒，序列按时间升序且不缺小时。
 type DashboardHour struct {
+	DashboardCacheRate
 	Ts       int64 `json:"ts"`
 	Requests int64 `json:"requests"`
 	Tokens   int64 `json:"tokens"`
 	Quota    int64 `json:"quota,string"`
 }
 type DashboardDay struct {
+	DashboardCacheRate
 	Date     string `json:"date"`
 	Requests int64  `json:"requests"`
 	Consume  int64  `json:"consume,string"`
 	Tokens   int64  `json:"tokens"`
 }
 
-// DashboardTokenDay 只含 quota_data 记录的事实：合计 token 和缓存读写 token。
-// quota_data 没有输入/输出拆分，因此不提供这两项。
+// DashboardTokenDay 用配对样本计算输入缓存率，保留历史总量和缓存读写量。
 type DashboardTokenDay struct {
+	DashboardCacheRate
 	Date        string `json:"date"`
 	Total       int64  `json:"total"`
 	CacheRead   int64  `json:"cache_read"`
@@ -263,6 +279,8 @@ func aggregateDashboard(result *DashboardSummary, rows []model.DashboardQuotaRow
 			return fmt.Errorf("quota_data bucket %d is not an hour inside the dashboard range", row.CreatedAt)
 		}
 		hour := &result.Hourly[slot]
+		hour.addSample(row)
+		result.KPI.addSample(row)
 		hour.Requests += row.Requests
 		hour.Tokens += row.Tokens
 		hour.Quota += row.Quota
@@ -308,6 +326,8 @@ func newDashboardDays(start, end time.Time) dashboardDays {
 
 func (days dashboardDays) add(key string, row model.DashboardQuotaRow) {
 	usage, tokens := days.usage[key], days.tokens[key]
+	usage.addSample(row)
+	tokens.addSample(row)
 	usage.Requests += row.Requests
 	usage.Consume += row.Quota
 	usage.Tokens += row.Tokens
@@ -332,6 +352,7 @@ func addDashboardModel(models map[string]*DashboardModel, row model.DashboardQuo
 		item = &DashboardModel{Model: row.ModelName}
 		models[row.ModelName] = item
 	}
+	item.addSample(row)
 	item.Requests += row.Requests
 	item.Quota += row.Quota
 	item.Tokens += row.Tokens

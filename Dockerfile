@@ -10,6 +10,7 @@ WORKDIR /build/frontend
 COPY --from=frontend-dependencies /build/frontend/node_modules ./node_modules
 COPY --from=frontend-dependencies /build/bun-version /build/bun-version
 COPY ./frontend ./
+COPY ./pkg/billingexpr/holiday-cn.json /build/pkg/billingexpr/holiday-cn.json
 COPY ./scripts/prepare-frontend-embed.mjs /build/scripts/prepare-frontend-embed.mjs
 COPY ./VERSION /build/VERSION
 RUN node --version > /build/node-version \

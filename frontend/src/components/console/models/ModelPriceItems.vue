@@ -32,22 +32,30 @@ const labels: Record<string, string> = {
   <div class="model-price-items">
     <ReferencePrices
       v-if="
+        !pricing.price_unavailable &&
         pricing.billing_mode === 'tiered_expr' &&
         (pricing.ordinary_pricing ||
-          !Object.keys(pricing.billing_usage_schema ?? {}).length)
+          (!pricing.billing_plugin_variants?.length &&
+            !Object.keys(pricing.billing_usage_schema ?? {}).length))
       "
       :prices="references"
       :unit="unit"
       :details="true"
     />
-    <p v-if="pricing.billing_mode === 'unconfigured'">
+    <p
+      v-if="
+        pricing.price_unavailable ||
+        (pricing.billing_mode === 'unconfigured' &&
+          !pricing.billing_plugin_variants?.length)
+      "
+    >
       {{ t('priceUnavailable') }}
     </p>
     <template v-else-if="pricing.billing_mode === 'tiered_expr'"
       ><span>{{ t('expression') }}</span>
       <pre>{{ pricing.billing_expr }}</pre>
     </template>
-    <dl v-else>
+    <dl v-else-if="lines.length">
       <div
         v-for="line in lines"
         :key="line.key"
@@ -72,7 +80,12 @@ const labels: Record<string, string> = {
       :key="variant.plugin_key"
     >
       <summary>{{ variant.plugin_name }}</summary>
-      <p v-if="variant.billing_mode === 'unconfigured'">
+      <p
+        v-if="
+          variant.billing_mode === 'unconfigured' ||
+          (variant.billing_mode === 'ratio' && !lines.length)
+        "
+      >
         {{ t('priceUnavailable') }}
       </p>
       <p v-else-if="variant.billing_mode === 'ratio'">

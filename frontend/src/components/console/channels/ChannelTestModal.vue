@@ -8,7 +8,7 @@ import {
   LoaderCircle,
   Trash2,
 } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
@@ -24,14 +24,15 @@ import type {
   ChannelModelTestResult,
 } from '@/composables/useAdminChannels'
 import { getTaskPluginOptions } from '@/features/task-plugins/api'
+import type { TaskPluginOption } from '@/features/task-plugins/types'
 import {
-  enabledPluginRelayPaths,
+  enabledPluginTestPaths,
   parsePluginRoutes,
 } from '@/features/channels/lib/plugin-routes'
 import { CHANNEL_TEST_ENDPOINT_OPTIONS } from '@/constants/adminChannels'
 import type { AdminChannel } from '@/types/console'
 
-type ModelTestStatus = 'idle' | 'running' | 'success' | 'failed'
+type ModelTestStatus = 'idle' | 'running' | 'success' | 'failed' | 'skipped'
 
 interface ModelTestState {
   status: ModelTestStatus
@@ -77,14 +78,21 @@ const sortOrder = ref<'none' | 'asc' | 'desc'>('none')
 const selected = ref<string[]>([])
 const testingAll = ref(false)
 const batchDone = ref(0)
+const batchTotal = ref(0)
 const removeArmed = ref(false)
 const removing = ref(false)
 let abortController: AbortController | null = null
 let removeArmTimer = 0
 
+function disarmRemove() {
+  window.clearTimeout(removeArmTimer)
+  removeArmed.value = false
+}
+
 function resetFromChannel(channel: AdminChannel | null) {
   abortController?.abort()
   abortController = new AbortController()
+  disarmRemove()
   const list = channel
     ? Array.from(
         new Set(
@@ -108,22 +116,32 @@ function resetFromChannel(channel: AdminChannel | null) {
   selected.value = []
   testingAll.value = false
   batchDone.value = 0
-  removeArmed.value = false
+  batchTotal.value = 0
   removing.value = false
 }
 
 watch(
-  () => props.open,
-  (open) => {
-    if (open) resetFromChannel(props.channel)
-    else abortController?.abort()
+  [() => props.open, () => props.channel?.id],
+  ([open]) => {
+    if (open) {
+      resetFromChannel(props.channel)
+    } else {
+      abortController?.abort()
+      abortController = null
+      disarmRemove()
+      testingAll.value = false
+      batchDone.value = 0
+      batchTotal.value = 0
+      removing.value = false
+    }
   },
   { immediate: true }
 )
 
 onBeforeUnmount(() => {
   abortController?.abort()
-  window.clearTimeout(removeArmTimer)
+  abortController = null
+  disarmRemove()
 })
 
 // ── Derived lists ──────────────────────────────────────────────────────────
@@ -159,6 +177,11 @@ const successModels = computed(() =>
 const failedModels = computed(() =>
   models.value.filter((model) => states.value[model]?.status === 'failed')
 )
+const hasRunningTests = computed(
+  () =>
+    testingAll.value ||
+    models.value.some((model) => states.value[model]?.status === 'running')
+)
 const allFilteredSelected = computed(
   () =>
     filteredModels.value.length > 0 &&
@@ -193,27 +216,49 @@ function cycleSortOrder() {
 }
 
 // ── Testing ────────────────────────────────────────────────────────────────
-async function runModelTest(model: string): Promise<void> {
+interface RunTestContext {
+  channel: AdminChannel
+  signal: AbortSignal
+  options: ChannelModelTestOptions
+}
+
+function createTestContext(): RunTestContext | null {
   const channel = props.channel
   const signal = abortController?.signal
-  if (!channel || !signal || signal.aborted) return
+  if (!channel || !signal || signal.aborted || removing.value) return null
+  return {
+    channel,
+    signal,
+    options: {
+      endpointType: endpointType.value || undefined,
+      stream: stream.value,
+    },
+  }
+}
+
+async function runModelTest(
+  model: string,
+  context: RunTestContext
+): Promise<void> {
+  const { channel, signal, options } = context
+  if (signal.aborted || removing.value) return
+  if (states.value[model]?.status === 'running') return
+  disarmRemove()
   states.value[model] = { status: 'running' }
   try {
-    const result = await props.testModel(
-      channel,
-      model,
-      {
-        endpointType: endpointType.value || undefined,
-        stream: stream.value,
-      },
-      signal
-    )
+    const result = await props.testModel(channel, model, options, signal)
     if (signal.aborted) return
+    disarmRemove()
     states.value[model] = result.ok
       ? { status: 'success', timeMs: result.timeMs }
-      : { status: 'failed', message: result.message }
+      : {
+          status: result.skipped ? 'skipped' : 'failed',
+          message: result.message,
+        }
   } catch {
-    // Aborted (modal closed): leave the row untested.
+    // Aborted (modal closed): leave the row untested in the owning session only.
+    if (signal.aborted) return
+    disarmRemove()
     if (states.value[model]?.status === 'running') {
       states.value[model] = { status: 'idle' }
     }
@@ -222,32 +267,55 @@ async function runModelTest(model: string): Promise<void> {
 
 function testSingle(model: string) {
   if (testingAll.value || states.value[model]?.status === 'running') return
-  void runModelTest(model)
+  const context = createTestContext()
+  if (!context) return
+  void runModelTest(model, context)
 }
 
 async function testBatch() {
-  if (testingAll.value || batchTargets.value.length === 0) return
-  const targets = [...batchTargets.value]
+  if (testingAll.value) return
+  const context = createTestContext()
+  if (!context) return
+  const targets = batchTargets.value.filter(
+    (model) => states.value[model]?.status !== 'running'
+  )
+  if (targets.length === 0) return
+  const { signal } = context
+  disarmRemove()
   testingAll.value = true
   batchDone.value = 0
+  batchTotal.value = targets.length
   const batchSize = Number(concurrency.value)
   try {
     for (let start = 0; start < targets.length; start += batchSize) {
-      if (!abortController || abortController.signal.aborted) return
+      if (signal.aborted) return
       const batch = targets.slice(start, start + batchSize)
-      await Promise.all(batch.map((model) => runModelTest(model)))
+      await Promise.all(batch.map((model) => runModelTest(model, context)))
+      if (signal.aborted) return
       batchDone.value = Math.min(start + batch.length, targets.length)
     }
   } finally {
-    testingAll.value = false
-    batchDone.value = 0
+    if (!signal.aborted) {
+      testingAll.value = false
+      batchDone.value = 0
+      batchTotal.value = 0
+    }
   }
 }
 
 // ── Remove failed models (two-step confirm) ────────────────────────────────
 async function removeFailed() {
   const channel = props.channel
-  if (!channel || !props.canWrite || removing.value) return
+  const signal = abortController?.signal
+  if (
+    !channel ||
+    !signal ||
+    signal.aborted ||
+    !props.canWrite ||
+    removing.value ||
+    hasRunningTests.value
+  )
+    return
   if (failedModels.value.length === 0) return
   if (!removeArmed.value) {
     removeArmed.value = true
@@ -257,19 +325,27 @@ async function removeFailed() {
     }, REMOVE_ARM_TIMEOUT_MS)
     return
   }
-  window.clearTimeout(removeArmTimer)
-  removeArmed.value = false
+  disarmRemove()
   removing.value = true
   try {
     const removedModels = [...failedModels.value]
-    if (await props.removeModels(channel, removedModels)) {
+    const channelSnapshot: AdminChannel = {
+      ...channel,
+      models: models.value.join(','),
+    }
+    if (
+      (await props.removeModels(channelSnapshot, removedModels)) &&
+      !signal.aborted
+    ) {
       const removed = new Set(removedModels)
       models.value = models.value.filter((model) => !removed.has(model))
       selected.value = selected.value.filter((model) => !removed.has(model))
       removedModels.forEach((model) => delete states.value[model])
     }
   } finally {
-    removing.value = false
+    if (!signal.aborted) {
+      removing.value = false
+    }
   }
 }
 
@@ -285,6 +361,7 @@ function statusTone(
 
 function statusLabel(status: ModelTestStatus): string {
   if (status === 'success') return t('channels.testStatusSuccess')
+  if (status === 'skipped') return t('channels.testStatusSkipped')
   if (status === 'failed') return t('channels.testStatusFailed')
   if (status === 'running') return t('channels.testStatusRunning')
   return t('channels.testStatusIdle')
@@ -294,47 +371,59 @@ function modelState(model: string): ModelTestState {
   return states.value[model] ?? { status: 'idle' }
 }
 
-const relayPaths = ref<string[] | null>(null)
+const matchedPlugin = shallowRef<TaskPluginOption>()
 const pluginOptionsError = ref('')
 let optionsRequest: AbortController | undefined
+
+function channelTaskPluginKey(channel: AdminChannel | null): string {
+  if (!channel || channel.type !== 61) return ''
+  if (channel.redacted_fields?.includes('setting')) return ''
+  if (typeof channel.setting !== 'string' || !channel.setting.trim()) return ''
+  try {
+    const parsed = JSON.parse(channel.setting) as { task_plugin_key?: unknown }
+    return typeof parsed.task_plugin_key === 'string'
+      ? parsed.task_plugin_key.trim()
+      : ''
+  } catch {
+    return ''
+  }
+}
+
+const routeToggles = computed<Record<string, boolean> | null>(() => {
+  const channel = props.channel
+  if (!channel || channel.type !== 61) return null
+  if (channel.redacted_fields?.includes('settings')) return null
+  try {
+    const other = JSON.parse(
+      typeof channel.settings === 'string' && channel.settings
+        ? channel.settings
+        : '{}'
+    ) as { plugin_routes?: unknown }
+    return parsePluginRoutes(other.plugin_routes)
+  } catch {
+    return null
+  }
+})
+
 watch(
-  () => [props.open, props.channel?.id] as const,
-  async ([open]) => {
+  () =>
+    [
+      props.open,
+      props.channel?.id,
+      props.channel?.type,
+      channelTaskPluginKey(props.channel),
+    ] as const,
+  async ([open, , channelType, pluginKey]) => {
     optionsRequest?.abort()
-    relayPaths.value = null
+    matchedPlugin.value = undefined
     pluginOptionsError.value = ''
-    if (!open || props.channel?.type !== 61) return
+    if (!open || channelType !== 61 || !pluginKey) return
     const request = new AbortController()
     optionsRequest = request
     try {
-      const settings = JSON.parse(
-        typeof props.channel.setting === 'string' ? props.channel.setting : '{}'
-      ) as {
-        task_plugin_key?: string
-      }
-      let routeToggles: Record<string, boolean> | null = {}
-      const settingsRedacted =
-        props.channel.redacted_fields?.includes('settings') === true
-      if (settingsRedacted) {
-        routeToggles = null
-      } else {
-        try {
-          const other = JSON.parse(
-            typeof props.channel.settings === 'string' && props.channel.settings
-              ? props.channel.settings
-              : '{}'
-          ) as { plugin_routes?: unknown }
-          routeToggles = parsePluginRoutes(other.plugin_routes)
-        } catch {
-          routeToggles = null
-        }
-      }
       const options = await getTaskPluginOptions(request.signal)
       if (!request.signal.aborted) {
-        const matched = options.find(
-          (item) => item.key === settings.task_plugin_key
-        )
-        relayPaths.value = enabledPluginRelayPaths(matched, routeToggles)
+        matchedPlugin.value = options.find((item) => item.key === pluginKey)
       }
     } catch (cause) {
       if (!request.signal.aborted)
@@ -345,11 +434,25 @@ watch(
   { immediate: true }
 )
 onBeforeUnmount(() => optionsRequest?.abort())
+const relayPaths = computed(() =>
+  enabledPluginTestPaths(matchedPlugin.value, routeToggles.value, {
+    models: models.value.join(','),
+    model_mapping: props.channel?.model_mapping ?? '',
+  })
+)
 const endpointOptions = computed(() =>
   CHANNEL_TEST_ENDPOINT_OPTIONS.filter(
     (option) => !relayPaths.value || relayPaths.value.includes(option.path)
   )
 )
+watch(endpointOptions, (options) => {
+  if (
+    endpointType.value &&
+    !options.some((option) => option.value === endpointType.value)
+  ) {
+    endpointType.value = ''
+  }
+})
 
 const modalTitle = computed(() =>
   t('channels.testModalTitle', { name: props.channel?.name ?? '' })
@@ -457,7 +560,8 @@ function close() {
         <div class="mt-3 flex flex-wrap items-center gap-2">
           <ConsoleButton
             size="sm"
-            :disabled="batchTargets.length === 0 || testingAll"
+            :disabled="batchTargets.length === 0 || testingAll || removing"
+            data-channel-model-batch-test
             @click="testBatch"
           >
             <LoaderCircle
@@ -470,7 +574,7 @@ function close() {
             <span class="relative z-[1] tabular-nums">
               {{
                 testingAll
-                  ? `${batchDone}/${batchTargets.length}`
+                  ? `${batchDone}/${batchTotal}`
                   : selected.length > 0
                     ? t('channels.testSelectedModels', {
                         count: selected.length,
@@ -498,7 +602,7 @@ function close() {
             v-if="canWrite"
             variant="secondary"
             size="sm"
-            :disabled="failedModels.length === 0 || removing"
+            :disabled="failedModels.length === 0 || removing || hasRunningTests"
             :class="
               removeArmed
                 ? '!border-[var(--status-danger)] !text-[var(--status-danger-text)]'
@@ -605,8 +709,13 @@ function close() {
                     }}
                   </span>
                   <span
-                    v-else-if="modelState(model).status === 'failed'"
-                    class="block max-w-[300px] truncate text-xs text-[var(--status-danger-text)]"
+                    v-else-if="modelState(model).message"
+                    class="block max-w-[300px] truncate text-xs"
+                    :class="
+                      modelState(model).status === 'failed'
+                        ? 'text-[var(--status-danger-text)]'
+                        : 'text-[var(--text-secondary)]'
+                    "
                     :title="modelState(model).message"
                   >
                     {{ modelState(model).message }}
@@ -619,7 +728,9 @@ function close() {
                   <IconButton
                     :label="t('channels.testModelAction', { model })"
                     :disabled="
-                      testingAll || modelState(model).status === 'running'
+                      testingAll ||
+                      removing ||
+                      modelState(model).status === 'running'
                     "
                     @click="testSingle(model)"
                   >

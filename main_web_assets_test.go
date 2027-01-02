@@ -85,7 +85,7 @@ func TestProductionEmbeddedModelPagesAndFiles(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, http.StatusOK, response.StatusCode)
 			require.Empty(t, response.Header.Get("Location"))
-			require.Equal(t, "no-cache", response.Header.Get("Cache-Control"))
+			require.Equal(t, "no-store", response.Header.Get("Cache-Control"))
 			require.Equal(t, frontendIndexPage, body)
 		})
 	}

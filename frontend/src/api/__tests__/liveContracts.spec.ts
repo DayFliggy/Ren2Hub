@@ -43,6 +43,30 @@ function pricingResponse(overrides: Record<string, unknown> = {}) {
 }
 
 describe('live API contracts', () => {
+  it('preserves unavailable prices and serving-provider units without a zero rate', () => {
+    const units = { alpha: { seconds: { type: 'number', unit: 'second' } } }
+    const [item] = parsePricingModels([
+      pricingResponse({
+        price_unavailable: true,
+        model_ratio: undefined,
+        billing_plugin_usage_schemas: units,
+        billing_plugin_variants: [
+          {
+            plugin_key: 'beta',
+            plugin_name: 'Beta',
+            billing_mode: 'tiered_expr',
+            billing_expr: '',
+          },
+        ],
+      }),
+    ])
+    expect(item).toMatchObject({
+      price_unavailable: true,
+      billing_plugin_usage_schemas: units,
+      billing_plugin_variants: [{ billing_mode: 'unconfigured' }],
+    })
+    expect(item?.model_ratio).toBeUndefined()
+  })
   it('preserves unconfigured models and plugin availability without inventing a price', () => {
     const [parsed] = parsePricingModels([
       pricingResponse({

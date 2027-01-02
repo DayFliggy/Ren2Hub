@@ -2,10 +2,10 @@ package model
 
 import (
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/samber/lo"
@@ -24,13 +24,27 @@ type Ability struct {
 
 type AbilityWithChannel struct {
 	Ability
-	ChannelType int `json:"channel_type"`
+	ChannelType    int     `json:"channel_type"`
+	TaskSetting    *string `json:"-"`
+	PluginSettings *string `json:"-"`
 }
 
 func GetAllEnableAbilityWithChannels() ([]AbilityWithChannel, error) {
+	return enabledPricingAbilities(nil)
+}
+
+func enabledPricingAbilities(models []string) ([]AbilityWithChannel, error) {
 	var abilities []AbilityWithChannel
-	err := DB.Table("abilities").
-		Select("abilities.*, channels.type as channel_type").
+	query := DB.Table("abilities")
+	if len(models) > 0 && len(models) <= 1000 {
+		query = query.Where("abilities.model IN ?", models)
+	}
+	err := query.
+		// Read bindings in the same snapshot as enabled models. A later
+		// channel-cache lookup can miss a just-enabled provider.
+		Select("abilities.*, channels.type as channel_type, CASE WHEN channels.type IN (?, ?) THEN channels.setting END as task_setting, "+
+			"CASE WHEN channels.type = ? THEN channels.settings END as plugin_settings",
+			constant.ChannelTypeTaskPlugin, constant.ChannelTypeNewAPI, constant.ChannelTypeTaskPlugin).
 		Joins("left join channels on abilities.channel_id = channels.id").
 		Where("abilities.enabled = ?", true).
 		Scan(&abilities).Error
@@ -73,7 +87,7 @@ func IsModelConfigured(modelName string, channelIDs []int) (bool, error) {
 }
 
 func (channel *Channel) AddAbilities(tx *gorm.DB) error {
-	models_ := strings.Split(channel.Models, ",")
+	models_ := channel.GetModels()
 	abilitySet := make(map[string]struct{})
 	abilities := make([]Ability, 0, len(models_))
 	for _, model := range models_ {

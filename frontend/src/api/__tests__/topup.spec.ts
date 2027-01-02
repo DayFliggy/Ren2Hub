@@ -365,5 +365,11 @@ describe('native payment contracts', () => {
         data: { amount: '73.00' },
       }).form
     ).toEqual({ amount: '73.00' })
+    expect(
+      checkoutTarget('alipay', {
+        url: 'https://cashier.example/pay',
+        data: {},
+      })
+    ).toEqual({ url: 'https://cashier.example/pay', form: null })
   })
 })

@@ -63,8 +63,31 @@ func TestCoreEmptyDatabaseInitialization(t *testing.T) {
 			}
 			user := User{Username: "restart", Quota: 987654, Setting: `{"language":"zh-CN"}`}
 			require.NoError(t, db.Create(&user).Error)
+			// Simulate the previous release on an isolated, freshly initialized database.
+			for _, column := range []string{"InputTokens", "CacheRateReadTokens"} {
+				require.NoError(t, db.Migrator().DropColumn(&QuotaData{}, column))
+			}
+			legacy := QuotaData{UserID: user.Id, ModelName: "legacy", CreatedAt: 7200, CacheReadTokens: 40, TokenUsed: 70, Quota: 15, Count: 1}
+			require.NoError(t, db.Omit("InputTokens", "CacheRateReadTokens").Create(&legacy).Error)
+			require.NoError(t, migrateDB())
+			var upgraded QuotaData
+			require.NoError(t, db.First(&upgraded, legacy.Id).Error)
+			require.Zero(t, upgraded.InputTokens)
+			require.Zero(t, upgraded.CacheRateReadTokens)
+			require.EqualValues(t, 40, upgraded.CacheReadTokens)
+			require.Equal(t, 15, upgraded.Quota)
+			// Legacy writes after rollback omit the new columns and remain readable.
+			legacy.Id = 0
+			legacy.CreatedAt = 10800
+			require.NoError(t, db.Omit("InputTokens", "CacheRateReadTokens").Create(&legacy).Error)
 			require.NoError(t, migrateDB())
 			require.NoError(t, migrateLOGDB())
+			var afterRollback QuotaData
+			require.NoError(t, db.First(&afterRollback, legacy.Id).Error)
+			require.Zero(t, afterRollback.InputTokens)
+			require.Zero(t, afterRollback.CacheRateReadTokens)
+			require.Equal(t, legacy.TokenUsed, afterRollback.TokenUsed)
+			require.Equal(t, legacy.Quota, afterRollback.Quota)
 			var after User
 			require.NoError(t, db.First(&after, user.Id).Error)
 			assert.Equal(t, user.Quota, after.Quota)

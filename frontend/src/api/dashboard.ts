@@ -38,6 +38,30 @@ const list = (value: unknown): Record<string, unknown>[] => {
 }
 const number = (value: unknown) => requiredStrictNumber(value, endpoint)
 const integer = (value: unknown) => requiredStrictInteger(value, endpoint)
+function optionalNonNegativeInteger(value: unknown): number {
+  if (value === undefined) return 0
+  const parsed = integer(value)
+  if (parsed < 0) invalidResponse(endpoint)
+  return parsed
+}
+function cacheRateFields(row: Record<string, unknown>) {
+  const hasInput = row.input_tokens !== undefined
+  const hasRead = row.cache_rate_read_tokens !== undefined
+  if (!hasInput && !hasRead) {
+    return { input_tokens: 0, cache_rate_read_tokens: 0 }
+  }
+  if (!hasInput || !hasRead) {
+    invalidResponse(endpoint)
+  }
+  const input_tokens = optionalNonNegativeInteger(row.input_tokens)
+  const cache_rate_read_tokens = optionalNonNegativeInteger(
+    row.cache_rate_read_tokens
+  )
+  if (cache_rate_read_tokens > input_tokens) {
+    invalidResponse(endpoint)
+  }
+  return { input_tokens, cache_rate_read_tokens }
+}
 function quota(value: unknown): string {
   if (typeof value === 'number' && Number.isSafeInteger(value))
     return String(value)
@@ -81,6 +105,7 @@ export function parseUsageSummary(value: unknown): UsageSummary {
       totalRequests: integer(value.kpi.totalRequests),
       avgLatency: measured(value.kpi.avgLatency, latency),
       successRate: successRate(value.kpi.successRate, success),
+      ...cacheRateFields(value.kpi),
     },
     comparison:
       value.comparison === null
@@ -96,29 +121,38 @@ export function parseUsageSummary(value: unknown): UsageSummary {
       requests: integer(row.requests),
       share: number(row.share),
       avgLatency: measured(row.avgLatency, latency),
+      ...cacheRateFields(row),
     })),
     hourly: list(value.hourly).map((row) => ({
       ts: integer(row.ts),
       requests: integer(row.requests),
       tokens: integer(row.tokens),
       quota: quota(row.quota),
+      ...cacheRateFields(row),
     })),
     flow: list(value.flow).map((row) => ({
       date: requiredString(row.date, endpoint),
       consume: quota(row.consume),
       requests: integer(row.requests),
+      tokens:
+        row.tokens === undefined
+          ? undefined
+          : optionalNonNegativeInteger(row.tokens),
+      ...cacheRateFields(row),
     })),
     token_trend: list(value.token_trend).map((row) => ({
       date: requiredString(row.date, endpoint),
       total: integer(row.total),
       cache_read: integer(row.cache_read),
       cache_create: integer(row.cache_create),
+      ...cacheRateFields(row),
     })),
     distribution: list(value.distribution).map((row) => ({
       date: requiredString(row.date, endpoint),
       requests: integer(row.requests),
       consume: quota(row.consume),
       tokens: integer(row.tokens),
+      ...cacheRateFields(row),
     })),
     meta: {
       start: number(value.meta.start),

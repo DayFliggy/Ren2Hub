@@ -71,6 +71,29 @@ describe('public pricing categories', () => {
     expect(publicPricingReferences(task!)).toEqual([])
   })
 
+  it('classifies price_unavailable ordinary models as unconfigured while keeping explicit zero priced', () => {
+    const [unavailable, explicitZero] = parsePricingModels([
+      {
+        model_name: 'ordinary-unavailable',
+        quota_type: 0,
+        model_ratio: 0,
+        price_unavailable: true,
+      },
+      {
+        model_name: 'ordinary-zero',
+        quota_type: 0,
+        billing_mode: 'ratio',
+        model_ratio: 0,
+      },
+    ])
+    expect(pricingCatalogMode(unavailable!)).toBe('unconfigured')
+    expect(publicPricingReferences(unavailable!)).toEqual([])
+    expect(pricingCatalogMode(explicitZero!)).toBe('token')
+    expect(publicPricingReferences(explicitZero!)).toMatchObject([
+      { key: 'input', amount: '0', unit: 'per_million_tokens' },
+    ])
+  })
+
   it('classifies request, token, mixed and task expressions from parsed data', () => {
     const catalog = models()
     expect(catalog.map((model) => pricingCatalogMode(model))).toEqual([

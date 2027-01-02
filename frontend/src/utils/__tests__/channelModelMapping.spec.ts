@@ -5,6 +5,7 @@ import {
   dedupeBatchKeys,
   detectModelMappingCycle,
   findMissingMappingModels,
+  resolveExposedModelTargets,
   isValidStatusCodeMapping,
   isVertexRegionValidJsonWithDefault,
   parseVertexJsonFiles,
@@ -77,6 +78,32 @@ describe('channelModelMapping', () => {
     ).toEqual(['local-alias', 'another-alias'])
 
     expect(findMissingMappingModels('gpt-4o', '{bad json')).toEqual([])
+  })
+
+  it('resolves exposed models and final mapping targets while ignoring stale aliases, intermediates, and cycles', () => {
+    expect(
+      resolveExposedModelTargets(
+        'direct-model, alias-a, alias-hop, cycle-a, self-map, __proto__',
+        '{"alias-a":"  FLUX-Pro ","alias-hop":"mid-image","mid-image":"final-chat","stale-alias":"removed-image","cycle-a":"cycle-b","cycle-b":"cycle-a","self-map":"self-map","__proto__":"proto-target"}'
+      )
+    ).toEqual([
+      'direct-model',
+      'alias-a',
+      'FLUX-Pro',
+      'alias-hop',
+      'final-chat',
+      'cycle-a',
+      'self-map',
+      '__proto__',
+      'proto-target',
+    ])
+    expect(resolveExposedModelTargets('gpt-5', '{bad json')).toEqual(['gpt-5'])
+    expect(
+      resolveExposedModelTargets('gpt-5', JSON.stringify({ invalid: 123 }))
+    ).toEqual(['gpt-5'])
+    expect(resolveExposedModelTargets('', JSON.stringify({ a: 'b' }))).toEqual(
+      []
+    )
   })
 
   it('detects multi-hop mapping cycles while allowing direct self-mappings', () => {

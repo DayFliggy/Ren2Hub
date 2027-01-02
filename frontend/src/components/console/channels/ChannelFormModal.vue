@@ -35,6 +35,21 @@ import {
   nextTaskPluginBaseUrl,
   normalizeBaseUrlValue,
 } from '@/features/channels/lib/task-plugin-base-url'
+import {
+  formatIgnoredModelsCsv,
+  MAX_HTTP2_CONNECTION_SHARDS,
+  normalizeHttp2ConnectionShards,
+  normalizeHttpProtocol,
+  normalizeToolLossPolicy,
+  parseIgnoredModelsCsv,
+  type ChannelHttpProtocol,
+  type ChannelToolLossPolicy,
+} from '@/features/channels/lib/channel-options'
+import {
+  getHeaderPassthroughState,
+  setHeaderPassthrough,
+} from '@/features/channels/lib/header-passthrough'
+import { collectNewDisallowedStatusCodeRedirects } from '@/features/channels/lib/status-code-risk-guard'
 import { getTaskPluginOptions } from '@/features/task-plugins/api'
 import PluginConfigEditor from '@/features/task-plugins/components/PluginConfigEditor.vue'
 import PluginChannelRoutes from '@/features/channels/components/PluginChannelRoutes.vue'
@@ -59,6 +74,7 @@ import ConsoleButton from '@/components/common/ConsoleButton.vue'
 import ConsoleModal from '@/components/common/ConsoleModal.vue'
 import ConsoleToggle from '@/components/common/ConsoleToggle.vue'
 import FormField from '@/components/common/FormField.vue'
+import RiskAcknowledgementDialog from '@/components/common/RiskAcknowledgementDialog.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import AdvancedChannelEditor from './AdvancedChannelEditor.vue'
 import ChannelModelMappingEditor from './ChannelModelMappingEditor.vue'
@@ -144,6 +160,7 @@ const originalSetting = ref<Record<string, unknown>>({})
 const originalOtherSettings = ref<Record<string, unknown>>({})
 const settingsError = ref('')
 const azureApiVersion = ref('')
+const chatCacheControl = ref<'auto' | 'on' | 'off'>('auto')
 const azureResponsesVersion = ref('')
 const awsApiType = ref('invoke_model')
 const awsKeyType = ref('ak_sk')
@@ -151,6 +168,16 @@ const vertexKeyType = ref('json')
 const vertexApiVersion = ref('')
 const vertexProjectId = ref('')
 const vertexRegion = ref('')
+const openaiOrganization = ref('')
+const batchKeyPrefixToName = ref(false)
+const openrouterEnterprise = ref(false)
+const httpProtocol = ref<ChannelHttpProtocol>('auto')
+const http2ConnectionShards = ref(1)
+const forceFormat = ref(false)
+const thinkingToContent = ref(false)
+const disableTaskPollingSleep = ref(false)
+const toolLossPolicy = ref<ChannelToolLossPolicy>('')
+const upstreamModelIgnoredModels = ref('')
 const proxyUrl = ref('')
 const systemPrompt = ref('')
 const systemPromptOverride = ref(false)
@@ -168,6 +195,13 @@ const tlsInsecureSkipVerify = ref(false)
 const paramOverride = ref('')
 const headerOverride = ref('')
 const missingMappingConfirm = ref<string[] | null>(null)
+const statusCodeRiskRules = ref<string[] | null>(null)
+const passthroughConfirmKind = ref<'body' | 'headers' | null>(null)
+const noChargeConfirmOpen = ref(false)
+const http2ShardOptions = Array.from(
+  { length: MAX_HTTP2_CONNECTION_SHARDS },
+  (_, index) => index + 1
+)
 const vertexFileInput = ref<HTMLInputElement | null>(null)
 const mappingEditorRef = ref<InstanceType<
   typeof ChannelModelMappingEditor
@@ -193,6 +227,49 @@ const validOverrides = computed(() => {
     return false
   }
 })
+const headerPassthroughState = computed(() =>
+  getHeaderPassthroughState(headerOverride.value)
+)
+watch(httpProtocol, (protocol) => {
+  if (protocol === 'http1' && http2ConnectionShards.value !== 1) {
+    http2ConnectionShards.value = 1
+  }
+})
+function onTogglePassThroughBody(next: boolean) {
+  if (!next) {
+    passThroughBody.value = false
+    return
+  }
+  passthroughConfirmKind.value = 'body'
+}
+function onTogglePassThroughHeaders(next: boolean) {
+  if (headerPassthroughState.value === 'invalid') return
+  if (!next) {
+    headerOverride.value = setHeaderPassthrough(headerOverride.value, false)
+    return
+  }
+  passthroughConfirmKind.value = 'headers'
+}
+function confirmPassthroughEnable() {
+  const kind = passthroughConfirmKind.value
+  passthroughConfirmKind.value = null
+  if (kind === 'body') {
+    passThroughBody.value = true
+  } else if (kind === 'headers') {
+    headerOverride.value = setHeaderPassthrough(headerOverride.value, true)
+  }
+}
+function onToggleNoChargeEmptyFailure(next: boolean) {
+  if (!next) {
+    noChargeEmptyFailure.value = false
+    return
+  }
+  noChargeConfirmOpen.value = true
+}
+function confirmNoChargeEnable() {
+  noChargeConfirmOpen.value = false
+  noChargeEmptyFailure.value = true
+}
 const advancedConfig = ref('')
 // Hidden fields arrive without a value. Their stand-in controls are not shown,
 // and a save omits them so the backend keeps the stored values.
@@ -266,6 +343,7 @@ const canSensitiveWrite = computed(
     (form.type !== 61 || hasTaskPluginBind.value)
 )
 const isAdvancedChannel = computed(() => [58, 62, 63].includes(form.type))
+const supportsChatCacheControl = computed(() => [1, 58].includes(form.type))
 const supportsResponsesWebSocket = computed(
   () =>
     [1, 3, 58, 59, 60].includes(form.type) ||
@@ -833,6 +911,9 @@ watch(
     clearedOverrides.param_override = false
     confirmingClear.value = null
     form.baseUrl = ch?.base_url ?? ''
+    openaiOrganization.value =
+      typeof ch?.openai_organization === 'string' ? ch.openai_organization : ''
+    batchKeyPrefixToName.value = false
     form.models = ch?.models ?? ''
     form.priority = ch?.priority ?? 0
     form.weight = ch?.weight ?? 0
@@ -845,11 +926,21 @@ watch(
     channelTag.value = typeof ch?.tag === 'string' ? ch.tag : ''
     channelRemark.value = typeof ch?.remark === 'string' ? ch.remark : ''
     missingMappingConfirm.value = null
+    statusCodeRiskRules.value = null
+    passthroughConfirmKind.value = null
+    noChargeConfirmOpen.value = false
     settingsError.value = ''
     try {
       const setting = parseChannelObject(ch?.setting)
       originalSetting.value = setting
       proxyUrl.value = typeof setting.proxy === 'string' ? setting.proxy : ''
+      httpProtocol.value = normalizeHttpProtocol(setting.http_protocol)
+      http2ConnectionShards.value =
+        httpProtocol.value === 'http1'
+          ? 1
+          : normalizeHttp2ConnectionShards(setting.http2_connection_shards)
+      forceFormat.value = setting.force_format === true
+      thinkingToContent.value = setting.thinking_to_content === true
       systemPrompt.value =
         typeof setting.system_prompt === 'string' ? setting.system_prompt : ''
       systemPromptOverride.value = setting.system_prompt_override === true
@@ -860,6 +951,21 @@ watch(
         : []
       const otherSettings = parseChannelObject(ch?.settings)
       originalOtherSettings.value = otherSettings
+      openrouterEnterprise.value = otherSettings.openrouter_enterprise === true
+      disableTaskPollingSleep.value =
+        otherSettings.disable_task_polling_sleep === true
+      toolLossPolicy.value = normalizeToolLossPolicy(
+        otherSettings.tool_loss_policy
+      )
+      upstreamModelIgnoredModels.value = formatIgnoredModelsCsv(
+        otherSettings.upstream_model_update_ignored_models
+      )
+      chatCacheControl.value =
+        otherSettings.chat_cache_control === true
+          ? 'on'
+          : otherSettings.chat_cache_control === false
+            ? 'off'
+            : 'auto'
       azureApiVersion.value =
         form.type === 3 && typeof ch?.other === 'string' ? ch.other : ''
       azureResponsesVersion.value =
@@ -946,7 +1052,12 @@ function close() {
   if (!saving.value) emit('close')
 }
 
-async function submit(options: { skipMissingMappingCheck?: boolean } = {}) {
+async function submit(
+  options: {
+    skipMissingMappingCheck?: boolean
+    skipStatusCodeRiskCheck?: boolean
+  } = {}
+) {
   if (
     !valid.value ||
     saving.value ||
@@ -964,6 +1075,20 @@ async function submit(options: { skipMissingMappingCheck?: boolean } = {}) {
     )
     if (missing.length > 0) {
       missingMappingConfirm.value = missing
+      return
+    }
+  }
+  if (!options.skipStatusCodeRiskCheck) {
+    const origStatusCodeMapping =
+      typeof props.editing?.status_code_mapping === 'string'
+        ? props.editing.status_code_mapping
+        : ''
+    const newRiskRules = collectNewDisallowedStatusCodeRedirects(
+      origStatusCodeMapping,
+      statusCodeMapping.value
+    )
+    if (newRiskRules.length > 0) {
+      statusCodeRiskRules.value = newRiskRules
       return
     }
   }
@@ -1013,6 +1138,17 @@ async function submit(options: { skipMissingMappingCheck?: boolean } = {}) {
     if (channelRemark.value.trim() !== origRemark.trim()) {
       base.remark = channelRemark.value.trim()
     }
+    const origOpenaiOrg =
+      typeof props.editing?.openai_organization === 'string'
+        ? props.editing.openai_organization
+        : ''
+    if (
+      canSensitiveWrite.value &&
+      form.type === 1 &&
+      openaiOrganization.value.trim() !== origOpenaiOrg.trim()
+    ) {
+      base.openai_organization = openaiOrganization.value.trim()
+    }
     const settings = { ...originalSetting.value }
     // validateChannel requires the Vertex region on every type 41 update that
     // carries the sensitive group, even when the region is unchanged.
@@ -1035,6 +1171,34 @@ async function submit(options: { skipMissingMappingCheck?: boolean } = {}) {
     ) {
       if (proxyUrl.value.trim()) settings.proxy = proxyUrl.value.trim()
       else delete settings.proxy
+    }
+    if (canSensitiveWrite.value && !settingHidden.value) {
+      const origHttpProtocol = normalizeHttpProtocol(settings.http_protocol)
+      if (httpProtocol.value !== origHttpProtocol) {
+        if (httpProtocol.value === 'http1') settings.http_protocol = 'http1'
+        else delete settings.http_protocol
+      }
+      const effectiveShards =
+        httpProtocol.value === 'http1' ? 1 : http2ConnectionShards.value
+      const origShards = normalizeHttp2ConnectionShards(
+        settings.http2_connection_shards
+      )
+      if (effectiveShards !== origShards) {
+        if (effectiveShards > 1)
+          settings.http2_connection_shards = effectiveShards
+        else delete settings.http2_connection_shards
+      }
+      if (
+        form.type === 1 &&
+        forceFormat.value !== (settings.force_format === true)
+      ) {
+        if (forceFormat.value) settings.force_format = true
+        else delete settings.force_format
+      }
+      if (thinkingToContent.value !== (settings.thinking_to_content === true)) {
+        if (thinkingToContent.value) settings.thinking_to_content = true
+        else delete settings.thinking_to_content
+      }
     }
     if (
       canSensitiveWrite.value &&
@@ -1110,6 +1274,36 @@ async function submit(options: { skipMissingMappingCheck?: boolean } = {}) {
     }
     if (canSensitiveWrite.value && !settingsHidden.value) {
       const otherSettings = { ...originalOtherSettings.value }
+      if (supportsChatCacheControl.value) {
+        if (chatCacheControl.value === 'auto')
+          delete otherSettings.chat_cache_control
+        else otherSettings.chat_cache_control = chatCacheControl.value === 'on'
+      }
+      if (
+        form.type === 20 &&
+        openrouterEnterprise.value !==
+          (otherSettings.openrouter_enterprise === true)
+      ) {
+        if (openrouterEnterprise.value)
+          otherSettings.openrouter_enterprise = true
+        else delete otherSettings.openrouter_enterprise
+      }
+      if (
+        disableTaskPollingSleep.value !==
+        (otherSettings.disable_task_polling_sleep === true)
+      ) {
+        if (disableTaskPollingSleep.value)
+          otherSettings.disable_task_polling_sleep = true
+        else delete otherSettings.disable_task_polling_sleep
+      }
+      const origToolLossPolicy = normalizeToolLossPolicy(
+        otherSettings.tool_loss_policy
+      )
+      if (toolLossPolicy.value !== origToolLossPolicy) {
+        if (toolLossPolicy.value)
+          otherSettings.tool_loss_policy = toolLossPolicy.value
+        else delete otherSettings.tool_loss_policy
+      }
       if (form.type === 3) {
         const nextAzureResp = azureResponsesVersion.value.trim()
         if (nextAzureResp !== (otherSettings.azure_responses_version ?? '')) {
@@ -1135,6 +1329,19 @@ async function submit(options: { skipMissingMappingCheck?: boolean } = {}) {
         if (effectiveAutoSync)
           otherSettings.upstream_model_update_auto_sync_enabled = true
         else delete otherSettings.upstream_model_update_auto_sync_enabled
+      }
+      const nextIgnored = parseIgnoredModelsCsv(
+        upstreamModelIgnoredModels.value
+      )
+      const origIgnored = parseIgnoredModelsCsv(
+        formatIgnoredModelsCsv(
+          otherSettings.upstream_model_update_ignored_models
+        )
+      )
+      if (JSON.stringify(nextIgnored) !== JSON.stringify(origIgnored)) {
+        if (nextIgnored.length > 0)
+          otherSettings.upstream_model_update_ignored_models = nextIgnored
+        else delete otherSettings.upstream_model_update_ignored_models
       }
       if (form.type === 33) {
         if (awsApiType.value !== (otherSettings.aws_api_type || 'invoke_model'))
@@ -1207,6 +1414,9 @@ async function submit(options: { skipMissingMappingCheck?: boolean } = {}) {
       }
       const created = await props.save(input, {
         batchKeys: submittedAddMode === 'multi',
+        ...(submittedAddMode === 'multi' && batchKeyPrefixToName.value
+          ? { batchKeyPrefixToName: true }
+          : {}),
         onCreated: (res) => {
           const firstId = res.ids?.[0] ?? res.id
           if (typeof firstId === 'number' && firstId > 0) {
@@ -1268,6 +1478,14 @@ async function confirmAppendMissingAndSave() {
   missingMappingConfirm.value = null
   mappingEditorRef.value?.appendMissingModels()
   await submit({ skipMissingMappingCheck: true })
+}
+
+async function confirmStatusCodeRiskAndSave() {
+  statusCodeRiskRules.value = null
+  await submit({
+    skipMissingMappingCheck: true,
+    skipStatusCodeRiskCheck: true,
+  })
 }
 
 async function confirmMarginSave() {
@@ -1543,6 +1761,37 @@ async function confirmMarginSave() {
             :channel-type="form.type"
             :disabled="!canSensitiveWrite || settingsHidden"
           />
+          <FormField
+            v-if="form.type === 1"
+            :hint="t('channels.openaiOrganizationHint')"
+            :label="t('channels.openaiOrganization')"
+          >
+            <TextInput
+              v-model="openaiOrganization"
+              :disabled="!canSensitiveWrite || saving"
+              autocomplete="off"
+              name="admin-channel-openai-organization"
+              placeholder="org-..."
+            />
+          </FormField>
+          <div
+            v-if="form.type === 20 && !settingsHidden"
+            class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+          >
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-[var(--text-primary)]">
+                {{ t('channels.openrouterEnterprise') }}
+              </p>
+              <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                {{ t('channels.openrouterEnterpriseHint') }}
+              </p>
+            </div>
+            <ConsoleToggle
+              v-model="openrouterEnterprise"
+              :disabled="saving || !canSensitiveWrite"
+              :label="t('channels.openrouterEnterprise')"
+            />
+          </div>
           <!-- API address -->
           <FormField
             :label="
@@ -1759,6 +2008,24 @@ async function confirmMarginSave() {
                   {{ t('channels.importVertexJsonFiles') }}
                 </button>
               </template>
+            </div>
+            <div
+              v-if="editing === null && form.addMode === 'multi'"
+              class="mt-3 flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-[var(--text-primary)]">
+                  {{ t('channels.batchKeyPrefixToName') }}
+                </p>
+                <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                  {{ t('channels.batchKeyPrefixToNameHint') }}
+                </p>
+              </div>
+              <ConsoleToggle
+                v-model="batchKeyPrefixToName"
+                :disabled="!canSensitiveWrite || saving"
+                :label="t('channels.batchKeyPrefixToName')"
+              />
             </div>
           </div>
         </div>
@@ -2101,6 +2368,53 @@ async function confirmMarginSave() {
                 autocomplete="off"
               />
             </FormField>
+            <div v-if="!settingHidden" class="grid gap-4 sm:grid-cols-2">
+              <FormField
+                :label="t('channels.httpProtocol')"
+                :hint="t('channels.httpProtocolHint')"
+              >
+                <select
+                  v-model="httpProtocol"
+                  name="admin-channel-http-protocol"
+                  :disabled="saving || !canSensitiveWrite"
+                  :aria-label="t('channels.httpProtocol')"
+                  class="console-input h-10 w-full px-3 focus-ring"
+                >
+                  <option value="auto">
+                    {{ t('channels.httpProtocolAuto') }}
+                  </option>
+                  <option value="http1">
+                    {{ t('channels.httpProtocolHttp1') }}
+                  </option>
+                </select>
+              </FormField>
+              <FormField
+                :label="t('channels.http2ConnectionShards')"
+                :hint="
+                  httpProtocol === 'http1'
+                    ? t('channels.http2ConnectionShardsDisabledHint')
+                    : t('channels.http2ConnectionShardsHint')
+                "
+              >
+                <select
+                  v-model.number="http2ConnectionShards"
+                  name="admin-channel-http2-shards"
+                  :disabled="
+                    saving || !canSensitiveWrite || httpProtocol === 'http1'
+                  "
+                  :aria-label="t('channels.http2ConnectionShards')"
+                  class="console-input h-10 w-full px-3 focus-ring"
+                >
+                  <option
+                    v-for="shard in http2ShardOptions"
+                    :key="shard"
+                    :value="shard"
+                  >
+                    {{ shard }}
+                  </option>
+                </select>
+              </FormField>
+            </div>
             <FormField
               v-if="!settingHidden"
               :label="t('channels.systemPrompt')"
@@ -2178,7 +2492,44 @@ async function confirmMarginSave() {
                 @keep="clearedOverrides.param_override = false"
               />
             </div>
-            <div>
+            <div class="space-y-2">
+              <div
+                v-if="
+                  !redactedFields.has('header_override') &&
+                  !clearedOverrides.header_override
+                "
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.passThroughHeaders') }}
+                  </p>
+                  <p
+                    class="mt-0.5 text-xs"
+                    :class="
+                      headerPassthroughState === 'invalid'
+                        ? 'text-[var(--status-danger-text)]'
+                        : 'text-[var(--text-tertiary)]'
+                    "
+                  >
+                    {{
+                      headerPassthroughState === 'invalid'
+                        ? t('channels.passThroughHeadersInvalidHint')
+                        : t('channels.passThroughHeadersHint')
+                    }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  :model-value="headerPassthroughState === 'enabled'"
+                  :label="t('channels.passThroughHeaders')"
+                  :disabled="
+                    saving ||
+                    !canSensitiveWrite ||
+                    headerPassthroughState === 'invalid'
+                  "
+                  @update:model-value="onTogglePassThroughHeaders"
+                />
+              </div>
               <FormField
                 :label="t('channels.headerOverrides')"
                 :hint="t('channels.jsonOverridesHint')"
@@ -2266,9 +2617,10 @@ async function confirmMarginSave() {
                   </p>
                 </div>
                 <ConsoleToggle
-                  v-model="passThroughBody"
+                  :model-value="passThroughBody"
                   :label="t('channels.passThroughBody')"
                   :disabled="saving || !canSensitiveWrite"
+                  @update:model-value="onTogglePassThroughBody"
                 />
               </div>
               <div
@@ -2284,8 +2636,63 @@ async function confirmMarginSave() {
                   </p>
                 </div>
                 <ConsoleToggle
-                  v-model="noChargeEmptyFailure"
+                  :model-value="noChargeEmptyFailure"
                   :label="t('channels.noChargeEmptyFailure')"
+                  :disabled="saving || !canSensitiveWrite"
+                  @update:model-value="onToggleNoChargeEmptyFailure"
+                />
+              </div>
+              <div
+                v-if="form.type === 1 && !settingHidden"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.forceFormat') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.forceFormatHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="forceFormat"
+                  :label="t('channels.forceFormat')"
+                  :disabled="saving || !canSensitiveWrite"
+                />
+              </div>
+              <div
+                v-if="!settingHidden"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.thinkingToContent') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.thinkingToContentHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="thinkingToContent"
+                  :label="t('channels.thinkingToContent')"
+                  :disabled="saving || !canSensitiveWrite"
+                />
+              </div>
+              <div
+                v-if="!settingsHidden"
+                class="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3.5 py-2.5"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--text-primary)]">
+                    {{ t('channels.disableTaskPollingSleep') }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    {{ t('channels.disableTaskPollingSleepHint') }}
+                  </p>
+                </div>
+                <ConsoleToggle
+                  v-model="disableTaskPollingSleep"
+                  :label="t('channels.disableTaskPollingSleep')"
                   :disabled="saving || !canSensitiveWrite"
                 />
               </div>
@@ -2325,6 +2732,47 @@ async function confirmMarginSave() {
                   :disabled="saving || !canSensitiveWrite"
                 />
               </div>
+              <label
+                v-if="supportsChatCacheControl && !settingsHidden"
+                class="admin-field"
+              >
+                <span>{{ t('channels.chatCacheControl') }}</span>
+                <select
+                  v-model="chatCacheControl"
+                  :disabled="saving || !canSensitiveWrite"
+                  :aria-label="t('channels.chatCacheControl')"
+                  class="console-input h-10 w-full px-3 focus-ring"
+                >
+                  <option value="auto">
+                    {{ t('channels.chatCacheAuto') }}
+                  </option>
+                  <option value="on">{{ t('channels.chatCacheOn') }}</option>
+                  <option value="off">{{ t('channels.chatCacheOff') }}</option>
+                </select>
+              </label>
+              <FormField
+                v-if="!settingsHidden"
+                :hint="t('channels.toolLossPolicyHint')"
+                :label="t('channels.toolLossPolicy')"
+              >
+                <select
+                  v-model="toolLossPolicy"
+                  name="admin-channel-tool-loss-policy"
+                  :disabled="saving || !canSensitiveWrite"
+                  :aria-label="t('channels.toolLossPolicy')"
+                  class="console-input h-10 w-full px-3 focus-ring"
+                >
+                  <option value="">
+                    {{ t('channels.toolLossPolicyAllow') }}
+                  </option>
+                  <option value="safe">
+                    {{ t('channels.toolLossPolicySafe') }}
+                  </option>
+                  <option value="strict">
+                    {{ t('channels.toolLossPolicyStrict') }}
+                  </option>
+                </select>
+              </FormField>
               <div
                 v-for="field in settingsHidden ? [] : visibleFieldSettings"
                 :key="field.key"
@@ -2454,6 +2902,21 @@ async function confirmMarginSave() {
                   :disabled="saving || !canSensitiveWrite"
                 />
               </div>
+              <FormField
+                v-if="!settingsHidden && upstreamModelCheckEnabled"
+                :label="t('channels.upstreamModelIgnoredModels')"
+                :hint="t('channels.upstreamModelIgnoredModelsHint')"
+              >
+                <TextInput
+                  v-model="upstreamModelIgnoredModels"
+                  name="admin-channel-upstream-ignored-models"
+                  :disabled="saving || !canSensitiveWrite"
+                  :placeholder="
+                    t('channels.upstreamModelIgnoredModelsPlaceholder')
+                  "
+                  autocomplete="off"
+                />
+              </FormField>
             </div>
           </div>
         </div>
@@ -2516,6 +2979,94 @@ async function confirmMarginSave() {
     :loading="saving"
     @confirm="confirmMarginSave"
     @cancel="marginConfirm = null"
+  />
+  <ConfirmDialog
+    :open="open && passthroughConfirmKind !== null"
+    :title="
+      passthroughConfirmKind === 'headers'
+        ? t('channels.passthroughConfirmHeadersTitle')
+        : t('channels.passthroughConfirmBodyTitle')
+    "
+    :confirm-text="t('channels.passthroughConfirmAction')"
+    :cancel-text="t('common.cancel')"
+    destructive
+    size="md"
+    @confirm="confirmPassthroughEnable"
+    @cancel="passthroughConfirmKind = null"
+  >
+    <div class="space-y-2.5">
+      <p>
+        {{
+          passthroughConfirmKind === 'headers'
+            ? t('channels.passthroughConfirmHeadersIntro')
+            : t('channels.passthroughConfirmBodyIntro')
+        }}
+      </p>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>
+          {{
+            passthroughConfirmKind === 'headers'
+              ? t('channels.passthroughConfirmHeadersEffect1')
+              : t('channels.passthroughConfirmBodyEffect1')
+          }}
+        </li>
+        <li>
+          {{
+            passthroughConfirmKind === 'headers'
+              ? t('channels.passthroughConfirmHeadersEffect2')
+              : t('channels.passthroughConfirmBodyEffect2')
+          }}
+        </li>
+        <li>
+          {{
+            passthroughConfirmKind === 'headers'
+              ? t('channels.passthroughConfirmHeadersEffect3')
+              : t('channels.passthroughConfirmBodyEffect3')
+          }}
+        </li>
+      </ul>
+      <p
+        v-if="passthroughConfirmKind === 'body' && isAdvancedChannel"
+        class="text-xs text-[var(--status-warning-text)]"
+      >
+        {{ t('channels.passthroughConfirmBodyAdvancedNote') }}
+      </p>
+      <p class="text-xs text-[var(--text-tertiary)]">
+        {{ t('channels.passthroughConfirmAck') }}
+      </p>
+    </div>
+  </ConfirmDialog>
+  <ConfirmDialog
+    :open="open && noChargeConfirmOpen"
+    :title="t('channels.noChargeConfirmTitle')"
+    :message="t('channels.noChargeConfirmWarning')"
+    :confirm-text="t('channels.noChargeConfirmAction')"
+    :cancel-text="t('common.cancel')"
+    destructive
+    @confirm="confirmNoChargeEnable"
+    @cancel="noChargeConfirmOpen = false"
+  />
+  <RiskAcknowledgementDialog
+    :open="open && statusCodeRiskRules !== null"
+    :title="t('channels.statusCodeRiskTitle')"
+    :description="`${t('channels.statusCodeRiskDesc')} ${t('channels.statusCodeRiskDetected')} ${(statusCodeRiskRules ?? []).join(', ')}`"
+    :risks="[
+      t('channels.statusCodeRiskItem1'),
+      t('channels.statusCodeRiskItem2'),
+      t('channels.statusCodeRiskItem3'),
+    ]"
+    :acknowledgements="[
+      t('channels.statusCodeRiskCheck1'),
+      t('channels.statusCodeRiskCheck2'),
+      t('channels.statusCodeRiskCheck3'),
+      t('channels.statusCodeRiskCheck4'),
+    ]"
+    :confirm-phrase="t('channels.statusCodeRiskPhrase')"
+    :confirm-text="t('channels.statusCodeRiskConfirm')"
+    :cancel-text="t('common.cancel')"
+    :loading="saving"
+    @confirm="confirmStatusCodeRiskAndSave"
+    @cancel="statusCodeRiskRules = null"
   />
   <FetchedModelsDialog
     :open="open && modelPickerOpen"

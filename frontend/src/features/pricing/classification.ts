@@ -37,9 +37,13 @@ function expressionMode(expression: string): 'request' | 'token' | null {
 export function pricingCatalogMode(
   model: PricingModelContract
 ): PricingCatalogMode {
+  if (model.price_unavailable) return 'unconfigured'
   if (
     !model.ordinary_pricing &&
-    Object.keys(model.billing_usage_schema ?? {}).length
+    (model.billing_plugin_variants?.some(
+      (v) => v.billing_mode !== 'unconfigured'
+    ) ||
+      Object.keys(model.billing_usage_schema ?? {}).length)
   )
     return 'task'
   if (model.billing_mode === 'unconfigured') return 'unconfigured'

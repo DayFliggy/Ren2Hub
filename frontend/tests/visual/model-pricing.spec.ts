@@ -86,7 +86,10 @@ for (const [theme, width] of [
         return route.fulfill({
           json: { success: true, data: { effective: pricing } },
         })
-      if (route.request().method() === 'PATCH') {
+      if (
+        route.request().method() === 'POST' &&
+        new URL(route.request().url()).pathname === '/api/option/model_pricing'
+      ) {
         writes.push(route.request().postDataJSON().changes)
         pricing = writes.at(-1)![0]!.pricing
         issuesResolved = true
@@ -261,7 +264,11 @@ for (const [theme, width] of [
               },
             },
           })
-        if (route.request().method() === 'PATCH') {
+        if (
+          route.request().method() === 'POST' &&
+          new URL(route.request().url()).pathname ===
+            '/api/option/model_pricing'
+        ) {
           const changes = route.request().postDataJSON()
             .changes as ModelPricingChange[]
           writes.push(changes)
@@ -451,7 +458,10 @@ test('blank expressions and server conflicts keep a recoverable draft', async ({
     route.fulfill({ json: { success: true, data: [] } })
   )
   await page.route(/\/api\/option\/model_pricing(?!\/issues)/, (route) => {
-    if (route.request().method() === 'PATCH') {
+    if (
+      route.request().method() === 'POST' &&
+      new URL(route.request().url()).pathname === '/api/option/model_pricing'
+    ) {
       saves++
       return route.fulfill({
         status: 409,
@@ -573,7 +583,10 @@ for (const [theme, width] of [
             data: { effective: route.request().postDataJSON().pricing },
           },
         })
-      if (route.request().method() === 'PATCH') {
+      if (
+        route.request().method() === 'POST' &&
+        new URL(route.request().url()).pathname === '/api/option/model_pricing'
+      ) {
         const changes = route.request().postDataJSON()
           .changes as ModelPricingChange[]
         writes.push(changes)

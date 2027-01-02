@@ -267,14 +267,39 @@ describe('plugin credentials', () => {
     })
     await flushPromises()
     expect(wrapper.text()).toContain('fixture@example.com')
-    expect(buttons(wrapper)).toEqual(['pluginExtensions.relogin'])
-    await wrapper.get('button').trigger('click')
+    expect(wrapper.text()).toContain('pluginExtensions.credentialActive')
+    expect(buttons(wrapper)).toEqual([
+      'common.refresh',
+      'pluginExtensions.relogin',
+    ])
+    await wrapper.get('[data-plugin-credential-relogin]').trigger('click')
     await flushPromises()
     expect(post).toHaveBeenCalledWith(
       '/api/channel/4/plugin_login',
       {},
       expect.any(Object)
     )
+    wrapper.unmount()
+  })
+  it('surfaces needs_login status and refreshes credential state on demand', async () => {
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValueOnce({
+        items: [{ label: 'acct@example.com', needs_login: true }],
+      })
+      .mockResolvedValueOnce({
+        items: [{ label: 'acct@example.com', needs_login: false }],
+      })
+    const wrapper = mount(PluginCredentials, {
+      props: { channelId: 4, canWrite: true },
+      global,
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('pluginExtensions.needsLogin')
+    await wrapper.get('[data-plugin-credential-refresh]').trigger('click')
+    await flushPromises()
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('pluginExtensions.credentialActive')
     wrapper.unmount()
   })
 })

@@ -6,6 +6,9 @@ import PluginChannelRoutes from '@/features/channels/components/PluginChannelRou
 import {
   describePluginRouteConverter,
   enabledPluginRelayPaths,
+  enabledPluginTestPaths,
+  hasPluginImageGenerationTask,
+  IMAGE_GENERATION_ENDPOINT_PATH,
   nextPluginRouteToggles,
   parsePluginRoutes,
 } from '@/features/channels/lib/plugin-routes'
@@ -105,6 +108,118 @@ describe('plugin-routes helpers', () => {
     expect(parsePluginRoutes({ '/v1/a': true, bad: 'yes' })).toEqual({
       '/v1/a': true,
     })
+  })
+
+  it('merges manual image generation path when channel models or redirects match imageGenerationModels', () => {
+    const option: TaskPluginOption = {
+      key: 'mixed-provider',
+      name: 'Mixed Provider',
+      models: ['gpt-5', 'Flux-Pro'],
+      relayPaths: ['/v1/chat/completions', '/v1/responses'],
+      relayRoutes: sampleRoutes,
+      imageGenerationModels: ['  Flux-Pro  '],
+    }
+    expect(
+      hasPluginImageGenerationTask(option, '  flux-pro , gpt-5 ', '')
+    ).toBe(true)
+    expect(
+      hasPluginImageGenerationTask(
+        option,
+        'alias-image',
+        JSON.stringify({ 'alias-image': ' FLUX-PRO ' })
+      )
+    ).toBe(true)
+    expect(
+      hasPluginImageGenerationTask(option, 'gpt-5', JSON.stringify({ a: 'b' }))
+    ).toBe(false)
+    // Stale mapping whose alias was removed from channel models must not expose image generation
+    expect(
+      hasPluginImageGenerationTask(
+        option,
+        'gpt-5',
+        JSON.stringify({ 'removed-alias': 'Flux-Pro' })
+      )
+    ).toBe(false)
+    // Multi-hop mapping matches only the final target, never an intermediate node
+    expect(
+      hasPluginImageGenerationTask(
+        option,
+        'chat-alias',
+        JSON.stringify({ 'chat-alias': 'Flux-Pro', 'Flux-Pro': 'gpt-5' })
+      )
+    ).toBe(false)
+    expect(
+      hasPluginImageGenerationTask(
+        option,
+        'img-alias',
+        JSON.stringify({ 'img-alias': 'hop-1', 'hop-1': '  FLUX-PRO ' })
+      )
+    ).toBe(true)
+    // Cyclic mapping is ignored and does not expose image generation
+    expect(
+      hasPluginImageGenerationTask(
+        option,
+        'loop-a',
+        JSON.stringify({ 'loop-a': 'Flux-Pro', 'Flux-Pro': 'loop-a' })
+      )
+    ).toBe(false)
+
+    // Respects relay toggles while merging /v1/images/generations
+    expect(enabledPluginTestPaths(option, {}, { models: 'flux-pro' })).toEqual([
+      '/v1/chat/completions',
+      IMAGE_GENERATION_ENDPOINT_PATH,
+    ])
+    expect(
+      enabledPluginTestPaths(
+        option,
+        { '/v1/chat/completions': false },
+        {
+          models: 'custom-alias',
+          model_mapping: JSON.stringify({ 'custom-alias': '  FLUX-PRO ' }),
+        }
+      )
+    ).toEqual([IMAGE_GENERATION_ENDPOINT_PATH])
+    // Redacted settings (toggles=null) keeps relayPaths and merges image generation
+    expect(
+      enabledPluginTestPaths(option, null, { models: 'flux-pro' })
+    ).toEqual([
+      '/v1/chat/completions',
+      '/v1/responses',
+      IMAGE_GENERATION_ENDPOINT_PATH,
+    ])
+    // Does not duplicate when already in relay paths
+    const withImageRelay: TaskPluginOption = {
+      ...option,
+      relayRoutes: [
+        ...sampleRoutes,
+        {
+          key: IMAGE_GENERATION_ENDPOINT_PATH,
+          incoming_path: IMAGE_GENERATION_ENDPOINT_PATH,
+          upstream_path: '/images',
+          default_enabled: true,
+        },
+      ],
+    }
+    expect(
+      enabledPluginTestPaths(withImageRelay, {}, { models: 'flux-pro' })
+    ).toEqual(['/v1/chat/completions', IMAGE_GENERATION_ENDPOINT_PATH])
+    // Non-matching models do not expose manual image generation
+    expect(enabledPluginTestPaths(option, {}, { models: 'gpt-5' })).toEqual([
+      '/v1/chat/completions',
+    ])
+    // Unrestricted plugin (no relayRoutes / relayPaths) stays unrestricted
+    expect(
+      enabledPluginTestPaths(
+        {
+          key: 'unrestricted',
+          name: 'Unrestricted',
+          models: ['flux-pro'],
+          imageGenerationModels: ['flux-pro'],
+        },
+        {},
+        { models: 'flux-pro' }
+      )
+    ).toBeNull()
   })
 })
 

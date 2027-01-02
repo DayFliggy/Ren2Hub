@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { quotaForChart } from '@/utils/quota'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useEChart } from '@/charts/useEChart'
@@ -9,17 +9,27 @@ import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import type { FlowPoint } from '@/composables/useDashboard'
-import type { StatsComparison, StatsKpi } from '@/composables/useDashboardStats'
-import { formatNumber, formatQuota, formatMoney } from '@/utils/format'
+import type {
+  StatsComparison,
+  StatsKpi,
+  StatsMetric,
+} from '@/composables/useDashboardStats'
+import { computeCacheRate } from '@/utils/cacheRate'
+import {
+  formatCompact,
+  formatMoney,
+  formatNumber,
+  formatQuota,
+} from '@/utils/format'
 import { escapeHtml } from '@/utils/html'
 
-type ChartMode = 'both' | 'consume' | 'requests'
+type ChartMode = 'both' | 'consume' | 'requests' | 'tokens' | 'cacheRate'
 
 interface TooltipParam {
   axisValueLabel: string
   color: string
   seriesName: string
-  value: number
+  value: number | null
 }
 
 const props = defineProps<{
@@ -28,11 +38,34 @@ const props = defineProps<{
   flow: FlowPoint[]
   loading?: boolean
   error?: string | null
+  activeMetric?: StatsMetric
+}>()
+
+const emit = defineEmits<{
+  'update:metric': [metric: StatsMetric]
 }>()
 
 const { t } = useI18n()
 const el = ref<HTMLElement | null>(null)
 const mode = ref<ChartMode>('both')
+
+watch(
+  () => props.activeMetric,
+  (next) => {
+    if (!next) return
+    if (next === 'consume' && mode.value === 'both') return
+    mode.value = next
+  }
+)
+
+function selectMode(next: ChartMode) {
+  mode.value = next
+  if (next === 'both') {
+    emit('update:metric', 'consume')
+  } else {
+    emit('update:metric', next)
+  }
+}
 
 function defaultFlow(days = 14): FlowPoint[] {
   const now = new Date()
@@ -46,6 +79,9 @@ function defaultFlow(days = 14): FlowPoint[] {
       date: `${month}-${day}`,
       consume: '0',
       requests: 0,
+      tokens: 0,
+      input_tokens: 0,
+      cache_rate_read_tokens: 0,
     }
   })
 }
@@ -57,7 +93,16 @@ const modes = computed(() => [
   { key: 'both' as const, label: t('dashboard.trendBoth') },
   { key: 'consume' as const, label: t('dashboard.consumeShort') },
   { key: 'requests' as const, label: t('dashboard.requestsShort') },
+  { key: 'tokens' as const, label: t('dashboard.stats.tokensShort') },
+  { key: 'cacheRate' as const, label: t('dashboard.stats.cacheRateShort') },
 ])
+
+const chartAriaLabel = computed(() => {
+  if (mode.value === 'tokens') return t('dashboard.stats.tokensTrendTitle')
+  if (mode.value === 'cacheRate')
+    return t('dashboard.stats.cacheRateTrendTitle')
+  return t('dashboard.stats.trendTitle')
+})
 
 // The stats tab leaves out the prior window only when it would exceed the
 // log range limit; a null delta inside a comparison means a zero baseline.
@@ -81,9 +126,13 @@ useEChart(
     const mood = lineMood(palette)
     const showConsume = mode.value === 'both' || mode.value === 'consume'
     const showRequests = mode.value === 'both' || mode.value === 'requests'
+    const showTokens = mode.value === 'tokens'
+    const showCacheRate = mode.value === 'cacheRate'
     const singleAxis = mode.value !== 'both'
     const consumeLabel = t('dashboard.stats.spend')
     const requestsLabel = t('dashboard.stats.requests')
+    const tokensLabel = t('dashboard.stats.tokens')
+    const cacheRateLabel = t('dashboard.stats.cacheRate')
 
     return {
       grid: {
@@ -99,10 +148,18 @@ useEChart(
           if (!params.length) return ''
           const rows = params
             .map((entry) => {
-              const value =
-                entry.seriesName === consumeLabel
-                  ? formatMoney(entry.value)
-                  : formatNumber(entry.value)
+              let value: string
+              if (entry.value === null || entry.value === undefined) {
+                value = '—'
+              } else if (entry.seriesName === consumeLabel) {
+                value = formatMoney(entry.value)
+              } else if (entry.seriesName === tokensLabel) {
+                value = formatCompact(entry.value)
+              } else if (entry.seriesName === cacheRateLabel) {
+                value = `${entry.value.toFixed(1)}%`
+              } else {
+                value = formatNumber(entry.value)
+              }
               return `<div style="display:flex;align-items:center;gap:0.375rem;margin-top:0.25rem">
                 <span style="width:0.5rem;height:0.5rem;border-radius:50%;background:${entry.color}"></span>
                 <span style="color:${palette.textSecondary}">${escapeHtml(entry.seriesName)}</span>
@@ -117,6 +174,8 @@ useEChart(
         data: [
           ...(showConsume ? [consumeLabel] : []),
           ...(showRequests ? [requestsLabel] : []),
+          ...(showTokens ? [tokensLabel] : []),
+          ...(showCacheRate ? [cacheRateLabel] : []),
         ],
         top: 0,
         left: 'center',
@@ -142,14 +201,19 @@ useEChart(
         ? [
             {
               type: 'value',
+              min: showCacheRate ? 0 : undefined,
+              max: showCacheRate ? 100 : undefined,
               splitLine: mood.splitLine,
               axisLabel: {
                 color: palette.textTertiary,
                 fontSize: 10 * scale,
-                formatter: (value: number) =>
-                  value >= 1000
+                formatter: (value: number) => {
+                  if (showCacheRate) return `${value}%`
+                  if (showTokens) return formatCompact(value)
+                  return value >= 1000
                     ? `${Math.round(value / 100) / 10}K`
-                    : String(value),
+                    : String(value)
+                },
               },
             },
           ]
@@ -248,6 +312,80 @@ useEChart(
               },
             ]
           : []),
+        ...(showTokens
+          ? [
+              {
+                name: tokensLabel,
+                type: 'line',
+                smooth: mood.line.smooth,
+                data: data.value.map((point) => point.tokens ?? 0),
+                lineStyle: {
+                  color: palette.accent,
+                  ...mood.line.lineStyle,
+                  width: mood.line.lineStyle.width * scale,
+                },
+                itemStyle: {
+                  color: palette.accent,
+                  borderColor: palette.surfaceSolid,
+                  borderWidth: 2 * scale,
+                },
+                areaStyle: {
+                  color: {
+                    type: 'linear',
+                    x: 0,
+                    y: 0,
+                    x2: 0,
+                    y2: 1,
+                    colorStops: areaGradient(palette, palette.accent),
+                  },
+                },
+                showSymbol: !palette.isDark,
+                symbol: mood.line.symbol,
+                symbolSize: mood.line.symbolSize * scale,
+                yAxisIndex: 0,
+              },
+            ]
+          : []),
+        ...(showCacheRate
+          ? [
+              {
+                name: cacheRateLabel,
+                type: 'line',
+                smooth: mood.line.smooth,
+                data: data.value.map((point) => {
+                  const rate = computeCacheRate(
+                    point.cache_rate_read_tokens,
+                    point.input_tokens
+                  )
+                  return rate === null ? null : Number(rate.toFixed(1))
+                }),
+                lineStyle: {
+                  color: palette.support,
+                  ...mood.line.lineStyle,
+                  width: mood.line.lineStyle.width * scale,
+                },
+                itemStyle: {
+                  color: palette.support,
+                  borderColor: palette.surfaceSolid,
+                  borderWidth: 2 * scale,
+                },
+                areaStyle: {
+                  color: {
+                    type: 'linear',
+                    x: 0,
+                    y: 0,
+                    x2: 0,
+                    y2: 1,
+                    colorStops: areaGradient(palette, palette.support),
+                  },
+                },
+                showSymbol: !palette.isDark,
+                symbol: mood.line.symbol,
+                symbolSize: mood.line.symbolSize * scale,
+                yAxisIndex: 0,
+              },
+            ]
+          : []),
       ],
     }
   },
@@ -256,7 +394,7 @@ useEChart(
 </script>
 
 <template>
-  <ConsoleCard stretch data-stats-dual-trend>
+  <ConsoleCard data-stats-dual-trend stretch>
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div
         class="grid w-full min-w-0 grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-5"
@@ -345,14 +483,14 @@ useEChart(
       </div>
 
       <div
-        class="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] p-0.5 text-xs sm:w-auto"
+        class="flex w-full flex-wrap rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] p-0.5 text-xs sm:w-auto"
         :aria-label="t('dashboard.stats.trendMode')"
       >
         <button
           v-for="option in modes"
           :key="option.key"
           type="button"
-          class="rounded-lg px-3 py-1.5 font-medium transition-all focus-ring"
+          class="flex-1 rounded-lg px-2.5 py-1.5 font-medium transition-all focus-ring sm:flex-initial sm:px-3"
           :class="
             mode === option.key
               ? 'bg-[var(--surface-solid)] text-[var(--text-primary)] shadow-xs'
@@ -360,7 +498,7 @@ useEChart(
           "
           :aria-pressed="mode === option.key"
           :data-trend-mode="option.key"
-          @click="mode = option.key"
+          @click="selectMode(option.key)"
         >
           {{ option.label }}
         </button>
@@ -379,7 +517,7 @@ useEChart(
       ref="el"
       class="mt-4 h-64 w-full grow sm:h-56"
       role="img"
-      :aria-label="t('dashboard.stats.trendTitle')"
+      :aria-label="chartAriaLabel"
     />
   </ConsoleCard>
 </template>

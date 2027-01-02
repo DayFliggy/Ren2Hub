@@ -60,7 +60,10 @@ for (const [theme, width] of [
       route.fulfill({ json: { success: true, data: [] } })
     )
     await page.route(/\/api\/option\/model_pricing(?!\/issues)/, (route) => {
-      if (route.request().method() === 'PATCH') {
+      if (
+        route.request().method() === 'POST' &&
+        new URL(route.request().url()).pathname === '/api/option/model_pricing'
+      ) {
         writes.push(route.request().postDataJSON().changes)
         return route.fulfill({ json: { success: true, data: null } })
       }

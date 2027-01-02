@@ -215,19 +215,19 @@ export const personalAccessTokensApi = {
     signal?: AbortSignal
   ) {
     return parsePersonalAccessToken(
-      await api.patch<unknown>(`${endpoint}/${id}`, input, {
+      await api.post<unknown>(`${endpoint}/${id}/update`, input, {
         ...(proof ? proofOptions(proof) : {}),
         signal,
       })
     )
   },
   revoke: (id: number, proof: string, signal?: AbortSignal) =>
-    api.delete(`${endpoint}/${id}`, undefined, {
+    api.post(`${endpoint}/${id}/delete`, undefined, {
       ...proofOptions(proof),
       signal,
     }),
   revokeLegacy: (proof: string, signal?: AbortSignal) =>
-    api.delete(`${endpoint}/legacy`, undefined, {
+    api.post(`${endpoint}/legacy/revoke`, undefined, {
       ...proofOptions(proof),
       signal,
     }),

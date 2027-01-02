@@ -93,7 +93,7 @@ describe('system management response contracts', () => {
       },
       { signal }
     )
-    const remove = vi.spyOn(api, 'delete').mockResolvedValueOnce({} as never)
+    const remove = vi.spyOn(api, 'post').mockResolvedValueOnce({} as never)
     await expect(
       systemManagementApi.deleteHistory({ type: '', status: '' })
     ).rejects.toThrow()
@@ -104,11 +104,11 @@ describe('system management response contracts', () => {
         status: 'failed',
       })
     ).toBe(3)
-    expect(remove).toHaveBeenLastCalledWith('/api/system-task/history', {
-      scope: 'history',
-      type: 'log_cleanup',
-      status: 'failed',
-    })
+    expect(remove).toHaveBeenLastCalledWith(
+      '/api/system-task/history/clear',
+      undefined,
+      { params: { scope: 'history', type: 'log_cleanup', status: 'failed' } }
+    )
     get.mockResolvedValueOnce({ success: true, data: [task] })
     await expect(
       systemManagementApi.tasks({ scope: 'history' })
@@ -128,5 +128,51 @@ describe('system management response contracts', () => {
     expect(post).toHaveBeenCalledWith(
       '/api/system-task/log-cleanup?target_timestamp=1'
     )
+  })
+  it('parses channel_test statistics and recovery_failures summary', () => {
+    const parsed = parseSystemTask({
+      ...task,
+      status: 'succeeded',
+      result: {
+        tested: 12,
+        succeeded: 9,
+        unsupported: 1,
+        skipped: 1,
+        failed: 1,
+        disabled: 1,
+        enabled: 2,
+        recovery_failures: [
+          {
+            channel_id: 42,
+            model: 'gpt-4o-mini',
+            reason: 'timeout',
+            status_code: 504,
+            elapsed_ms: 5012,
+            threshold_ms: 5000,
+          },
+        ],
+        omitted_failures: 3,
+      },
+    })
+    expect(parsed).toMatchObject({
+      tested: 12,
+      succeeded: 9,
+      unsupported: 1,
+      skipped: 1,
+      failed: 1,
+      disabled: 1,
+      enabled: 2,
+      omitted_failures: 3,
+      recovery_failures: [
+        {
+          channel_id: 42,
+          model: 'gpt-4o-mini',
+          reason: 'timeout',
+          status_code: 504,
+          elapsed_ms: 5012,
+          threshold_ms: 5000,
+        },
+      ],
+    })
   })
 })

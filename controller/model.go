@@ -217,7 +217,11 @@ func ListModels(c *gin.Context, modelType int) {
 	userModelNames := make([]string, 0, len(catalog.Models))
 	endpoints := make(map[string][]constant.EndpointType, len(catalog.Models))
 	for _, item := range catalog.Models {
-		if acceptUnsetRatioModel || helper.HasModelBillingConfig(item.ModelName) {
+		priced := !item.PriceUnavailable
+		if !item.HasTaskProviders() {
+			priced = helper.HasModelBillingConfig(item.ModelName)
+		}
+		if acceptUnsetRatioModel || priced {
 			userModelNames = append(userModelNames, item.ModelName)
 			endpoints[item.ModelName] = item.SupportedEndpointTypes
 		}

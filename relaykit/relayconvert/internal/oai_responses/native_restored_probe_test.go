@@ -12,7 +12,7 @@ import (
 )
 
 func TestRestoredProbeResponsesPromptCacheOptions(t *testing.T) {
-	got, err := ResponsesRequestToChatCompletionsRequest(context.Background(), &dto.OpenAIResponsesRequest{Model: "gpt-test", Input: json.RawMessage(`"hello"`), PromptCacheOptions: json.RawMessage(`{"ttl":"12h"}`)})
+	got, err := ResponsesRequestToChatCompletionsRequest(context.Background(), nil, &dto.OpenAIResponsesRequest{Model: "gpt-test", Input: json.RawMessage(`"hello"`), PromptCacheOptions: json.RawMessage(`{"ttl":"12h"}`)})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"ttl":"12h"}`, string(got.PromptCacheOptions))
 }

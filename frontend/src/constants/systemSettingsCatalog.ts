@@ -552,8 +552,18 @@ export const SYSTEM_SETTINGS_DOMAINS: readonly SystemSettingsDomain[] = [
           number(
             'monitor_setting.auto_test_channel_minutes',
             'autoTestMinutes',
-            60
+            10
           ),
+          {
+            ...number(
+              'monitor_setting.channel_recovery_minutes',
+              'channelRecoveryMinutes',
+              0,
+              'channelRecoveryMinutesHint'
+            ),
+            min: 0,
+            integer: true,
+          },
           toggle('global.pass_through_request_enabled', 'passThroughRequest'),
           list(
             'global.thinking_model_blacklist',

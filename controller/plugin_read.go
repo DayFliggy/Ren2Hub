@@ -164,9 +164,14 @@ func pluginReadScope(pinned jsplugin.PinnedRoute, params map[string]string, chan
 		if route.Source != "models" {
 			continue
 		}
-		relay := dto.AdvancedCustomConfig{Routes: plugin.Meta.ChannelRelayRoutes(other.PluginRoutes)}
 		for _, name := range advertised[channel.Id] {
-			if !unpriced && !helper.HasModelBillingConfig(name) {
+			served, declared, known := model.ResolveTaskPluginModel(pinned.Generation, name, plugin.Meta.Models)
+			relay := dto.AdvancedCustomConfig{Routes: jsplugin.ModelRelayRoutes(plugin.Meta, other.PluginRoutes, name, declared)}
+			priced := helper.HasModelBillingConfig(name)
+			if task, _ := jsplugin.TaskModelBinding(plugin.Meta, declared); known && task && !unpriced {
+				priced = (priced && len(relay.Routes) > 0) || model.ProviderTaskPriced(plugin, served, declared)
+			}
+			if !unpriced && !priced {
 				continue
 			}
 			_, chat := relay.MatchPathForModel("/v1/chat/completions", name)

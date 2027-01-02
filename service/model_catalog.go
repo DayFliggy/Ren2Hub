@@ -125,7 +125,8 @@ func buildModelCatalogOnce(ctx context.Context, userID, tokenID int, now time.Ti
 		}
 		item.ModelName = name
 		item.SupportedEndpointTypes = []constant.EndpointType{}
-		projected := &CatalogModel{Pricing: item, CatalogPrice: prices[name]}
+		item = item.ForChannels(ids)
+		projected := &CatalogModel{Pricing: item, CatalogPrice: item.CatalogQuote(prices[name])}
 		catalogModels[name] = projected
 		vendorIDs[item.VendorID] = true
 	}
@@ -151,7 +152,11 @@ func buildModelCatalogOnce(ctx context.Context, userID, tokenID int, now time.Ti
 					result.SupportedEndpoints[string(ep)] = info
 				}
 			}
-			price, err := model.ScaleCatalogPrice(item.CatalogPrice, channel.ChannelRatio)
+			quote := byName[name]
+			if quote.ModelName == "" {
+				quote = byName[ratio_setting.RoutingMatchModelName(name)]
+			}
+			price, err := model.ScaleCatalogPrice(quote.ForChannels([]int{channel.ID}).CatalogQuote(prices[name]), channel.ChannelRatio)
 			if err != nil {
 				return result, err
 			}

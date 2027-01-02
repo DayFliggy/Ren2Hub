@@ -136,7 +136,11 @@ for (const [theme, width] of [
       route.fulfill({ json: { success: true, data: ['precise-model'] } })
     )
     await page.route(/\/api\/option\/model_pricing(?!\/issues)/, (route) => {
-      if (route.request().method() === 'PATCH') saves++
+      if (
+        route.request().method() === 'POST' &&
+        new URL(route.request().url()).pathname === '/api/option/model_pricing'
+      )
+        saves++
       return route.fulfill({
         json: {
           success: true,

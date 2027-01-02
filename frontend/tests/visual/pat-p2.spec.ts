@@ -115,9 +115,10 @@ async function prepare(page: Page, theme: 'light' | 'dark', mobile: boolean) {
       },
     })
   })
-  await page.route(new RegExp(`${endpoint}/\\d+$`), (route) => {
-    const id = Number(new URL(route.request().url()).pathname.split('/').at(-1))
-    if (route.request().method() === 'DELETE') {
+  await page.route(new RegExp(`${endpoint}/\\d+/(update|delete)$`), (route) => {
+    const id = Number(new URL(route.request().url()).pathname.split('/').at(-2))
+    expect(route.request().method()).toBe('POST')
+    if (new URL(route.request().url()).pathname.endsWith('/delete')) {
       expect(route.request().headers()['x-security-proof']).toBe(
         `proof-${proofCount}`
       )

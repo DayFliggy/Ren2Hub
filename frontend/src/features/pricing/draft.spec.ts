@@ -38,6 +38,20 @@ const config: ModelPricingConfig = {
   empty_version: 'empty',
 }
 describe('model pricing draft contracts', () => {
+  it('matches the Shanghai calendar boundary in server billing', () => {
+    const source = 'tier("call", fixed(0.01)) * (holiday("CN") ? 0.5 : 1)'
+    for (const [time, cost] of [
+      ['2026-12-31T15:59:59Z', 10000],
+      ['2026-12-31T16:00:00Z', 5000],
+    ] as const) {
+      expect(
+        evaluateBillingExpression(source, { now: new Date(time) })
+      ).toMatchObject({ status: 'success', cost })
+    }
+    expect(
+      compileBillingExpression(source.replace('CN', 'US')).status
+    ).not.toBe('ready')
+  })
   afterEach(() => configureQuotaPerUnit(500_000))
   it.each([500_000, 1_000_000, 100_000, 125_000.5])(
     'round trips token prices using quota_per_unit=%s',

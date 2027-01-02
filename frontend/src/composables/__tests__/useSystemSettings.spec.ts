@@ -2,17 +2,27 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/api/console'
 const toast = vi.hoisted(() => ({ error: vi.fn() }))
 const app = vi.hoisted(() => ({ refreshStatus: vi.fn() }))
-vi.mock('@/api/console', () => ({ api: { get: vi.fn(), put: vi.fn() } }))
+vi.mock('@/api/console', () => ({
+  api: { get: vi.fn(), getEnvelope: vi.fn(), put: vi.fn() },
+}))
 vi.mock('@/composables/useToast', () => ({ useToast: () => toast }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => app }))
 beforeEach(() => {
   vi.resetModules()
   vi.resetAllMocks()
+  vi.mocked(api.getEnvelope).mockImplementation(async (url: string) => ({
+    success: true,
+    data: await api.get(url),
+  }))
 })
 async function setup(options: Array<{ key: string; value: string }> = []) {
   const { useSystemSettings } = await import('../useSystemSettings')
   const settings = useSystemSettings()
   vi.mocked(api.get).mockResolvedValue(options)
+  vi.mocked(api.getEnvelope).mockImplementation(async (url: string) => ({
+    success: true,
+    data: await api.get(url),
+  }))
   expect(await settings.load()).toBe(true)
   return settings
 }
@@ -347,5 +357,40 @@ describe('RSA payment option transition', () => {
       'payment_setting.epay_sign_type',
       'payment_setting.epay_merchant_private_key',
     ])
+  })
+})
+
+describe('channel_monitor effective settings', () => {
+  it('reads top-level channel_monitor from GET /api/option/ envelope', async () => {
+    const { useSystemSettings } = await import('../useSystemSettings')
+    const settings = useSystemSettings()
+    vi.mocked(api.getEnvelope).mockResolvedValueOnce({
+      success: true,
+      data: [
+        { key: 'monitor_setting.auto_test_channel_minutes', value: '30' },
+        { key: 'monitor_setting.channel_recovery_minutes', value: '0' },
+      ],
+      channel_monitor: {
+        node_name: 'node-a',
+        auto_test_channel_enabled: true,
+        auto_test_channel_minutes: 15,
+        channel_recovery_minutes: 15,
+        channel_test_mode: 'scheduled_all',
+        channel_test_concurrency: 4,
+        enabled_by: 'CHANNEL_TEST_FREQUENCY',
+        interval_by: 'CHANNEL_TEST_FREQUENCY',
+      },
+    } as never)
+    expect(await settings.load(true)).toBe(true)
+    expect(settings.channelMonitor.value).toEqual({
+      node_name: 'node-a',
+      auto_test_channel_enabled: true,
+      auto_test_channel_minutes: 15,
+      channel_recovery_minutes: 15,
+      channel_test_mode: 'scheduled_all',
+      channel_test_concurrency: 4,
+      enabled_by: 'CHANNEL_TEST_FREQUENCY',
+      interval_by: 'CHANNEL_TEST_FREQUENCY',
+    })
   })
 })

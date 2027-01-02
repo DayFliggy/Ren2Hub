@@ -24,12 +24,16 @@ describe('quota_data usage summary', () => {
       requests: 2,
       tokens: 10,
       quota: '25',
+      input_tokens: 0,
+      cache_rate_read_tokens: 0,
     })
     expect(result.token_trend[0]).toEqual({
       date: '2026-10-21',
       total: 10,
       cache_read: 4,
       cache_create: 1,
+      input_tokens: 0,
+      cache_rate_read_tokens: 0,
     })
     expect(result.meta.flush_interval_minutes).toBe(5)
   })
@@ -180,5 +184,64 @@ describe('summaryFits', () => {
   it('treats a missing log_max_range_days as a contract violation', () => {
     expect(logRangeLimit({ log_max_range_days: 45 })).toBe(45)
     expect(() => logRangeLimit({})).toThrow('Invalid API response: /api/status')
+  })
+})
+
+describe('cache rate fields in usage summary', () => {
+  it('parses input_tokens and cache_rate_read_tokens across all summary sections', () => {
+    const raw = dashboardFixture(100)
+    Object.assign(raw.kpi, { input_tokens: 80, cache_rate_read_tokens: 20 })
+    Object.assign(raw.models[0]!, {
+      input_tokens: 80,
+      cache_rate_read_tokens: 20,
+    })
+    Object.assign(raw.hourly[1]!, {
+      input_tokens: 80,
+      cache_rate_read_tokens: 20,
+    })
+    Object.assign(raw.flow[0]!, {
+      input_tokens: 80,
+      cache_rate_read_tokens: 20,
+    })
+    Object.assign(raw.token_trend[0]!, {
+      input_tokens: 80,
+      cache_rate_read_tokens: 20,
+    })
+    Object.assign(raw.distribution[0]!, {
+      input_tokens: 80,
+      cache_rate_read_tokens: 20,
+    })
+
+    const parsed = parseUsageSummary(raw)
+    expect(parsed.kpi.input_tokens).toBe(80)
+    expect(parsed.kpi.cache_rate_read_tokens).toBe(20)
+    expect(parsed.models[0]!.input_tokens).toBe(80)
+    expect(parsed.hourly[1]!.cache_rate_read_tokens).toBe(20)
+    expect(parsed.flow[0]!.input_tokens).toBe(80)
+    expect(parsed.token_trend[0]!.cache_rate_read_tokens).toBe(20)
+    expect(parsed.distribution[0]!.input_tokens).toBe(80)
+  })
+
+  it('rejects unpaired cache rate fields or read exceeding input', () => {
+    const missingRead = dashboardFixture(100)
+    Object.assign(missingRead.kpi, { input_tokens: 100 })
+    expect(() => parseUsageSummary(missingRead)).toThrow()
+
+    const missingInput = dashboardFixture(100)
+    Object.assign(missingInput.models[0]!, { cache_rate_read_tokens: 10 })
+    expect(() => parseUsageSummary(missingInput)).toThrow()
+
+    const overflow = dashboardFixture(100)
+    Object.assign(overflow.hourly[1]!, {
+      input_tokens: 50,
+      cache_rate_read_tokens: 60,
+    })
+    expect(() => parseUsageSummary(overflow)).toThrow()
+  })
+
+  it('rejects negative cache rate integers', () => {
+    const raw = dashboardFixture(100)
+    Object.assign(raw.kpi, { input_tokens: -1, cache_rate_read_tokens: 0 })
+    expect(() => parseUsageSummary(raw)).toThrow()
   })
 })

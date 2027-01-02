@@ -17,6 +17,8 @@
           "ModelRatio": 2.5
         },
         "model_name": "contract-chat",
+        "ordinary_channel_ids": [],
+        "ordinary_priced": true,
         "version": "7dc00326c6f0e9443a078c6d171ff865c479ccb5bc4a2d25b306292d5d12a468"
       },
       {
@@ -29,6 +31,8 @@
           "ModelPrice": 0.04
         },
         "model_name": "contract-image",
+        "ordinary_channel_ids": [],
+        "ordinary_priced": true,
         "version": "7a09f4aa86ddd2cac0104733d1d9ba17f33b575bd0bb5d0833b1654e029369b0"
       }
     ],

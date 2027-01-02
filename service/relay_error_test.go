@@ -320,3 +320,14 @@ func TestShouldDisableChannelIgnoresLocalErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestNoRetryAfterSSEDelivery(t *testing.T) {
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1beta/models/m:streamGenerateContent", nil)
+	c.Header("Content-Type", "text/event-stream; charset=utf-8")
+	err := types.NewError(errors.New("channel interrupted"), types.ErrorCodeChannelNoAvailableKey)
+	require.True(t, ShouldRetryRelayError(c, err, 2))
+	_, writeErr := c.Writer.WriteString("data: {}\n\n")
+	require.NoError(t, writeErr)
+	require.False(t, ShouldRetryRelayError(c, err, 2))
+}

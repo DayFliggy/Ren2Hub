@@ -7,6 +7,7 @@ import {
   type VisualComparison,
   type VisualCondition,
 } from '@/features/pricing/lib/billing-expression/visual'
+import { chinaHolidayCoverage } from '@/features/pricing/lib/billing-expression/runtime'
 import ConsoleButton from '@/components/common/ConsoleButton.vue'
 // Every edit emits a new condition; the document owner replaces its node.
 const props = defineProps<{ node: VisualCondition }>()
@@ -19,6 +20,7 @@ function changeKind(event: Event) {
   const node = props.node
   if (kind === node.kind) return
   if (kind === 'comparison') emit('change', createEmptyVisualCondition())
+  else if (kind === 'holiday') emit('change', { id: visualNodeId(), kind })
   else if (kind === 'not')
     emit('change', { id: visualNodeId(), kind, child: node })
   else if (kind === 'all' || kind === 'any')
@@ -52,6 +54,7 @@ function replaceChild(index: number, child: VisualCondition) {
       ><span>{{ t('condition') }}</span
       ><select :value="node.kind" @change="changeKind">
         <option value="comparison">{{ t('operator') }}</option>
+        <option value="holiday">{{ t('cnHoliday') }}</option>
         <option value="all">{{ t('all') }}</option>
         <option value="any">{{ t('any') }}</option>
         <option value="not">{{ t('not') }}</option>
@@ -102,6 +105,9 @@ function replaceChild(index: number, child: VisualCondition) {
           @input="changeComparison({ value: field($event) })"
       /></label>
     </template>
+    <p v-else-if="node.kind === 'holiday'" class="admin-muted">
+      {{ t('holidayCalendar', chinaHolidayCoverage) }}
+    </p>
     <div v-else-if="node.kind === 'not'" class="price-condition-child">
       <PricingConditionTree
         :node="node.child"

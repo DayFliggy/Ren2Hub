@@ -209,7 +209,7 @@ async function deleteProvider() {
   if (!deleteTarget.value) return
   saving.value = true
   try {
-    await api.delete(`/api/custom-oauth-provider/${deleteTarget.value.id}`)
+    await api.post(`/api/custom-oauth-provider/${deleteTarget.value.id}/delete`)
     deleteTarget.value = null
     await refreshStatus(true)
     await loadProviders()

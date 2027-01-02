@@ -48,6 +48,7 @@ import ChannelFormModal from '@/components/console/channels/ChannelFormModal.vue
 import ChannelInlineNumber from '@/components/console/channels/ChannelInlineNumber.vue'
 import ChannelMobileList from '@/components/console/channels/ChannelMobileList.vue'
 import ChannelModelSyncDialog from '@/components/console/channels/ChannelModelSyncDialog.vue'
+import ChannelPriorityOrderModal from '@/components/console/channels/ChannelPriorityOrderModal.vue'
 import ChannelProviderStatus from '@/components/console/channels/ChannelProviderStatus.vue'
 import ChannelStatusBadge from '@/components/console/channels/ChannelStatusBadge.vue'
 import PluginLoginDialog from '@/features/channels/components/PluginLoginDialog.vue'
@@ -72,13 +73,16 @@ import { useChannelUpstreamBindings } from '@/composables/useChannelUpstreamBind
 import { useChannelUpstreamRatios } from '@/composables/useChannelUpstreamRatios'
 import { profitControlText } from '@/i18n/profitControl'
 import {
+  applyGroupTestOverride,
+  resolveChannelResponseDisplay,
+  type ChannelResponseDisplay,
+} from '@/features/channels/lib/channel-test-display'
+import {
   ADMIN_CHANNEL_DEFAULT_VISIBLE_FIELDS,
   ADMIN_CHANNEL_GROUP_BY_LAB_STORAGE_KEY,
   ADMIN_CHANNEL_OPTIONAL_FIELDS,
   ADMIN_CHANNEL_VISIBLE_FIELDS_STORAGE_KEY,
   type AdminChannelOptionalField,
-  adminChannelResponseText,
-  adminChannelResponseTone,
   adminChannelTypeMeta,
   canEditChannel,
   type ChannelLabGroup,
@@ -97,7 +101,7 @@ import type {
   AdminChannelUpdateInput,
 } from '@/types/console'
 import { formatDecimal } from '@/utils/decimal'
-import { formatQuota, relativeTime } from '@/utils/format'
+import { formatQuota } from '@/utils/format'
 
 interface SupplierTableRow extends Record<string, unknown> {
   key: string | number
@@ -746,10 +750,11 @@ function onGroupTestStart(channelId: number) {
 }
 
 function onGroupTestResult(channelId: number, result: ChannelModelTestResult) {
-  groupTestOverrides.value = {
-    ...groupTestOverrides.value,
-    [channelId]: result,
-  }
+  groupTestOverrides.value = applyGroupTestOverride(
+    groupTestOverrides.value,
+    channelId,
+    result
+  )
 }
 
 function onGroupTested() {
@@ -758,53 +763,13 @@ function onGroupTested() {
 }
 
 /** Response cell content: batch-test override first, persisted value after. */
-function responseCellDisplay(channel: AdminChannel): {
-  tone: 'neutral' | 'success' | 'warning' | 'danger'
-  text: string
-  title: string
-  running: boolean
-} {
-  const override = groupTestOverrides.value[channel.id]
-  if (override === 'running') {
-    return {
-      tone: 'warning',
-      text: t('channels.testStatusRunning'),
-      title: t('channels.testStatusRunning'),
-      running: true,
-    }
-  }
-  if (override) {
-    if (override.ok) {
-      return {
-        tone: 'success',
-        text: adminChannelResponseText(
-          override.timeMs ?? 0,
-          t('channels.notTested')
-        ),
-        title: t('channels.testStatusSuccess'),
-        running: false,
-      }
-    }
-    return {
-      tone: 'danger',
-      text: t('channels.testStatusFailed'),
-      title: override.message ?? t('channels.testStatusFailed'),
-      running: false,
-    }
-  }
-  return {
-    tone: adminChannelResponseTone(channel.response_time),
-    text: adminChannelResponseText(
-      channel.response_time,
-      t('channels.notTested')
-    ),
-    title: channel.test_time
-      ? t('channels.testedAt', {
-          time: relativeTime(channel.test_time, locale.value),
-        })
-      : t('channels.notTested'),
-    running: false,
-  }
+function responseCellDisplay(channel: AdminChannel): ChannelResponseDisplay {
+  return resolveChannelResponseDisplay(
+    channel,
+    groupTestOverrides.value[channel.id],
+    t,
+    locale.value
+  )
 }
 
 function openCreate() {
@@ -818,6 +783,7 @@ function openEdit(channel: AdminChannel) {
   editing.value = channel
   formOpen.value = true
 }
+const priorityOrderOpen = ref(false)
 const syncingModels = ref<AdminChannel | null>(null)
 function previewModelSync(channel: AdminChannel) {
   if (isReadOnlyChannel(channel)) return
@@ -1138,6 +1104,16 @@ function routeQualitySummary(row: AdminChannelTableRow) {
             @run-page-balance="runVisibleBalance(visibleRows)"
             @open-page-test="openPageTest"
           />
+          <ConsoleButton
+            v-if="canWrite"
+            variant="secondary"
+            size="sm"
+            :disabled="!canMutate"
+            data-channel-priority-order-trigger
+            @click="priorityOrderOpen = true"
+          >
+            {{ t('channels.priorityReorderAction') }}
+          </ConsoleButton>
           <ConsoleButton
             v-if="canSensitiveWrite"
             size="sm"
@@ -2106,6 +2082,14 @@ function routeQualitySummary(row: AdminChannelTableRow) {
           void load({ background: true })
         }
       "
+    />
+    <ChannelPriorityOrderModal
+      :open="priorityOrderOpen"
+      :channels="visibleRows"
+      :can-write="canWrite"
+      :can-mutate="canMutate"
+      @close="priorityOrderOpen = false"
+      @reordered="load({ background: true })"
     />
     <ChannelModelSyncDialog
       :channel="syncingModels"

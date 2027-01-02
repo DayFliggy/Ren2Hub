@@ -29,27 +29,27 @@ it('uses the administrator endpoints and never returns identity values', async (
     {
       key: 'github',
       name: 'GitHub',
-      path: '/api/user/42/bindings/github',
+      path: '/api/user/42/bindings/github/clear',
       proofContext: { user_id: 42, binding_type: 'github' },
     },
     {
       key: 'oauth-9',
       name: 'Company',
-      path: '/api/user/42/oauth/bindings/9',
+      path: '/api/user/42/oauth/bindings/9/unbind',
       proofContext: { user_id: 42, provider_id: 9 },
     },
   ])
-  const remove = vi.spyOn(api, 'delete').mockResolvedValue(undefined)
+  const remove = vi.spyOn(api, 'post').mockResolvedValue(undefined)
   await adminUserBindingsApi.remove(bindings[0]!, 'builtin-proof')
   await adminUserBindingsApi.remove(bindings[1]!, 'custom-proof')
   expect(remove.mock.calls).toEqual([
     [
-      '/api/user/42/bindings/github',
+      '/api/user/42/bindings/github/clear',
       undefined,
       { headers: { 'X-Security-Proof': 'builtin-proof' } },
     ],
     [
-      '/api/user/42/oauth/bindings/9',
+      '/api/user/42/oauth/bindings/9/unbind',
       undefined,
       { headers: { 'X-Security-Proof': 'custom-proof' } },
     ],

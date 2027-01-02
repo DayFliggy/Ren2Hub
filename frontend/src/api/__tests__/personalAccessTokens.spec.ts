@@ -94,10 +94,10 @@ describe('PAT response contract', () => {
     }
   })
   it('revokes the legacy token through its own route with the proof', async () => {
-    mocks.delete.mockResolvedValueOnce(null)
+    mocks.post.mockResolvedValueOnce(null)
     await personalAccessTokensApi.revokeLegacy('proof')
-    expect(mocks.delete).toHaveBeenCalledWith(
-      '/api/user/access_tokens/legacy',
+    expect(mocks.post).toHaveBeenCalledWith(
+      '/api/user/access_tokens/legacy/revoke',
       undefined,
       { headers: { 'X-Security-Proof': 'proof' }, signal: undefined }
     )

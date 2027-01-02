@@ -8,6 +8,6 @@ GMPay 使用独立 `GmpayConfigSecret` 配置项，通过专用 Root 会话接�
 
 钱包“备用支付”列出站外付款或购买兑换码的页面，在新标签页打开。来源是原生 `TopUpLink`（不带名称，显示为“外部充值”，排第一；不是 http/https 链接时不列出）和本地 `backup_payment_setting.links`（JSON 数组，每项 `name` 去首尾空白后非空且最多 32 字，`url` 为 http/https、不含用户名或密码、最多 2048 字节，可选 `icon` 最多 256 字节，最多 10 项）。数据库保存管理员提交的原文，校验和钱包显示用去首尾空白后的名称。这两条链接规则只用于备用支付链接，原生 `TopUpLink` 仍只要求是 http/https 链接。保存和从数据库加载用同一套校验：保存时不合规直接拒绝；已存的值不合规（包括不是合法 JSON）时记录错误日志并保留上一份有效列表。每次保存整体替换列表，省略的 `icon` 即为空。`/api/user/topup/info` 的 `backup_payment_links` 返回合并后的列表，支付合规未确认时为空。支付方式和备用支付的图标规则相同：`icon` 是 https 图片地址时显示图片，是内置标识（如 alipay、wechat、telegram、tether、tron）时用内置图标；支付方式未配置时按类型或 GMPay 网络选图标，没有可靠标志的网络显示首字母徽标。
 
-易支付支持 MD5/RSA：RSA 商户私钥和平台公钥先分别校验保存，切换签名方式时校验完整配置，私钥不回显。
+易支付的签名方式、草稿探测和建单结果见[易支付充值](EPAY.md#建单与配置探测)。
 
 原生金额计算与 GMPay CNY 支付合同分别见[账务 API](API.md)和[GMPay](GMPAY.md)。

@@ -7,13 +7,21 @@ import { lineMood, tooltipStyle } from '@/charts/themePreset'
 import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
-import type { HourlyPoint } from '@/composables/useDashboardStats'
-import { formatTime } from '@/utils/format'
+import type { HourlyPoint, StatsMetric } from '@/composables/useDashboardStats'
+import { computeCacheRate } from '@/utils/cacheRate'
+import {
+  formatCompact,
+  formatMoney,
+  formatNumber,
+  formatTime,
+} from '@/utils/format'
+import { quotaForChart } from '@/utils/quota'
 
 const props = defineProps<{
   hourly: HourlyPoint[]
   loading?: boolean
   error?: string | null
+  activeMetric?: StatsMetric
 }>()
 
 const { t } = useI18n()
@@ -29,12 +37,33 @@ function defaultHourly(): HourlyPoint[] {
     requests: 0,
     tokens: 0,
     quota: '0',
+    input_tokens: 0,
+    cache_rate_read_tokens: 0,
   }))
 }
 
 const data = computed(() =>
   props.hourly.length > 0 ? props.hourly : defaultHourly()
 )
+
+const metric = computed<StatsMetric>(() => props.activeMetric ?? 'requests')
+
+const cardTitle = computed(() => {
+  if (metric.value === 'consume') return t('dashboard.stats.hourlySpend')
+  if (metric.value === 'tokens') return t('dashboard.stats.hourlyTokens')
+  if (metric.value === 'cacheRate') return t('dashboard.stats.hourlyCacheRate')
+  return t('dashboard.stats.hourlyDist')
+})
+
+function hourMetricValue(h: HourlyPoint): number | null {
+  if (metric.value === 'consume') return quotaForChart(h.quota)
+  if (metric.value === 'tokens') return h.tokens
+  if (metric.value === 'cacheRate') {
+    const rate = computeCacheRate(h.cache_rate_read_tokens, h.input_tokens)
+    return rate === null ? null : Number(rate.toFixed(1))
+  }
+  return h.requests
+}
 
 // The series is a real timeline over the whole range, so multi-day ranges
 // keep the date in each label; formatTime renders "YYYY-MM-DD HH:mm".
@@ -51,18 +80,28 @@ function hourLabel(ts: number): string {
 
 const peakHour = computed(() => {
   if (!props.hourly.length) return null
-  return props.hourly.reduce((a, b) => (a.requests > b.requests ? a : b))
+  let best: { ts: number; value: number } | null = null
+  for (const h of props.hourly) {
+    const val = hourMetricValue(h)
+    if (val !== null && val > 0 && (!best || val > best.value)) {
+      best = { ts: h.ts, value: val }
+    }
+  }
+  return best
 })
 
 useEChart(
   el,
   (p, scale = 1) => {
     const mood = lineMood(p)
-    const values = data.value.map((h) => h.requests)
-    const maxVal = Math.max(...values, 1)
+    const values = data.value.map((h) => hourMetricValue(h))
+    const numeric = values.filter((v): v is number => v !== null)
+    const maxVal = Math.max(...numeric, 1)
+    const isCacheRate = metric.value === 'cacheRate'
+    const barColor = isCacheRate ? p.support : p.accent
     return {
       grid: {
-        left: 40 * scale,
+        left: 44 * scale,
         right: 12 * scale,
         top: 12 * scale,
         bottom: 28 * scale,
@@ -70,6 +109,14 @@ useEChart(
       tooltip: {
         trigger: 'axis',
         ...tooltipStyle(p, scale),
+        valueFormatter: (value: unknown) => {
+          if (value === null || value === undefined || value === '-') return '—'
+          const num = Number(value)
+          if (metric.value === 'consume') return formatMoney(num)
+          if (metric.value === 'tokens') return formatCompact(num)
+          if (metric.value === 'cacheRate') return `${num.toFixed(1)}%`
+          return formatNumber(num)
+        },
         axisPointer: p.isDark
           ? { type: 'shadow' }
           : {
@@ -94,9 +141,19 @@ useEChart(
       },
       yAxis: {
         type: 'value',
-        minInterval: 1,
+        min: isCacheRate ? 0 : undefined,
+        max: isCacheRate ? 100 : undefined,
+        minInterval: isCacheRate ? undefined : 1,
         splitLine: mood.splitLine,
-        axisLabel: { color: p.textTertiary, fontSize: 10 * scale },
+        axisLabel: {
+          color: p.textTertiary,
+          fontSize: 10 * scale,
+          formatter: (v: number) => {
+            if (isCacheRate) return `${v}%`
+            if (metric.value === 'tokens') return formatCompact(v)
+            return String(v)
+          },
+        },
       },
       series: [
         {
@@ -104,26 +161,29 @@ useEChart(
           data: values.map((v) => ({
             value: v,
             itemStyle: {
-              color: v > 0 && v === maxVal ? p.accent : `${p.accent}66`,
+              color:
+                v !== null && v > 0 && v === maxVal
+                  ? barColor
+                  : `${barColor}66`,
               borderRadius: mood.barRadius.map((radius) => radius * scale),
             },
           })),
           emphasis: {
-            itemStyle: { color: p.accent },
+            itemStyle: { color: barColor },
           },
         },
       ],
     }
   },
-  [data]
+  [data, metric]
 )
 </script>
 
 <template>
-  <ConsoleCard :title="t('dashboard.stats.hourlyDist')" stretch>
+  <ConsoleCard :title="cardTitle" stretch data-stats-hourly-chart>
     <template #action>
       <span
-        v-if="peakHour && peakHour.requests > 0"
+        v-if="peakHour"
         class="rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 text-xs text-[var(--accent-text)]"
       >
         {{ t('dashboard.stats.peakAt', { hour: formatTime(peakHour.ts) }) }}
@@ -147,7 +207,7 @@ useEChart(
       ref="el"
       class="h-52 w-full grow sm:h-44 xl:h-36"
       role="img"
-      :aria-label="t('dashboard.stats.hourlyDist')"
+      :aria-label="cardTitle"
     />
   </ConsoleCard>
 </template>

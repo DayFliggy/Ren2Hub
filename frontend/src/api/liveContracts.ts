@@ -67,6 +67,11 @@ export interface PricingModelContract {
   image_ratio?: number
   audio_ratio?: number
   audio_completion_ratio?: number
+  price_unavailable?: boolean
+  billing_plugin_usage_schemas?: Record<
+    string,
+    import('@/features/pricing/types').BillingUsageSchema
+  >
   ordinary_pricing?: boolean
   billing_mode?: string
   billing_expr?: string
@@ -74,6 +79,7 @@ export interface PricingModelContract {
   billing_plugin_variants?: Array<{
     plugin_key: string
     plugin_name: string
+    billing_usage_schema?: import('@/features/pricing/types').BillingUsageSchema
     billing_expr: string
     billing_mode: 'ratio' | 'tiered_expr' | 'unconfigured'
   }>
@@ -91,6 +97,7 @@ export interface PerfBucketPoint {
 }
 export interface PerfModelSummaryContract {
   model_name: string
+  avg_ttft_ms?: number
   avg_latency_ms: number
   success_rate: number
   avg_tps: number
@@ -99,6 +106,7 @@ export interface PerfModelSummaryContract {
 export interface PerfModelDetailContract {
   model_name: string
   summary: {
+    avg_ttft_ms?: number
     avg_latency_ms: number
     success_rate: number
     avg_tps: number
@@ -146,8 +154,21 @@ export function parsePricingModels(value: unknown): PricingModelContract[] {
     for (const key of ['billing_mode', 'billing_expr'] as const)
       if (item[key] !== undefined)
         result[key] = requiredString(item[key], endpoint)
+    if (item.price_unavailable !== undefined) {
+      if (typeof item.price_unavailable !== 'boolean') invalidResponse(endpoint)
+      result.price_unavailable = item.price_unavailable
+    }
+    if (item.billing_plugin_usage_schemas !== undefined) {
+      if (
+        !isRecord(item.billing_plugin_usage_schemas) ||
+        !Object.values(item.billing_plugin_usage_schemas).every(isRecord)
+      )
+        invalidResponse(endpoint)
+      result.billing_plugin_usage_schemas =
+        item.billing_plugin_usage_schemas as PricingModelContract['billing_plugin_usage_schemas']
+    }
     if (
-      result.billing_mode === 'unconfigured'
+      result.price_unavailable || result.billing_mode === 'unconfigured'
         ? false
         : result.billing_mode === 'tiered_expr'
           ? !result.billing_expr?.trim()
@@ -179,13 +200,21 @@ export function parsePricingModels(value: unknown): PricingModelContract[] {
           )
             invalidResponse(endpoint)
           const expression = requiredString(raw.billing_expr ?? '', endpoint)
-          if (mode === 'tiered_expr' && !expression.trim())
+          if (
+            raw.billing_usage_schema !== undefined &&
+            !isRecord(raw.billing_usage_schema)
+          )
             invalidResponse(endpoint)
           return {
             plugin_key: requiredString(raw.plugin_key, endpoint),
             plugin_name: requiredString(raw.plugin_name, endpoint),
             billing_expr: expression,
-            billing_mode: mode,
+            billing_usage_schema:
+              raw.billing_usage_schema as PricingModelContract['billing_usage_schema'],
+            billing_mode:
+              mode === 'tiered_expr' && !expression.trim()
+                ? 'unconfigured'
+                : mode,
           }
         }
       )
@@ -260,6 +289,11 @@ export function parsePerfMetricsSummary(
       success_rate: requiredNumber(item.success_rate, endpoint),
       avg_tps: requiredNumber(item.avg_tps, endpoint),
     }
+    if (item.avg_ttft_ms !== undefined && item.avg_ttft_ms !== null) {
+      const avgTtft = requiredStrictInteger(item.avg_ttft_ms, endpoint)
+      if (avgTtft < 0) invalidResponse(endpoint)
+      result.avg_ttft_ms = avgTtft
+    }
     if (
       result.avg_latency_ms < 0 ||
       result.success_rate < 0 ||
@@ -303,6 +337,14 @@ export function parsePerfMetricsDetail(
     )
       invalidResponse(endpoint)
     summary = { avg_latency_ms, success_rate, avg_tps }
+    if (
+      value.summary.avg_ttft_ms !== undefined &&
+      value.summary.avg_ttft_ms !== null
+    ) {
+      const avgTtft = requiredStrictInteger(value.summary.avg_ttft_ms, endpoint)
+      if (avgTtft < 0) invalidResponse(endpoint)
+      summary.avg_ttft_ms = avgTtft
+    }
   }
   const series = value.series.map((item): PerfBucketPoint => {
     if (!isRecord(item)) invalidResponse(endpoint)
@@ -339,7 +381,34 @@ export function parsePerfMetricsSummaryResult(value: unknown) {
     '/api/perf-metrics/summary'
   )
   if (avgLatency < 0) invalidResponse('/api/perf-metrics/summary')
-  return { models, summary: { avg_latency_ms: avgLatency } }
+  const parsedSummary: {
+    avg_latency_ms: number
+    avg_ttft_ms?: number
+    success_rate?: number
+    avg_tps?: number
+  } = { avg_latency_ms: avgLatency }
+  if (summary.avg_ttft_ms !== undefined && summary.avg_ttft_ms !== null) {
+    const avgTtft = requiredStrictInteger(
+      summary.avg_ttft_ms,
+      '/api/perf-metrics/summary'
+    )
+    if (avgTtft < 0) invalidResponse('/api/perf-metrics/summary')
+    parsedSummary.avg_ttft_ms = avgTtft
+  }
+  if (summary.success_rate !== undefined && summary.success_rate !== null) {
+    const rate = requiredNumber(
+      summary.success_rate,
+      '/api/perf-metrics/summary'
+    )
+    if (rate < 0 || rate > 100) invalidResponse('/api/perf-metrics/summary')
+    parsedSummary.success_rate = rate
+  }
+  if (summary.avg_tps !== undefined && summary.avg_tps !== null) {
+    const tps = requiredNumber(summary.avg_tps, '/api/perf-metrics/summary')
+    if (tps < 0) invalidResponse('/api/perf-metrics/summary')
+    parsedSummary.avg_tps = tps
+  }
+  return { models, summary: parsedSummary }
 }
 
 export interface LogStatContract {

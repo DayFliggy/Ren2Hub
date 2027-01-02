@@ -131,12 +131,12 @@ describe('account security domain contracts', () => {
     expect(await accountSecurityApi.bindWechat('wx-code', 'proof')).toEqual({
       notification_warning: false,
     })
-    client.delete.mockResolvedValueOnce({ notification_warning: true })
+    client.post.mockResolvedValueOnce({ notification_warning: true })
     expect(await accountSecurityApi.unbindOauth(7, 'proof')).toEqual({
       notification_warning: true,
     })
-    expect(client.delete).toHaveBeenCalledWith(
-      '/api/user/oauth/bindings/7',
+    expect(client.post).toHaveBeenCalledWith(
+      '/api/user/oauth/bindings/7/unbind',
       undefined,
       { headers: { 'X-Security-Proof': 'proof' } }
     )
@@ -150,7 +150,7 @@ describe('account security domain contracts', () => {
     await expect(
       accountSecurityApi.bindWechat('wx-code', 'proof')
     ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
-    client.delete.mockResolvedValueOnce(undefined)
+    client.post.mockResolvedValueOnce(undefined)
     await expect(
       accountSecurityApi.unbindOauth(7, 'proof')
     ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })

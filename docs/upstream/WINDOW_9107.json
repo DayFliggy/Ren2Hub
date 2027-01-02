@@ -1,0 +1,4276 @@
+{
+  "upstream": "QuantumNous/new-api",
+  "role": "唯一上游",
+  "upstream_base_sha": "47c24526664ac48bb851670f39020f603bc1064b",
+  "upstream_target_sha": "910718fc6bc3e70d3acfce74ddea47fd8d0556f6",
+  "implementation_base_sha": "158bd8c463c56e9eff8d0d8f6c90a086205b2f84",
+  "candidate_sha": null,
+  "verification": "按工作树核对来源与本地落点，逐段差异见 NATIVE_B388_REVIEW.json。源码处置不代表发布或生产验收。",
+  "counts": {
+    "partially_absorbed": 123,
+    "skipped": 22,
+    "absorbed": 43,
+    "adapted_to_vue": 32
+  },
+  "files": [
+    {
+      "path": ".github/scripts/update-holiday-cn.py",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "7d1b79fa63cdb5ffb086dfbb4da72edf88932bad66d4b2518a56b805345ddc5e",
+      "local_sha256": null,
+      "local_files": [
+        "scripts/update-holiday-cn.py"
+      ],
+      "category": "billing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按版本更新中国节假日日历，脚本放在本地 scripts。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "0e033923c9e8390fe20e7d2c087017fd1d0584943bfc867db08317ee5adffbad",
+      "local_sha256": "f8f49a3f691a61d0699ad829deaf0d6cd58e0fde8101ac013a8e8c4c6a83318e",
+      "local_files": [],
+      "category": "distribution",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游 React CI 的路径过滤。",
+      "compatibility_risk": "本地采用 Vue 定向验证和 Go 嵌入构建。"
+    },
+    {
+      "path": "Dockerfile",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "ff9e468b496f1be00df1c40fddbcd6c950e63a53e65c273e0ad84554d8031ec4",
+      "local_sha256": "5f13880cb31ad880582c30edfabdec3b9eaab61dc614325a4d756c03c04debae",
+      "local_files": [
+        "Dockerfile",
+        "pkg/billingexpr/holiday-cn.json"
+      ],
+      "category": "distribution",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 构建阶段复制计费日历。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "THIRD-PARTY-LICENSES.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "f8a3a2e61345e8fcde2214e6d22442f74287dfa1f10ad027b3ce442711535558",
+      "local_sha256": "c3d9830e109d3b8f846effb3a558cb1bdf77290aeb04b1afe5097f470825a439",
+      "local_files": [
+        "THIRD-PARTY-LICENSES.md",
+        "scripts/generate-licenses.py"
+      ],
+      "category": "dependencies",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "保留 holiday-cn 数据的 MIT 声明。",
+      "compatibility_risk": "保留 Vue 依赖及现有许可清单。"
+    },
+    {
+      "path": "common/json.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "9fd2b450fc1704a7c429abe078403ec76b760071"
+      ],
+      "upstream_sha256": "4ebf82617b7d3069b9a348c91bdc025b5bcbe3f1a1383dd9ce3d46b0b3bdad0c",
+      "local_sha256": "4ebf82617b7d3069b9a348c91bdc025b5bcbe3f1a1383dd9ce3d46b0b3bdad0c",
+      "local_files": [
+        "common/json.go"
+      ],
+      "category": "request-plugin",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "共用宿主 JSON 校验器检查内联媒体内容。",
+      "compatibility_risk": "沿用宿主编解码器。"
+    },
+    {
+      "path": "common/log_text.zh-CN.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "d3dce1fccf5376999a5e171f89d2f043da0fad4c1fda08cf775971ffbe28df17",
+      "local_sha256": "a3a344a5e0598bf63ad3c86b1133d36b649919c481b8ac97ff7ab806707331f4",
+      "local_files": [
+        "common/log_text.zh-CN.json"
+      ],
+      "category": "billing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "表达式增加 holiday(\"CN\") 和日历缺失提示。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "common/system_monitor.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "06d1b71dee9c73b632ad6082d982b5d2cea1b4ab"
+      ],
+      "upstream_sha256": "d6b961e1eed4b716f96c4986843bd6cbe033930330a4410f0587228331b65bb5",
+      "local_sha256": "d6fb080f55962fa2817054a3fe710ae475799d2da3f88ee38c5d74c0980d0550",
+      "local_files": [
+        "common/system_monitor.go"
+      ],
+      "category": "monitor",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "宿主 CPU 使用率排除 iowait。",
+      "compatibility_risk": "保留宿主与容器指标的可用性和采样时间。"
+    },
+    {
+      "path": "common/system_monitor_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "06d1b71dee9c73b632ad6082d982b5d2cea1b4ab"
+      ],
+      "upstream_sha256": "f16ab760a0cc12f119c3dde26feb657af94897fc3cea18c6c5d59c7294312386",
+      "local_sha256": "4f8757bac19a1fe6068ef4b53be588dd150aa66c9fa220b977aa4fecc77ddb2c",
+      "local_files": [
+        "common/system_monitor_test.go"
+      ],
+      "category": "monitor",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "宿主 CPU 使用率排除 iowait。",
+      "compatibility_risk": "保留宿主与容器指标的可用性和采样时间。"
+    },
+    {
+      "path": "controller/channel-test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "039c840a01667cf2b2c6f0af4f3551954fa07fa3",
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed",
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "7de69582d958a54805f91b2e8f53221a0e56d3952461cf335b50bad45b5f1800",
+      "local_sha256": "d252199fbd7181067f542dffbd9dd81329d9dc4d6bcf777a4be3c441cd35e4ca",
+      "local_files": [
+        "controller/channel-test.go",
+        "service/route_request.go"
+      ],
+      "category": "channel-test",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "自动 Chat 探测遵循 Responses 策略。生图仅允许手动测试，不支持的测试跳过，本地失败不更新供应商健康状态。",
+      "compatibility_risk": "手工探测按模型和插件路由判断，不把未支持当成渠道故障，自动巡检不提交异步任务。"
+    },
+    {
+      "path": "controller/channel.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2f5262d56c07c3735c92f230484757e62d068005"
+      ],
+      "upstream_sha256": "34f033187cec6f642568ffdf27cba96c2d477e525affc9bd1e27e2503e339637",
+      "local_sha256": "60d4e4cd7244eed319e85e60820cc93ed4d6ab741255bcb262c50ed79108399e",
+      "local_files": [
+        "controller/channel.go",
+        "controller/channel_upstream_filter.go",
+        "scripts/testing/database.py"
+      ],
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "标签模式以命中的标签为单位分页并展开渠道。",
+      "compatibility_risk": "保留实验室与上游筛选、单 Key 和凭据投影。"
+    },
+    {
+      "path": "controller/channel_plugin_gaps_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "91d9b2a26929df1c0e5a5fb551179b979378c180991233e040225bc64fc9182b",
+      "local_sha256": "1ad366c2f5f0544af09a4e0173b3c03fb8a55733de7e3a13a102d2e81833ccbc",
+      "local_files": [
+        "controller/channel_plugin_gaps_test.go",
+        "service/route_request.go"
+      ],
+      "category": "channel-test",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "自动 Chat 探测遵循 Responses 策略，手工探测使用模型级路由并标明不支持。",
+      "compatibility_risk": "手工探测按模型和插件路由判断，不把未支持当成渠道故障，自动巡检不提交异步任务。"
+    },
+    {
+      "path": "controller/channel_test_internal_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2f5262d56c07c3735c92f230484757e62d068005"
+      ],
+      "upstream_sha256": "bda91e2d873cc0fccc0d2dffa49831c7665cc05e5f73cb7ba205901d79edffab",
+      "local_sha256": "914ea2a4a667d78f396e5280e7501daa60f2758d1e138c076b5466d743e0a2fe",
+      "local_files": [
+        "controller/channel_test_internal_test.go",
+        "controller/channel_upstream_filter.go",
+        "scripts/testing/database.py"
+      ],
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "标签模式以命中的标签为单位分页并展开渠道。",
+      "compatibility_risk": "保留实验室与上游筛选、单 Key 和凭据投影。"
+    },
+    {
+      "path": "controller/channel_test_request_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "039c840a01667cf2b2c6f0af4f3551954fa07fa3"
+      ],
+      "upstream_sha256": "4c17b29995c8eb1337a97c0ba8e3c4a8af10621d690ffceb71c9e7c101ac8bbe",
+      "local_sha256": "a842e553ab2eb039adcc42bb9bbb42074941fcf9476881622c94a20f7f1d639e",
+      "local_files": [
+        "controller/channel_test_request_test.go",
+        "service/route_request.go"
+      ],
+      "category": "channel-test",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "自动 Chat 探测遵循 Responses 策略，手工探测使用模型级路由并标明不支持。",
+      "compatibility_risk": "手工探测按模型和插件路由判断，不把未支持当成渠道故障，自动巡检不提交异步任务。"
+    },
+    {
+      "path": "controller/model.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "e8e4076250f82f3b60ed4c1cf9f0d75265802579d09d10e183b906de15df56fb",
+      "local_sha256": "2d0995a51a03231fd530a0154a4dc43ba2e4b44f3c16f96d08bde4f67eb516d3",
+      "local_files": [
+        "controller/model.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "controller/model_management_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e38e883f78fb60ab6c107146f6055ca72a13a627",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed",
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "51676e6ee3e06a9a93bfdfe3d702c551e3f2be4aca90f0779b5de20746adeb35",
+      "local_sha256": "d8a9c6cefbc5231185f80c4e7c1bbce5bda6950690213dfa2781136f72fc2a96",
+      "local_files": [
+        "controller/model_management_test.go",
+        "controller/model_list_test.go",
+        "controller/model_catalog_contract_test.go",
+        "service/model_catalog_test.go",
+        "frontend/tests/fixtures/native/model-catalog-health.get.json"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "验证插件路由、公开报价与 Token 过滤、历史用量单位和生图探测的派发边界。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "controller/model_pricing_config.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "55397e32a8806445dab81ec9294b89d5ba08314668a385cd9dbdeab6ff5b9514",
+      "local_sha256": "55397e32a8806445dab81ec9294b89d5ba08314668a385cd9dbdeab6ff5b9514",
+      "local_files": [
+        "controller/model_pricing_config.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "controller/plugin_read.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed",
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "105e9892287ca3ec79d0d904adba4d0799d494d7ec43e30fb9f293436089922c",
+      "local_sha256": "18d2732633fa44d23713625c2025d787a01d1d563896c50ce2124838e039bde2",
+      "local_files": [
+        "controller/plugin_read.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "controller/pricing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "6e914ab396f35b151bef9d491bf0425385e3c673f8328a4a48e6a7f91ba5dfde",
+      "local_sha256": "e80787d673f5af062a29ca0f1bfb25e15b61eb66e9719ffb765d1172b16cc679",
+      "local_files": [
+        "controller/pricing.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "controller/relay.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "87b5d00d0405600474104470b67ad66e19bb1c5a"
+      ],
+      "upstream_sha256": "60f5050413de9963e25192eb45287089e815bf4863b6586049ed8f971ac74e33",
+      "local_sha256": "f7f7efa877c81e25bad372b0ef0e8e83113859bb466adcd125d30b4a34858bff",
+      "local_files": [
+        "controller/relay.go"
+      ],
+      "category": "relay",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "任务预扣失败保留本机错误来源、禁止重试和日志策略。",
+      "compatibility_risk": "保留严格钱包预扣和已有错误净化，不能误判为供应商故障。"
+    },
+    {
+      "path": "controller/relay_task_plugin_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "87b5d00d0405600474104470b67ad66e19bb1c5a"
+      ],
+      "upstream_sha256": "a704f0cf6d8ecf4d3bad469de83df34668530f7c5c18477374c62b3fe400f3fb",
+      "local_sha256": "b5f6d893c1e88df9f925f3951ec095a106639b6eabc0c001a4a9772e9e7041d1",
+      "local_files": [
+        "controller/relay_task_plugin_test.go"
+      ],
+      "category": "relay",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "任务预扣失败保留本机错误来源、禁止重试和日志策略。",
+      "compatibility_risk": "保留严格钱包预扣和已有错误净化，不能误判为供应商故障。"
+    },
+    {
+      "path": "controller/responses_websocket_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "75c398569f41b81d8a842abee7af00354e27665a"
+      ],
+      "upstream_sha256": "c8a4eb23d7002f25038cf87e72dc464be51d25f8d88b5af089c0eb498a9920b1",
+      "local_sha256": "ad7dfa40dca99507ee62416a3946979b6084d8a75a3a3db19b0168e9549a748e",
+      "local_files": [
+        "controller/responses_websocket_test.go"
+      ],
+      "category": "responses-ws",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "首响应计时排除纯元数据事件。",
+      "compatibility_risk": "保留每个 create 的路由观测和入站字段校验。"
+    },
+    {
+      "path": "controller/setup.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e38e883f78fb60ab6c107146f6055ca72a13a627"
+      ],
+      "upstream_sha256": "f269d31250e92fdbde3bd846fc5e90be6c93f63f9114d1991d7bad49af02168d",
+      "local_sha256": "b948069a6c06e11c6f8cc71455c3d8b3c9152ab5443d5bc0c532e4248f296340",
+      "local_files": [
+        "controller/setup.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "controller/task_plugin.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "eb06252245089c8e35a9645549da059d6adf198eac3cb4d7112d06396fd4d60e",
+      "local_sha256": "eb06252245089c8e35a9645549da059d6adf198eac3cb4d7112d06396fd4d60e",
+      "local_files": [
+        "controller/task_plugin.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "controller/task_plugin_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "56ca511b641c531c5dd83d5fbbb39ee253623c688b6d315de6578f77536fa9fd",
+      "local_sha256": "d0350995f149de64d93d12dd6398062b90c78a6849fdb35475045a445b7f522d",
+      "local_files": [
+        "controller/task_plugin_test.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "electron/package-lock.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "6b42739597f2a753bde67c6558243845134af979"
+      ],
+      "upstream_sha256": "76c2d6ae1528b1ae2f3a99b3b7cda66020966affec61ea88ed83bbd2244fe857",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "distribution",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "Electron 开发依赖升级。",
+      "compatibility_risk": "只构建 Go 服务和 Vue Web。"
+    },
+    {
+      "path": "middleware/access_token_routes.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "3fee805c486946ffc1c62a5bfd2a5ad0e488957ade6700969af9c812bade50d0",
+      "local_sha256": "335114dccc05484ba26045cc93ba85f8051690ff09a928d356f260b6022fb8e3",
+      "local_files": [
+        "middleware/access_token_routes.go",
+        "middleware/access_token_extensions.go"
+      ],
+      "category": "dashboard",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "控制台写入支持 POST 别名，与原有处理链共享权限与审计。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "middleware/audit.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "19c7d630cf5737f6bce51a8cfab7d60d6221faacddd5a4e4f8e89b1c8e51fe23",
+      "local_sha256": "e209030e3de22155cd05cb0b00183595d0cb5cd3781caf866fbc0622ef15db2e",
+      "local_files": [
+        "middleware/audit.go",
+        "middleware/access_token_extensions.go"
+      ],
+      "category": "dashboard",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "控制台写入支持 POST 别名，与原有处理链共享权限与审计。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "middleware/cache.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2b3f3b41ec9757064e11738a62e61c6490b954f3"
+      ],
+      "upstream_sha256": "7a2b8b42406b26657a9213ee977eb0bccc87412a01a3da2f0545eee64f9efbac",
+      "local_sha256": "7a2b8b42406b26657a9213ee977eb0bccc87412a01a3da2f0545eee64f9efbac",
+      "local_files": [
+        "middleware/cache.go",
+        "main_web_assets_test.go"
+      ],
+      "category": "dashboard",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "控制台 HTML 禁止存储，区分入口、静态文件与 API。",
+      "compatibility_risk": "保留 Vue Brotli 静态资源及退役前缀 404。"
+    },
+    {
+      "path": "middleware/distributor.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "5b9c4c5554453a6f9873b9fb97bc0bcdb5d9c7c552adc2023accc5c4e996d2ca",
+      "local_sha256": "6c2d3cc2598a6702329dac03bd91b885c22683b4d714a93e0b6a160461f8b880",
+      "local_files": [
+        "middleware/distributor.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "middleware/task_plugin.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "3a1892e3ed8cc1ff94b7fc7b559b11e49e3ecfc108eea6416ad1ef8650f597dd",
+      "local_sha256": "8a4f3070964082bf55ca2fec7dc30cebb17b63f7c76557a5af3f753f76187b9a",
+      "local_files": [
+        "middleware/task_plugin.go",
+        "service/route_request.go",
+        "controller/channel-test.go"
+      ],
+      "category": "task-plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "沿用已抽到服务层的任务端点查找，渠道测试直接复用。",
+      "compatibility_risk": "手工探测按模型和插件路由判断，不把未支持当成渠道故障，自动巡检不提交异步任务。"
+    },
+    {
+      "path": "model/ability.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed",
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "00632a87bac359e771a8474bbd8a445cd84b89a2b98c72af476e828b42b35873",
+      "local_sha256": "3ff8a85679bd99688400da7a6cde1929220a6122e43e67d34988d25a8c489278",
+      "local_files": [
+        "model/ability.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "model/channel.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2f5262d56c07c3735c92f230484757e62d068005"
+      ],
+      "upstream_sha256": "589d4cd16767007af7c508c9b718cf43c417820e793981552ff1242b031c4b78",
+      "local_sha256": "a04eabbf42444335cfaffb1f1dc2d0d512bfcb66e7d396b7f6b50dd95f36ab6e",
+      "local_files": [
+        "model/channel.go",
+        "controller/channel_upstream_filter.go",
+        "scripts/testing/database.py"
+      ],
+      "category": "channel",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "标签模式以命中的标签为单位分页并展开渠道。",
+      "compatibility_risk": "保留实验室与上游筛选、单 Key 和凭据投影。"
+    },
+    {
+      "path": "model/channel_cache.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "32ce8e9914e5d767d2dfe8b10cbbf51150607db8"
+      ],
+      "upstream_sha256": "00ffe5e471dc897ec904291f87750dd533576a9b2baff49e9d2090b7dedb9837",
+      "local_sha256": "a6405d03e574f25860e4280d6663113f476d4f37b589211d26d964ea6f17ec00",
+      "local_files": [],
+      "category": "routing",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "按业务组和优先级分桶的渠道缓存排序优化。",
+      "compatibility_risk": "本地由 Token 自动或顺序路由选择渠道，无对应排序桶。"
+    },
+    {
+      "path": "model/channel_constraint_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "32ce8e9914e5d767d2dfe8b10cbbf51150607db8"
+      ],
+      "upstream_sha256": "c7ce2046ba146d37078912d223846ff3e30c9426dc9bdb3a686925c823a2c5dd",
+      "local_sha256": "1c1f8a3c5981b58f281ca48705217e009994aa335c0efc9597161cc54274f6dc",
+      "local_files": [],
+      "category": "routing",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "按业务组和优先级分桶的渠道缓存排序优化。",
+      "compatibility_risk": "本地由 Token 自动或顺序路由选择渠道，无对应排序桶。"
+    },
+    {
+      "path": "model/model_pricing_config.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed",
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "2156cf44b026b14df0f785550dfb62a182de049bf1e0c6e1d5e063f624cf0fd1",
+      "local_sha256": "f6527a05039aa9b5631c7f0350ace36dee215bc5c4d26ef5dc935e2f8bcbe7bb",
+      "local_files": [
+        "model/model_pricing_config.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "model/option.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e38e883f78fb60ab6c107146f6055ca72a13a627"
+      ],
+      "upstream_sha256": "76f7a6e7968ac8ffb15a2e54c9bd9d30fd6e8c272e1818ac96ea61440233ed65",
+      "local_sha256": "46d844b0b7efc5fea511c808e89caa4d03b825d5ed05482156242e262a6c541d",
+      "local_files": [
+        "model/option.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "model/pricing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e38e883f78fb60ab6c107146f6055ca72a13a627",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed",
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "9663d48c4138923499f9f0b367c31f83254e43d7bc87286994041ae9335bf040",
+      "local_sha256": "f8c8dc357384880c87800e27685fcb97048c76d9f0b35fe48a71e6cd453213b5",
+      "local_files": [
+        "model/pricing.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go",
+        "model/channel_plugin_credential.go",
+        "service/route_candidates.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "普通报价区分未配置、显式零价与自用模式。任务用量按插件标识提供，公开端点与 Token 目录按绑定及有效路由解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "model/pricing_scope.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed",
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "ca43bb087b8c154977ff36b5db153495626da97617d85abac7626000365b1dd0",
+      "local_sha256": "a05763be3500f0a210b0101adf4db9ce08b74423008b3a9649374919473c01de",
+      "local_files": [
+        "model/pricing_scope.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "model/pricing_usage_schema_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "e38e883f78fb60ab6c107146f6055ca72a13a627",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "7609574e56b07c60e12efdc02eeced344112f41fa9ed6839c83b65710797a868",
+      "local_sha256": "e2f970143583ebb04dfa028503bb70b6c13edf82b7ab8a1630eeeba8c43ab2a4",
+      "local_files": [
+        "model/pricing_usage_schema_test.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "pkg/billingexpr/billingexpr_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "6e09a07d5d008dfbea1161bbb61e5359cd364b13bab1c9f4fd1a96b76d92b46d",
+      "local_sha256": "41748b7a6df353759a78317a829b62aae1114ddbdd1377fe1062cee8e7694cdd",
+      "local_files": [
+        "pkg/billingexpr/billingexpr_test.go"
+      ],
+      "category": "billing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "表达式增加 holiday(\"CN\") 和日历缺失提示。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "pkg/billingexpr/compile.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "c10142b98398f96803944805b35fbc3387b73c999ac2874bb31c236bc3977a8a",
+      "local_sha256": "c10142b98398f96803944805b35fbc3387b73c999ac2874bb31c236bc3977a8a",
+      "local_files": [
+        "pkg/billingexpr/compile.go"
+      ],
+      "category": "billing",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "表达式增加 holiday(\"CN\") 和日历缺失提示。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "pkg/billingexpr/expr.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "d8aeb1bcf32edbc6daae7c762b82b71aae2abcffef73d21de71c34ff28e35744",
+      "local_sha256": "05e5dc77191f5dbae8e18614bfa3be94039ecad17e5cb8434ba104754cc19804",
+      "local_files": [
+        "pkg/billingexpr/expr.md"
+      ],
+      "category": "billing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "表达式增加 holiday(\"CN\") 和日历缺失提示。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "pkg/billingexpr/holiday-cn.json",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "37f33d7f35417873c1c0a7dcd3686cc3ba10ecc49ef788ee9d63c511630b336c",
+      "local_sha256": "37f33d7f35417873c1c0a7dcd3686cc3ba10ecc49ef788ee9d63c511630b336c",
+      "local_files": [
+        "pkg/billingexpr/holiday-cn.json"
+      ],
+      "category": "billing",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "表达式增加 holiday(\"CN\") 和日历缺失提示。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "pkg/billingexpr/holiday.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "9382acf109bae3c8c2f4619e2ede5a8e71dc02cf46ee0865ce6ef5a7bdceb259",
+      "local_sha256": "9382acf109bae3c8c2f4619e2ede5a8e71dc02cf46ee0865ce6ef5a7bdceb259",
+      "local_files": [
+        "pkg/billingexpr/holiday.go"
+      ],
+      "category": "billing",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "表达式增加 holiday(\"CN\") 和日历缺失提示。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "pkg/billingexpr/run.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "d0d7f8384103a0feb25ea4d3eb65abc83689b94c3a7f82512ece80bb58026c9f",
+      "local_sha256": "d0d7f8384103a0feb25ea4d3eb65abc83689b94c3a7f82512ece80bb58026c9f",
+      "local_files": [
+        "pkg/billingexpr/run.go"
+      ],
+      "category": "billing",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "表达式增加 holiday(\"CN\") 和日历缺失提示。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "pkg/jsplugin/routing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "80c65a88306295d6c829657101c8ff9b46681bea"
+      ],
+      "upstream_sha256": "1e940d44a95cf8ea90ab5cc6523cf866e4ae52d388771a348452878f7f5d6aa7",
+      "local_sha256": "1e940d44a95cf8ea90ab5cc6523cf866e4ae52d388771a348452878f7f5d6aa7",
+      "local_files": [
+        "pkg/jsplugin/routing.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "pluginkit/v1.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ec2452faf70d9e509802b74db01022f671c55d7e"
+      ],
+      "upstream_sha256": "e4a3ba198cc995be57407077945a225b32101351556ac816b4dd45aaaa130ecd",
+      "local_sha256": "1277001dbe88a52ba3a8aebe262d947998573618f4db0f6099598d021a70115e",
+      "local_files": [
+        "pluginkit/v1.md"
+      ],
+      "category": "plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "说明内置回复检查的关闭条件、试运行与无法读取响应时的行为。",
+      "compatibility_risk": "保留单节点无等待并发和本地插件合同。"
+    },
+    {
+      "path": "plugins/doubao_responses_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "51e3b48e0c4a437403e8363d837457bcc1096a51",
+        "211c37e8eb17dca3e315763ade37d08476476556",
+        "f8c61286e451c44d2f0020d2155593b506647bea"
+      ],
+      "upstream_sha256": "7364ed0c17d750ca3aa4b887306d227bec1c04fa88b9d25cc8b0ca491c78eeb6",
+      "local_sha256": "081942dd52a8fccb227cea23d16c5b8e059cff934962c7cd356d8c407077f994",
+      "local_files": [
+        "plugins/doubao_responses_test.go"
+      ],
+      "category": "doubao",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "支持 Seedance 2.5 Flash、2.6 和 2.6 Flash、Seedream 5.5 大图，保留图层元数据。",
+      "compatibility_risk": "沿用本地任务渠道和结算规则，未解决的张数差异见 WAITING_UPSTREAM.md。"
+    },
+    {
+      "path": "plugins/embed.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ec2452faf70d9e509802b74db01022f671c55d7e"
+      ],
+      "upstream_sha256": "09d7d3bee419511618a6fac370c17ee662814e898d4e228b0b40239fe7062dc1",
+      "local_sha256": "09d7d3bee419511618a6fac370c17ee662814e898d4e228b0b40239fe7062dc1",
+      "local_files": [
+        "plugins/embed.go"
+      ],
+      "category": "request-plugin",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "通过加载实例识别内置插件，同名用户插件仍按其自身配置执行。",
+      "compatibility_risk": "仅在原生内置回复检查关闭时跳过。"
+    },
+    {
+      "path": "plugins/tasks/doubao/plugin.js",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "51e3b48e0c4a437403e8363d837457bcc1096a51",
+        "211c37e8eb17dca3e315763ade37d08476476556",
+        "f8c61286e451c44d2f0020d2155593b506647bea"
+      ],
+      "upstream_sha256": "73c3c8c1b9bba9d45ef88d5184602f9c602e6becfa988b02d38bd44c91577306",
+      "local_sha256": "73c3c8c1b9bba9d45ef88d5184602f9c602e6becfa988b02d38bd44c91577306",
+      "local_files": [
+        "plugins/tasks/doubao/plugin.js"
+      ],
+      "category": "doubao",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "支持 Seedance 2.5 Flash、2.6 和 2.6 Flash、Seedream 5.5 大图，保留图层元数据。",
+      "compatibility_risk": "沿用本地任务渠道和结算规则，未解决的张数差异见 WAITING_UPSTREAM.md。"
+    },
+    {
+      "path": "relay/channel/ollama/stream.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "cc37ebce74bf5f80827ca8c9e9aed88b6ceaef96"
+      ],
+      "upstream_sha256": "25ffa7414e15e014546bbb6cc0372554a6656b336e426d2124054e05b570b4ea",
+      "local_sha256": "25ffa7414e15e014546bbb6cc0372554a6656b336e426d2124054e05b570b4ea",
+      "local_files": [
+        "relay/channel/ollama/stream.go"
+      ],
+      "category": "relay",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Ollama 和 Gemini 的工具调用保留截断终态。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/channel/ollama/stream_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "cc37ebce74bf5f80827ca8c9e9aed88b6ceaef96"
+      ],
+      "upstream_sha256": "39346200440219ae9dda9251389cf036724a5099e6e96d2127b30081372f6a92",
+      "local_sha256": "ed1d5c920e8586bc3980fe0cb300e4f824a32eadf513ec5e4a1a67ee8854d1f3",
+      "local_files": [
+        "relay/channel/ollama/stream_test.go"
+      ],
+      "category": "relay",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Ollama 和 Gemini 的工具调用保留截断终态。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/channel/openai/stream_first_response_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "721a431f2c59d8f69b0f5121c6e965427b05dceb"
+      ],
+      "upstream_sha256": "2fe7bf93ab212ff31b11d54ff4b88a67b3a20bdd262bf9a9464a60d7636fce7d",
+      "local_sha256": "2fe7bf93ab212ff31b11d54ff4b88a67b3a20bdd262bf9a9464a60d7636fce7d",
+      "local_files": [
+        "relay/channel/openai/stream_first_response_test.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保持工具调用增量、参数数字精度及拒绝输出。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/chat_completions_via_responses.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "2edcbe48779bea9de4ac8288ba3b9533c8cb6903ac3b6d8b711e493446708cb6",
+      "local_sha256": "6ffa118c3074432414e7d6b8c04c42c01302d633fcae05d8f2516dfd9a5366bc",
+      "local_files": [
+        "relay/chat_completions_via_responses.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/chat_completions_via_responses_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "e95cab7167fcedecf6515a8ceb9df23a75fd4f5078f9050a0fd388034420d1d3",
+      "local_sha256": "e95cab7167fcedecf6515a8ceb9df23a75fd4f5078f9050a0fd388034420d1d3",
+      "local_files": [
+        "relay/chat_completions_via_responses_test.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/claude_handler.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "35faba25cfcef515faee0a35a2f235659dca1995db26d64dcf556fdea6582fbc",
+      "local_sha256": "5e5fb198364a1cdd3a4cb20a8bc3a6aecaf6707576023804cdf56f73926012b6",
+      "local_files": [
+        "relay/claude_handler.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/common/relay_info.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7",
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "9e33d944baa29388c91ecf4d33782807ad0603ca467fb9f0897c83ef93b77c86",
+      "local_sha256": "3eb6de01bb4f85fcfd3efa39800f904834c3144bc167b317e1c6245b0f83d73a",
+      "local_files": [
+        "relay/common/relay_info.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/compatible_handler.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "4b15d68b52b9bff01b1d1b89c4e16df6511a4f92c4991f0875b1b963685858c3",
+      "local_sha256": "0392b1daace3247f04197d5c9ca046ffb4a68d2ed96b9f9748f34afcce42c742",
+      "local_files": [
+        "relay/compatible_handler.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/gemini_handler.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "fdafc395a4441a12202867e4e46175dac562d3d2ef067f05892a13ed2f75d897",
+      "local_sha256": "fdafc395a4441a12202867e4e46175dac562d3d2ef067f05892a13ed2f75d897",
+      "local_files": [
+        "relay/gemini_handler.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/helper/price.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "af8fa70059808a2aaafa9b0197f17edad80449c3a303834e4413ec912ed3c8e0",
+      "local_sha256": "810f58f28f7fc86675cc976629797ee1613c30c8ff3aa0ba3d1cab3e59380cb3",
+      "local_files": [
+        "relay/helper/price.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "relay/prompt_cache.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "85b7eada18efec2069fa5f74037d84157e1ec59ac69258be7f748efc1abcdf48",
+      "local_sha256": "f27ea4015d24ec1b74fa9488e755cbedc3ff1bf810159e7159ca7065188a6765",
+      "local_files": [
+        "relay/prompt_cache.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/relay_task.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "f3a8c1d1f2fdf1211807e6ebf0fdb2ca98ea1b7907ea9989226c64e217fe0d21",
+      "local_sha256": "c3f0451975a22decdeac27b46b584fa01f69f9f0c442f84afe7c6b7d0293a9bf",
+      "local_files": [
+        "relay/relay_task.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "relay/requestplugin/media.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "9fd2b450fc1704a7c429abe078403ec76b760071"
+      ],
+      "upstream_sha256": "f3fd1b7d3f53014b366a43cea7f78e957536583105ab54740fa753886547addb",
+      "local_sha256": "f3fd1b7d3f53014b366a43cea7f78e957536583105ab54740fa753886547addb",
+      "local_files": [
+        "relay/requestplugin/media.go"
+      ],
+      "category": "request-plugin",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "内联媒体扫描复用 MoeGo，关闭内置回复检查时跳过相应缓冲。",
+      "compatibility_risk": "保留插件声明范围、媒体读取授权和渠道错误脱敏。"
+    },
+    {
+      "path": "relay/requestplugin/relay.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "9fd2b450fc1704a7c429abe078403ec76b760071"
+      ],
+      "upstream_sha256": "3cf0b2f7889fed4610c119289206f1e8a9e15929bdc6338ab0226084fd8338eb",
+      "local_sha256": "40233665d8b064a25bb9f7e83d519f29952f055bf580c54525d1832edcf86035",
+      "local_files": [
+        "relay/requestplugin/relay.go"
+      ],
+      "category": "request-plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "内联媒体扫描复用 MoeGo，关闭内置回复检查时跳过相应缓冲。",
+      "compatibility_risk": "保留插件声明范围、媒体读取授权和渠道错误脱敏。"
+    },
+    {
+      "path": "relay/requestplugin/reply.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ec2452faf70d9e509802b74db01022f671c55d7e"
+      ],
+      "upstream_sha256": "8c3a1b5fe29e1c0e285f30183fa880a88d1e17ff59b945f7e87268039c126643",
+      "local_sha256": "afacbf100acee9987f43288c9453072e9b3e1843b600280397aa7d901164d8f0",
+      "local_files": [
+        "relay/requestplugin/reply.go"
+      ],
+      "category": "request-plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "内联媒体扫描复用 MoeGo，关闭内置回复检查时跳过相应缓冲。",
+      "compatibility_risk": "保留插件声明范围、媒体读取授权和渠道错误脱敏。"
+    },
+    {
+      "path": "relay/requestplugin/report.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "9fd2b450fc1704a7c429abe078403ec76b760071"
+      ],
+      "upstream_sha256": "bf0210ccd879bc88cc4d27faa1f8a073bac1845c180cc65646da5653d28b3656",
+      "local_sha256": "aee458104e7bccbb3f118d892cbcb646ec32fb5efa3c5c7a607ef3fc527e5e3c",
+      "local_files": [
+        "relay/requestplugin/report.go"
+      ],
+      "category": "request-plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "内联媒体扫描复用 MoeGo，关闭内置回复检查时跳过相应缓冲。",
+      "compatibility_risk": "保留插件声明范围、媒体读取授权和渠道错误脱敏。"
+    },
+    {
+      "path": "relay/requestplugin/requestplugin_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ec2452faf70d9e509802b74db01022f671c55d7e",
+        "9fd2b450fc1704a7c429abe078403ec76b760071"
+      ],
+      "upstream_sha256": "44d85c5e750eb33621929246aea6440a755cc8c006a16149e4937b791c3c6aab",
+      "local_sha256": "67cc7bd281b246c5418e2f3a066f5548632ae43992d6349a96838161c6495cc4",
+      "local_files": [
+        "relay/requestplugin/requestplugin_test.go"
+      ],
+      "category": "request-plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "内联媒体扫描复用 MoeGo，关闭内置回复检查时跳过相应缓冲。",
+      "compatibility_risk": "保留插件声明范围、媒体读取授权和渠道错误脱敏。"
+    },
+    {
+      "path": "relay/requestplugin/task_report.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "9fd2b450fc1704a7c429abe078403ec76b760071"
+      ],
+      "upstream_sha256": "ab2e6c58ef128f07386c5e2cff7d157e6a5719d21bfa9c5cc37164745b2fc44c",
+      "local_sha256": "42b60458889e10a7a68a2168e1e4a209ebe1599aa102dabd9e464075dbe560a1",
+      "local_files": [
+        "relay/requestplugin/task_report.go"
+      ],
+      "category": "request-plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "内联媒体扫描复用 MoeGo，关闭内置回复检查时跳过相应缓冲。",
+      "compatibility_risk": "保留插件声明范围、媒体读取授权和渠道错误脱敏。"
+    },
+    {
+      "path": "relay/responses_request.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "6485780e75f02607b5c389f4372045daeda34d5d2fc5ddc6bd1e18d951e2dc51",
+      "local_sha256": "6485780e75f02607b5c389f4372045daeda34d5d2fc5ddc6bd1e18d951e2dc51",
+      "local_files": [
+        "relay/responses_request.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/responses_request_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "d65df8cc7a2df0a7d81f4b072e3775cb7b8064e16824df5fdc48cf8793fffff9",
+      "local_sha256": "8e82a1296f999a4d5a76c348b60c99cb746d45500ef0a293ac365c55db063d41",
+      "local_files": [
+        "relay/responses_request_test.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relay/responses_websocket.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "75c398569f41b81d8a842abee7af00354e27665a"
+      ],
+      "upstream_sha256": "d952ad5bc126646041c8de5c4c5aa6dbc4661be55b4c8545ce4b6d159dd41c6c",
+      "local_sha256": "8a6c5f243750763018fcab9892b6979ad377829e584dc34c36c7180c3756b52b",
+      "local_files": [
+        "relay/responses_websocket.go"
+      ],
+      "category": "responses-ws",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "首响应计时排除纯元数据事件。",
+      "compatibility_risk": "保留每个 create 的路由观测和入站字段校验。"
+    },
+    {
+      "path": "relaykit/dto/channel_settings.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7",
+        "c45110eb21932760f03ea7078245322ff98b546c"
+      ],
+      "upstream_sha256": "de2e189a774b4d519c499bc542ded687544569250d09e21686920eca9273e728",
+      "local_sha256": "de2e189a774b4d519c499bc542ded687544569250d09e21686920eca9273e728",
+      "local_files": [
+        "relaykit/dto/channel_settings.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "高级自定义视频端点识别及 Chat 缓存能力覆盖。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/dto/channel_settings_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c45110eb21932760f03ea7078245322ff98b546c"
+      ],
+      "upstream_sha256": "4b73e97f0f5c3752227e78ef99acc24d3a1d46c15a8e3538db53a49e55b9d786",
+      "local_sha256": "4b73e97f0f5c3752227e78ef99acc24d3a1d46c15a8e3538db53a49e55b9d786",
+      "local_files": [
+        "relaykit/dto/channel_settings_test.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "高级自定义视频端点识别及 Chat 缓存能力覆盖。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/dto/openai_request.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1a9a215e71eda35ecc6da49f67af2882a72f30b1",
+        "3597697de64e0b5a58ffb9ade4609c5cddb009e3",
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "864dd01a1a34544b5343c6d34fa0ccb201537cf8299d844e8d1fe6b28496e1e7",
+      "local_sha256": "864dd01a1a34544b5343c6d34fa0ccb201537cf8299d844e8d1fe6b28496e1e7",
+      "local_files": [
+        "relaykit/dto/openai_request.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/dto/openai_response.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "721a431f2c59d8f69b0f5121c6e965427b05dceb"
+      ],
+      "upstream_sha256": "d582adce248ec8cc1a4e5434c2058896fcde9588b88f4aa2f422f44a3611dcdf",
+      "local_sha256": "dab679db1d38496017e6a7bdc874d9f3311f247f7eff43b4a72dc86a151d1ae3",
+      "local_files": [
+        "relaykit/dto/openai_response.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "保持工具调用增量、参数数字精度及拒绝输出。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/convmeta/options.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "daa8f595e6f987b50c950473c3fcfc6bd151b1cc789eeb576467bac6af1dd4a1",
+      "local_sha256": "daa8f595e6f987b50c950473c3fcfc6bd151b1cc789eeb576467bac6af1dd4a1",
+      "local_files": [
+        "relaykit/relayconvert/convmeta/options.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/claude_messages/prompt_cache.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "3597697de64e0b5a58ffb9ade4609c5cddb009e3"
+      ],
+      "upstream_sha256": "50752059a533daec53e4354970af23d311e5b6133f4a32186e39dcc64a14e1a2",
+      "local_sha256": "50752059a533daec53e4354970af23d311e5b6133f4a32186e39dcc64a14e1a2",
+      "local_files": [
+        "relaykit/relayconvert/internal/claude_messages/prompt_cache.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/claude_messages/to_oai_chat_req.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "3597697de64e0b5a58ffb9ade4609c5cddb009e3",
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "7bad2a99b6c689efb4b4ad18bcf6f3d9acde00f47e3bc80a8c97a41c2211fc29",
+      "local_sha256": "7bad2a99b6c689efb4b4ad18bcf6f3d9acde00f47e3bc80a8c97a41c2211fc29",
+      "local_files": [
+        "relaykit/relayconvert/internal/claude_messages/to_oai_chat_req.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/claude_messages/to_oai_responses_req.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "3597697de64e0b5a58ffb9ade4609c5cddb009e3"
+      ],
+      "upstream_sha256": "58cac2a91824c3dbf3001389e8842d17f84c10b702962bf7ba3e817b6e592bbf",
+      "local_sha256": "58cac2a91824c3dbf3001389e8842d17f84c10b702962bf7ba3e817b6e592bbf",
+      "local_files": [
+        "relaykit/relayconvert/internal/claude_messages/to_oai_responses_req.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/gemini_chat/to_oai_chat_resp.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "cc37ebce74bf5f80827ca8c9e9aed88b6ceaef96"
+      ],
+      "upstream_sha256": "12e96d9a6454e71c4d81e29b337822683885326e6038df3345a634dbadfa3bb0",
+      "local_sha256": "12e96d9a6454e71c4d81e29b337822683885326e6038df3345a634dbadfa3bb0",
+      "local_files": [
+        "relaykit/relayconvert/internal/gemini_chat/to_oai_chat_resp.go"
+      ],
+      "category": "relay",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Ollama 和 Gemini 的工具调用保留截断终态。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_chat/to_claude_messages_req.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7",
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "c55aa45e38fa6e6803e891bf4eebc650cb4a027b28bb96a2559830efe0359e21",
+      "local_sha256": "c55aa45e38fa6e6803e891bf4eebc650cb4a027b28bb96a2559830efe0359e21",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_chat/to_claude_messages_req.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_chat/to_claude_messages_resp.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "7c51776dbc214074fd8529e36fb59ad803228e626586f9f7238b5da0ae5768ac",
+      "local_sha256": "7c51776dbc214074fd8529e36fb59ad803228e626586f9f7238b5da0ae5768ac",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_chat/to_claude_messages_resp.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保持工具调用增量、参数数字精度及拒绝输出。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_chat/to_claude_messages_resp_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "7bbf09515f6e5c2d86a0d34b4b43836932d552d86ead1d251c10b30d82e585aa",
+      "local_sha256": "7bbf09515f6e5c2d86a0d34b4b43836932d552d86ead1d251c10b30d82e585aa",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_chat/to_claude_messages_resp_test.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保持工具调用增量、参数数字精度及拒绝输出。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_chat/to_oai_responses_req.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "3597697de64e0b5a58ffb9ade4609c5cddb009e3",
+        "3a4325fe5dd9149f1a051ea75094b734a257967f",
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7",
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "8044222e64ffc61a6c3c06f00a413fa58cf9d7ba2edfbca87ed794428c5583cc",
+      "local_sha256": "8044222e64ffc61a6c3c06f00a413fa58cf9d7ba2edfbca87ed794428c5583cc",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_chat/to_oai_responses_req.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_chat/to_oai_responses_req_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "9399c0f54b5032c7a9931f8ed04216e75441fa43e47b32ee9319b7965532de47",
+      "local_sha256": "be41eb5195cb4bc58e4e78cf155f2ebf6551b682075d5333e3667e19325e7edb",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_chat/to_oai_responses_req_test.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_responses/req_helpers.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1a9a215e71eda35ecc6da49f67af2882a72f30b1"
+      ],
+      "upstream_sha256": "d3f345f162c3070830bce45a5f027e457944eaf6914ffefe5defe39c9992a751",
+      "local_sha256": "d3f345f162c3070830bce45a5f027e457944eaf6914ffefe5defe39c9992a751",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_responses/req_helpers.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_responses/to_claude_messages_req.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "a9ba50701a8ac528338450b56efe8fbdaac85432ee46bbf77c62efa8c0f55de4",
+      "local_sha256": "a9ba50701a8ac528338450b56efe8fbdaac85432ee46bbf77c62efa8c0f55de4",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_responses/to_claude_messages_req.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_responses/to_claude_messages_resp.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bd23b463c1d5d390d812975a8cf4e168361ae46"
+      ],
+      "upstream_sha256": "533e57a4d6f8ec091874afb5f0d3b3a89196af49c1b2cc316ad457c317fd3952",
+      "local_sha256": "454b17e562392c6a605a565b09ac961eaaf34adb4c20b86758ecbe7ffa633278",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_responses/to_claude_messages_resp.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "保持工具调用增量、参数数字精度及拒绝输出。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_responses/to_gemini_chat_req.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "6722808711aeb61a4520433e1b73f1ed10cbbab84e52d31c9005553cad78ff70",
+      "local_sha256": "6722808711aeb61a4520433e1b73f1ed10cbbab84e52d31c9005553cad78ff70",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_responses/to_gemini_chat_req.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_responses/to_oai_chat_req.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "3a4325fe5dd9149f1a051ea75094b734a257967f",
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7",
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "bb7ab81ce7485a424c61b7f582449d893a2d6c1728efd7b0993e8b0282d08123",
+      "local_sha256": "bb7ab81ce7485a424c61b7f582449d893a2d6c1728efd7b0993e8b0282d08123",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_responses/to_oai_chat_req.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oai_responses/to_oai_chat_req_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "5a0b5e40697b04fa7aa08f9c0b440b5f82bcc97f9ba464b41a5a5d6dc53404ec",
+      "local_sha256": "5a0b5e40697b04fa7aa08f9c0b440b5f82bcc97f9ba464b41a5a5d6dc53404ec",
+      "local_files": [
+        "relaykit/relayconvert/internal/oai_responses/to_oai_chat_req_test.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/oaicache/options.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7",
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "e7fd09234cf2b51ea1c63213d7b12e623f83533d7ab44b6a4bb7591b3102da79",
+      "local_sha256": "e7fd09234cf2b51ea1c63213d7b12e623f83533d7ab44b6a4bb7591b3102da79",
+      "local_files": [
+        "relaykit/relayconvert/internal/oaicache/options.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/internal/shared/openai/tool_arguments.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "5aa5be74d24471743e7fe36514436824f29a64ef34eef7a3455e6c460a044515",
+      "local_sha256": "5aa5be74d24471743e7fe36514436824f29a64ef34eef7a3455e6c460a044515",
+      "local_files": [
+        "relaykit/relayconvert/internal/shared/openai/tool_arguments.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保持工具调用增量、参数数字精度及拒绝输出。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/kitutil/json.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bd23b463c1d5d390d812975a8cf4e168361ae46"
+      ],
+      "upstream_sha256": "b12246584a706c7068596a71f044aa46b1bd5b9a4789c6a22909c0489ca713b9",
+      "local_sha256": "b12246584a706c7068596a71f044aa46b1bd5b9a4789c6a22909c0489ca713b9",
+      "local_files": [
+        "relaykit/relayconvert/kitutil/json.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保持工具调用增量、参数数字精度及拒绝输出。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/kitutil/json_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bd23b463c1d5d390d812975a8cf4e168361ae46"
+      ],
+      "upstream_sha256": "aee4f578e7e381db5e1639d1193cfc1b62449dbc3cd33dbf98914182736fb39e",
+      "local_sha256": "aee4f578e7e381db5e1639d1193cfc1b62449dbc3cd33dbf98914182736fb39e",
+      "local_files": [
+        "relaykit/relayconvert/kitutil/json_test.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保持工具调用增量、参数数字精度及拒绝输出。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/request_cache.go",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "dbab440a1c257aef6e6418b2eb83a015c505d81f"
+      ],
+      "upstream_sha256": "43152dda9bf92bb34feb733ae9715c7fc7ab8a88d2b53595382df4d593fd01c4",
+      "local_sha256": "43152dda9bf92bb34feb733ae9715c7fc7ab8a88d2b53595382df4d593fd01c4",
+      "local_files": [
+        "relaykit/relayconvert/request_cache.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/request_cache_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "3597697de64e0b5a58ffb9ade4609c5cddb009e3",
+        "3a4325fe5dd9149f1a051ea75094b734a257967f",
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "9f5c5b33c63b55f1aa294ae29713bb856b79e1704e835cb7d2ada55aa7ecbce2",
+      "local_sha256": "9f5c5b33c63b55f1aa294ae29713bb856b79e1704e835cb7d2ada55aa7ecbce2",
+      "local_files": [
+        "relaykit/relayconvert/request_cache_test.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/request_compat.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "d6061e7f2b4cd626203a0d4707421d58ef6da707c229fd4c81ecd11dca5e3ae1",
+      "local_sha256": "d6061e7f2b4cd626203a0d4707421d58ef6da707c229fd4c81ecd11dca5e3ae1",
+      "local_files": [
+        "relaykit/relayconvert/request_compat.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/request_registry.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "9d045e3a0cc3ad514e6c76d29b5ebc77ced59c36dde31dae88d09fd2153e402b",
+      "local_sha256": "9d045e3a0cc3ad514e6c76d29b5ebc77ced59c36dde31dae88d09fd2153e402b",
+      "local_files": [
+        "relaykit/relayconvert/request_registry.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/request_registry_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5fde6b4f98f591dea6aa0c19eb27c9fb39d6e6e7"
+      ],
+      "upstream_sha256": "c8899e9ba25c203acc96fde41c0937f112a4d976cad1e58c8c8e08c9dfe85c91",
+      "local_sha256": "66e44baf61f276d2d009dee91f856738289350f24d783eb24bcd27d6c919b84b",
+      "local_files": [
+        "relaykit/relayconvert/request_registry_test.go"
+      ],
+      "category": "relaykit",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Chat、Messages、Responses 和 Gemini 转换保留缓存边界、工具历史和媒体语义，按目标处理不兼容字段。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "relaykit/relayconvert/response_registry_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "cc37ebce74bf5f80827ca8c9e9aed88b6ceaef96",
+        "2bd23b463c1d5d390d812975a8cf4e168361ae46"
+      ],
+      "upstream_sha256": "b8cdf5486a687e84db6d8dfcc13d2d419529b3d9dc0a8452c4d4d25e8e81704a",
+      "local_sha256": "b8cdf5486a687e84db6d8dfcc13d2d419529b3d9dc0a8452c4d4d25e8e81704a",
+      "local_files": [
+        "relaykit/relayconvert/response_registry_test.go"
+      ],
+      "category": "relaykit",
+      "status": "absorbed",
+      "disposition": "absorbed",
+      "behavior": "保持工具调用增量、参数数字精度及拒绝输出。",
+      "compatibility_risk": "保留单 Key 和原生转换损失策略，核对真实出站端点及映射后的模型。"
+    },
+    {
+      "path": "router/access_token_scope_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "29fc0603846840b21365ebb40a1f5549d8ec1540b7319e978d458903e74bc740",
+      "local_sha256": "378ff3bf3e13ceee8bb6b69083d1a3fa66b8425d0de8bddf4a270d856ffdc36f",
+      "local_files": [
+        "router/access_token_scope_test.go",
+        "middleware/access_token_extensions.go"
+      ],
+      "category": "dashboard",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "控制台写入支持 POST 别名，与原有处理链共享权限与审计。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "router/api-router.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "3326dd7b57c99b1af8e6a895f8cbfebff854630575fe8d06806abb0a1dfc0765",
+      "local_sha256": "c8ecc2cd7e7be01287cc6052678cce2ceef234431e80abc4cdd04cfa5b71344b",
+      "local_files": [
+        "router/api-router.go",
+        "middleware/access_token_extensions.go"
+      ],
+      "category": "dashboard",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "控制台写入支持 POST 别名，与原有处理链共享权限与审计。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "router/channel-router.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "c8a05183d872abd4db3a5cbec5b4286352f1fae5661261d95d112c95222b6e44",
+      "local_sha256": "67dc2c3be5f796106547e34baf662d6d6f6d9ba90d2dfda5ee5ce60a0d2fe469",
+      "local_files": [
+        "router/channel-router.go",
+        "middleware/access_token_extensions.go"
+      ],
+      "category": "dashboard",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "控制台写入支持 POST 别名，与原有处理链共享权限与审计。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "router/plugin_router_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2b3f3b41ec9757064e11738a62e61c6490b954f3"
+      ],
+      "upstream_sha256": "c72764ebe09df68165f29c21f4ce6fbbb47b7532082cd38aab8a50a677fa19b8",
+      "local_sha256": "cece131d79b68363787caede76058ee8d2498172ac607af28978687c76a83c41",
+      "local_files": [
+        "router/plugin_router_test.go",
+        "main_web_assets_test.go"
+      ],
+      "category": "dashboard",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "控制台 HTML 禁止存储，区分入口、静态文件与 API。",
+      "compatibility_risk": "保留 Vue Brotli 静态资源及退役前缀 404。"
+    },
+    {
+      "path": "router/web-router.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2b3f3b41ec9757064e11738a62e61c6490b954f3"
+      ],
+      "upstream_sha256": "c0c2515baeed661d802ba8c6b8282cfac7cd2cb6152fe337a179f99b4d706efd",
+      "local_sha256": "248cc0d5938188545afb061f6f77563e24163eb4ad06497e92305bfb38a8294d",
+      "local_files": [
+        "router/web-router.go",
+        "main_web_assets_test.go"
+      ],
+      "category": "dashboard",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "控制台 HTML 禁止存储，区分入口、静态文件与 API。",
+      "compatibility_risk": "保留 Vue Brotli 静态资源及退役前缀 404。"
+    },
+    {
+      "path": "service/error.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "87b5d00d0405600474104470b67ad66e19bb1c5a"
+      ],
+      "upstream_sha256": "0c78070dcd23aa0c60f03e8a1c50c3b03e03cb17e1cb147e9b449d015ba8e80f",
+      "local_sha256": "5aab988f8a6ae7ee96616f44b08447590f7168a2b4327f1cb02584650b45aec9",
+      "local_files": [
+        "service/error.go"
+      ],
+      "category": "relay",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "任务预扣失败保留本机错误来源、禁止重试和日志策略。",
+      "compatibility_risk": "保留严格钱包预扣和已有错误净化，不能误判为供应商故障。"
+    },
+    {
+      "path": "service/task_billing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "3721b536b80535befd6f043fb083d097be2917793bea2bc5ceddf6ccf4ab1fda",
+      "local_sha256": "8f7070fce38073226ad3cf68c9fc1ee335b5198a1c98be254a7da00ed473d60a",
+      "local_files": [
+        "service/task_billing.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "setting/billing_setting/builtin_billing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "6cc084d292d3df048aeb1b520000b3f3639801da6a29cdb52c5a7bdd231719e3",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "billing",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游内置计费表达式及其默认价格测试。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "setting/billing_setting/builtin_billing_test.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "e417da8bd16add006740edab378443f5f6f4b47bea53b7cdc515786a1750de6c",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "billing",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游内置计费表达式及其默认价格测试。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "setting/billing_setting/tiered_billing.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ee963670bb9e0329e89f4b01a1302f8e1e813aed"
+      ],
+      "upstream_sha256": "b6e51d80cda996976c3c5778d40699628320ae542d44608b85795d36b8805385",
+      "local_sha256": "c849fef7d4c10cedf29fa1aef6063ba7abb811f4d765a6f64836cac7b936a791",
+      "local_files": [
+        "setting/billing_setting/tiered_billing.go",
+        "model/catalog_prices.go",
+        "service/model_catalog.go"
+      ],
+      "category": "pricing",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "模型发现、预览、任务报价和结算按实际服务方及已启用渠道绑定解析。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "setting/request_plugin_setting/config.go",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "ec2452faf70d9e509802b74db01022f671c55d7e"
+      ],
+      "upstream_sha256": "a86e0266a413f526d64d951223c29b24977861b5fa125403a7e99976c82bc642",
+      "local_sha256": "fe2788f462aca622cd83580d530bb6e1b2a136588d4d6f60aab6d79d475934c7",
+      "local_files": [
+        "setting/request_plugin_setting/config.go"
+      ],
+      "category": "request-plugin",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "内联媒体扫描复用 MoeGo，关闭内置回复检查时跳过相应缓冲。",
+      "compatibility_risk": "保留插件声明范围、媒体读取授权和渠道错误脱敏。"
+    },
+    {
+      "path": "web/bun.lock",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c37c02cfe05342fb68afe7b14b2289a78fdd47e2"
+      ],
+      "upstream_sha256": "fb688e5691e534508204164ef341126e4fb2e03e4a03a7174b0ed075acfb54c5",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "distribution",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 工程 Vitest 依赖升级。",
+      "compatibility_risk": "独立 Vue 工程有自己的工具链和锁文件。"
+    },
+    {
+      "path": "web/package.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c37c02cfe05342fb68afe7b14b2289a78fdd47e2"
+      ],
+      "upstream_sha256": "9807c022ed3fefaaca3a390f21eadbbfaccf0a32033b9197dbd63c548f3853ae",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "distribution",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 工程 Vitest 依赖升级。",
+      "compatibility_risk": "独立 Vue 工程有自己的工具链和锁文件。"
+    },
+    {
+      "path": "web/src/components/command-menu.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1f8965e57d86faa1231e520ddbaac22167224a27"
+      ],
+      "upstream_sha256": "4b5dba5db68d881310f50736ea7a1eb3bc2f2645aa7b526a145d19c12383abe4",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属命令菜单、下拉框或翻译键调整。",
+      "compatibility_risk": "Vue 保留原生组件与本地翻译。"
+    },
+    {
+      "path": "web/src/components/ui/__tests__/combobox.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dd24eaedb0d80deff7b15138cf48877b71b0954e"
+      ],
+      "upstream_sha256": "9d154784657818e26fcfa25e03094466ea6920267e4698795578cc289cbbfd6c",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属命令菜单、下拉框或翻译键调整。",
+      "compatibility_risk": "Vue 保留原生组件与本地翻译。"
+    },
+    {
+      "path": "web/src/components/ui/combobox-input.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "dd24eaedb0d80deff7b15138cf48877b71b0954e"
+      ],
+      "upstream_sha256": "1d917ed9dac2938b1775491bcddee760fbdedb96e6b680cd54ee4d75cf3497dc",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属命令菜单、下拉框或翻译键调整。",
+      "compatibility_risk": "Vue 保留原生组件与本地翻译。"
+    },
+    {
+      "path": "web/src/components/ui/combobox.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "dcdb0c80f578e05ba3f3556b61bcb7158b0e255a8deefb6cd7d9ecfc012b67e2",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属命令菜单、下拉框或翻译键调整。",
+      "compatibility_risk": "Vue 保留原生组件与本地翻译。"
+    },
+    {
+      "path": "web/src/features/auth/passkey/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "a7ba0d66662a9c35d89a5cfb5e4f6913048edfc028ee520385b57ea2aca062c4",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/auth.ts",
+        "frontend/src/api/accountSecurity.ts",
+        "frontend/src/api/personalAccessTokens.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "用户会话、注销、通行密钥、解绑与访问令牌采用对应 POST 写入口。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/channels/__tests__/delete-requests.test.ts",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "2b1ced21e952b5eea627d1b57d68af27da19dd944ea7bdcb04d31cd8d32bd040",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/composables/useAdminChannels.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "渠道删除走 POST 动作，已有批量接口继续复用。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/channels/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "f40adab49d1b624d05da8fc6944ce3c38564515e8b44b4b5b042a4f847b74823",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/composables/useAdminChannels.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "渠道删除走 POST 动作，已有批量接口继续复用。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/channels/components/__tests__/channel-test-dialog-endpoints.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "d40f773cc5d2866b13c5faae0452736bab498727b8f76d38e454a8e8563bcaee",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/channels/ChannelTestModal.vue",
+        "frontend/src/components/console/channels/ChannelTestPickerDialog.vue",
+        "frontend/src/composables/useAdminChannels.ts",
+        "frontend/src/features/channels/lib/plugin-routes.ts",
+        "frontend/src/utils/channelModelMapping.ts",
+        "frontend/src/features/task-plugins/types.ts",
+        "frontend/src/api/createClient.ts",
+        "frontend/src/i18n/locales/zh-CN/server-messages/relay.json",
+        "frontend/src/components/console/channels/__tests__/ChannelTestModal.spec.ts",
+        "frontend/src/features/channels/__tests__/plugin-routes.spec.ts",
+        "frontend/src/api/__tests__/createClient.spec.ts",
+        "frontend/src/composables/__tests__/useAdminChannels.spec.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "手动测试在有效中继端点之外识别插件声明的生图模型和映射目标。不支持的测试标记为跳过，清理失败模型时保留。",
+      "compatibility_risk": "手工探测按模型和插件路由判断，不把未支持当成渠道故障，自动巡检不提交异步任务。"
+    },
+    {
+      "path": "web/src/features/channels/components/dialogs/channel-test-dialog.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "3fb4cc3fb33aae48ffc1ad69170220e7e80763d67bf38942ceeb95be1b94e13b",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/channels/ChannelTestModal.vue",
+        "frontend/src/components/console/channels/ChannelTestPickerDialog.vue",
+        "frontend/src/composables/useAdminChannels.ts",
+        "frontend/src/features/channels/lib/plugin-routes.ts",
+        "frontend/src/utils/channelModelMapping.ts",
+        "frontend/src/features/task-plugins/types.ts",
+        "frontend/src/api/createClient.ts",
+        "frontend/src/i18n/locales/zh-CN/server-messages/relay.json"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "手动测试在有效中继端点之外识别插件声明的生图模型和映射目标。不支持的测试标记为跳过，清理失败模型时保留。",
+      "compatibility_risk": "手工探测按模型和插件路由判断，不把未支持当成渠道故障，自动巡检不提交异步任务。"
+    },
+    {
+      "path": "web/src/features/channels/lib/channel-actions.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "782b307fc2723c2f640a1148b4020f4541485627744c2a84047728969ebe3fe7",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/channels/ChannelTestModal.vue",
+        "frontend/src/components/console/channels/ChannelTestPickerDialog.vue",
+        "frontend/src/composables/useAdminChannels.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道测试识别不支持的模型或路径，跳过项不参与失败模型删除。",
+      "compatibility_risk": "手工探测按模型和插件路由判断，不把未支持当成渠道故障，自动巡检不提交异步任务。"
+    },
+    {
+      "path": "web/src/features/channels/types.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "00c7575d625f0de803899437c2785584bf779568ec8d95a7d9279f9b3d215f3c",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/channels/ChannelTestModal.vue",
+        "frontend/src/components/console/channels/ChannelTestPickerDialog.vue",
+        "frontend/src/composables/useAdminChannels.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "渠道测试识别不支持的模型或路径，跳过项不参与失败模型删除。",
+      "compatibility_risk": "手工探测按模型和插件路由判断，不把未支持当成渠道故障，自动巡检不提交异步任务。"
+    },
+    {
+      "path": "web/src/features/keys/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "2188f2a10437d4cc0623e30ae5189bc9d065586e848196b54514379bdf72c493",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/views/console/KeysView.vue"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "删除 API Key 使用 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/model-pricing/__tests__/editor-currency.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "a6d06465e4ba49ad2ebe8b8d6810495f61a41d216b3f161fc4d5aee428207dd7",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "完整草稿保留继承与显式插件价格，价格保存走 POST，保留版本校验和错误提示。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/model-pricing/__tests__/pricing.test.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "64740b1044d9c721ff6d99989863cc39ab9d2b6949b12993ed94bc5482ceeca8",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "完整草稿保留继承与显式插件价格，价格保存走 POST，保留版本校验和错误提示。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/model-pricing/__tests__/save-errors.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "346569e4c3555da9a438f5cc0ab51a68da0b4e6105d3cc9b36e41cfe18f3a5a7",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "完整草稿保留继承与显式插件价格，价格保存走 POST，保留版本校验和错误提示。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/model-pricing/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "647f2bbfb2517d85b1742f2f370f8585d91a463bb3acc377ae4af365da64afbc",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "完整草稿保留继承与显式插件价格，价格保存走 POST，保留版本校验和错误提示。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/model-pricing/model-pricing-panel.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "0e3224a8a4afce8781ad2a433c6240cb68b194cbf86ee035afa07dd511b2c718",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "完整草稿保留继承与显式插件价格，价格保存走 POST，保留版本校验和错误提示。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/model-pricing/pricing.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "fe0c22a54d18bb1659b14889b08ac027661a8c5b7ca6d506cfba9eb29355f0dc",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "完整草稿保留继承与显式插件价格，价格保存走 POST，保留版本校验和错误提示。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/models/__tests__/metadata-editing.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "620fc1b5b305c2aa39e9631284f39e8e4f2ede3305ec35832fbf1dac74187d6d",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/adminManagement.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "模型、供应商与预填组的删除切换到 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/models/__tests__/model-connections.test.tsx",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "c5f9217ba9229a629056eb1c7070f9c8964a5e9c"
+      ],
+      "upstream_sha256": "655ed8a3b40fa1f8fde445f7aba5d48da830742f9589cea93dd5ac323212bd2e",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/admin/ModelMetadataDrawer.vue",
+        "frontend/src/components/admin/ModelMetadataCell.vue"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "绑定渠道已有类型名称显示，沿用 Vue 类型表。",
+      "compatibility_risk": "沿用 Vue 组件、权限和中英文文案，保留本地交互。"
+    },
+    {
+      "path": "web/src/features/models/__tests__/model-deletion.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "f59568b7fe0f91aed6aac2c6613578f8d05d90d00d4f9c64ee6ba2bc5b83330e",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/adminManagement.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "模型、供应商与预填组的删除切换到 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/models/__tests__/model-listing.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5c74c203955d63725797035e4ea67ec7406af7fb"
+      ],
+      "upstream_sha256": "d18dfb3e999487bac076a80812514eef887d486ec5c85a98e70ebe7dc0f330a2",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/api/pricingConfig.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "普通与服务方价格来源、适用渠道在定价编辑和预览中展示，保留本地元数据表布局。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/models/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "9cc65afa1ee1c1e49cbfe9527b27faf37052b07a97805021452adef661509750",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/adminManagement.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "模型、供应商与预填组的删除切换到 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/models/components/dialogs/missing-models-dialog.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1f8965e57d86faa1231e520ddbaac22167224a27"
+      ],
+      "upstream_sha256": "8be7044a609db6c9bfff46a5c9f06aa5b8bc12a4d852824664613b8b7d905a08",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属命令菜单、下拉框或翻译键调整。",
+      "compatibility_risk": "Vue 保留原生组件与本地翻译。"
+    },
+    {
+      "path": "web/src/features/models/components/drawers/model-mutate-drawer.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1f8965e57d86faa1231e520ddbaac22167224a27"
+      ],
+      "upstream_sha256": "8b0a57b240963c641731cd725b0ee94aff2a5adaf84a6a2ba0e27d2337bdb42e",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "React 专属命令菜单、下拉框或翻译键调整。",
+      "compatibility_risk": "Vue 保留原生组件与本地翻译。"
+    },
+    {
+      "path": "web/src/features/models/components/model-connections.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c5f9217ba9229a629056eb1c7070f9c8964a5e9c"
+      ],
+      "upstream_sha256": "2ad4623a3f625403db877e16c59bf0e492c65b58e9d9efdf721d483ba3f93345",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/admin/ModelMetadataDrawer.vue",
+        "frontend/src/components/admin/ModelMetadataCell.vue"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "绑定渠道已有类型名称显示，沿用 Vue 类型表。",
+      "compatibility_risk": "沿用 Vue 组件、权限和中英文文案，保留本地交互。"
+    },
+    {
+      "path": "web/src/features/models/components/models-columns.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5c74c203955d63725797035e4ea67ec7406af7fb"
+      ],
+      "upstream_sha256": "d16f3ca22c84e58d3bd141208a8e1f43108ecfaf4b7b62f9ac47c381a67505a9",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/api/pricingConfig.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "普通与服务方价格来源、适用渠道在定价编辑和预览中展示，保留本地元数据表布局。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/__tests__/dynamic-price.test.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "b445f0f25592e02efbb36a30d118360a81299934fc3c61b0d7173757fa91b1c3",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/__tests__/model-cards.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "f94235620fd5f84a23cca9c5b7f547a391c6ad6e6e70a35d454d1d93001326b5",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/__tests__/pricing-controls.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "b645d68793903f369c4450de91be8a78b7ecd23d9ffb79dc684971d7a6782e93",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/__tests__/sorting.test.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "b45bce421debba514608f08dc16e2deda90c18ccdaa28904ac76a7ea658a9ece",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/__tests__/task-price-display.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5c74c203955d63725797035e4ea67ec7406af7fb",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "7410f02b875967e51713fb4ce8e0c4cfebb5d275ff4728c5200ef9e612ec2163",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue",
+        "frontend/src/components/console/models/__tests__/ModelPriceItems.spec.ts",
+        "frontend/src/features/pricing/__tests__/classification.spec.ts",
+        "frontend/src/features/pricing/__tests__/reference.spec.ts",
+        "frontend/src/api/__tests__/publicCatalog.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "缺价不显示为免费，显式零价保留数值。分类、排序与详情采用同一报价状态。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/components/cached-price-cell.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "58d5c5ff62b2411dfcbe0e6590503b26bb5425f273116df9182e31684c19e06c",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/components/model-card.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "fdc66e7ed31515fdf67947b290a14d3f8e0f38465184841e71d7b2204c087352",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/components/model-details.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "ef1805b10a67f9ae7edc18b68d42b71a4d06eafd581c00df6d7dd6660bdbcc12",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/components/model-price-cell.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5c74c203955d63725797035e4ea67ec7406af7fb",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "550855bcf13dd106b218dcfdc5d14e87c85f42ca088a4b81a691909f2475cb6a",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/components/pricing-columns.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "b60ed6d459f3d2fb2a58e3e5f0ae3b88ea9d7400776cabf96c2dfc4685eb130c",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/components/pricing-sidebar.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "8bcfb7cc6bd4dd20c17d2909833871e4f5f8cc97e16f6fee0d538eab836eaef2",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/hooks/use-billing-time.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "e154390cf9104a890749add63cc94a2dc51547bbcf671b4676b2a83c5726b968",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/__tests__/billing-expression.test.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "3c8ee88c00714ae68e8955cdc5d52d26edc35947221d0696b82f90063ca5a497",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/billing-expression/README.md",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "5dc9b28b25dd0099c350dcf1b2abcfab89ad213765ee29342b24af6a627e6a72",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/billing-expression/condition-display.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "e744a55ac1b759e4887aa6adffb56f5f3349037fe0de62a626aa4c034751ae0f",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/billing-expression/display.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "988c666a5b6673caeac9522bef635451596307b2745fe6d6201d0a4a108bd671",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/billing-expression/parser.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "948677eef60d05c4c4a3b78a928539ac31186f6282660cf5b727d979754740af",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/billing-expression/runtime.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "e3f129316303450c49c8ac5751368c6635941848e1a3c209054f49085dc1dbd9",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/billing-expression/task-display.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "a41f2cae29eebe4c631a1abcb751571c4a0294d8e7b952093ea9bafabcd9ea3f",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/billing-expression/types.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "5405a51914f009c3e645fb5a56888464cb5e1b4e1ba16edccdc2620e8508b967",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/billing-expression/visual.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "03e37d73cdecb3bfa3a8d11570a5766658a6c554cd32dc5e6552bef261066123",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/billing-mode.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "6dc69527c115312ad21542294f62a795310a9f67baf0bc99fa5645d9d4583994",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/dynamic-price.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "5c74c203955d63725797035e4ea67ec7406af7fb",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "1b8e1de01c06aa71d26f269d4f72b0751632122fa88c150089111ce5c764f288",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/filters.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "eae385896a3480accf192c9e9a81faa805f61fde609a327e6a5f1611c3d7bba1",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/lib/plugin-pricing.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "b671300d8efc9fde2f0a867973fec48ea5d3b335c1f37ecf6cc6e0632347873c",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue",
+        "frontend/src/components/console/log-ui/LogBillingDetail.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/pricing/types.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5"
+      ],
+      "upstream_sha256": "d1e7de22a9ed2b3b68790dd9e72dc3000e550714ea9888a019b64de3583b2729",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/api/publicCatalog.ts",
+        "frontend/src/features/pricing/classification.ts",
+        "frontend/src/features/pricing/reference.ts",
+        "frontend/src/components/console/models/ModelPriceItems.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "价格筛选、展示和参考价区分可用普通价格、插件变体与未配置，沿用 Vue 的分类与排序。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/profile/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "d7687aad4dbff1091ef6f6c1f8598a6a21718821060bb8bab218504a27ccadd7",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/auth.ts",
+        "frontend/src/api/accountSecurity.ts",
+        "frontend/src/api/personalAccessTokens.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "用户会话、注销、通行密钥、解绑与访问令牌采用对应 POST 写入口。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/redemption-codes/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "70ce4adfd1e3824eb9b261d380ae95725f07d3427590c98b983254c3550f2e6a",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/composables/useAdminRedemption.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "兑换码删除使用 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/security/__tests__/account-security.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "575b11048fa820e0991b8c5d6ea31bddc2cb4e1859947f1db70c2897f638a66c",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/auth.ts",
+        "frontend/src/api/accountSecurity.ts",
+        "frontend/src/api/personalAccessTokens.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "用户会话、注销、通行密钥、解绑与访问令牌采用对应 POST 写入口。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/security/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "05e3ef7a3d560b654baf5bc7f39c1f5df966be37edeb12898448d568b7f15eef",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/auth.ts",
+        "frontend/src/api/accountSecurity.ts",
+        "frontend/src/api/personalAccessTokens.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "用户会话、注销、通行密钥、解绑与访问令牌采用对应 POST 写入口。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/security/components/__tests__/access-tokens-card.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "0f2dfadd99d67aa762d4707ee999395a6e7baf9204c1fff5251614705411be77",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/auth.ts",
+        "frontend/src/api/accountSecurity.ts",
+        "frontend/src/api/personalAccessTokens.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "用户会话、注销、通行密钥、解绑与访问令牌采用对应 POST 写入口。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/subscriptions/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "ed3446176b83fe048a29369e2367a1a641cfc53e74e99f99f71ff4248325d082",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "站内订阅套餐写入。",
+      "compatibility_risk": "订阅已退役，无对应 Vue 页面和路由。"
+    },
+    {
+      "path": "web/src/features/subscriptions/components/dialogs/toggle-status-dialog.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "7763b80f1583c7fb3c70fcdca5499e6822e77176ebc672c572a45fdd9450b832",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "站内订阅套餐写入。",
+      "compatibility_risk": "订阅已退役，无对应 Vue 页面和路由。"
+    },
+    {
+      "path": "web/src/features/subscriptions/components/dialogs/user-subscriptions-dialog.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1f8965e57d86faa1231e520ddbaac22167224a27"
+      ],
+      "upstream_sha256": "e68fbc5d49dc6421b2c95964233142cf95bbd7e1db47ce1a3b37183be423a55b",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "站内订阅套餐写入。",
+      "compatibility_risk": "订阅已退役，无对应 Vue 页面和路由。"
+    },
+    {
+      "path": "web/src/features/system-info/__tests__/system-tasks-panel.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "f826d83a1d30ddc8cf2ef8b58c35f25b56f7c1c5450eced6c2dc17a0af66d3d0",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/systemManagement.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "系统任务清理保留筛选参数。单节点不接入实例删除。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-info/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "4f9f6039b48fbbb97855c08aa79032efffc2ae9c65a791d3aa05d231bbb04eef",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/systemManagement.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "系统任务清理保留筛选参数。单节点不接入实例删除。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-settings/__tests__/pricing-sync.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "44364f5e4a618c906464ad167d91526aea0726282f7c3bf7da50baccbe2d4335",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "完整草稿保留继承与显式插件价格，价格保存走 POST，保留版本校验和错误提示。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/auth/custom-oauth/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "0389ec2c6707737960e8f2b62ecacf6393e93d59e0eccf642159bb60deb2bd12",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/systemSettings/CustomOAuthProvidersPanel.vue"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "自定义 OAuth 提供商删除走 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-settings/general/channel-affinity/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "5c2a9be7fdd7f3012ea42353a36212245ff574dfd2b766dae389b1ceebd7b670",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/opsMonitor.ts",
+        "frontend/src/components/console/systemSettings/SystemSettingsMaintenanceActions.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "渠道亲和缓存、磁盘缓存与日志清理使用 POST，保留现有设置表单。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-settings/maintenance/__tests__/log-settings.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "442ac263a62663bed877222ff34fe8e566a5406c86ea26bc3c1560ddcac94bee",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/opsMonitor.ts",
+        "frontend/src/components/console/systemSettings/SystemSettingsMaintenanceActions.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "渠道亲和缓存、磁盘缓存与日志清理使用 POST，保留现有设置表单。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-settings/maintenance/__tests__/performance.test.tsx",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "55abec91ebba7b4a804d82129c5bdea8262c19306917e511ae3e29d80ca33dff",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/opsMonitor.ts",
+        "frontend/src/components/console/systemSettings/SystemSettingsMaintenanceActions.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "渠道亲和缓存、磁盘缓存与日志清理使用 POST，保留现有设置表单。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-settings/maintenance/performance-section.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "56a577087a6f00fcf9742d3c706ad5d2a8722a3386420d8cf921bee3cd16a3e3",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/opsMonitor.ts",
+        "frontend/src/components/console/systemSettings/SystemSettingsMaintenanceActions.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "渠道亲和缓存、磁盘缓存与日志清理使用 POST，保留现有设置表单。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-settings/maintenance/server-log-files.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "303f228645f53ddaacd212ba209758671a6a6deea36099fabc18e62b2ef455a2",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/opsMonitor.ts",
+        "frontend/src/components/console/systemSettings/SystemSettingsMaintenanceActions.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "渠道亲和缓存、磁盘缓存与日志清理使用 POST，保留现有设置表单。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/__tests__/plugin-pricing.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "1452b6ee761b4d1e5311fd1455226986e662dc0c95b9091187a870e73cc8d89d",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按服务方编辑和预览生效价格，保留未编辑的普通价格与原有 Vue 表达式输入方式。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/__tests__/request-simulation.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "f46bb3742857f6fa4ff9c36b1ac6805b9ff2d4e858c250aed07137d627e173cf",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/__tests__/visual-billing-editor.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "6d78afd2120d34914bf1f89878b58e646fcf68a755847c96ac94246aa28e5d6f",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/billing-time-fields.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "8116c259fed2eaf835728697e35f1e97f105435771406f722719f92cbffb06b6",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/model-pricing-core.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "cc8bd29ff1828d7201e587683dcf1062e369f80c19be168fc7638c8f38df56c4",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按服务方编辑和预览生效价格，保留未编辑的普通价格与原有 Vue 表达式输入方式。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/model-pricing-sheet.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "c4df2630a3b4ab92fa896ec34ce729ee5333476e8914d040fb09e23d5f249511",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按服务方编辑和预览生效价格，保留未编辑的普通价格与原有 Vue 表达式输入方式。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/model-pricing-snapshots.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "f3944ed5057e715742f3f3f260f86d4acec4541653ce1a29c40fc766a297d8be",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按服务方编辑和预览生效价格，保留未编辑的普通价格与原有 Vue 表达式输入方式。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/model-ratio-table-columns.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "3b031aa26126846e2cda06f248908778803c66b0cfba4f08fc7ed95f99071c6d",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按服务方编辑和预览生效价格，保留未编辑的普通价格与原有 Vue 表达式输入方式。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/model-ratio-visual-editor.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "0b71f670e4d29245a79db3f2096f7d326446e7fbd1103b2a8712f1d0a62ef4cf",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按服务方编辑和预览生效价格，保留未编辑的普通价格与原有 Vue 表达式输入方式。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/request-simulation.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "1f8965e57d86faa1231e520ddbaac22167224a27",
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "12f959421d90ee2d52cce3b161d41b4ead85a23e88f258b0be8ba2a91165569a",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/task-plugin-pricing-editor.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "ef15ea94d369a568544bf17e98a984de2f6cd6457025be1c8ad1485c6a504492",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按服务方编辑和预览生效价格，保留未编辑的普通价格与原有 Vue 表达式输入方式。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/task-pricing-matrix.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "d7f7af95ed73bb0cf4349daadee9c5b111d9dad029e8c1f21dacc32b2bb015c7",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按服务方编辑和预览生效价格，保留未编辑的普通价格与原有 Vue 表达式输入方式。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/task-usage-pricing-editor.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "ccaa5848ad2fec59c6ce16f277b5a140f8a56fe452bdae636785547458f30c27",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "按服务方编辑和预览生效价格，保留未编辑的普通价格与原有 Vue 表达式输入方式。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/tiered-pricing-editor.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "e7d6b778bff4cced520da806811d43d9defb3d0819887eae345cf1b6689b34ad",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/system-settings/models/visual-condition-tree.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53"
+      ],
+      "upstream_sha256": "6fbe6b544a70f229c6d7e578e8d8a50166bbce3ca55c2d46bc99536bc0d1659a",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/pricing/lib/billing-expression/parser.ts",
+        "frontend/src/features/pricing/lib/billing-expression/runtime.ts",
+        "frontend/src/features/pricing/lib/billing-expression/visual.ts",
+        "frontend/src/components/admin/PricingConditionTree.vue"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "Vue 解析、求值、条件树和覆盖年份提示支持中国节假日，沿用本地表达式编辑器。",
+      "compatibility_risk": "前后端共享同一份日历。按北京时间判断，未覆盖日期返回 false，不自动启用任何模型价格。"
+    },
+    {
+      "path": "web/src/features/system-settings/request-policies/__tests__/routing.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "af2129c01fa8cb4157828ae6fe0f360078a8bfa87fa7d27a201b571d35da4a3b",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/systemSettings/RequestPolicyPanel.vue",
+        "frontend/src/components/console/systemSettings/SystemSettingsMaintenanceActions.vue"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求策略保存和渠道亲和缓存清理切换到 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-settings/request-policies/__tests__/settings.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "f88a2b11cff4233e9a73d6d32fc34d2e6b522153170fcb874a297736d888df83",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/systemSettings/RequestPolicyPanel.vue",
+        "frontend/src/components/console/systemSettings/SystemSettingsMaintenanceActions.vue"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求策略保存和渠道亲和缓存清理切换到 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/system-settings/request-policies/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "5d0a4b69eb319403ebce4078ef4d1aa65f5e3a4421e630798fbe4d4176cf2dd1",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/systemSettings/RequestPolicyPanel.vue",
+        "frontend/src/components/console/systemSettings/SystemSettingsMaintenanceActions.vue"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "请求策略保存和渠道亲和缓存清理切换到 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/task-plugins/__tests__/plugins-table.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "10a5bbf60202b46b2c7081f87ba16e32b925098358ce758c4d3f2bde67e41b85",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/task-plugins/api.ts",
+        "frontend/src/features/task-plugins/__tests__/api.spec.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "任务插件及版本删除走 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/task-plugins/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "944657fb4a0dd9c828422d40e32b88fe1c88b9dfb70585a67aa7f3cc3f4fcf56",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/features/task-plugins/api.ts",
+        "frontend/src/features/task-plugins/__tests__/api.spec.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "任务插件及版本删除走 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/usage-logs/components/__tests__/detail-preview.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "9563334325c3327e4afd58ca5b03667d32a1689ca54232973ceb05597fb5fc0b",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/log-ui/LogBillingDetail.vue",
+        "frontend/src/api/liveContracts.ts",
+        "frontend/src/components/console/log-ui/__tests__/LogBillingDetail.spec.ts",
+        "frontend/src/api/__tests__/liveContracts.spec.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "按原插件标识精确查找任务变体或用量字典，无法匹配时仅显示用量，管理员可查看任务价格来源。",
+      "compatibility_risk": "服务方不匹配时不借用另一服务方的单位，保留日志金额。"
+    },
+    {
+      "path": "web/src/features/usage-logs/components/dialogs/details-dialog.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "1a6239237e010cec3bfca440b82e52e9cbe79805c615d1c028939211808b5e2f",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/log-ui/LogBillingDetail.vue",
+        "frontend/src/api/liveContracts.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "按原插件标识精确查找任务变体或用量字典，无法匹配时仅显示用量，管理员可查看任务价格来源。",
+      "compatibility_risk": "服务方不匹配时不借用另一服务方的单位，保留日志金额。"
+    },
+    {
+      "path": "web/src/features/usage-logs/types.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a"
+      ],
+      "upstream_sha256": "e0dc3719bdde9baff9dfc9d537d536b4b248c36a05d942362817f77f13c4b6f6",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/components/console/log-ui/LogBillingDetail.vue",
+        "frontend/src/api/liveContracts.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "历史用量按服务方标识匹配单位，管理员可查看任务价格来源。",
+      "compatibility_risk": "服务方不匹配时不借用另一服务方的单位，保留日志金额。"
+    },
+    {
+      "path": "web/src/features/users/api.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "d3b273634de6ded46207fafd5f438c38c1c51b47679246412341b4800eac959b",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/adminUserBindings.ts",
+        "frontend/src/composables/useAdminUsers.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "管理员删除与身份解绑保留二次验证并改用 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/users/components/__tests__/step-up-verification.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "dfde30b4f50ee5f2ef3feff570f874636e12167213f0e97fac622c1daea46bf6",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/adminUserBindings.ts",
+        "frontend/src/composables/useAdminUsers.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "管理员删除与身份解绑保留二次验证并改用 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/features/users/components/dialogs/__tests__/user-binding-dialog.test.tsx",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "487ea1da29713f1c1bcade2dd34a7780c3e5566daadad94e1e0558526a9b9277",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/adminUserBindings.ts",
+        "frontend/src/composables/useAdminUsers.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "管理员删除与身份解绑保留二次验证并改用 POST。",
+      "compatibility_risk": "保留旧方法、PAT 范围、二次验证、审计与查询参数，只向仍注册的写操作提供 POST。"
+    },
+    {
+      "path": "web/src/hooks/__tests__/notifications.test.tsx",
+      "upstream_change": "A",
+      "source_role": "upstream",
+      "commits": [
+        "45b004dd4b4f7bcf23b181fe13e12106edcd9b42"
+      ],
+      "upstream_sha256": "019ce10d672d0c14872ffb4ae0270763ec73584f4b8d036e839239a1e8bb15d7",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/stores/announcements.ts",
+        "frontend/src/stores/__tests__/announcements.spec.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "公告已读后由已有 Pinia 状态更新未读数。",
+      "compatibility_risk": "沿用 Vue 组件、权限和中英文文案，保留本地交互。"
+    },
+    {
+      "path": "web/src/hooks/use-notifications.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "45b004dd4b4f7bcf23b181fe13e12106edcd9b42"
+      ],
+      "upstream_sha256": "d6077aca1628efb849dfb5567b331a152d5741088f14e064306321932eca0abe",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/stores/announcements.ts",
+        "frontend/src/stores/__tests__/announcements.spec.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "公告已读后由已有 Pinia 状态更新未读数。",
+      "compatibility_risk": "沿用 Vue 组件、权限和中英文文案，保留本地交互。"
+    },
+    {
+      "path": "web/src/i18n/locales/en.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "9111a8c20c75d3c5ed55370cfc6436394e47ea1fe139ed0837676ee4d3c8ffd7",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/i18n/locales/en/console.ts",
+        "frontend/src/i18n/locales/zh-CN/console.ts",
+        "frontend/src/i18n/modelPricing.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "补充跳过、计价来源、缓存选项和节假日的中英文文案。",
+      "compatibility_risk": "沿用 Vue 组件、权限和中英文文案，保留本地交互。"
+    },
+    {
+      "path": "web/src/i18n/locales/fr.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "960721b0b8b994aebdfcccf52e4093e4b45bc2780d2fcc68965584287c358678",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游其他语言的 React 词典。",
+      "compatibility_risk": "Vue 仅维护简体中文与英文。"
+    },
+    {
+      "path": "web/src/i18n/locales/ja.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "5800cf072964e60c18ff1f68cf188f7ee4b95ccfcee13d0f705f600bb9313932",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游其他语言的 React 词典。",
+      "compatibility_risk": "Vue 仅维护简体中文与英文。"
+    },
+    {
+      "path": "web/src/i18n/locales/ru.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "5aa250c901c268a2b899c62de0ce7b1fa87531b891d8aad4292889ca94b58768",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游其他语言的 React 词典。",
+      "compatibility_risk": "Vue 仅维护简体中文与英文。"
+    },
+    {
+      "path": "web/src/i18n/locales/vi.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "71693b69eb5bd10257f4d57d10ab9e75ae2172d17b578b933eac11bbc7eb3147",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游其他语言的 React 词典。",
+      "compatibility_risk": "Vue 仅维护简体中文与英文。"
+    },
+    {
+      "path": "web/src/i18n/locales/zh-TW.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "7b3484c5905dbcaf9a7ae8ca2f4ff7364087b42addf437a580943ad81b7161d1",
+      "local_sha256": null,
+      "local_files": [],
+      "category": "vue",
+      "status": "skipped",
+      "disposition": "skipped",
+      "behavior": "上游其他语言的 React 词典。",
+      "compatibility_risk": "Vue 仅维护简体中文与英文。"
+    },
+    {
+      "path": "web/src/i18n/locales/zh.json",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "c88f604e426bb52b6b2b5701b2a7521123969e53",
+        "2bca76e42ca5d420dfbede0c9ff7a4bbbdcd5bf5",
+        "a1acc98e90467f2f50c7a88db6f95b87756fcc5a",
+        "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
+      ],
+      "upstream_sha256": "b9abbcf79f5e12edcf2f9b0bc882ca9c1a872f9fa34fcfe8ec7deff1eab3c693",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/i18n/locales/en/console.ts",
+        "frontend/src/i18n/locales/zh-CN/console.ts",
+        "frontend/src/i18n/modelPricing.ts"
+      ],
+      "category": "vue",
+      "status": "adapted_to_vue",
+      "disposition": "adapted_to_vue",
+      "behavior": "补充跳过、计价来源、缓存选项和节假日的中英文文案。",
+      "compatibility_risk": "沿用 Vue 组件、权限和中英文文案，保留本地交互。"
+    },
+    {
+      "path": "web/src/lib/__tests__/server-error-notifications.test.ts",
+      "upstream_change": "M",
+      "source_role": "upstream",
+      "commits": [
+        "def9153f5a2d014e574b9121cfcb010bf553b919"
+      ],
+      "upstream_sha256": "e3977453e00253f48836142772f0e6679ed62482f300493d8af11e47fc20d7b5",
+      "local_sha256": null,
+      "local_files": [
+        "frontend/src/api/pricingConfig.ts",
+        "frontend/src/components/admin/ModelPricingEditor.vue",
+        "frontend/src/components/admin/__tests__/ModelPricingEditor.spec.ts"
+      ],
+      "category": "vue",
+      "status": "partially_absorbed",
+      "disposition": "partially_absorbed",
+      "behavior": "完整草稿保留继承与显式插件价格，价格保存走 POST，保留版本校验和错误提示。",
+      "compatibility_risk": "只使用管理员已配置的价格，按服务渠道和 Token 可见范围投影，不恢复默认价、业务组或内置表达式。"
+    }
+  ]
+}

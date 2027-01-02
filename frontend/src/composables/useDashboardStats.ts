@@ -9,6 +9,7 @@ import {
   type SummaryRange,
   type DashboardScope,
 } from '@/api/dashboard'
+import { getPerformanceSummary } from '@/api/modelMarket'
 import { ApiError } from '@/api/types'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useToast } from '@/composables/useToast'
@@ -16,6 +17,7 @@ import type { FlowPoint } from '@/composables/useDashboard'
 import { useAppStore } from '@/stores/app'
 
 export type StatsRange = 'today' | '7d' | '30d' | 'custom'
+export type StatsMetric = 'consume' | 'requests' | 'tokens' | 'cacheRate'
 
 export interface StatsKpi {
   totalTokens: number
@@ -23,6 +25,8 @@ export interface StatsKpi {
   totalRequests: number
   avgLatency: number | null
   successRate: number | null
+  input_tokens?: number
+  cache_rate_read_tokens?: number
 }
 
 export interface StatsModelRow {
@@ -32,6 +36,8 @@ export interface StatsModelRow {
   requests: number
   share: number
   avgLatency: number | null
+  input_tokens?: number
+  cache_rate_read_tokens?: number
 }
 
 /** One hour of the selected range; `ts` is the bucket start in Unix seconds. */
@@ -40,6 +46,8 @@ export interface HourlyPoint {
   requests: number
   tokens: number
   quota: string
+  input_tokens?: number
+  cache_rate_read_tokens?: number
 }
 
 export interface StatsComparison {
@@ -55,6 +63,13 @@ export interface StatsPeriod {
   flow: FlowPoint[]
 }
 
+export interface SitePerfSummary {
+  avg_latency_ms: number
+  avg_ttft_ms?: number
+  success_rate?: number
+  avg_tps?: number
+}
+
 export function useDashboardStats(
   scope: MaybeRefOrGetter<DashboardScope> = 'self'
 ) {
@@ -67,13 +82,47 @@ export function useDashboardStats(
   const customEnd = ref<string>('')
   const data = ref<StatsPeriod | null>(null)
   const error = ref<string | null>(null)
+  const perfSummary = ref<SitePerfSummary | null>(null)
+  const perfLoading = ref(false)
+  const perfError = ref<string | null>(null)
   const statsRequest = useLatestRequest()
+  const perfRequest = useLatestRequest()
 
   function reset() {
     statsRequest.cancel()
+    perfRequest.cancel()
     loading.value = false
     data.value = null
     error.value = null
+    perfSummary.value = null
+    perfLoading.value = false
+    perfError.value = null
+  }
+
+  async function loadPerfSummary(selectedScope: DashboardScope) {
+    if (selectedScope !== 'all') {
+      perfRequest.cancel()
+      perfSummary.value = null
+      perfLoading.value = false
+      perfError.value = null
+      return
+    }
+    perfLoading.value = true
+    perfError.value = null
+    const result = await perfRequest.run((signal) =>
+      getPerformanceSummary(true, signal)
+    )
+    if (result.stale) return
+    perfLoading.value = false
+    if (!result.ok) {
+      // Retain the last successful performance snapshot on refresh failure.
+      perfError.value =
+        result.error instanceof Error
+          ? result.error.message
+          : t('common.failed')
+      return
+    }
+    perfSummary.value = result.value.summary
   }
 
   function selectedRange(): SummaryRange {
@@ -87,6 +136,7 @@ export function useDashboardStats(
     data.value = null
     const request = selectedRange()
     const selectedScope = toValue(scope)
+    void loadPerfSummary(selectedScope)
     // Serialized via useLatestRequest: rapid range switches abort the older
     // request, and a late response can never overwrite the newer period.
     const result = await statsRequest.run((signal) => {
@@ -117,5 +167,17 @@ export function useDashboardStats(
     data.value = result.value
   }
 
-  return { loading, range, customStart, customEnd, data, error, load, reset }
+  return {
+    loading,
+    range,
+    customStart,
+    customEnd,
+    data,
+    error,
+    perfSummary,
+    perfLoading,
+    perfError,
+    load,
+    reset,
+  }
 }

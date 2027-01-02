@@ -443,9 +443,9 @@ export const metadataApi = {
     input.id
       ? api.put('/api/prefill_group/', input)
       : api.post('/api/prefill_group/', input),
-  deleteModel: (id: number) => api.delete(`/api/models/${id}`),
-  deleteVendor: (id: number) => api.delete(`/api/vendors/${id}`),
-  deleteGroup: (id: number) => api.delete(`/api/prefill_group/${id}`),
+  deleteModel: (id: number) => api.post(`/api/models/${id}/delete`),
+  deleteVendor: (id: number) => api.post(`/api/vendors/${id}/delete`),
+  deleteGroup: (id: number) => api.post(`/api/prefill_group/${id}/delete`),
   setModelStatus: (id: number, status: number) =>
     api.put('/api/models/?status_only=true', { id, status }),
   async preview(locale: string, signal?: AbortSignal) {

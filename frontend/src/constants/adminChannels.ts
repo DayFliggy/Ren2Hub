@@ -289,9 +289,11 @@ export function adminChannelStatusLabelKey(
 }
 
 export function adminChannelResponseTone(
-  responseTime: number
+  responseTime: number,
+  tested = responseTime > 0
 ): 'neutral' | 'success' | 'warning' | 'danger' {
-  if (responseTime <= 0) return 'neutral'
+  if (!tested && responseTime <= 0) return 'neutral'
+  if (responseTime < 0) return 'neutral'
   if (responseTime <= 1_000) return 'success'
   if (responseTime <= 2_000) return 'warning'
   return 'danger'
@@ -299,9 +301,12 @@ export function adminChannelResponseTone(
 
 export function adminChannelResponseText(
   responseTime: number,
-  untestedLabel: string
+  untestedLabel: string,
+  tested = responseTime > 0
 ): string {
-  if (responseTime <= 0) return untestedLabel
+  if (!tested && responseTime <= 0) return untestedLabel
+  if (responseTime < 0) return untestedLabel
+  if (responseTime === 0) return '<1ms'
   if (responseTime < 1_000) return `${responseTime}ms`
   return `${(responseTime / 1_000).toFixed(2)}s`
 }

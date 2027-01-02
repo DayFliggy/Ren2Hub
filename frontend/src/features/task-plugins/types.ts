@@ -151,6 +151,7 @@ export type TaskPluginOption = TaskPluginParts & {
   channelConfig?: RequestPluginConfigSchema
   keyHint?: LocalizedTextValue
   relayPaths?: string[]
+  imageGenerationModels?: string[] | null
   relayRoutes?: PluginRelayRoute[]
   responsesWebsocket?: boolean
   checkKey?: boolean

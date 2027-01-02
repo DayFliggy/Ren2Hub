@@ -18,9 +18,13 @@
 | `GET /api/user/topup/admin/detail/:trade_no`                       | 管理员订单详情；`affiliate` 为订单发出的返利 `{inviter_id, reward_quota, reversed}`，没有发出返利时为 `null`。本人的订单详情 `/api/user/topup/detail/:trade_no` 没有这个字段 |
 | `POST /api/user/topup/admin/affiliate-reversal`                    | 管理员按订单回收返利，见下文“回收返利”；PAT 需要 `billing:write`                                                                                                             |
 | `GET /api/pricing`                                                 | 原生模型价格投影                                                                                                                                                             |
-| `GET/PATCH /api/option/model_pricing`                              | 模型配置读取、版本校验保存                                                                                                                                                   |
+| `GET/PATCH/POST /api/option/model_pricing`                              | 模型配置读取、版本校验保存                                                                                                                                                   |
 | `POST /api/option/model_pricing/{preview,convert}`                 | 草稿辅助操作，不创建请求预留                                                                                                                                                 |
 | `GET /api/log/self`、`GET /api/log/`                               | 用户与管理员用量日志                                                                                                                                                         |
+
+`GET /api/pricing` 按可用渠道返回价格。多服务方模型的 `ordinary_pricing` 表示还有普通请求价格，`price_unavailable` 表示当前范围缺少可用价格，不能按免费展示。管理端定价预览用 `ordinary_channel_ids` 和插件项的 `channel_ids` 标明可用渠道。实际结算以所选渠道及服务方为准，渠道倍率只乘一次。历史任务用量只匹配对应插件的单位，找不到时不借用其他插件的单位，不重算原扣款。
+
+管理员可在[计费表达式](../../pkg/billingexpr/expr.md)中使用 `holiday("CN")`。Go 与 Vue 按北京时间读取同一份离线日历，仅公布的放假日返回真。未覆盖年份返回假，周末规则需单独配置。系统不预设模型价格或表达式。
 
 渠道的 `setting.no_charge_empty_failure` 默认关闭。Chat、Messages、Responses 和 Gemini 生成失败或中断，且没有可计费输出时，开启此项会按零结算并退还预扣。正常空结束、客户端主动断开、业务拒绝或已有输出不自动免扣。默认按实际用量和定价结算。日志 `other.empty_failure` 表示判定结果，实际扣费以记录金额为准。已交付输出后不因末帧异常重放请求。
 

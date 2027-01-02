@@ -2,6 +2,9 @@ import type {
   PluginRelayRoute,
   TaskPluginOption,
 } from '@/features/task-plugins/types'
+import { resolveExposedModelTargets } from '@/utils/channelModelMapping'
+
+export const IMAGE_GENERATION_ENDPOINT_PATH = '/v1/images/generations'
 
 const CONVERTER_LABELS: Record<string, string> = {
   anthropic_messages_to_openai_chat_completions:
@@ -89,4 +92,49 @@ export function enabledPluginRelayPaths(
     return paths
   }
   return option.relayPaths ?? null
+}
+
+/**
+ * Reports whether the channel serves any model (directly in `models` or as a
+ * `model_mapping` redirect target, case- and whitespace-insensitively) that
+ * the bound plugin declares for manual synchronous image-generation tests.
+ */
+export function hasPluginImageGenerationTask(
+  option: Pick<TaskPluginOption, 'imageGenerationModels'> | undefined,
+  modelsCsv: string,
+  modelMapping = ''
+): boolean {
+  const declared = option?.imageGenerationModels
+  if (!Array.isArray(declared) || declared.length === 0) return false
+  const images = new Set(
+    declared
+      .filter((name): name is string => typeof name === 'string')
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean)
+  )
+  if (images.size === 0) return false
+  const candidates = resolveExposedModelTargets(modelsCsv, modelMapping)
+  return candidates.some((name) => images.has(name.trim().toLowerCase()))
+}
+
+/**
+ * Returns the endpoint paths offered in the manual channel-test dialog for a
+ * provider/task plugin channel: enabled relay paths merged with the manual
+ * image-generation endpoint when the channel serves a declared image task
+ * model, or null when unrestricted.
+ */
+export function enabledPluginTestPaths(
+  option: TaskPluginOption | undefined,
+  toggles: Record<string, boolean> | null,
+  channel?: { models: string; model_mapping?: string } | null
+): string[] | null {
+  const paths = enabledPluginRelayPaths(option, toggles)
+  if (!paths || !channel) return paths
+  if (
+    !paths.includes(IMAGE_GENERATION_ENDPOINT_PATH) &&
+    hasPluginImageGenerationTask(option, channel.models, channel.model_mapping)
+  ) {
+    return [...paths, IMAGE_GENERATION_ENDPOINT_PATH]
+  }
+  return paths
 }

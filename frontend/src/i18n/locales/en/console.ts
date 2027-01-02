@@ -571,6 +571,8 @@ export default {
       totalSpend: 'Total spend',
       totalRequests: 'Total requests',
       avgLatency: 'Avg latency',
+      avgTtft: 'Avg TTFT',
+      cacheRate: 'Cache hit rate',
       successRate: 'Success rate',
       modelBreakdown: 'By model',
       modelsTotal: '{n} models',
@@ -580,8 +582,13 @@ export default {
       requests: 'Requests',
       share: 'Share',
       hourlyDist: 'Hourly requests',
+      hourlySpend: 'Hourly spend',
+      hourlyTokens: 'Hourly tokens',
+      hourlyCacheRate: 'Hourly cache rate',
       peakAt: 'Peak at {hour}',
       trendTitle: 'Spend & requests dual trend',
+      tokensTrendTitle: 'Token usage trend',
+      cacheRateTrendTitle: 'Input cache hit rate trend',
       noData: 'No data',
       rangeToday: 'Today',
       range7d: 'Last 7 days',
@@ -589,6 +596,9 @@ export default {
       rangeCustom: 'Custom',
       rangeLabel: 'Stats range',
       trendMode: 'Trend metric',
+      tokensShort: 'Tokens',
+      cacheRateShort: 'Cache rate',
+      sitePerfHint: 'Site-wide 24h performance',
       outOfRange:
         'The selected range exceeds the {days}-day log query limit. Choose a shorter range.',
       recentOutOfRange:
@@ -1402,6 +1412,103 @@ export default {
     syncModelsNone: 'No changes',
     syncModelsRefresh: 'Detect again',
     syncModelsApply: 'Apply selected updates',
+    openaiOrganization: 'OpenAI organization ID',
+    openaiOrganizationHint:
+      'Optional organization header sent to official OpenAI endpoints (e.g. org-...).',
+    batchKeyPrefixToName: 'Append key prefix to batch channel names',
+    batchKeyPrefixToNameHint:
+      'Appends the first 8 characters of each key to the generated channel name when creating multiple channels.',
+    openrouterEnterprise: 'OpenRouter enterprise account',
+    openrouterEnterpriseHint:
+      'Enable if this OpenRouter channel uses an enterprise account with special response formatting.',
+    httpProtocol: 'HTTP protocol',
+    httpProtocolHint:
+      'Auto negotiates HTTP/2 when available. HTTP/1.1 forces multiple keep-alive connections under concurrency.',
+    httpProtocolAuto: 'Auto (prefer HTTP/2)',
+    httpProtocolHttp1: 'HTTP/1.1',
+    http2ConnectionShards: 'HTTP/2 connection shards',
+    http2ConnectionShardsHint:
+      'Spread HTTP/2 traffic across multiple reusable connections to the same upstream origin (1–8).',
+    http2ConnectionShardsDisabledHint:
+      'HTTP/2 connection shards are unavailable when HTTP/1.1 is selected.',
+    forceFormat: 'Force OpenAI response format',
+    forceFormatHint:
+      'OpenAI channels only. Forces responses to conform to standard OpenAI formatting.',
+    thinkingToContent: 'Convert thinking to <think> tags',
+    thinkingToContentHint:
+      'Converts upstream reasoning_content into <think> tags inside message content.',
+    disableTaskPollingSleep: 'Skip async task polling delay',
+    disableTaskPollingSleepHint:
+      'Do not wait one second between polling async tasks on this channel.',
+    toolLossPolicy: 'Cross-protocol tool-loss policy',
+    toolLossPolicyHint:
+      'Controls whether request-phase protocol conversion rejects lossy tool translations. Defaults to allowing conversion.',
+    toolLossPolicyAllow: 'Default (allow lossy conversion)',
+    toolLossPolicySafe: 'Safe (reject semantic tool loss)',
+    toolLossPolicyStrict: 'Strict (reject any lossy conversion)',
+    upstreamModelIgnoredModels: 'Ignored upstream models',
+    upstreamModelIgnoredModelsHint:
+      'Comma-separated exact model names. Prefix with regex: to ignore by regular expression.',
+    upstreamModelIgnoredModelsPlaceholder:
+      'e.g. gpt-4.1-nano, regex:^claude-.*$',
+    passThroughHeaders: 'Pass through request headers',
+    passThroughHeadersHint:
+      'Shortcut for the "*" rule in header overrides. Forwards non-auth client headers (such as Codex or Claude Code headers).',
+    passThroughHeadersInvalidHint:
+      'Fix the Header overrides JSON syntax error before toggling.',
+    passthroughConfirmBodyTitle: 'Enable request body passthrough?',
+    passthroughConfirmBodyIntro:
+      'Enable only when the client and upstream share the same API format and you need to preserve upstream-specific fields. Enabling has these effects:',
+    passthroughConfirmBodyEffect1:
+      'Model mapping and redirects stop taking effect',
+    passthroughConfirmBodyEffect2:
+      'Parameter overrides and system prompts stop taking effect',
+    passthroughConfirmBodyEffect3:
+      'Format conversion is unavailable; clients must send a format the upstream accepts natively',
+    passthroughConfirmBodyAdvancedNote:
+      'Channel-level body passthrough applies to all routes and routes requiring format conversion will fail. Use route-level switches for selective passthrough.',
+    passthroughConfirmHeadersTitle: 'Enable request header passthrough?',
+    passthroughConfirmHeadersIntro:
+      'Forwards client request headers upstream, excluding standard authentication, cookie and transport headers:',
+    passthroughConfirmHeadersEffect1:
+      'Client information such as User-Agent and origin metadata is exposed upstream',
+    passthroughConfirmHeadersEffect2:
+      'Client headers may override gateway defaults and trigger upstream errors',
+    passthroughConfirmHeadersEffect3:
+      'Explicit entries in Header overrides JSON still take priority',
+    passthroughConfirmAck:
+      'Make sure you understand these effects before enabling.',
+    passthroughConfirmAction: 'Enable passthrough',
+    noChargeConfirmTitle: 'Waive charges for failures without output?',
+    noChargeConfirmWarning:
+      'The upstream may still bill you; you cover any resulting loss yourself.',
+    noChargeConfirmAction: 'I understand the risk of loss',
+    statusCodeRiskTitle: 'High-risk status code redirect confirmation',
+    statusCodeRiskDesc:
+      'Status codes 504 (gateway timeout) and 524 (CDN timeout) usually mean the upstream received and started processing the request. Forcing retries carries severe risk.',
+    statusCodeRiskDetected:
+      'Detected new high-risk status code redirect rules:',
+    statusCodeRiskItem1:
+      'Duplicate or multiple billing: most upstreams still bill requests interrupted by a timeout; retries send brand-new requests.',
+    statusCodeRiskItem2:
+      'Severe client timeouts: retrying already timed-out requests multiplies total latency for callers.',
+    statusCodeRiskItem3:
+      'Request backlog and overload: prolonged retries hold connections and concurrency slots, risking cascading failures.',
+    statusCodeRiskCheck1:
+      'I have read and understood the consequences of forcing retries for status codes 504 and 524.',
+    statusCodeRiskCheck2:
+      'I have confirmed the timeouts stem from an upstream bottleneck that cannot be resolved directly.',
+    statusCodeRiskCheck3:
+      'I voluntarily accept all duplicate or multiple upstream billing risks.',
+    statusCodeRiskCheck4:
+      'I voluntarily accept client timeout, request backlog and stability risks.',
+    statusCodeRiskPhrase:
+      'I understand the multiple billing and overload risks',
+    statusCodeRiskConfirm: 'Confirm and save high-risk redirect',
+    chatCacheControl: 'Chat cache breakpoints',
+    chatCacheAuto: 'Detect from mapped model and endpoint',
+    chatCacheOn: 'Supported',
+    chatCacheOff: 'Unsupported',
     noChargeEmptyFailure: 'Waive charges for failures without output',
     noChargeEmptyFailureHint:
       'Enable only if the provider also waives these charges. For streaming and non-streaming Chat, Messages, Responses and Gemini requests, the reservation is refunded if generation fails or is interrupted with no billable output. Normal empty completions, client disconnects, business rule rejections and requests with billable output are not automatically exempt. Empty Bedrock InvokeModel streams may still incur charges.',
@@ -1709,6 +1816,8 @@ export default {
     testStatusIdle: 'Not tested',
     testStatusRunning: 'Testing',
     testStatusSuccess: 'Passed',
+    batchSkipped: 'Skipped {count} unsupported probes for {model}',
+    testStatusSkipped: 'Skipped',
     testStatusFailed: 'Failed',
     testResultMs: '{ms} ms',
     testModelAction: 'Test model {model}',
@@ -1900,6 +2009,27 @@ export default {
     retry: 'Retry',
     emptyTitle: 'No matching channels',
     emptyHint: 'Adjust the search or filters and try again',
+    priorityReorderAction: 'Priority order',
+    priorityReorderTitle: 'Channel priority order',
+    priorityReorderDesc:
+      'Full channel priority order in descending order. Drag, use arrow keys, or pick an explicit position to preview before applying.',
+    priorityReorderRefresh: 'Refresh order',
+    priorityReorderNoChange: 'No priority changes needed',
+    priorityReorderApplied: 'Channel priorities updated',
+    priorityPreviewTitle: 'Pending priority changes',
+    priorityPreviewAction: 'Preview move',
+    priorityPreviewConfirm: 'Apply changes',
+    priorityMoveSource: 'Channel',
+    priorityMoveRelation: 'Position',
+    priorityMoveTarget: 'Target channel',
+    priorityMoveUp: 'Move up',
+    priorityMoveDown: 'Move down',
+    priorityMatchPrev: 'Match previous priority',
+    priorityPosition: {
+      before: 'Before (higher)',
+      after: 'After (lower)',
+      same: 'Same tier',
+    },
     sort: {
       id: 'ID',
       name: 'Name',
@@ -3585,6 +3715,45 @@ export default {
   },
 
   systemSettings: {
+    epayProbe: {
+      title: 'EPay RSA Checkout Probe',
+      gatewayNotice:
+        'Probing sends a test create-order request to the EPay gateway to verify signing and the jump URL (no local order is saved, though the gateway may record an unpaid test order). Response signature verification is always strictly enforced.',
+      action: 'Run probe',
+      probing: 'Probing…',
+      required: 'Probe required before saving',
+      passed: 'Probe passed',
+      failed: 'Probe failed',
+      passedHint:
+        'Gateway checkout creation and signature verification succeeded. You can now save the RSA settings.',
+      mustPassBeforeSave:
+        'Run and pass the EPay RSA probe before saving RSA changes.',
+      codes: {
+        configuration:
+          'Configuration is incomplete or invalid. Check the gateway URL, merchant ID, keys, price, minimum amount, and callback URL.',
+        transport:
+          'Timed out or failed to reach the EPay gateway. Check network connectivity.',
+        gateway:
+          'The EPay gateway rejected the probe order or returned an invalid jump URL.',
+        missing_signature:
+          'The EPay gateway response is missing a signature, which is rejected under strict verification.',
+        invalid_signature:
+          'EPay gateway response signature verification failed. Verify the platform public key.',
+      },
+    },
+    channelMonitor: {
+      title: 'Effective Channel Monitor Settings',
+      enabled: 'Enabled',
+      disabled: 'Disabled',
+      envOverride: 'Env override: {vars}',
+      effectiveInspect: 'Effective inspection',
+      effectiveRecovery: 'Effective recovery',
+      scopeMode: 'Scope mode',
+      concurrency: 'Concurrency',
+      minutesValue: '{value} min',
+      savedValue: 'saved {value}',
+      inheritSaved: 'inherits inspection',
+    },
     statusRefreshFailed:
       'Settings were saved, but the latest site state could not be loaded: {error}. Retry the refresh; you do not need to save again.',
     retryStatusRefresh: 'Retry site refresh',
@@ -3818,6 +3987,9 @@ export default {
       autoTestChannel: 'Auto-test channels',
       channelTestConcurrency: 'Channel test concurrency (1–32)',
       autoTestMinutes: 'Auto-test interval (minutes)',
+      channelRecoveryMinutes: 'Channel auto-recovery interval (minutes)',
+      channelRecoveryMinutesHint:
+        'Non-negative integer; 0 inherits the auto-test interval.',
       passThroughRequest: 'Pass-through request mode',
       thinkingModelBlacklist: 'Thinking model blocklist',
       thinkingModelBlacklistHint:

@@ -12,7 +12,10 @@ import (
 )
 
 func GetPricing(c *gin.Context) {
-	pricing := model.GetPricing()
+	pricing := make([]model.Pricing, 0)
+	for _, item := range model.GetPricing() {
+		pricing = append(pricing, item.ForChannels(nil))
+	}
 	c.JSON(200, gin.H{
 		"success":            true,
 		"data":               pricing,

@@ -50,6 +50,13 @@ export const systemManagementMessages = {
     invalidDate: '请选择过去的有效时间。',
     cleanupCreated: '日志清理任务已创建：{id}',
     continue: '继续',
+    channelTestStats: '测试统计',
+    channelTestStatsSummary:
+      '已测 {tested} · 成功 {succeeded} · 失败 {failed} · 跳过 {skipped} · 不支持 {unsupported}',
+    channelTestStatusChanges: '状态变更',
+    channelTestChangesSummary: '恢复启用 {enabled} · 自动禁用 {disabled}',
+    recoveryFailures: '恢复失败摘要',
+    omittedFailures: '另有 {count} 条失败记录已省略',
   },
   en: {
     activeTasks: 'Active Tasks',
@@ -103,5 +110,13 @@ export const systemManagementMessages = {
     invalidDate: 'Select a valid time in the past.',
     cleanupCreated: 'Log cleanup task created: {id}',
     continue: 'Continue',
+    channelTestStats: 'Test statistics',
+    channelTestStatsSummary:
+      'Tested {tested} · Succeeded {succeeded} · Failed {failed} · Skipped {skipped} · Unsupported {unsupported}',
+    channelTestStatusChanges: 'Status changes',
+    channelTestChangesSummary:
+      'Re-enabled {enabled} · Auto-disabled {disabled}',
+    recoveryFailures: 'Recovery failure summary',
+    omittedFailures: '{count} additional failure records omitted',
   },
 }

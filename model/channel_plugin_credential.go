@@ -3,6 +3,7 @@ package model
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 
 	"github.com/QuantumNous/new-api/common"
@@ -91,7 +92,7 @@ func updateChannelStateAndCache(channelID int, update func(*Channel) error) (*Ch
 		defer channelStatusLock.Unlock()
 	}
 	var channel Channel
-	var keyChanged, statusChanged, written bool
+	var keyChanged, statusChanged, otherChanged, written bool
 	// changes runs update on channel and returns the columns it changed.
 	changes := func() (map[string]any, error) {
 		key, status, otherInfo := channel.Key, channel.Status, channel.OtherInfo
@@ -106,7 +107,7 @@ func updateChannelStateAndCache(channelID int, update func(*Channel) error) (*Ch
 			updates["status"], statusChanged = channel.Status, true
 		}
 		if channel.OtherInfo != otherInfo {
-			updates["other_info"] = channel.OtherInfo
+			updates["other_info"], otherChanged = channel.OtherInfo, true
 		}
 		return updates, nil
 	}
@@ -169,12 +170,7 @@ func updateChannelStateAndCache(channelID int, update func(*Channel) error) (*Ch
 			return nil, false, err
 		}
 	}
-	if keyChanged {
-		CacheUpdateChannelKey(channelID, channel.Key)
-	}
-	if statusChanged {
-		CacheUpdateChannelStatus(channelID, channel.Status)
-	}
+	publishCredentialCache(channelID, &channel, keyChanged, statusChanged, otherChanged)
 	return &channel, written, nil
 }
 
@@ -271,40 +267,87 @@ func channelRelayConfig(ch *Channel) *dto.AdvancedCustomConfig {
 	return plugin.Meta.ChannelRelayConfig(nil, otherSettings.PluginRoutes)
 }
 
-// ProviderChannelEndpointTypesForModel projects the effective endpoints of a
-// type-61 channel bound to a provider plugin after applying per-channel
-// plugin_routes switches. It returns (nil, false) for non-provider or unbound
-// channels so callers keep channel-type defaults.
-func ProviderChannelEndpointTypesForModel(ch *Channel, modelName string) ([]constant.EndpointType, bool) {
-	if ch == nil || ch.Type != constant.ChannelTypeTaskPlugin || ch.Setting == nil {
-		return nil, false
+// ChannelEndpointResolver reads a channel snapshot once for all its advertised
+// models. Never use the settings getters here: they rewrite malformed settings.
+func ChannelEndpointResolver(ch *Channel) func(string) []constant.EndpointType {
+	if ch.Type == constant.ChannelTypeTaskPlugin {
+		return pluginChannelResolver(jsplugin.DefaultRegistry.Generation(), ch.Setting, &ch.OtherSettings)
 	}
-	var setting dto.ChannelSettings
-	if common.UnmarshalJsonStr(*ch.Setting, &setting) != nil {
-		return nil, false
-	}
-	generation := jsplugin.DefaultRegistry.Generation()
-	plugin, ok := generation.Get(setting.TaskPluginKey)
-	if !ok || !plugin.Meta.HasProviderPart() {
-		return nil, false
-	}
-	var otherSettings dto.ChannelOtherSettings
-	if ch.OtherSettings != "" {
-		_ = common.UnmarshalJsonStr(ch.OtherSettings, &otherSettings)
-	}
-	var endpoints []constant.EndpointType
-	if cfg := plugin.Meta.ChannelRelayConfig(nil, otherSettings.PluginRoutes); cfg != nil {
-		endpoints = cfg.SupportedEndpointTypesForModel(modelName)
-	}
-	if len(endpoints) == 0 && plugin.Meta.HasTaskPart() {
-		if _, _, owned := ResolveTaskPluginModel(generation, modelName, plugin.Meta.Models); owned {
-			return common.GetEndpointTypesByChannelType(ch.Type, modelName), true
+	if ch.Type == constant.ChannelTypeAdvancedCustom && ch.OtherSettings != "" {
+		var other dto.ChannelOtherSettings
+		if common.UnmarshalJsonStr(ch.OtherSettings, &other) != nil {
+			return noChannelEndpoints
+		}
+		if other.AdvancedCustom != nil {
+			return other.AdvancedCustom.SupportedEndpointTypesForModel
 		}
 	}
-	if endpoints == nil {
-		return []constant.EndpointType{}, true
+	return nil
+}
+
+func noChannelEndpoints(string) []constant.EndpointType {
+	return []constant.EndpointType{}
+}
+
+// A nil resolver preserves channel-type defaults for unbound channels. A
+// configured channel with no enabled routes explicitly returns zero endpoints.
+func pluginChannelResolver(g *jsplugin.RoutingGeneration, raw, other *string) func(string) []constant.EndpointType {
+	if raw == nil || *raw == "" {
+		return nil
 	}
-	return endpoints, true
+	var setting dto.ChannelSettings
+	if common.UnmarshalJsonStr(*raw, &setting) != nil {
+		return noChannelEndpoints
+	}
+	plugin, ok := g.Get(setting.TaskPluginKey)
+	if !ok {
+		return nil
+	}
+	var settings dto.ChannelOtherSettings
+	if other != nil && *other != "" && common.UnmarshalJsonStr(*other, &settings) != nil {
+		return noChannelEndpoints
+	}
+	toggles := settings.PluginRoutes
+	return func(name string) []constant.EndpointType {
+		return pluginChannelEndpoints(g, plugin, toggles, name)
+	}
+}
+
+func pluginChannelEndpoints(g *jsplugin.RoutingGeneration, plugin *jsplugin.LoadedPlugin, toggles map[string]bool, name string) []constant.EndpointType {
+	meta := plugin.Meta
+	_, declared, owned := ResolveTaskPluginModel(g, name, meta.Models)
+	routes := dto.AdvancedCustomConfig{Routes: jsplugin.ModelRelayRoutes(meta, toggles, name, declared)}
+	endpoints := routes.SupportedEndpointTypesForModel(name)
+	task, explicit := jsplugin.TaskModelBinding(meta, declared)
+	if !owned || !task {
+		return endpoints
+	}
+	if !explicit && len(meta.Protocols) == 0 {
+		if len(endpoints) == 0 {
+			return common.GetEndpointTypesByChannelType(constant.ChannelTypeTaskPlugin, name)
+		}
+		return endpoints
+	}
+	protocols := make([]constant.EndpointType, 0, len(meta.Protocols))
+	for _, claim := range meta.Protocols {
+		if len(claim.Models) > 0 && !slices.Contains(claim.Models, declared) {
+			continue
+		}
+		switch claim.Name {
+		case jsplugin.ProtocolOpenAIImage:
+			protocols = append(protocols, constant.EndpointTypeImageGeneration)
+		case "openai_video":
+			protocols = append(protocols, constant.EndpointTypeOpenAIVideo)
+		case "openai_responses":
+			protocols = append(protocols, constant.EndpointTypeOpenAIResponse)
+		}
+	}
+	for _, ep := range endpoints {
+		if !slices.Contains(protocols, ep) {
+			protocols = append(protocols, ep)
+		}
+	}
+	return protocols
 }
 
 // UpdateScheduledChannelLocked persists a completed scheduled result. update
@@ -362,21 +405,7 @@ func UpdateScheduledChannelLocked(ctx context.Context, channelID int, update fun
 		return &channel, nil
 	}
 	defer BumpSyncTopic(SyncTopicChannels)
-	if keyChanged {
-		CacheUpdateChannelKey(channelID, channel.Key)
-	}
-	if common.MemoryCacheEnabled && (statusChanged || otherChanged) {
-		channelSyncLock.Lock()
-		if cached, ok := channelsIDM[channelID]; ok {
-			updated := *cached
-			updated.Key = channel.Key
-			updated.OtherInfo = channel.OtherInfo
-			channelsIDM[channelID] = &updated
-		}
-		channelSyncLock.Unlock()
-		CacheUpdateChannelStatus(channelID, channel.Status)
-
-	}
+	publishCredentialCache(channelID, &channel, keyChanged, statusChanged, otherChanged)
 	if err := publishChannelRoutingIDs([]int{channelID}); err != nil {
 		return nil, err
 	}
@@ -384,7 +413,7 @@ func UpdateScheduledChannelLocked(ctx context.Context, channelID int, update fun
 }
 
 // SetScheduledChannelStatus applies an automatic status transition to the
-// channel. Call it only inside UpdateScheduledChannelLocked, after checking
+// channel. Call it only under a channel update lock, after checking
 // the key again; a manual disable can never be undone by a plugin.
 func SetScheduledChannelStatus(channel *Channel, status int, reason string) bool {
 	switch status {
@@ -405,4 +434,17 @@ func SetScheduledChannelStatus(channel *Channel, status int, reason string) bool
 	info["status_time"] = common.GetTimestamp()
 	channel.SetOtherInfo(info)
 	return true
+}
+
+func publishCredentialCache(channelID int, channel *Channel, keyChanged, statusChanged, otherChanged bool) {
+	if !common.MemoryCacheEnabled || !(keyChanged || statusChanged || otherChanged) {
+		return
+	}
+	channelSyncLock.Lock()
+	defer channelSyncLock.Unlock()
+	if cached, ok := channelsIDM[channelID]; ok {
+		updated := *cached
+		updated.Key, updated.Status, updated.OtherInfo = channel.Key, channel.Status, channel.OtherInfo
+		channelsIDM[channelID] = &updated
+	}
 }

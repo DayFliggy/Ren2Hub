@@ -257,7 +257,7 @@ async function confirmDelete() {
       await api.post('/api/token/batch', { ids: selected.value })
       toast.success(t('keys.deleted'))
     } else if (deleting.value) {
-      await api.delete(`/api/token/${deleting.value.id}`)
+      await api.post(`/api/token/${deleting.value.id}/delete`)
       toast.success(t('keys.deleted'))
     }
     deleting.value = null

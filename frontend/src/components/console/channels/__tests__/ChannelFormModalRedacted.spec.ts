@@ -97,6 +97,44 @@ async function saveForm() {
 }
 
 describe('redacted channel fields', () => {
+  it.each([
+    { type: 1, hidden: true, visible: false },
+    { type: 1, hidden: false, visible: true },
+    { type: 3, hidden: false, visible: false },
+  ])(
+    'limits cache controls to compatible channels with visible settings ($type, $hidden)',
+    async ({ type, hidden, visible }) => {
+      const save = newSave()
+      const wrapper = mountForm(save, {
+        ...channel,
+        type,
+        redacted_fields: hidden
+          ? channel.redacted_fields
+          : channel.redacted_fields?.filter((field) => field !== 'settings'),
+        settings: hidden
+          ? undefined
+          : JSON.stringify({ chat_cache_control: false, extension: 7 }),
+      })
+      await flushPromises()
+      await openAdvanced()
+      const control = document.body.querySelector<HTMLSelectElement>(
+        'select[aria-label="Chat cache breakpoints"]'
+      )
+      expect(Boolean(control)).toBe(visible)
+      if (control) {
+        expect(control.value).toBe('off')
+        control.value = 'auto'
+        control.dispatchEvent(new Event('change'))
+      }
+      await saveForm()
+      expect(save).toHaveBeenCalledOnce()
+      const settings = save.mock.calls[0]![0].settings
+      if (visible) expect(JSON.parse(settings!)).toEqual({ extension: 7 })
+      else expect(settings).toBeUndefined()
+      wrapper.unmount()
+    }
+  )
+
   const preset = () =>
     [...document.body.querySelectorAll('button')].find(
       (button) =>

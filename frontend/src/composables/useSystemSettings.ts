@@ -4,7 +4,10 @@ import { ApiError } from '@/api/types'
 import { useToast } from '@/composables/useToast'
 import { useAppStore } from '@/stores/app'
 import i18n from '@/i18n'
-import type { SystemOption } from '@/types/systemSettings'
+import type {
+  ChannelMonitorEffective,
+  SystemOption,
+} from '@/types/systemSettings'
 
 export type SystemSettingValue = string | boolean | number
 export type SystemSettingsRawOptions = Record<string, string>
@@ -51,6 +54,7 @@ interface SaveOptionsCallbacks {
 
 // Module-level singleton so multiple consumers share the same fetch
 const _rawOptions = ref<SystemSettingsRawOptions>({})
+const _channelMonitor = ref<ChannelMonitorEffective | null>(null)
 const _configuredSecrets = ref<string[]>([])
 const _loading = ref(false)
 const _loaded = ref(false)
@@ -83,9 +87,54 @@ export function useSystemSettings() {
     // api.get<T> unwraps the ApiResponse envelope and returns .data directly
     // /api/option/ returns { success, message, data: SystemOption[] }
     // so T = SystemOption[]
-    _fetchPromise = api
-      .get<SystemOption[]>('/api/option/')
-      .then(async (data) => {
+    const parseChannelMonitor = (
+      value: unknown
+    ): ChannelMonitorEffective | null => {
+      if (!value || typeof value !== 'object' || Array.isArray(value))
+        return null
+      const rec = value as Record<string, unknown>
+      if (
+        typeof rec.auto_test_channel_enabled !== 'boolean' ||
+        typeof rec.auto_test_channel_minutes !== 'number' ||
+        typeof rec.channel_recovery_minutes !== 'number' ||
+        typeof rec.channel_test_mode !== 'string' ||
+        typeof rec.channel_test_concurrency !== 'number'
+      )
+        return null
+      return {
+        node_name:
+          typeof rec.node_name === 'string' ? rec.node_name : undefined,
+        auto_test_channel_enabled: rec.auto_test_channel_enabled,
+        auto_test_channel_minutes: rec.auto_test_channel_minutes,
+        channel_recovery_minutes: rec.channel_recovery_minutes,
+        channel_test_mode: rec.channel_test_mode,
+        channel_test_concurrency: rec.channel_test_concurrency,
+        enabled_by:
+          typeof rec.enabled_by === 'string' ? rec.enabled_by : undefined,
+        interval_by:
+          typeof rec.interval_by === 'string' ? rec.interval_by : undefined,
+      }
+    }
+    const fetchOptions = async (): Promise<{
+      data: unknown
+      channelMonitor: ChannelMonitorEffective | null
+    }> => {
+      if (typeof api.getEnvelope === 'function') {
+        const envelope = (await api.getEnvelope<SystemOption[]>(
+          '/api/option/'
+        )) as { data?: unknown; channel_monitor?: unknown }
+        return {
+          data: envelope.data,
+          channelMonitor: parseChannelMonitor(envelope.channel_monitor),
+        }
+      }
+      return {
+        data: await api.get<SystemOption[]>('/api/option/'),
+        channelMonitor: null,
+      }
+    }
+    _fetchPromise = fetchOptions()
+      .then(async ({ data, channelMonitor }) => {
         if (
           !Array.isArray(data) ||
           data.some(
@@ -116,6 +165,7 @@ export function useSystemSettings() {
         // refresh must not pair new values with stale secret status.
         _rawOptions.value = raw
         _configuredSecrets.value = configuredSecrets
+        _channelMonitor.value = channelMonitor
         _loaded.value = true
         return true
       })
@@ -247,6 +297,7 @@ export function useSystemSettings() {
 
   return {
     rawOptions: readonly(_rawOptions),
+    channelMonitor: readonly(_channelMonitor),
     loading: readonly(_loading),
     loaded: readonly(_loaded),
     saving: readonly(_saving),

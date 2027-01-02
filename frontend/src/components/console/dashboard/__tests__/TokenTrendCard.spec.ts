@@ -20,7 +20,7 @@ it('reads the average hit rate as a placeholder instead of inferring one', () =>
   })
   expect(wrapper.text()).toContain('Avg hit')
   // quota_data has no input/output split, so no rate can be derived from it.
-  expect(wrapper.get('[data-avg-hit-rate]').text()).toBe('--')
+  expect(wrapper.get('[data-avg-hit-rate]').text()).toBe('—')
   expect(wrapper.text()).not.toContain('%')
   wrapper.unmount()
 })
@@ -59,5 +59,33 @@ it('uses a scrollable single-line legend with enough top grid padding to clear y
   }
   expect(option.legend.type).toBe('scroll')
   expect(option.grid.top).toBeGreaterThanOrEqual(68)
+  wrapper.unmount()
+})
+
+it('computes total-weighted cache hit rate when input_tokens are measured', () => {
+  const wrapper = mount(TokenTrendCard, {
+    props: {
+      points: [
+        {
+          date: '2026-10-18',
+          total: 100,
+          cache_create: 0,
+          cache_read: 10,
+          input_tokens: 10,
+          cache_rate_read_tokens: 10,
+        },
+        {
+          date: '2026-10-19',
+          total: 200,
+          cache_create: 0,
+          cache_read: 0,
+          input_tokens: 90,
+          cache_rate_read_tokens: 0,
+        },
+      ],
+    },
+    global: { plugins: [i18n] },
+  })
+  expect(wrapper.get('[data-avg-hit-rate]').text()).toBe('10.0%')
   wrapper.unmount()
 })

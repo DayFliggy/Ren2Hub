@@ -108,6 +108,61 @@ export function findMissingMappingModels(
 }
 
 /**
+ * Resolves the effective model names served by a channel: every directly
+ * exposed model in `modelsCsv` plus the final target reached by following
+ * `model_mapping` from each exposed model (matching backend
+ * `followChannelModelMapping`: self-mappings stop at the current hop,
+ * multi-hop intermediates are not emitted, and non-self cycles are ignored).
+ * Stale mappings whose source alias is not in `modelsCsv` are ignored.
+ */
+export function resolveExposedModelTargets(
+  modelsCsv: string,
+  modelMapping = ''
+): string[] {
+  const exposed = splitModelCsv(modelsCsv)
+  if (exposed.length === 0) return []
+
+  const parsed = parseModelMapping(modelMapping)
+  const modelMap = new Map<string, string>()
+  if (parsed.ok) {
+    for (const row of parsed.rows) {
+      const key = row.from.trim()
+      const target = row.to.trim()
+      if (key && target) modelMap.set(key, target)
+    }
+  }
+
+  const seen = new Set<string>()
+  const targets: string[] = []
+  const add = (name: string) => {
+    if (!name || seen.has(name)) return
+    seen.add(name)
+    targets.push(name)
+  }
+
+  for (const model of exposed) {
+    add(model)
+    if (!modelMap.has(model)) continue
+    let current = model
+    const visited = new Set<string>([current])
+    while (true) {
+      const next = modelMap.get(current)
+      if (!next) {
+        add(current)
+        break
+      }
+      if (visited.has(next)) {
+        if (next === current) add(current)
+        break
+      }
+      visited.add(next)
+      current = next
+    }
+  }
+  return targets
+}
+
+/**
  * Detects multi-hop cycles (length >= 2) in a model mapping graph.
  * Direct self-mapping (`a -> a`) is permitted by backend relay resolution,
  * whereas `a -> b -> a` triggers `model_mapping_contains_cycle`.

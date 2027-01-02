@@ -15,6 +15,7 @@ import (
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,12 +27,22 @@ import (
 func TestFrontendContractModelCatalogHealth(t *testing.T) {
 	initModelListColumnNames(t)
 	setupTaskPluginBindChannelTest(t)
-	require.NoError(t, model.DB.AutoMigrate(&model.User{}, &model.Model{}, &model.Vendor{}, &model.Option{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}))
+	require.NoError(t, model.DB.AutoMigrate(&model.User{}, &model.Model{}, &model.Vendor{}, &model.Option{}, &model.Token{}, &model.TokenRouteProfile{}, &model.TokenRouteEntry{}, &model.QuotaData{}))
 	require.NoError(t, model.DB.AutoMigrate(&model.ChannelIdentity{}, &model.UpstreamAccount{}, &model.UpstreamAccountIdentity{}, &model.UpstreamChannelBinding{}))
 	require.NoError(t, model.DB.Create(&model.User{Id: 17, Username: "catalog-health-user", AffCode: "CHU17"}).Error)
 
-	require.NoError(t, model.DB.Create(&model.Option{Key: "ModelRatio", Value: `{"gpt-4o":1.25,"claude-sonnet-4-5":1.5}`}).Error)
-	require.NoError(t, model.DB.Create(&model.Option{Key: "CompletionRatio", Value: `{"gpt-4o":4,"claude-sonnet-4-5":5}`}).Error)
+	// The catalog reads saved quotes and the in-memory billing configuration.
+	const ratios = `{"gpt-4o":1.25,"claude-sonnet-4-5":1.5}`
+	const completions = `{"gpt-4o":4,"claude-sonnet-4-5":5}`
+	oldRatios, oldCompletions := ratio_setting.ModelRatio2JSONString(), ratio_setting.CompletionRatio2JSONString()
+	t.Cleanup(func() {
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(oldRatios))
+		require.NoError(t, ratio_setting.UpdateCompletionRatioByJSONString(oldCompletions))
+	})
+	require.NoError(t, model.DB.Create(&model.Option{Key: "ModelRatio", Value: ratios}).Error)
+	require.NoError(t, model.DB.Create(&model.Option{Key: "CompletionRatio", Value: completions}).Error)
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(ratios))
+	require.NoError(t, ratio_setting.UpdateCompletionRatioByJSONString(completions))
 
 	secretTarget := "internal-mapped-gpt-4o-target"
 	mapping := `{"gpt-4o":"` + secretTarget + `"}`

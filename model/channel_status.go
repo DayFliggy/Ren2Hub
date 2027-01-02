@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+
 	"github.com/QuantumNous/new-api/common"
 	"gorm.io/gorm"
 )
@@ -91,7 +92,8 @@ func updateChannelStatusLocked(channelID, status int, reason string, expectedKey
 		}
 		// Compare the actual credential under the same lock as rotation. An
 		// empty credential is valid and must not act as a wildcard.
-		if expectedKey != nil && (channel.Key != *expectedKey || channel.Status == common.ChannelStatusManuallyDisabled) {
+		if expectedKey != nil && (channel.Key != *expectedKey || channel.Status == common.ChannelStatusManuallyDisabled ||
+			(status == common.ChannelStatusEnabled && channel.Status != common.ChannelStatusAutoDisabled)) {
 			return nil
 		}
 		// Check the stored row too, since this node's cache may be stale.

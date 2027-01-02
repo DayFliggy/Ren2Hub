@@ -343,6 +343,31 @@ describe('PAT management', () => {
     wrapper.unmount()
   })
 
+  it('keeps the create dialog hidden and prevents duplicate writes while verified creation completes', async () => {
+    let resolveCreate!: (value: { token: string; item: typeof item }) => void
+    mocks.create.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve
+        })
+    )
+    const wrapper = render()
+    await flushPromises()
+    await button(wrapper, 'Create access token').trigger('click')
+    await wrapper.get('input[aria-label="Name"]').setValue('ci-bot')
+    await wrapper.get('input[type="checkbox"]').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(
+      button(wrapper, 'Create access token').attributes('disabled')
+    ).toBeDefined()
+    expect(mocks.create).toHaveBeenCalledTimes(1)
+    resolveCreate({ token, item: { ...item, id: 9, name: 'ci-bot' } })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="pat-secret"]').text()).toBe(token)
+    wrapper.unmount()
+  })
   it('disables creation at the returned active limit and reports load failures', async () => {
     mocks.scopes.mockResolvedValue(
       parsePATScopeCatalog({ ...accessTokenCatalogFixture(), max_tokens: 1 })

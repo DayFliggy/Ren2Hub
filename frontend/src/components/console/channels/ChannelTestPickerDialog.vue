@@ -82,13 +82,14 @@ watch(
   () => props.open,
   (open) => {
     abortController?.abort()
+    testing.value = false
+    done.value = 0
+    total.value = 0
     if (!open) {
       abortController = null
       return
     }
     abortController = new AbortController()
-    testing.value = false
-    done.value = 0
     // Preselect when the group publishes exactly one model.
     const options = modelOptions.value
     selectedModel.value = options.length === 1 ? options[0]!.value : ''
@@ -98,22 +99,23 @@ watch(
 
 onBeforeUnmount(() => {
   abortController?.abort()
+  abortController = null
 })
 
 async function runChannelTest(
   channel: AdminChannel,
-  model: string
-): Promise<'success' | 'failed' | 'dropped'> {
-  const signal = abortController?.signal
-  if (!signal || signal.aborted) return 'dropped'
+  model: string,
+  signal: AbortSignal
+): Promise<'success' | 'failed' | 'skipped' | 'dropped'> {
+  if (signal.aborted || selectedModel.value !== model) return 'dropped'
   emit('start', channel.id)
   try {
     const result = await props.testModel(channel, model, {}, signal)
-    // Discard outcomes that no longer belong to the current selection so a
-    // mid-flight model switch cannot attribute old results to the new model.
+    // Discard outcomes that no longer belong to the current session/selection so
+    // a close/reopen or model switch cannot attribute old results.
     if (signal.aborted || selectedModel.value !== model) return 'dropped'
     emit('result', channel.id, result)
-    return result.ok ? 'success' : 'failed'
+    return result.skipped ? 'skipped' : result.ok ? 'success' : 'failed'
   } catch {
     // Aborted (dialog closed): leave the row untested.
     return 'dropped'
@@ -121,11 +123,18 @@ async function runChannelTest(
 }
 
 async function runBatch() {
-  const controller = abortController
+  const signal = abortController?.signal
   const model = selectedModel.value
-  if (!controller || !model || testing.value || targets.value.length === 0) {
+  if (
+    !signal ||
+    signal.aborted ||
+    !model ||
+    testing.value ||
+    targets.value.length === 0
+  ) {
     return
   }
+  const isCurrent = () => !signal.aborted && selectedModel.value === model
   const batchTargets = [...targets.value]
   testing.value = true
   done.value = 0
@@ -133,22 +142,28 @@ async function runBatch() {
   const batchSize = Number(concurrency.value)
   let succeeded = 0
   let failed = 0
+  let skipped = 0
   try {
     for (let start = 0; start < batchTargets.length; start += batchSize) {
-      if (controller.signal.aborted || selectedModel.value !== model) return
+      if (!isCurrent()) return
       const batch = batchTargets.slice(start, start + batchSize)
       const outcomes = await Promise.all(
-        batch.map((channel) => runChannelTest(channel, model))
+        batch.map((channel) => runChannelTest(channel, model, signal))
       )
+      if (!isCurrent()) return
       for (const outcome of outcomes) {
         if (outcome === 'success') succeeded += 1
         else if (outcome === 'failed') failed += 1
+        else if (outcome === 'skipped') skipped += 1
       }
       done.value = Math.min(start + batch.length, batchTargets.length)
     }
+    if (!isCurrent()) return
     // Each test writes the channel's response time server-side; let the table
     // pick up the new values once the batch is complete.
     emit('tested')
+    if (skipped)
+      toast.info(t('channels.batchSkipped', { count: skipped, model }))
     const attempted = succeeded + failed
     if (attempted === 0) return
     if (failed === 0) {
@@ -163,8 +178,10 @@ async function runBatch() {
       )
     }
   } finally {
-    testing.value = false
-    done.value = 0
+    if (!signal.aborted) {
+      testing.value = false
+      done.value = 0
+    }
   }
 }
 </script>

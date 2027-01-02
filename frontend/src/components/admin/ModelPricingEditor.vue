@@ -110,9 +110,20 @@ let baseline = '',
 const variant = computed(() =>
   props.entry?.plugin_variants?.find((item) => item.plugin_key === plugin.value)
 )
+const scope = computed(() => preview.value ?? (dirty() ? null : props.entry))
+const resolvedVariant = computed(() =>
+  scope.value?.plugin_variants?.find((item) => item.plugin_key === plugin.value)
+)
+const channelIDs = computed(() =>
+  plugin.value
+    ? resolvedVariant.value?.channel_ids
+    : scope.value?.ordinary_channel_ids
+)
 const variantCompatible = computed(() => {
   const current = variant.value
   if (!current) return true
+  if (resolvedVariant.value?.price_source !== undefined)
+    return !resolvedVariant.value.issue && !resolvedVariant.value.stale
   const separate = Boolean(pluginExpressions.value[current.plugin_key]?.trim())
   if (!separate && mode.value !== 'tiered_expr')
     return !current.relay || mode.value === 'per-request'
@@ -161,7 +172,9 @@ const expressionCurrency = computed(() =>
     : { rate: rate.value, name: currency.value }
 )
 const previewRows = computed(() =>
-  preview.value
+  preview.value &&
+  (!plugin.value ||
+    ['ratio', 'per_call'].includes(resolvedVariant.value?.price_source ?? ''))
     ? pricingPreviewRows(
         preview.value.effective,
         preview.value.cache_write_mode,
@@ -731,6 +744,42 @@ defineExpose({ commit, dirty })
       <aside class="pricing-preview">
         <h3>{{ t('preview') }}</h3>
         <p v-if="previewError" class="admin-error">{{ previewError }}</p>
+        <p v-if="channelIDs" class="admin-muted">
+          {{
+            channelIDs.length
+              ? t('channelScope', { ids: channelIDs.join(', ') })
+              : t('noChannels')
+          }}
+        </p>
+        <template v-if="resolvedVariant">
+          <p
+            v-if="resolvedVariant.issue || resolvedVariant.stale"
+            class="admin-error"
+          >
+            {{ t('priceUnavailable') }}
+          </p>
+          <template v-else-if="resolvedVariant.price_source">
+            <p>
+              {{
+                t('priceOrigin', {
+                  model: resolvedVariant.price_model || name,
+                  source: t('source_' + resolvedVariant.price_source),
+                })
+              }}
+            </p>
+            <code v-if="resolvedVariant.effective">{{
+              resolvedVariant.effective
+            }}</code>
+          </template>
+        </template>
+        <p
+          v-else-if="
+            !plugin && scope?.ordinary_priced === false && channelIDs?.length
+          "
+          class="admin-muted"
+        >
+          {{ t('priceUnavailable') }}
+        </p>
         <dl v-if="previewRows.length" class="pricing-preview-rows">
           <div v-for="row in previewRows" :key="row.key">
             <dt>{{ row.translateLabel ? t(row.label) : row.label }}</dt>
@@ -740,7 +789,9 @@ defineExpose({ commit, dirty })
             </dd>
           </div>
         </dl>
-        <p v-else-if="!preview" class="admin-muted">{{ t('savedOnly') }}</p>
+        <p v-else-if="!preview && !resolvedVariant" class="admin-muted">
+          {{ t('savedOnly') }}
+        </p>
       </aside>
     </div>
     <footer class="pricing-editor-footer">

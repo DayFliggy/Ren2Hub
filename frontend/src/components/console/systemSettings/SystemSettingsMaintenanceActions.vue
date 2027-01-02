@@ -173,15 +173,17 @@ async function runAction() {
   try {
     switch (pendingAction.value) {
       case 'clear-affinity':
-        await api.delete('/api/option/channel_affinity_cache', { all: true })
+        await api.post('/api/option/channel_affinity_cache/clear', undefined, {
+          params: { all: true },
+        })
         break
       case 'clear-rule':
-        await api.delete('/api/option/channel_affinity_cache', {
-          rule_name: pendingRule.value,
+        await api.post('/api/option/channel_affinity_cache/clear', undefined, {
+          params: { rule_name: pendingRule.value },
         })
         break
       case 'clear-cache':
-        await api.delete('/api/performance/disk_cache')
+        await api.post('/api/performance/disk_cache/clear')
         break
       case 'reset-stats':
         await api.post('/api/performance/reset_stats')
@@ -190,9 +192,8 @@ async function runAction() {
         await api.post('/api/performance/gc')
         break
       case 'cleanup-logs':
-        await api.delete('/api/performance/logs', {
-          mode: logCleanupMode.value,
-          value: logCleanupValue.value,
+        await api.post('/api/performance/logs/clear', undefined, {
+          params: { mode: logCleanupMode.value, value: logCleanupValue.value },
         })
         break
     }

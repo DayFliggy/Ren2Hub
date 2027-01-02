@@ -33,6 +33,8 @@ export interface ModelShare {
   quota: string
   requests: number
   tokens: number
+  input_tokens?: number
+  cache_rate_read_tokens?: number
 }
 
 export interface TokenTrendPoint {
@@ -40,12 +42,17 @@ export interface TokenTrendPoint {
   date: string
   cache_create: number
   cache_read: number
+  input_tokens?: number
+  cache_rate_read_tokens?: number
 }
 
 export interface FlowPoint {
   date: string
   consume: string
   requests: number
+  tokens?: number
+  input_tokens?: number
+  cache_rate_read_tokens?: number
 }
 
 export function useBalanceVisibility() {
@@ -192,6 +199,8 @@ export function useDashboard(scope: MaybeRefOrGetter<DashboardScope> = 'self') {
       quota: row.quota,
       requests: row.requests,
       tokens: row.tokens,
+      input_tokens: row.input_tokens,
+      cache_rate_read_tokens: row.cache_rate_read_tokens,
     }))
     flow.value = recent.flow
     tokenTrend.value = recent.token_trend

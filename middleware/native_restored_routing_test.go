@@ -1,5 +1,3 @@
-//go:build known_upstream_restored
-
 package middleware
 
 import (
@@ -11,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestRestoredProbeGeminiUnknownAction(t *testing.T) {
+func TestGeminiUnknownAction(t *testing.T) {
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1beta/models/gemini-test:unknown", strings.NewReader(`{"contents":[{"parts":[{"text":"hi"}]}]}`))
 	_, _, err := getModelRequest(c)

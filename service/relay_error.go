@@ -1,6 +1,7 @@
 package service
 
 import (
+	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -15,11 +16,23 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// EventStreamStarted reports whether the response has committed to SSE.
+func EventStreamStarted(c *gin.Context) bool {
+	if c == nil || c.Writer == nil || !c.Writer.Written() {
+		return false
+	}
+	mediaType, _, _ := strings.Cut(c.Writer.Header().Get("Content-Type"), ";")
+	return strings.EqualFold(strings.TrimSpace(mediaType), "text/event-stream")
+}
+
 // DecideRelayRetry is the single retry decision for relay attempts. The reason
 // is recorded in the request policy decision events of the log details.
 func DecideRelayRetry(c *gin.Context, err *types.NewAPIError, retryTimes int) PolicyDecision {
 	if err == nil {
 		return PolicyDecision{Action: "stop", Reason: "request_completed", Source: "system"}
+	}
+	if EventStreamStarted(c) {
+		return PolicyDecision{Action: "stop", Reason: "stream_started", Source: "system"}
 	}
 	if ShouldSkipRetryAfterChannelAffinityFailure(c) {
 		source := RequestPolicy(c).SessionModeSource
@@ -61,20 +74,34 @@ func ShouldRetryRelayError(c *gin.Context, openaiErr *types.NewAPIError, retryTi
 }
 
 func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) {
+	processChannelFailure(c, channelError, err, relayInfo, false)
+}
+
+// A health check must count only committed state changes. Normal relay failures remain asynchronous.
+func ProcessChannelProbeError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError) bool {
+	return processChannelFailure(c, channelError, err, nil, true)
+}
+
+func processChannelFailure(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo, synchronous bool) (changed bool) {
 	if err == nil {
-		return
+		return false
 	}
 	BindRelayErrorContext(c, err)
 	upstreamURLs := common.UpstreamAddresses(c)
 	logger.LogError(c, common.LogText("channel error (channel #%d, status code: %d): %s", channelError.ChannelId, err.StatusCode, common.LocalLogPreview(err.MaskSensitiveErrorWithStatusCode(upstreamURLs...))))
 	if ShouldDisableChannel(err) && channelError.AutoBan {
 		reason := err.MaskSensitiveErrorWithStatusCode(upstreamURLs...)
-		gopool.Go(func() {
-			DisableChannel(channelError, reason)
-		})
+		if synchronous {
+			changed = DisableChannel(channelError, reason)
+		} else {
+			gopool.Go(func() {
+				DisableChannel(channelError, reason)
+			})
+		}
 	}
 
 	RecordRelayErrorLog(c, channelError.ChannelId, err, relayInfo)
+	return changed
 }
 
 // RecordRelayErrorLog writes the error log of a failed relay request when

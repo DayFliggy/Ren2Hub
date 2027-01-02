@@ -22,7 +22,7 @@ import { useDashboard } from '@/composables/useDashboard'
 import { useDashboardResources } from '@/composables/useDashboardResources'
 import { useDashboardStats } from '@/composables/useDashboardStats'
 import { useUsageDistribution } from '@/composables/useUsageDistribution'
-import type { StatsRange } from '@/composables/useDashboardStats'
+import type { StatsMetric, StatsRange } from '@/composables/useDashboardStats'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import { dateInputValue } from '@/utils/format'
@@ -99,6 +99,7 @@ const tabs = computed(() => {
   return items
 })
 const activeTab = ref('overview')
+const statsMetric = ref<StatsMetric>('consume')
 const dashboardPanelId = 'dashboard-tab-panel'
 
 watch(
@@ -323,6 +324,11 @@ const rangeOptions = computed(() => [
           :kpi="statsComposable.data.value?.kpi ?? null"
           :flow="statsComposable.data.value?.flow ?? []"
           :loading="statsComposable.loading.value"
+          :active-metric="statsMetric"
+          :perf-summary="
+            scope === 'all' ? statsComposable.perfSummary.value : null
+          "
+          @update:metric="statsMetric = $event"
         />
         <StatsDualTrend
           :kpi="statsComposable.data.value?.kpi ?? null"
@@ -330,6 +336,8 @@ const rangeOptions = computed(() => [
           :flow="statsComposable.data.value?.flow ?? []"
           :loading="statsComposable.loading.value"
           :error="statsComposable.error.value"
+          :active-metric="statsMetric"
+          @update:metric="statsMetric = $event"
         />
         <!--
         Row-aligned pair: the capped model table sets the height and the hourly
@@ -341,12 +349,14 @@ const rangeOptions = computed(() => [
             class="min-w-0"
             :models="statsComposable.data.value?.models ?? []"
             :loading="statsComposable.loading.value"
+            :active-metric="statsMetric"
           />
           <StatsHourlyChart
             class="min-w-0"
             :hourly="statsComposable.data.value?.hourly ?? []"
             :loading="statsComposable.loading.value"
             :error="statsComposable.error.value"
+            :active-metric="statsMetric"
           />
         </div>
       </div>

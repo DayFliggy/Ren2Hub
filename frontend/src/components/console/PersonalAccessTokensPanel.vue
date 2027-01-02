@@ -34,6 +34,7 @@ const loading = ref(false)
 const busy = ref(false)
 const error = ref('')
 const editor = ref<'create' | 'rename' | 'scopes' | null>(null)
+const editorHiddenDuringWrite = ref(false)
 const selected = ref<PersonalAccessToken | null>(null)
 const revokeTarget = ref<PersonalAccessToken | 'legacy' | null>(null)
 const name = ref('')
@@ -114,6 +115,7 @@ function openEditor(
   mode: 'create' | 'rename' | 'scopes',
   item?: PersonalAccessToken
 ) {
+  if (busy.value) return
   secret.value = ''
   selected.value = item ?? null
   name.value = item?.name ?? ''
@@ -155,6 +157,7 @@ async function save() {
         context: { scopes: requestedScopes, expires_at: expiry },
       })
       if (disposed || version !== epoch) return
+      editorHiddenDuringWrite.value = true
       const result = await personalAccessTokensApi.create(
         { name: inputName, scopes: requestedScopes, expires_at: expiry },
         proof,
@@ -165,11 +168,14 @@ async function save() {
       secret.value = result.token
     } else if (id) {
       let proof: string | undefined
-      if (mode === 'scopes')
+      if (mode === 'scopes') {
         proof = await proofDialog.value!.request({
           scope: 'access_token.update',
           context: { token_id: id, scopes: requestedScopes },
         })
+        if (disposed || version !== epoch) return
+        editorHiddenDuringWrite.value = true
+      }
       if (disposed || version !== epoch) return
       const result = await personalAccessTokensApi.update(
         id,
@@ -189,7 +195,10 @@ async function save() {
     if (!disposed && version === epoch)
       toast.error(cause instanceof Error ? cause.message : String(cause))
   } finally {
-    if (version === epoch) busy.value = false
+    if (version === epoch) {
+      busy.value = false
+      editorHiddenDuringWrite.value = false
+    }
   }
 }
 
@@ -245,6 +254,7 @@ watch(
   () => {
     secret.value = ''
     editor.value = null
+    editorHiddenDuringWrite.value = false
     revokeTarget.value = null
     items.value = []
     legacy.value = null
@@ -416,7 +426,7 @@ onBeforeUnmount(() => {
       </li>
     </ul>
     <ConsoleModal
-      :open="editor !== null"
+      :open="editor !== null && !editorHiddenDuringWrite"
       :title="editor === 'create' ? t('pat.create') : t('pat.edit')"
       :close-disabled="busy"
       @close="editor = null"

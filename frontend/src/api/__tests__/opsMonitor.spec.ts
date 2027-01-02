@@ -479,10 +479,8 @@ describe('native ops monitoring', () => {
     expect(mocks.post.mock.calls).toEqual([
       ['/api/performance/gc'],
       ['/api/performance/reset_stats'],
+      ['/api/performance/disk_cache/clear'],
     ])
-    expect(mocks.delete).toHaveBeenCalledExactlyOnceWith(
-      '/api/performance/disk_cache'
-    )
   })
   it('parses routing breakers, cooldowns, resolved names and rejects invalid breaker states', () => {
     const parsed = parseRoutingSnapshot({

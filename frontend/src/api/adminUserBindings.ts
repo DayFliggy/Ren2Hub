@@ -54,17 +54,17 @@ export const adminUserBindingsApi = {
         .map(([key, , name]) => ({
           key,
           name,
-          path: `${base}/bindings/${key}`,
+          path: `${base}/bindings/${key}/clear`,
           proofContext: { user_id: id, binding_type: key },
         })),
       ...providers.map((item) => ({
         key: `oauth-${item.provider_id}`,
         name: item.provider_name,
-        path: `${base}/oauth/bindings/${item.provider_id}`,
+        path: `${base}/oauth/bindings/${item.provider_id}/unbind`,
         proofContext: { user_id: id, provider_id: item.provider_id },
       })),
     ]
   },
   remove: (binding: AdminUserBinding, proof: string) =>
-    api.delete(binding.path, undefined, proofOptions(proof)),
+    api.post(binding.path, undefined, proofOptions(proof)),
 }

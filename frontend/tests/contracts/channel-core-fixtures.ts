@@ -135,6 +135,8 @@ export function nativeUsageSummary(now: number, includeComparison = true) {
       totalRequests: 4,
       avgLatency: 1270,
       successRate: null,
+      input_tokens: 900,
+      cache_rate_read_tokens: 270,
     },
     comparison: includeComparison
       ? { quotaDelta: 8.4, requestsDelta: 5.1 }
@@ -147,6 +149,8 @@ export function nativeUsageSummary(now: number, includeComparison = true) {
         requests: 4,
         share: 100,
         avgLatency: 1270,
+        input_tokens: 900,
+        cache_rate_read_tokens: 270,
       },
     ],
     hourly: Array.from({ length: 24 }, (_, index) => ({
@@ -154,11 +158,16 @@ export function nativeUsageSummary(now: number, includeComparison = true) {
       requests: index % 5,
       tokens: (index % 5) * 300,
       quota: (index % 5) * 250000,
+      input_tokens: (index % 5) * 200,
+      cache_rate_read_tokens: (index % 5) * 60,
     })),
     flow: distribution.slice(-30).map((row) => ({
       date: row.date,
       consume: row.consume,
       requests: row.requests,
+      tokens: row.tokens,
+      input_tokens: Math.floor(row.tokens * 0.75),
+      cache_rate_read_tokens: Math.floor(row.tokens * 0.25),
     })),
     distribution,
     token_trend: distribution.slice(-30).map((row) => ({
@@ -168,6 +177,8 @@ export function nativeUsageSummary(now: number, includeComparison = true) {
       output: row.tokens - Math.floor(row.tokens * 0.75),
       cache_create: 0,
       cache_read: Math.floor(row.tokens / 4),
+      input_tokens: Math.floor(row.tokens * 0.75),
+      cache_rate_read_tokens: Math.floor(row.tokens / 4),
       hit_rate: null,
     })),
     meta: {

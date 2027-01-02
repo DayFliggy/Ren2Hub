@@ -47,7 +47,16 @@ export function serializePricing(value: PricingValues): PricingValues {
   }
   return result
 }
+interface PricingScope {
+  ordinary_channel_ids?: number[]
+  ordinary_priced?: boolean
+  plugin_variants?: PluginPriceVariant[]
+}
 export interface PluginPriceVariant {
+  channel_ids?: number[]
+  price_source?: 'plugin' | 'model' | 'per_call' | 'ratio' | ''
+  price_model?: string
+  issue?: 'unconfigured' | 'incompatible'
   plugin_key: string
   plugin_name: string
   usage_schema: BillingUsageSchema
@@ -58,13 +67,12 @@ export interface PluginPriceVariant {
   relay?: boolean
   stale?: boolean
 }
-export interface ModelPricingEntry {
+export interface ModelPricingEntry extends PricingScope {
   model_name: string
   version: string
   configured: PricingValues
   effective: PricingValues
   usage_schema?: BillingUsageSchema
-  plugin_variants?: PluginPriceVariant[]
   cache_write_mode?: CacheWriteMode
   billing_details?: LegacyBillingDetails
 }
@@ -137,7 +145,7 @@ export interface LegacyBillingDetails {
   request_rules?: { condition: string; multiplier: number }[]
   audio_text_branches?: boolean
 }
-export interface PricingPreview {
+export interface PricingPreview extends PricingScope {
   effective: PricingValues
   cache_write_mode?: CacheWriteMode
   billing_details?: LegacyBillingDetails
@@ -253,12 +261,10 @@ export function parsePricingConfig(value: unknown): ModelPricingConfig {
     const description = parsePricingPreview(raw, endpoint)
     return {
       ...raw,
+      ...description,
       model_name: requiredString(raw.model_name, endpoint, false),
       version: requiredString(raw.version, endpoint),
       configured: parsePricingValues(raw.configured),
-      effective: description.effective,
-      cache_write_mode: description.cache_write_mode,
-      billing_details: description.billing_details,
     } as ModelPricingEntry
   })
   if (new Set(entries.map((entry) => entry.model_name)).size !== entries.length)
@@ -318,6 +324,58 @@ function parseBillingDetails(
     Object.entries(details).filter(([, field]) => field !== undefined)
   ) as LegacyBillingDetails
 }
+function parseChannelIDs(value: unknown, endpoint: string) {
+  if (!Array.isArray(value)) invalidResponse(endpoint)
+  return value.map((id) => {
+    const number = requiredStrictInteger(id, endpoint)
+    if (number <= 0) invalidResponse(endpoint)
+    return number
+  })
+}
+function parsePluginVariants(
+  value: unknown,
+  endpoint: string
+): PluginPriceVariant[] {
+  if (!Array.isArray(value)) invalidResponse(endpoint)
+  return value.map((item) => {
+    if (!isRecord(item)) invalidResponse(endpoint)
+    const source = optional(item.price_source, (raw) =>
+      requiredString(raw, endpoint)
+    )
+    const issue = optional(item.issue, (raw) => requiredString(raw, endpoint))
+    if (
+      source !== undefined &&
+      !['', 'plugin', 'model', 'per_call', 'ratio'].includes(source)
+    )
+      invalidResponse(endpoint)
+    if (
+      issue !== undefined &&
+      !['unconfigured', 'incompatible'].includes(issue)
+    )
+      invalidResponse(endpoint)
+    if (item.usage_schema !== undefined && !isRecord(item.usage_schema))
+      invalidResponse(endpoint)
+    return {
+      ...item,
+      plugin_key: requiredString(item.plugin_key, endpoint, false),
+      plugin_name: requiredString(item.plugin_name, endpoint),
+      channel_ids: optional(item.channel_ids, (raw) =>
+        parseChannelIDs(raw, endpoint)
+      ),
+      price_model: optional(item.price_model, (raw) =>
+        requiredString(raw, endpoint)
+      ),
+      configured: requiredString(item.configured ?? '', endpoint),
+      effective: requiredString(item.effective ?? '', endpoint),
+      usage_schema: (item.usage_schema ?? {}) as BillingUsageSchema,
+      compatible: parseFlag(item.compatible ?? false, endpoint),
+      relay: optional(item.relay, (raw) => parseFlag(raw, endpoint)),
+      stale: optional(item.stale, (raw) => parseFlag(raw, endpoint)),
+      price_source: source as PluginPriceVariant['price_source'],
+      issue: issue as PluginPriceVariant['issue'],
+    }
+  })
+}
 // Preview and conversion share model.ModelPricingDescription. The backend
 // omits an empty effective map.
 export function parsePricingPreview(
@@ -327,6 +385,15 @@ export function parsePricingPreview(
   if (!isRecord(value)) invalidResponse(endpoint)
   const text = (raw: unknown) => requiredString(raw, endpoint)
   const preview: PricingPreview = {
+    ordinary_channel_ids: optional(value.ordinary_channel_ids, (raw) =>
+      parseChannelIDs(raw, endpoint)
+    ),
+    ordinary_priced: optional(value.ordinary_priced, (raw) =>
+      parseFlag(raw, endpoint)
+    ),
+    plugin_variants: optional(value.plugin_variants, (raw) =>
+      parsePluginVariants(raw, endpoint)
+    ),
     effective: parsePricingValues(value.effective ?? {}, endpoint),
     cache_write_mode: optional(value.cache_write_mode, (raw) =>
       parseCacheWriteMode(raw, endpoint)
@@ -489,7 +556,7 @@ export const pricingConfigApi = {
     return entry
   },
   save(changes: ModelPricingChange[]) {
-    return api.patch('/api/option/model_pricing', {
+    return api.post('/api/option/model_pricing', {
       changes: changes.map((change) => ({
         ...change,
         pricing: serializePricing(change.pricing),

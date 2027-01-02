@@ -30,9 +30,11 @@ import StatusChip from '@/components/common/StatusChip.vue'
 import VendorLogo from '@/components/console/models/VendorLogo.vue'
 import type { ChannelModelTestResult } from '@/composables/useAdminChannels'
 import {
+  resolveChannelResponseDisplay,
+  type ChannelResponseDisplay,
+} from '@/features/channels/lib/channel-test-display'
+import {
   type AdminChannelOptionalField,
-  adminChannelResponseText,
-  adminChannelResponseTone,
   adminChannelTypeMeta,
   canEditChannel,
   hasInvalidModelMapping,
@@ -43,7 +45,7 @@ import {
 import { profitControlText } from '@/i18n/profitControl'
 import type { AdminChannel } from '@/types/console'
 import { formatDecimal } from '@/utils/decimal'
-import { formatQuota, relativeTime } from '@/utils/format'
+import { formatQuota } from '@/utils/format'
 
 import type { ChannelIdentityItem } from '@/api/channelIdentities'
 import ChannelAnimalBadge from './ChannelAnimalBadge.vue'
@@ -163,53 +165,13 @@ const renderedSections = computed(() =>
 )
 
 /** Response cell content: batch-test override first, persisted value after. */
-function responseDisplay(channel: AdminChannel): {
-  tone: 'neutral' | 'success' | 'warning' | 'danger'
-  text: string
-  title: string
-  running: boolean
-} {
-  const override = props.groupTestOverrides[channel.id]
-  if (override === 'running') {
-    return {
-      tone: 'warning',
-      text: t('channels.testStatusRunning'),
-      title: t('channels.testStatusRunning'),
-      running: true,
-    }
-  }
-  if (override) {
-    if (override.ok) {
-      return {
-        tone: 'success',
-        text: adminChannelResponseText(
-          override.timeMs ?? 0,
-          t('channels.notTested')
-        ),
-        title: t('channels.testStatusSuccess'),
-        running: false,
-      }
-    }
-    return {
-      tone: 'danger',
-      text: t('channels.testStatusFailed'),
-      title: override.message ?? t('channels.testStatusFailed'),
-      running: false,
-    }
-  }
-  return {
-    tone: adminChannelResponseTone(channel.response_time),
-    text: adminChannelResponseText(
-      channel.response_time,
-      t('channels.notTested')
-    ),
-    title: channel.test_time
-      ? t('channels.testedAt', {
-          time: relativeTime(channel.test_time, locale.value),
-        })
-      : t('channels.notTested'),
-    running: false,
-  }
+function responseDisplay(channel: AdminChannel): ChannelResponseDisplay {
+  return resolveChannelResponseDisplay(
+    channel,
+    props.groupTestOverrides[channel.id],
+    t,
+    locale.value
+  )
 }
 
 function rowMenuItems(channel: AdminChannel): ActionMenuItem[] {

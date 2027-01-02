@@ -121,7 +121,14 @@ const MODEL_PROVIDER_RULES: readonly ModelProviderRule[] = [
   {
     name: 'Doubao',
     icon: 'Doubao.Color',
-    keywords: ['doubao', 'volcengine', 'seedance', 'seedream', 'seed-1-'],
+    keywords: [
+      'doubao',
+      'volcengine',
+      'byteplus',
+      'seedance',
+      'seedream',
+      'seed-1-',
+    ],
   },
   {
     name: 'Zhipu',

@@ -73,8 +73,9 @@ function businessErrorCode(payload: {
   code?: unknown
   error_code?: unknown
 }): string | undefined {
-  if (typeof payload.code === 'string') return payload.code
-  if (typeof payload.error_code === 'string') return payload.error_code
+  if (typeof payload.code === 'string' && payload.code) return payload.code
+  if (typeof payload.error_code === 'string' && payload.error_code)
+    return payload.error_code
   return undefined
 }
 

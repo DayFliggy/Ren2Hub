@@ -117,7 +117,10 @@ func ResponsesResponseToChatCompletionsResponse(resp *dto.OpenAIResponsesRespons
 		}
 		for _, part := range out.Content {
 			if part.Type == "refusal" {
-				msg.Refusal += part.Refusal
+				if msg.Refusal == nil {
+					msg.Refusal = new(string)
+				}
+				*msg.Refusal += part.Refusal
 			}
 		}
 	}

@@ -23,6 +23,8 @@
 
 音频与上游 NewAPI 一致。`AudioRatio`、`AudioCompletionRatio` 保留上游内置表（`gpt-4o-audio-preview`、`gpt-4o-realtime-preview`、`gpt-4o-mini-tts`、`tts-1` 等），首次保存定价时随其他键写入选项表，之后以选项表为准；在定价页取消某模型的音频单价并保存即删除该倍率，不恢复内置值；OpenAI 兼容接口只在模型存在音频倍率时走音频结算。原生 Gemini 接口及没有音频倍率的兼容请求走文本结算；文本结算中，`operation_setting.GetGeminiInputAudioPricePerMillionTokens` 给出的模型（Gemini 2.5 Flash、2.0 Flash 等）按上游固定美元单价单独计音频输入，其他模型的音频输入计入输入 Token；同一模型的兼容音频价与原生固定价不一致时，目录不展示价格，转换预览拒绝转换。音频倍率只是附加维度，模型仍须配置基础价格才能调用。
 
+公开定价用 `price_unavailable` 标记普通模型缺价。个人接受未定价模型的设置不改变公开报价。管理员显式保存的零价或 37.5 倍率仍是有效配置，自用模式按上表处理。任务日志按原插件标识匹配价格变体或 `billing_plugin_usage_schemas` 中的用量单位。只有一个服务方时也保留标识。找不到原插件时只显示用量数值。
+
 缺项与显式零不同。删除或清空某个模型并保存，等于提交 `pricing: {}`，该模型回到未定价，不恢复任何价格；`ModelPricingChange` 保留 `reset` 字段以识别旧客户端请求。提交 `reset: true` 时，接口返回 HTTP 400，提示没有内置价格可恢复、需要提交要保存的价格（`no built-in prices to restore; submit the prices to save`），整批请求在写库前拒绝。省略 `reset` 或提交 `reset: false` 仍按正常保存处理。
 
 每个渠道的 `channel_ratio` 必须大于 0、最多 18 位小数、最大 1000，十进制指数在 -18 到 18 之间，默认 `"1"`。每 Key 的 `max_channel_ratio` 可为空；它仅限制候选，不创建第二份售价。业务分组、组间倍率及充值分组倍率已移除。

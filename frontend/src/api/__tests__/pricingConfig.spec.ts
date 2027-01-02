@@ -18,6 +18,33 @@ vi.mock('@/api/client', () => ({
 describe('model pricing requests', () => {
   afterEach(() => vi.clearAllMocks())
 
+  it('keeps channel and price origins on previews and rejects invalid channel IDs', async () => {
+    const scope = {
+      ordinary_priced: false,
+      ordinary_channel_ids: [2],
+      plugin_variants: [
+        {
+          plugin_key: 'alpha',
+          plugin_name: 'Alpha',
+          channel_ids: [1],
+          price_source: 'model',
+          price_model: 'base',
+          issue: 'incompatible',
+        },
+      ],
+    }
+    vi.mocked(api.post).mockResolvedValueOnce(scope)
+    await expect(pricingConfigApi.preview('alias', {})).resolves.toMatchObject(
+      scope
+    )
+    vi.mocked(api.post).mockResolvedValueOnce({
+      ...scope,
+      ordinary_channel_ids: [0],
+    })
+    await expect(pricingConfigApi.preview('alias', {})).rejects.toThrow(
+      'Invalid API response'
+    )
+  })
   it('queries an exact model with its abort signal and keeps plugin metadata', async () => {
     const entry = {
       model_name: 'task-model',
@@ -113,7 +140,7 @@ describe('model pricing requests', () => {
 
   it('sends editor prices as the numbers the backend accepts', async () => {
     vi.mocked(api.get).mockResolvedValue(pricingResponse.data)
-    vi.mocked(api.patch).mockResolvedValue({
+    vi.mocked(api.post).mockResolvedValue({
       updated_models: ['contract-chat'],
     })
     const config = await pricingConfigApi.load()
@@ -133,7 +160,7 @@ describe('model pricing requests', () => {
     })
     await pricingConfigApi.save(pricingChanges(config, draft))
 
-    expect(api.patch).toHaveBeenCalledWith(
+    expect(api.post).toHaveBeenCalledWith(
       '/api/option/model_pricing',
       pricingPatch
     )

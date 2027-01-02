@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Calcium-Ion/go-epay/epay"
@@ -21,6 +22,7 @@ import (
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -698,4 +700,295 @@ func TestUpdateOptionValidatesEpaySignSettings(t *testing.T) {
 	assert.Equal(t, operation_setting.EpaySignTypeMD5, returned[signTypeKey])
 	assert.Equal(t, platformPublicKey, returned[publicKeyKey])
 	assert.NotContains(t, returned, privateKeyKey)
+}
+
+func TestEpayRSAModeCreatesOrdersServerSide(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	setupEpayCallbackTest(t)
+
+	oldPrice, oldMin, oldQuota := operation_setting.Price, operation_setting.MinTopUp, common.QuotaPerUnit
+	t.Cleanup(func() {
+		operation_setting.Price, operation_setting.MinTopUp, common.QuotaPerUnit = oldPrice, oldMin, oldQuota
+	})
+	operation_setting.Price = 1
+	operation_setting.MinTopUp = 1
+	common.QuotaPerUnit = 500000
+
+	merchantPriv, merchantPub := newEpayRSAKeyPairForTest(t)
+	platformPriv, platformPub := newEpayRSAKeyPairForTest(t)
+	paymentSetting := operation_setting.GetPaymentSetting()
+	paymentSetting.EpaySignType = operation_setting.EpaySignTypeRSA
+	paymentSetting.EpayMerchantPrivateKey = merchantPriv
+	paymentSetting.EpayPlatformPublicKey = platformPub
+
+	platformClient, err := epay.NewClient(&epay.Config{
+		PartnerID:          "epay_id",
+		SignType:           epay.SignTypeRSA,
+		MerchantPrivateKey: platformPriv,
+		PlatformPublicKey:  merchantPub,
+	}, "https://pay.example.com")
+	require.NoError(t, err)
+
+	mode := "ok"
+	var requestCount int
+	var settled string
+	var mu sync.Mutex
+	var seenPath string
+	var seenForm map[string]string
+	const expectedJumpURL = "https://pay.example.com/pay/submit/202612310001/?from=epay"
+
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		requestCount++
+		seenPath = r.URL.Path
+		if mode == "timeout" {
+			w.WriteHeader(http.StatusGatewayTimeout)
+			return
+		}
+		if mode == "redirect" {
+			http.Redirect(w, r, "https://attacker.example/api/pay/refund", http.StatusTemporaryRedirect)
+			return
+		}
+		if mode == "drop" {
+			if hijacker, ok := w.(http.Hijacker); ok {
+				conn, _, hErr := hijacker.Hijack()
+				if hErr == nil {
+					_ = conn.Close()
+					return
+				}
+			}
+			return
+		}
+		if !assert.NoError(t, r.ParseForm()) {
+			return
+		}
+		seenForm = make(map[string]string, len(r.PostForm))
+		for key := range r.PostForm {
+			seenForm[key] = r.PostForm.Get(key)
+		}
+		verified, vErr := platformClient.Verify(seenForm)
+		if !assert.NoError(t, vErr) {
+			return
+		}
+		assert.True(t, verified.VerifyStatus)
+		assert.Equal(t, "jump", seenForm["method"])
+		assert.NotEmpty(t, seenForm["clientip"])
+
+		respFields := map[string]string{
+			"code":     "0",
+			"trade_no": "202612310001",
+			"pay_type": "jump",
+			"pay_info": expectedJumpURL,
+		}
+		switch mode {
+		case "early":
+			settled = seenForm["out_trade_no"]
+			var row model.TopUp
+			if !assert.NoError(t, model.DB.Where("trade_no = ?", settled).First(&row).Error) {
+				return
+			}
+			assert.Equal(t, common.TopUpStatusPending, row.Status)
+			assert.Positive(t, row.ExpectedQuota)
+			assert.Equal(t, "2.00", seenForm["money"])
+			frozen, parseErr := decimal.NewFromString(row.PayAmount)
+			if !assert.NoError(t, parseErr) {
+				return
+			}
+			assert.True(t, frozen.Equal(decimal.NewFromInt(2)))
+			_, creditErr := model.RechargeEpay(settled, "alipay", "127.0.0.1", row.PayAmount)
+			assert.NoError(t, creditErr)
+			respFields["code"] = "-1"
+		case "null_code", "object_code", "empty_code", "boolean_code":
+			var code any
+			switch mode {
+			case "object_code":
+				code = map[string]any{}
+			case "empty_code":
+				code = ""
+			case "boolean_code":
+				code = false
+			}
+			payload, marshalErr := common.Marshal(map[string]any{"code": code})
+			if assert.NoError(t, marshalErr) {
+				_, _ = w.Write(payload)
+			}
+			return
+		case "bad_code":
+			respFields["code"] = "-1"
+			respFields["msg"] = "gateway rejected"
+		case "bad_pay_type":
+			respFields["pay_type"] = "qrcode"
+		case "bad_url":
+			respFields["pay_info"] = "javascript:alert(1)"
+		}
+
+		signer := platformClient
+		if mode == "bad_pid" {
+			signer, err = epay.NewClient(&epay.Config{
+				PartnerID:          "9999",
+				SignType:           epay.SignTypeRSA,
+				MerchantPrivateKey: platformPriv,
+				PlatformPublicKey:  merchantPub,
+			}, "https://pay.example.com")
+			if !assert.NoError(t, err) {
+				return
+			}
+		}
+		signed, sErr := signer.SignParams(respFields)
+		if !assert.NoError(t, sErr) {
+			return
+		}
+		if mode == "missing" {
+			delete(signed, "sign")
+		}
+		if mode == "bad_sig" {
+			signed["sign"] = "invalid-signature"
+		}
+		payload, mErr := common.Marshal(signed)
+		if !assert.NoError(t, mErr) {
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(payload)
+	}))
+	defer gateway.Close()
+	operation_setting.PayAddress = gateway.URL
+
+	db := useEpayMatrixDatabase(t)
+	user := model.User{Username: "epay_rsa_user", AffCode: "gateway"}
+	require.NoError(t, db.Create(&user).Error)
+	callTopUp := func() *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Set("id", user.Id)
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/user/pay", strings.NewReader(`{"amount":2,"payment_method":"alipay"}`))
+		c.Request.Header.Set("Content-Type", "application/json")
+		c.Request.RemoteAddr = "203.0.113.10:12345"
+		RequestEpay(c)
+		mu.Lock()
+		defer mu.Unlock()
+		return rec
+	}
+	var payResp struct {
+		Message string            `json:"message"`
+		URL     string            `json:"url"`
+		Data    map[string]string `json:"data"`
+	}
+
+	// Probe reuses the saved private key and never returns a checkout link.
+	for _, tc := range []struct{ variant, code string }{{"ok", ""}, {"missing", "missing_signature"}, {"bad_sig", "invalid_signature"}, {"bad_pid", "gateway"}, {"bad_url", "gateway"}, {"bad_code", "gateway"}, {"drop", "transport"}, {"timeout", "transport"}} {
+		mu.Lock()
+		mode = tc.variant
+		before := requestCount
+		mu.Unlock()
+		body, e := common.Marshal(gin.H{"pay_address": gateway.URL, "epay_id": "epay_id", "epay_sign_type": "RSA", "epay_platform_public_key": platformPub, "payment_method": "alipay", "min_topup": 2, "price": 1.25})
+		require.NoError(t, e)
+		rec := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(rec)
+		ctx.Request = httptest.NewRequest(http.MethodPost, "/api/option/epay/probe", strings.NewReader(string(body)))
+		ProbeEpaySettings(ctx)
+		var got struct {
+			Success bool
+			Code    string
+		}
+		require.NoError(t, common.Unmarshal(rec.Body.Bytes(), &got))
+		assert.Equal(t, tc.code == "", got.Success, tc.variant)
+		assert.Equal(t, tc.code, got.Code, tc.variant)
+		assert.NotContains(t, rec.Body.String(), expectedJumpURL)
+		assert.NotContains(t, rec.Body.String(), "gateway rejected")
+		mu.Lock()
+		assert.Equal(t, before+1, requestCount)
+		if tc.code == "" {
+			assert.True(t, strings.HasPrefix(seenForm["out_trade_no"], "PROBE"))
+			assert.Equal(t, "2.50", seenForm["money"])
+		}
+		mu.Unlock()
+	}
+	var count int64
+	require.NoError(t, db.Model(&model.TopUp{}).Count(&count).Error)
+	require.Zero(t, count)
+	mu.Lock()
+	mode = "ok"
+	mu.Unlock()
+	// Wallet top-up RSA checkout returns only the verified jump URL and empty params.
+	rec := callTopUp()
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "/api/pay/create", seenPath)
+	assert.Equal(t, "203.0.113.10", seenForm["clientip"])
+	require.NoError(t, common.Unmarshal(rec.Body.Bytes(), &payResp))
+	assert.Equal(t, "success", payResp.Message)
+	assert.Equal(t, expectedJumpURL, payResp.URL)
+	assert.Empty(t, payResp.Data)
+	var latestTopUp model.TopUp
+	require.NoError(t, db.Last(&latestTopUp).Error)
+	assert.Equal(t, common.TopUpStatusPending, latestTopUp.Status)
+
+	// Definite gateway failures mark top-up orders failed.
+	for _, failMode := range []string{"bad_sig", "bad_code", "bad_pay_type", "bad_url", "bad_pid", "redirect"} {
+		t.Run("definite_failure/"+failMode, func(t *testing.T) {
+			mu.Lock()
+			mode = failMode
+			mu.Unlock()
+			rec := callTopUp()
+			assert.Contains(t, rec.Body.String(), `"message":"error"`)
+			var failedTopUp model.TopUp
+			require.NoError(t, db.Last(&failedTopUp).Error)
+			assert.Equal(t, common.TopUpStatusFailed, failedTopUp.Status)
+		})
+	}
+
+	// An unreadable outcome must not prevent a later verified callback.
+	for _, variant := range []string{"drop", "timeout", "null_code", "object_code", "empty_code", "boolean_code"} {
+		t.Run("uncertain/"+variant, func(t *testing.T) {
+			mu.Lock()
+			mode = variant
+			mu.Unlock()
+			rec := callTopUp()
+			assert.Contains(t, rec.Body.String(), `"message":"error"`)
+			var pending model.TopUp
+			require.NoError(t, db.Last(&pending).Error)
+			require.Equal(t, common.TopUpStatusPending, pending.Status)
+			if variant == "null_code" {
+				duplicate, err := model.RechargeEpay(pending.TradeNo, "alipay", "127.0.0.1", pending.PayAmount)
+				require.NoError(t, err)
+				require.False(t, duplicate)
+			}
+		})
+	}
+
+	// A callback may settle the frozen order before the create response arrives.
+	mu.Lock()
+	mode = "early"
+	mu.Unlock()
+	rec = callTopUp()
+	require.Contains(t, rec.Body.String(), `"message":"error"`)
+	var credited model.TopUp
+	require.NoError(t, db.Where("trade_no = ?", settled).First(&credited).Error)
+	require.Equal(t, common.TopUpStatusSuccess, credited.Status)
+	duplicate, err := model.RechargeEpay(settled, "alipay", "127.0.0.1", credited.PayAmount)
+	require.NoError(t, err)
+	require.True(t, duplicate)
+	mu.Lock()
+	mode = "ok"
+	beforeCount := requestCount
+	mu.Unlock()
+	paymentSetting.EpaySignType = operation_setting.EpaySignTypeMD5
+	operation_setting.EpayKey = "md5-fixture"
+	rec = callTopUp()
+	require.NoError(t, common.Unmarshal(rec.Body.Bytes(), &payResp))
+	require.NotEmpty(t, payResp.Data["sign"])
+	require.Equal(t, "MD5", payResp.Data["sign_type"])
+	assert.Equal(t, beforeCount, requestCount)
+	paymentSetting.EpaySignType = operation_setting.EpaySignTypeRSA
+	paymentSetting.ComplianceConfirmed = false
+	rec = callTopUp()
+	assert.Contains(t, rec.Body.String(), `"message":"error"`)
+	assert.Equal(t, beforeCount, requestCount)
+
+	paymentSetting.ComplianceConfirmed = true
+	operation_setting.PayMethods = nil
+	rec = callTopUp()
+	assert.Contains(t, rec.Body.String(), `"message":"error"`)
+	assert.Equal(t, beforeCount, requestCount)
 }

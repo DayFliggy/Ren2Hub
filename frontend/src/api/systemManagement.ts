@@ -19,6 +19,15 @@ export interface SystemTaskPage {
   items: SystemTask[]
   total: number
 }
+export interface ChannelRecoveryFailure {
+  channel_id: number
+  model: string
+  reason: string
+  status_code?: number
+  elapsed_ms: number
+  threshold_ms?: number
+}
+
 export interface SystemTask {
   task_id: string
   type: string
@@ -31,6 +40,15 @@ export interface SystemTask {
   processed: number | null
   total: number | null
   deleted_count: number | null
+  tested: number | null
+  succeeded: number | null
+  unsupported: number | null
+  skipped: number | null
+  failed: number | null
+  disabled: number | null
+  enabled: number | null
+  recovery_failures: ChannelRecoveryFailure[]
+  omitted_failures: number
 }
 
 function record(value: unknown, endpoint: string): Record<string, unknown> {
@@ -79,6 +97,32 @@ export function parseSystemTask(
     processed: optionalInteger(state.processed, endpoint),
     total: optionalInteger(state.total, endpoint),
     deleted_count: optionalInteger(result.deleted_count, endpoint),
+    tested: optionalInteger(result.tested, endpoint),
+    succeeded: optionalInteger(result.succeeded, endpoint),
+    unsupported: optionalInteger(result.unsupported, endpoint),
+    skipped: optionalInteger(result.skipped, endpoint),
+    failed: optionalInteger(result.failed, endpoint),
+    disabled: optionalInteger(result.disabled, endpoint),
+    enabled: optionalInteger(result.enabled, endpoint),
+    recovery_failures: Array.isArray(result.recovery_failures)
+      ? result.recovery_failures
+          .filter((item): item is Record<string, unknown> => isRecord(item))
+          .map((item) => ({
+            channel_id: requiredStrictInteger(item.channel_id, endpoint),
+            model: optionalText(item.model, endpoint),
+            reason: optionalText(item.reason, endpoint),
+            status_code:
+              item.status_code == null
+                ? undefined
+                : requiredStrictInteger(item.status_code, endpoint),
+            elapsed_ms: requiredStrictInteger(item.elapsed_ms, endpoint),
+            threshold_ms:
+              item.threshold_ms == null
+                ? undefined
+                : requiredStrictInteger(item.threshold_ms, endpoint),
+          }))
+      : [],
+    omitted_failures: optionalInteger(result.omitted_failures, endpoint) ?? 0,
   }
 }
 
@@ -112,9 +156,11 @@ export const systemManagementApi = {
   async deleteHistory(
     filters: Pick<SystemTaskQuery, 'type' | 'status'>
   ): Promise<number> {
-    const endpoint = '/api/system-task/history'
+    const endpoint = '/api/system-task/history/clear'
     const data = record(
-      await api.delete(endpoint, { scope: 'history', ...filters }),
+      await api.post(endpoint, undefined, {
+        params: { scope: 'history', ...filters },
+      }),
       endpoint
     )
     const count = requiredStrictInteger(data.deleted_count, endpoint)

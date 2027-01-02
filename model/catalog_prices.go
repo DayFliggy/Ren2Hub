@@ -149,3 +149,33 @@ func ScaleCatalogPrice(base CatalogPrice, ratio string) (CatalogPrice, error) {
 	}
 	return result, nil
 }
+
+// CatalogQuote exposes a static rate only if it describes every visible path.
+func (p Pricing) CatalogQuote(base CatalogPrice) CatalogPrice {
+	if !p.HasTaskProviders() {
+		return base
+	}
+	unavailable := CatalogPrice{PriceStatus: "unavailable", PricingValues: map[string]string{}, PriceReason: "price_not_configured"}
+	if p.PriceUnavailable {
+		return unavailable
+	}
+	for _, v := range p.BillingPluginVariants {
+		if v.BillingMode != "tiered_expr" {
+			continue
+		}
+		if len(p.BillingPluginVariants) > 1 || p.OrdinaryPricing {
+			unavailable.PriceReason = "provider_dependent_price"
+			return unavailable
+		}
+		if v.BillingExpr == "" {
+			return unavailable
+		}
+		values, ok := billingexpr.StaticReferencePrices(v.BillingExpr)
+		if !ok {
+			unavailable.PriceReason = "expression_requires_usage_context"
+			return unavailable
+		}
+		return classifyCatalogPrice(CatalogPrice{PricingValues: values, PriceStatus: "configured"})
+	}
+	return base
+}

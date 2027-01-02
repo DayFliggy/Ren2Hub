@@ -203,4 +203,21 @@ export const meta = {
 	require.NoError(t, err)
 	require.Len(t, allOffChannels, 1)
 	require.Empty(t, allOffChannels[0].SupportedEndpoints["prov-model"])
+
+	model.InvalidatePricingCache()
+	prices := model.GetPricing()
+	require.Len(t, prices, 1)
+	require.Equal(t, "prov-model", prices[0].ModelName)
+	require.Equal(t, []constant.EndpointType{}, prices[0].SupportedEndpointTypes)
+
+	// The read-only catalog must not reset bad route switches and re-enable Chat.
+	const broken = "{"
+	require.NoError(t, db.Model(&model.Channel{}).Where("id = ?", 501).Update("settings", broken).Error)
+	channels, err := TokenRouteChannels(t.Context(), 17, 7)
+	require.NoError(t, err)
+	require.Len(t, channels, 1)
+	require.Equal(t, []constant.EndpointType{}, channels[0].SupportedEndpoints["prov-model"])
+	var stored model.Channel
+	require.NoError(t, db.Select("settings").First(&stored, 501).Error)
+	require.Equal(t, broken, stored.OtherSettings)
 }

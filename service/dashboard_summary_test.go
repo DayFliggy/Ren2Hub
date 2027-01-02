@@ -20,8 +20,8 @@ func TestDashboardHourlySeriesIsContinuousAndViewerDayAligned(t *testing.T) {
 	firstHour := time.Date(2026, 10, 11, 19, 0, 0, 0, time.UTC).Unix()
 	crossMidnight := time.Date(2026, 10, 12, 18, 0, 0, 0, time.UTC).Unix() // 本地 23:30 开始
 	rows := []model.DashboardQuotaRow{
-		{CreatedAt: firstHour, ModelName: "b", Requests: 2, Quota: 5, Tokens: 14, CacheReadTokens: 3},
-		{CreatedAt: crossMidnight, ModelName: "a", Requests: 1, Quota: 5, Tokens: 2, CacheCreationTokens: 7},
+		{CreatedAt: firstHour, ModelName: "b", Requests: 2, Quota: 5, Tokens: 14, CacheReadTokens: 3, InputTokens: 12, CacheRateReadTokens: 3},
+		{CreatedAt: crossMidnight, ModelName: "a", Requests: 1, Quota: 5, Tokens: 2, CacheCreationTokens: 7, InputTokens: 8},
 		{CreatedAt: crossMidnight, ModelName: "b", Requests: 1, Quota: 1, Tokens: 1},
 	}
 	summary := newDashboardSummary(start, end, false)
@@ -45,6 +45,12 @@ func TestDashboardHourlySeriesIsContinuousAndViewerDayAligned(t *testing.T) {
 	require.EqualValues(t, 3, summary.TokenTrend[0].CacheRead)
 	require.EqualValues(t, 7, summary.TokenTrend[0].CacheCreate)
 	require.Equal(t, summary.Flow, summary.Distribution)
+	require.Equal(t, DashboardCacheRate{InputTokens: 20, CacheRateReadTokens: 3}, summary.KPI.DashboardCacheRate)
+	require.Equal(t, summary.KPI.DashboardCacheRate, summary.Flow[0].DashboardCacheRate)
+	require.Equal(t, summary.KPI.DashboardCacheRate, summary.TokenTrend[0].DashboardCacheRate)
+	require.EqualValues(t, 12, summary.Models[0].InputTokens)
+	require.EqualValues(t, 3, summary.Hourly[0].CacheRateReadTokens)
+	require.Zero(t, summary.Hourly[1].InputTokens)
 
 	require.Equal(t, []string{"b", "a"}, []string{summary.Models[0].Model, summary.Models[1].Model})
 	require.Equal(t, 54.5, summary.Models[0].Share)

@@ -37,6 +37,34 @@ describe('public catalog contracts', () => {
       unit: 'per_million_tokens',
     })
   })
+  it('hides numeric prices when price_unavailable is true on an ordinary model', () => {
+    const catalog = parsePricingCatalog({
+      success: true,
+      supported_endpoint: {},
+      data: [
+        {
+          model_name: 'ordinary-unavailable',
+          quota_type: 0,
+          model_ratio: 0,
+          completion_ratio: 0,
+          price_unavailable: true,
+        },
+        {
+          model_name: 'ordinary-free',
+          quota_type: 0,
+          model_ratio: 0,
+          completion_ratio: 1,
+        },
+      ],
+    })
+    expect(catalog.issues).toEqual([])
+    expect(catalogPrices(catalog.models[0]!, 'M')).toEqual([])
+    expect(catalogPrices(catalog.models[1]!, 'M')[0]).toEqual({
+      key: 'input',
+      value: '0',
+      unit: 'per_million_tokens',
+    })
+  })
   it('reports malformed model prices separately and preserves cache dimensions', () => {
     const parsed = parsePricingCatalog({
       success: true,

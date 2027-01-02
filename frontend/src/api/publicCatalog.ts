@@ -204,7 +204,11 @@ function parseMovers(value: unknown): RankingMover[] {
 /** Display the global native numeric pricing fields. */
 export type CatalogPricingInput = Pick<
   CatalogModel,
-  'quota_type' | 'billing_mode'
+  | 'quota_type'
+  | 'billing_mode'
+  | 'price_unavailable'
+  | 'ordinary_pricing'
+  | 'billing_plugin_variants'
 > &
   Partial<
     Record<
@@ -225,6 +229,10 @@ export function catalogPrices(
   unit: 'M' | 'K'
 ): CatalogPrice[] {
   if (
+    model.price_unavailable ||
+    (!model.ordinary_pricing &&
+      model.billing_plugin_variants?.length &&
+      !model.billing_plugin_variants.some((v) => v.billing_mode === 'ratio')) ||
     model.billing_mode === 'tiered_expr' ||
     model.billing_mode === 'unconfigured'
   )

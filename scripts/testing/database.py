@@ -26,11 +26,12 @@ IMAGES = {"mysql": "mysql:8.4", "postgres": "postgres:15.19"}
 MATRIX_TESTS = {
     "middleware": ("TestDistributeModelAvailability", "TestRouteTaskPluginEndpointUsesSelectedChannel", "TestTaskPluginEndpointScanDiagnostics"),
     "model": (
-        "TestUnfinishedTaskQueriesDatabaseMatrix",
+        "TestUnfinishedTaskQueriesDatabaseMatrix", "TestGetFlowQuotaDataUsesQuotaDataRoleSpecificDimensions",
         "TestTokenRoutingDatabases", "TestTokenRouteChannelMutationLockOrderDatabases",
         "TestAuthCacheIntegrityDatabaseMatrix", "TestGmpayAndTicketDatabaseContracts",
         "TestCoreEmptyDatabaseInitialization", "TestAffiliateLedgerMigrationAndIdempotencyDatabases",
         "TestAffiliateTopUpReversalConcurrencyDatabases",
+        "TestExpireStaleSystemTaskLocksFailsLocklessRunDatabaseMatrix", "TestPlannedSystemTaskDatabaseMatrix",
         "TestSystemTaskHistoryDatabaseMatrix", "TestDeleteFinishedSystemTasksDatabaseMatrix",
         "TestJSONColumnDatabaseRoundTrip", "TestTaskPluginGatewayIDConvergesUnderConcurrentCreation", "TestAffiliateDeletedInviterDatabases",
         "TestAffiliateMonthlySeriesDatabases", "TestDeleteDisabledChannelIDsDatabases",
@@ -46,11 +47,12 @@ MATRIX_TESTS = {
         "TestExactAccountEmailLookup",
     ),
     "controller": (
-        "TestRequestPluginInstancesConfirmThePluginScope",
+        "TestRequestPluginInstancesConfirmThePluginScope", "TestChannelRecoveryDatabaseMatrix",
         "TestModelPricingConversionDatabaseMatrix", "TestProviderChannelManagementDatabaseMatrix", "TestModelManagementDatabaseMatrix",
         "TestModelSquareOrderFollowsSavedSetting",
         "TestVendorManagementDatabaseMatrix", "TestModelDeletionDatabaseMatrix",
-        "TestSharedModelPluginPricingDatabaseMatrix", "TestPluginReadDatabaseMatrix", "TestDeleteRedemptionBatch",
+        "TestSharedModelPluginPricingDatabaseMatrix", "TestChannelTagPagination", "TestPerCallPricingKeepsSharedUsageUnits",
+        "TestSetupRefreshesCachedSelfUsePricing", "TestMixedPluginPricingAndChannelTests", "TestImagePluginPricingDatabaseMatrix", "TestPluginReadDatabaseMatrix", "TestDeleteRedemptionBatch",
         "TestAuditDatabaseMatrix", "TestPreConsumePolicyDatabaseMatrix",
         "TestRequestPolicyRoutingDatabaseMatrix", "TestLogExportDatabaseMatrix", "TestLogClassificationFilterDatabaseMatrix", "TestLogExportKeysetDatabaseMatrix", "TestSelfLogStatIdentityDatabaseMatrix", "TestChannelCredentialPreservationDatabaseMatrix",
         "TestAPITokenAuditDatabaseMatrix", "TestDeletedSelectedChannelsDatabaseMatrix",
@@ -79,6 +81,8 @@ SECURITY_TESTS = (
     "TestSecurityEnrollmentPendingPasskeyRejectsChangedAuthorization",
 )
 CHANNEL_TESTS = (
+    "TestChannelRecoveryTaskRecordsActualProbe",
+    "TestChannelAutoEndpointResponsesPolicy",
     "TestAddChannelReturnsCreatedIDs", "TestAddChannelInvalidVertexBatchDoesNotReturnResults",
     "TestAddChannelRollbackDoesNotReturnIDs", "TestAddChannelPanicRollsBackWithoutSuccess",
     "TestAddChannelRejectsMultiKeyMode", "TestUpdateChannelRejectsMultiKeyFields",
@@ -96,6 +100,9 @@ PAIRED_TESTS = (
     ("controller", "TestIndependentAuditLogStores"),
 )
 PROVIDER_TESTS = (
+    ("model", "TestAddAbilitiesSkipsEmptyModels"),
+    ("service", "TestRefreshNotBeforeAndReloginCredentialReplacement"),
+    ("service", "TestReloginRefreshRacingWithSuccessfulLoginPreservesEnabledChannel"),
     ("model", "TestChannelEditPreservesUnsubmittedRoutingFieldsDatabaseMatrix"),
     ("model", "TestUpstreamManagementDatabaseMatrix"),
     ("model", "TestChannelIdentityDatabaseMatrix"),
@@ -111,6 +118,7 @@ PROVIDER_TESTS = (
     ("model", "TestChannelCacheReloadSerializesStatusPublication"),
     ("model", "TestChannelStatusCacheSnapshotsAreImmutable"),
     ('controller', 'TestEpayRSAModeSignsOrdersAndVerifiesCallbacks'),
+    ('controller', 'TestEpayRSAModeCreatesOrdersServerSide'),
     ('controller', 'TestUpdateOptionValidatesEpaySignSettings'),
     ("service", "TestBumpSyncTopicAddsAPendingTask"),
     ("service", "TestLocalSyncFinishesOnlyAppliedRevisions"),
@@ -583,7 +591,7 @@ class Runner:
                 else:
                     dsn = f"postgres://ren2hub:{self.password}@127.0.0.1:{self.ports[kind]}/{name}?sslmode=disable"
                 if suffix == "main":
-                    for prefix in ("TEST_", "ROUTING_TEST_", "REN2HUB_EXTENSION_TEST_", "CORE_STARTUP_", "TEST_PERF_", "TEST_FIXED_", "AUDIT_", "TEST_AFFILIATE_"):
+                    for prefix in ("TEST_", "ROUTING_TEST_", "REN2HUB_EXTENSION_TEST_", "CORE_STARTUP_", "TEST_PERF_", "TEST_DASHBOARD_", "TEST_FIXED_", "AUDIT_", "TEST_AFFILIATE_"):
                         env[prefix + kind.upper() + "_DSN"] = dsn
                 else:
                     env["TEST_" + kind.upper() + "_LOG_DSN"] = dsn

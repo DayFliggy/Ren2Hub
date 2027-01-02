@@ -125,9 +125,36 @@ describe('advanced channel passthrough settings', () => {
         '[role="switch"][aria-label="Waive charges for failures without output"]'
       )!
       expect(refund.getAttribute('aria-checked')).toBe(String(enabled))
-      if (toggle) refund.click()
-      if (passthrough) globalSwitch.click()
-      await flushPromises()
+      const cache = document.body.querySelector<HTMLSelectElement>(
+        'select[aria-label="Chat cache breakpoints"]'
+      )!
+      expect(cache.value).toBe('auto')
+      cache.value = enabled ? 'on' : 'off'
+      cache.dispatchEvent(new Event('change'))
+      if (toggle) {
+        refund.click()
+        await flushPromises()
+        if (!enabled) {
+          const confirmRefund = [
+            ...document.body.querySelectorAll('button'),
+          ].find((item) =>
+            item.textContent?.includes('I understand the risk of loss')
+          )
+          expect(confirmRefund).toBeTruthy()
+          confirmRefund!.click()
+          await flushPromises()
+        }
+      }
+      if (passthrough) {
+        globalSwitch.click()
+        await flushPromises()
+        const confirmPassthrough = [
+          ...document.body.querySelectorAll('button'),
+        ].find((item) => item.textContent?.includes('Enable passthrough'))
+        expect(confirmPassthrough).toBeTruthy()
+        confirmPassthrough!.click()
+        await flushPromises()
+      }
 
       const routeModels = document.body.querySelectorAll<HTMLInputElement>(
         '[role="dialog"] article input.route-input'
@@ -144,6 +171,7 @@ describe('advanced channel passthrough settings', () => {
 
       expect(save).toHaveBeenCalledOnce()
       const payload = save.mock.calls[0]![0]
+      expect(JSON.parse(payload.settings).chat_cache_control).toBe(enabled)
       if (toggle || passthrough) {
         const setting = JSON.parse(payload.setting)
         expect(setting.pass_through_body_enabled).toBe(passthrough)

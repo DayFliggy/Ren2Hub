@@ -62,25 +62,3 @@ func channelFilterIDs(c *gin.Context) ([]int, int, error) {
 	}
 	return merged, 0, nil
 }
-
-func filterChannelsByIDs(channels []*model.Channel, ids []int) []*model.Channel {
-	if ids == nil {
-		return channels
-	}
-	if len(ids) == 0 {
-		return make([]*model.Channel, 0)
-	}
-	allowed := make(map[int]struct{}, len(ids))
-	for _, id := range ids {
-		allowed[id] = struct{}{}
-	}
-	filtered := make([]*model.Channel, 0, len(channels))
-	for _, ch := range channels {
-		if ch != nil {
-			if _, ok := allowed[ch.Id]; ok {
-				filtered = append(filtered, ch)
-			}
-		}
-	}
-	return filtered
-}

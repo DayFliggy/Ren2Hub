@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import { useTableScrollFade } from '@/composables/useTableScrollFade'
+import { computeCacheRate, formatCacheRate } from '@/utils/cacheRate'
 import { formatQuota, formatNumber } from '@/utils/format'
 import { SERIES_TOKENS } from '@/charts/palette'
-import type { StatsModelRow } from '@/composables/useDashboardStats'
+import type {
+  StatsMetric,
+  StatsModelRow,
+} from '@/composables/useDashboardStats'
 
 const props = defineProps<{
   models: StatsModelRow[]
   loading?: boolean
+  activeMetric?: StatsMetric
 }>()
 
 const { t } = useI18n()
@@ -19,6 +24,31 @@ const colors = SERIES_TOKENS
 
 const tableScrollEl = ref<HTMLElement | null>(null)
 const { canScrollRight, updateScrollFade } = useTableScrollFade(tableScrollEl)
+
+const sortedModels = computed(() => {
+  const metric = props.activeMetric ?? 'consume'
+  return [...props.models].sort((a, b) => {
+    if (metric === 'requests') return b.requests - a.requests
+    if (metric === 'tokens') return b.tokens - a.tokens
+    if (metric === 'cacheRate') {
+      const rateA = computeCacheRate(a.cache_rate_read_tokens, a.input_tokens)
+      const rateB = computeCacheRate(b.cache_rate_read_tokens, b.input_tokens)
+      if (rateA === null && rateB === null) return 0
+      if (rateA === null) return 1
+      if (rateB === null) return -1
+      return rateB - rateA
+    }
+    const qa = BigInt(a.quota)
+    const qb = BigInt(b.quota)
+    return qb > qa ? 1 : qb < qa ? -1 : 0
+  })
+})
+
+function rowCacheRate(row: StatsModelRow): string {
+  return formatCacheRate(
+    computeCacheRate(row.cache_rate_read_tokens, row.input_tokens)
+  )
+}
 
 watch(
   () => props.models,
@@ -57,7 +87,7 @@ watch(
         :aria-label="t('dashboard.stats.modelBreakdown')"
         data-stats-model-scroll
       >
-        <table class="w-full min-w-[600px] border-collapse text-sm xl:min-w-0">
+        <table class="w-full min-w-[660px] border-collapse text-sm xl:min-w-0">
           <!--
             Sticky lives on the cells, not on thead: with border-collapse the
             rows scroll through a sticky thead's background instead of behind it.
@@ -87,6 +117,11 @@ watch(
                 {{ t('dashboard.stats.requests') }}
               </th>
               <th
+                class="sticky top-0 z-10 whitespace-nowrap bg-[var(--surface-table-header)] px-2.5 py-2.5 text-right font-semibold"
+              >
+                {{ t('dashboard.stats.cacheRateShort') }}
+              </th>
+              <th
                 class="sticky top-0 z-10 whitespace-nowrap bg-[var(--surface-table-header)] px-3 py-2.5 text-right font-semibold"
               >
                 {{ t('dashboard.stats.share') }}
@@ -94,18 +129,19 @@ watch(
             </tr>
           </thead>
           <tbody>
-            <tr v-if="!models.length">
+            <tr v-if="!sortedModels.length">
               <td
-                colspan="5"
+                colspan="6"
                 class="py-12 text-center font-mono text-xs text-[var(--text-tertiary)]"
               >
                 {{ t('dashboard.stats.noData') }}
               </td>
             </tr>
             <tr
-              v-for="(row, i) in models"
+              v-for="(row, i) in sortedModels"
               :key="row.model"
               class="group border-t border-[var(--border-subtle)] transition-colors hover:bg-[var(--surface-hover)]"
+              data-stats-model-row
             >
               <td class="px-3 py-2.5">
                 <span class="flex min-w-0 items-center gap-2.5">
@@ -135,6 +171,12 @@ watch(
                 class="px-2.5 py-2.5 text-right font-mono text-xs tabular-nums text-[var(--text-secondary)]"
               >
                 {{ formatNumber(row.requests) }}
+              </td>
+              <td
+                class="px-2.5 py-2.5 text-right font-mono text-xs tabular-nums text-[var(--support-text)]"
+                data-stats-model-cache-rate
+              >
+                {{ rowCacheRate(row) }}
               </td>
               <td class="px-3 py-2.5 text-right">
                 <!-- mini progress bar -->

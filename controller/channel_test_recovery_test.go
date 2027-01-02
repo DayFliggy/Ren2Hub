@@ -28,11 +28,6 @@ func TestScheduledTestReenablesAutoDisabledChannel(t *testing.T) {
 	previousEnable := common.AutomaticEnableChannelEnabled
 	common.AutomaticEnableChannelEnabled = true
 	t.Cleanup(func() { common.AutomaticEnableChannelEnabled = previousEnable })
-	monitor := operation_setting.GetMonitorSetting()
-	previousMode := monitor.ChannelTestMode
-	t.Cleanup(func() { monitor.ChannelTestMode = previousMode })
-	monitor.ChannelTestMode = operation_setting.ChannelTestModePassiveRecovery
-
 	var mu sync.Mutex
 	hits := map[string]int{}
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -106,7 +101,7 @@ func TestScheduledTestReenablesAutoDisabledChannel(t *testing.T) {
 	}
 	assertUpstreamReason()
 
-	_, err = runChannelTestTask(context.Background(), "", false, nil)
+	_, err = runChannelTestTask(context.Background(), channelTestTaskPayload{Mode: operation_setting.ChannelTestModePassiveRecovery}, nil)
 	require.NoError(t, err)
 
 	mu.Lock()

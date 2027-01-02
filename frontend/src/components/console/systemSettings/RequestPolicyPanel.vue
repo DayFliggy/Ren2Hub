@@ -87,7 +87,7 @@ async function run(save: boolean) {
   loading.value = true
   const result = await request.run(async (signal) => {
     const response = save
-      ? await api.patch<{ options: Record<string, string> }>(
+      ? await api.post<{ options: Record<string, string> }>(
           '/api/option/request_policy',
           { options: payload },
           { signal }

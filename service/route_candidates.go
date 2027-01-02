@@ -193,17 +193,14 @@ func catalogRouteChannelsWithScopeAndMappings(ctx context.Context, limitsEnabled
 		}
 		names := advertised[row.Id]
 		names = visibleRouteModels(names, limitsEnabled, limits)
+		resolve := model.ChannelEndpointResolver(row)
 		for _, name := range names {
 			item.Models = append(item.Models, name)
-			endpoints := common.GetEndpointTypesByChannelType(row.Type, name)
-			if cfg := row.GetOtherSettings().AdvancedCustom; row.Type == constant.ChannelTypeAdvancedCustom && cfg != nil {
-				endpoints = cfg.SupportedEndpointTypesForModel(name)
-			} else if row.Type == constant.ChannelTypeTaskPlugin {
-				if pluginEndpoints, ok := model.ProviderChannelEndpointTypesForModel(row, name); ok {
-					endpoints = pluginEndpoints
-				}
+			if resolve != nil {
+				item.SupportedEndpoints[name] = resolve(name)
+			} else {
+				item.SupportedEndpoints[name] = common.GetEndpointTypesByChannelType(row.Type, name)
 			}
-			item.SupportedEndpoints[name] = endpoints
 		}
 		if len(item.Models) == 0 {
 			continue

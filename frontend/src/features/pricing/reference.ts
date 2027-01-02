@@ -102,11 +102,13 @@ export function expressionReferencePrices(
 export function publicPricingReferences(
   model: PricingModelContract
 ): ReferencePrice[] {
+  if (model.price_unavailable) return []
   const ratio = '1'
   if (model.billing_mode === 'tiered_expr') {
     if (
       !model.ordinary_pricing &&
-      Object.keys(model.billing_usage_schema ?? {}).length
+      (model.billing_plugin_variants?.length ||
+        Object.keys(model.billing_usage_schema ?? {}).length)
     )
       return []
     return expressionReferencePrices(model.billing_expr ?? '', ratio)

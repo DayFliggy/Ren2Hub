@@ -150,8 +150,8 @@ export const authApi = {
     )
   },
   deleteSelf: (proof: string) =>
-    api.delete<{ message: string }>(
-      '/api/user/self',
+    api.post<{ message: string }>(
+      '/api/user/self/close',
       undefined,
       proofOptions(proof)
     ),
@@ -180,8 +180,8 @@ export const authApi = {
     return parseLoginSessions(await api.get<unknown>('/api/user/sessions'))
   },
   async revokeLoginSession(sid: string): Promise<LoginSessionRevokeResult> {
-    const value = await api.delete<unknown>(
-      `/api/user/sessions/${encodeURIComponent(sid)}`
+    const value = await api.post<unknown>(
+      `/api/user/sessions/${encodeURIComponent(sid)}/revoke`
     )
     return parseLoginSessionRevokeResult(value)
   },

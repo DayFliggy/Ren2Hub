@@ -130,8 +130,8 @@ export function useAdminUsers(
     )
   }
   async function deleteRequest(user: AdminUser) {
-    await api.delete(
-      `/api/user/${user.id}`,
+    await api.post(
+      `/api/user/${user.id}/delete`,
       undefined,
       await authorize('admin.user.delete', { user_id: user.id })
     )

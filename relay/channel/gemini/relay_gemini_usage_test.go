@@ -1145,3 +1145,25 @@ func TestNativeImageQuotaAtSettlement(t *testing.T) {
 		assert.Nil(t, info.BillingImageCount)
 	})
 }
+
+// File references are evidence of output. Only inline parts enter the image estimator.
+func TestGeminiImageMirrorsAndThoughts(t *testing.T) {
+	var output geminiInlineOutput
+	for _, tc := range []struct {
+		parts    string
+		rendered int64
+		images   int
+	}{
+		{`[{"fileData":{"fileUri":"gs://fixture/a","mimeType":"image/png"}},{"inlineData":{"mimeType":"image/png","data":"YQ=="}}]`, 1, 1},
+		{`[{"inlineData":{"mimeType":"image/png","data":"Yg=="}},{"inlineData":{"mimeType":"image/png","data":"Yw=="}}]`, 3, 3},
+		{`[{"thought":true,"inlineData":{"mimeType":"image/png","data":"ZA=="}},{"text":"caption"}]`, 3, 4},
+		{`[{"fileData":{"fileUri":"gs://fixture/b","mimeType":"image/png"}}]`, 3, 4},
+	} {
+		var resp dto.GeminiChatResponse
+		require.NoError(t, common.UnmarshalJsonStr(`{"candidates":[{"content":{"role":"model","parts":`+tc.parts+`}}]}`, &resp))
+		output.observe(&resp)
+		require.Equal(t, tc.rendered, output.rendered)
+		require.Equal(t, tc.images, output.images)
+		require.True(t, geminiPartHasOutput(resp.Candidates[0].Content.Parts[0]))
+	}
+}

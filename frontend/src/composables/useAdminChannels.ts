@@ -61,6 +61,7 @@ export interface ChannelModelTestOptions {
 
 export interface ChannelModelTestResult {
   ok: boolean
+  skipped?: boolean
   timeMs?: number
   message?: string
 }
@@ -490,6 +491,10 @@ export function useAdminChannels() {
       if (signal?.aborted) throw error
       return {
         ok: false,
+        ...(error instanceof ApiError &&
+        error.code === 'channel_test_unsupported'
+          ? { skipped: true }
+          : {}),
         message: error instanceof ApiError ? error.message : String(error),
       }
     }
@@ -559,12 +564,16 @@ export function useAdminChannels() {
   ): Promise<boolean> {
     if (isRetiredChannelType(input.type)) return Promise.resolve(false)
     return runCrudAction('create', null, async (signal) => {
+      const body: Record<string, unknown> = {
+        mode: options?.batchKeys ? 'batch' : 'single',
+        channel: input,
+      }
+      if (options?.batchKeys && options?.batchKeyPrefixToName) {
+        body.batch_add_set_key_prefix_2_name = true
+      }
       const created = await api.post<AdminChannelCreateResult>(
         '/api/channel/',
-        {
-          mode: options?.batchKeys ? 'batch' : 'single',
-          channel: input,
-        },
+        body,
         { signal }
       )
       toast.success(t('channels.created'))
@@ -636,8 +645,8 @@ export function useAdminChannels() {
 
   function deleteChannel(channel: AdminChannel): Promise<boolean> {
     return runCrudAction('delete', channel.id, async (signal) => {
-      await api.delete<{ id: number }>(
-        `/api/channel/${channel.id}`,
+      await api.post<{ id: number }>(
+        `/api/channel/${channel.id}/actions/delete`,
         undefined,
         { signal }
       )

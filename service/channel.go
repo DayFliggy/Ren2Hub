@@ -27,13 +27,13 @@ func shouldCloseActiveWebSocketsAfterDisable(channelId int) (bool, *model.Channe
 }
 
 // disable & notify
-func DisableChannel(channelError types.ChannelError, reason string) {
+func DisableChannel(channelError types.ChannelError, reason string) bool {
 	common.SysLog(common.LogText("channel %q (#%d) failed, disabling it, reason: %s", channelError.ChannelName, channelError.ChannelId, common.LocalLogPreview(reason)))
 
 	// 检查是否启用自动禁用功能
 	if !channelError.AutoBan {
 		common.SysLog(common.LogText("channel %q (#%d) has automatic disabling turned off, skipping", channelError.ChannelName, channelError.ChannelId))
-		return
+		return false
 	}
 
 	success := model.UpdateChannelStatusAutomatic(channelError.ChannelId, channelError.UsingKey, common.ChannelStatusAutoDisabled, reason).Changed
@@ -50,9 +50,10 @@ func DisableChannel(channelError types.ChannelError, reason string) {
 			scheduledPlugins.disabled(channel, time.Now())
 		}
 	}
+	return success
 }
 
-func EnableChannel(channelId int, usingKey string, channelName string) {
+func EnableChannel(channelId int, usingKey string, channelName string) bool {
 	success := model.UpdateChannelStatusAutomatic(channelId, usingKey, common.ChannelStatusEnabled, "").Changed
 	if success {
 		params := map[string]any{"Name": channelName, "Id": channelId}
@@ -60,6 +61,7 @@ func EnableChannel(channelId int, usingKey string, channelName string) {
 			return i18n.Translate(lang, i18n.MsgChannelNotifyEnabledSubject, params), i18n.Translate(lang, i18n.MsgChannelNotifyEnabledContent, params)
 		})
 	}
+	return success
 }
 
 func ShouldDisableChannel(err *types.NewAPIError) bool {

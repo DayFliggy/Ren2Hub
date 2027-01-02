@@ -96,7 +96,7 @@ Anthropic 的独立缓存计数语义不采用这一 OpenAI 图片拆分。
 通过公共日志注入记录实际参与结算的计价用量，覆盖文本、audio 和 realtime 入口。
 求值失败回退预扣时不伪造实际用量；固定价格和未引用 `img_cr` 的表达式不新增这些字段。
 文本/图片日志的 `cache_tokens` 继续保留上游缓存总量。Images 的 `output_tokens` 是图片输出，
-内置图片价格使用 `c`，无需上游额外报告 `output_tokens_details.image_tokens`。
+如需按输出 token 计图片价格，可使用 `c`，无需上游额外报告 `output_tokens_details.image_tokens`。
 
 ### 旧定价转换
 
@@ -177,11 +177,33 @@ OpenAI 已于 2026-05-12 下线 DALL·E 2/3；其校验、默认值和倍率保�
 | `weekday` | `weekday(tz) → int` | Day of week (0=Sunday, 6=Saturday) |
 | `month` | `month(tz) → int` | Month (1-12) |
 | `day` | `day(tz) → int` | Day of month (1-31) |
+| `holiday` | `holiday("CN") → bool` | Published days off in mainland China, evaluated in Beijing time |
 | `max` | `max(a, b) → float64` | Math max |
 | `min` | `min(a, b) → float64` | Math min |
 | `abs` | `abs(x) → float64` | Absolute value |
 | `ceil` | `ceil(x) → float64` | Ceiling |
 | `floor` | `floor(x) → float64` | Floor |
+
+### Chinese holidays
+
+`holiday("CN")` accepts only the literal `"CN"`. It matches the full days off
+in the State Council holiday schedule, including adjusted days off. It returns
+false on ordinary weekends and makeup workdays. To configure off-peak rates on
+all weekends, also restrict the peak condition to Monday through Friday.
+No model price is enabled by the calendar itself.
+The clock and calendar use the same instant within each evaluation.
+
+Go embeds [holiday-cn.json](holiday-cn.json) and the browser imports it directly.
+The snapshot covers published schedules from 2026 onward. Outside the included
+years, `holiday("CN")` returns false and the server logs a warning once per
+process. The remaining weekday and time rules still apply.
+
+To update the calendar manually, choose a [holiday-cn release](https://github.com/NateScarlet/holiday-cn/releases)
+and run `python3 scripts/update-holiday-cn.py YYYY.MM.DD` from the
+repository root, replacing `YYYY.MM.DD` with the release tag. The script only
+updates `pkg/billingexpr/holiday-cn.json` locally. Check the diff against the
+State Council notices listed in each source file's `papers` field, then
+rebuild and deploy to use the new dates.
 
 ### Expression Examples
 
@@ -258,7 +280,7 @@ At compile time, the engine instruments ternary factors with this exact shape:
 <request-probe condition> ? <numeric literal> : 1
 ```
 
-The condition must reference at least one request probe (`param`, `header`, `hour`, `minute`, `weekday`, `month`, or `day`). Both branches must be numeric literals and the fallback must equal `1`. Other conditionals, including `(condition ? 2 : 1.5)`, are evaluated normally but are not traced. Integer-only factors use an integer-preserving trace callback, so instrumentation does not change expressions that require an integer operand (for example, `%`). The internal trace callback names are reserved and cannot be used in stored expressions.
+The condition must reference at least one request probe (`param`, `header`, `hour`, `minute`, `weekday`, `month`, `day`, or `holiday`). Both branches must be numeric literals and the fallback must equal `1`. Other conditionals, including `(condition ? 2 : 1.5)`, are evaluated normally but are not traced. Integer-only factors use an integer-preserving trace callback, so instrumentation does not change expressions that require an integer operand (for example, `%`). The internal trace callback names are reserved and cannot be used in stored expressions.
 
 The compiled cache stores the canonical condition and multiplier for every instrumented node. Each run starts with the full detected rule list marked as unmatched; callbacks mark rules that actually evaluate true. Rules skipped by normal expression short-circuiting remain unmatched. This keeps the expression's numeric result unchanged and avoids reparsing it on each request.
 

@@ -61,8 +61,8 @@ for (const [theme, width] of [
         },
       })
     )
-    await page.route('**/api/channel/157', (route) => {
-      expect(route.request().method()).toBe('DELETE')
+    await page.route('**/api/channel/157/actions/delete', (route) => {
+      expect(route.request().method()).toBe('POST')
       removed = true
       return route.fulfill({ json: { success: true, data: { id: 157 } } })
     })

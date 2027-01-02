@@ -357,3 +357,20 @@ func TestAutoDisableOfAPluginKeyKeepsLocalSyncRevision(t *testing.T) {
 		})
 	}
 }
+
+func TestRecoverAutoDisabledChannelKeepsConcurrentManualDisable(t *testing.T) {
+	setupChannelStatusTest(t)
+	common.MemoryCacheEnabled = true
+	channel := Channel{Name: "recovery", Key: "fixture-key", Status: common.ChannelStatusAutoDisabled, Models: "test-model"}
+	require.NoError(t, channel.Insert())
+	InitChannelCache()
+	// Commit the manual disable after the probe read, before recovery acquires the row lock.
+	require.NoError(t, DB.Model(&Channel{}).Where("id = ?", channel.Id).Update("status", common.ChannelStatusManuallyDisabled).Error)
+	assert.False(t, UpdateChannelStatusAutomatic(channel.Id, "fixture-key", common.ChannelStatusEnabled, "").Changed)
+	stored, err := GetChannelById(channel.Id, true)
+	require.NoError(t, err)
+	assert.Equal(t, common.ChannelStatusManuallyDisabled, stored.Status)
+	cached, err := CacheGetChannel(channel.Id)
+	require.NoError(t, err)
+	assert.NotEqual(t, common.ChannelStatusEnabled, cached.Status)
+}

@@ -13,6 +13,12 @@ import TopupBonusPanel from '@/components/console/systemSettings/TopupBonusPanel
 import WaffoPancakePanel from '@/components/console/systemSettings/WaffoPancakePanel.vue'
 import PaymentCompliancePanel from '@/components/console/systemSettings/PaymentCompliancePanel.vue'
 import SystemSettingsOperationsPanel from '@/components/console/systemSettings/SystemSettingsOperationsPanel.vue'
+import EpayRsaProbePanel, {
+  type EpayProbeCode,
+  type EpayProbeState,
+} from '@/components/console/systemSettings/EpayRsaProbePanel.vue'
+import ChannelMonitorSummary from '@/components/console/systemSettings/ChannelMonitorSummary.vue'
+import { api } from '@/api/console'
 import {
   getSystemSettingsDomain,
   type SystemSettingsDomainId,
@@ -42,6 +48,7 @@ const {
   loading,
   saving: sharedSaving,
   rawOptions,
+  channelMonitor,
   rawValue,
   isSecretConfigured,
   saveOptions,
@@ -115,6 +122,20 @@ function readField(key: string, fallback: SystemSettingValue) {
   return rawValue(key, fallback)
 }
 
+function savedBoolean(key: string, fallback: boolean): boolean {
+  const value = rawValue(key, fallback)
+  if (typeof value === 'boolean') return value
+  if (value === 'true' || value === '1') return true
+  if (value === 'false' || value === '0') return false
+  return fallback
+}
+
+function savedNumericOrText(key: string, fallback: number): number | string {
+  const value = rawValue(key, fallback)
+  if (typeof value === 'number' || typeof value === 'string') return value
+  return fallback
+}
+
 function syncDraft() {
   const section = activeSection.value
   if (!section) return
@@ -154,6 +175,122 @@ provideSettingsDraftGuard(
   () => t('systemSettings.discardDraft')
 )
 
+const EPAY_RSA_RELEVANT_KEYS = new Set([
+  'PayAddress',
+  'EpayId',
+  'payment_setting.epay_sign_type',
+  'payment_setting.epay_merchant_private_key',
+  'payment_setting.epay_platform_public_key',
+  'Price',
+  'MinTopUp',
+  'PayMethods',
+  'CustomCallbackAddress',
+])
+const EPAY_PROBE_CODES = new Set<EpayProbeCode>([
+  'configuration',
+  'transport',
+  'gateway',
+  'missing_signature',
+  'invalid_signature',
+])
+
+const epayProbeState = ref<EpayProbeState>({ status: 'idle' })
+let epayProbeEpoch = 0
+
+function resetEpayProbe() {
+  epayProbeEpoch++
+  epayProbeState.value = { status: 'idle' }
+}
+
+const isEpayRsaSection = computed(
+  () =>
+    props.domain === 'billing' &&
+    activeSection.value?.id === 'epay' &&
+    String(draft['payment_setting.epay_sign_type'] ?? 'MD5') === 'RSA'
+)
+
+const hasDirtyEpayRsaField = computed(() => {
+  if (!isEpayRsaSection.value) return false
+  return activeFields.value.some((field) => {
+    if (!EPAY_RSA_RELEVANT_KEYS.has(field.key)) return false
+    const next = draft[field.key]
+    if (
+      (field.kind === 'secret' || field.kind === 'secret-textarea') &&
+      !String(next ?? '').trim()
+    )
+      return false
+    return serialize(next) !== serialize(baseline[field.key])
+  })
+})
+
+const epayProbeRequired = computed(
+  () => isEpayRsaSection.value && hasDirtyEpayRsaField.value
+)
+
+function firstEpayMethod(raw: unknown): string {
+  try {
+    const parsed = JSON.parse(String(raw ?? '[]'))
+    if (!Array.isArray(parsed)) return ''
+    for (const item of parsed) {
+      if (item && typeof item === 'object' && typeof item.type === 'string') {
+        const trimmed = item.type.trim()
+        if (trimmed) return trimmed
+      }
+    }
+  } catch {
+    // Invalid JSON is validated separately on save/probe.
+  }
+  return ''
+}
+
+async function runEpayProbe() {
+  if (!isEpayRsaSection.value || epayProbeState.value.status === 'probing')
+    return
+  const epoch = ++epayProbeEpoch
+  epayProbeState.value = { status: 'probing' }
+  const minTopUp = Number(draft.MinTopUp ?? 1)
+  const price = Number(draft.Price ?? 0)
+  const callbackAddress = String(
+    draft.CustomCallbackAddress ?? rawValue('CustomCallbackAddress', '')
+  ).trim()
+  try {
+    await api.post('/api/option/epay/probe', {
+      pay_address: String(draft.PayAddress ?? '').trim(),
+      epay_id: String(draft.EpayId ?? '').trim(),
+      epay_sign_type: String(draft['payment_setting.epay_sign_type'] ?? 'RSA'),
+      epay_merchant_private_key: String(
+        draft['payment_setting.epay_merchant_private_key'] ?? ''
+      ).trim(),
+      epay_platform_public_key: String(
+        draft['payment_setting.epay_platform_public_key'] ?? ''
+      ).trim(),
+      custom_callback_address: callbackAddress,
+      payment_method: firstEpayMethod(draft.PayMethods),
+      min_topup: Number.isFinite(minTopUp) ? minTopUp : 1,
+      price: Number.isFinite(price) ? price : 0,
+    })
+    if (epoch !== epayProbeEpoch) return
+    epayProbeState.value = { status: 'passed' }
+  } catch (err) {
+    if (epoch !== epayProbeEpoch) return
+    const rawCode =
+      err instanceof ApiError &&
+      err.code &&
+      EPAY_PROBE_CODES.has(err.code as EpayProbeCode)
+        ? (err.code as EpayProbeCode)
+        : 'transport'
+    const message = err instanceof Error ? err.message : String(err)
+    epayProbeState.value = { status: 'failed', code: rawCode, message }
+  }
+}
+
+watch(
+  () => [...EPAY_RSA_RELEVANT_KEYS].map((key) => serialize(draft[key] ?? '')),
+  () => {
+    if (epayProbeState.value.status !== 'idle') resetEpayProbe()
+  }
+)
+
 function toSection(section: string) {
   router.push({
     name: `system-settings-${props.domain}`,
@@ -184,6 +321,10 @@ async function saveSection() {
   const fields = activeFields.value
   if (fields.some((field) => draftValid[field.key] === false)) {
     toast.error(t('systemSettings.invalidConfiguration'))
+    return
+  }
+  if (epayProbeRequired.value && epayProbeState.value.status !== 'passed') {
+    toast.error(t('systemSettings.epayProbe.mustPassBeforeSave'))
     return
   }
   const patch: Record<string, SystemSettingValue> = {}
@@ -242,6 +383,12 @@ async function saveSection() {
       },
     })
     if (ok && isCurrentSection()) {
+      resetEpayProbe()
+      if (
+        Object.keys(patch).some((key) => key.startsWith('monitor_setting.'))
+      ) {
+        await load(true)
+      }
       syncDraft()
       toast.success(t('systemSettings.saved'))
     }
@@ -355,6 +502,7 @@ onMounted(() => load())
         :description="t(activeSection.descriptionKey)"
         :saving="saving.value"
         :dirty="dirty && loaded && !loading && !sharedSaving"
+        :save-disabled="epayProbeRequired && epayProbeState.status !== 'passed'"
         @save="saveSection"
       >
         <div class="settings-search" role="search">
@@ -396,6 +544,24 @@ onMounted(() => load())
             >{{ t('systemSettings.retryLoad') }}</ConsoleButton
           >
         </div>
+        <ChannelMonitorSummary
+          v-if="
+            domain === 'models' &&
+            activeSection?.id === 'routing' &&
+            loaded &&
+            channelMonitor
+          "
+          :effective="channelMonitor"
+          :saved-enabled="
+            savedBoolean('monitor_setting.auto_test_channel_enabled', false)
+          "
+          :saved-inspect-minutes="
+            savedNumericOrText('monitor_setting.auto_test_channel_minutes', 10)
+          "
+          :saved-recovery-minutes="
+            savedNumericOrText('monitor_setting.channel_recovery_minutes', 0)
+          "
+        />
         <fieldset
           :disabled="!loaded || loading || saving.value || sharedSaving"
           class="min-w-0 border-0 p-0"
@@ -421,6 +587,13 @@ onMounted(() => load())
             {{ t('systemSettings.searchEmpty') }}
           </p>
         </fieldset>
+        <EpayRsaProbePanel
+          v-if="isEpayRsaSection && loaded"
+          :state="epayProbeState"
+          :required="epayProbeRequired"
+          :disabled="saving.value || sharedSaving"
+          @probe="runEpayProbe"
+        />
         <PasskeyDomainsPanel
           v-if="domain === 'auth' && activeSection?.id === 'passkey'"
         />

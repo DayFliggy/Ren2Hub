@@ -487,7 +487,7 @@ export type PerformanceAction = 'gc' | 'disk_cache' | 'reset_stats'
 export const opsMonitorApi = {
   execute: (action: PerformanceAction) =>
     action === 'disk_cache'
-      ? api.delete('/api/performance/disk_cache')
+      ? api.post('/api/performance/disk_cache/clear')
       : api.post(`/api/performance/${action}`),
   stats: async (signal?: AbortSignal, window: OpsWindow = '1h') =>
     parsePerformanceStats(

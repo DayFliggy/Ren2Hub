@@ -603,6 +603,23 @@ describe('native channel management', () => {
       message: 'provider failed',
     })
   })
+  it('marks channel_test_unsupported as skipped even when code is empty string', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue(page)
+    vi.spyOn(httpTransport, 'request').mockResolvedValueOnce({
+      success: false,
+      code: '',
+      error_code: 'channel_test_unsupported',
+      message: 'No supported test endpoint is enabled for this model.',
+      message_key: 'No supported test endpoint is enabled for this model.',
+      time: 0,
+    } as never)
+    const state = await setup()
+    expect(await state.testChannelModel(channel, 'fixture')).toEqual({
+      ok: false,
+      skipped: true,
+      message: 'No supported test endpoint is enabled for this model.',
+    })
+  })
   it('queries balances only for channel types with a backend balance branch', async () => {
     const unsupported = [
       { ...channel, id: 103, type: 3 },

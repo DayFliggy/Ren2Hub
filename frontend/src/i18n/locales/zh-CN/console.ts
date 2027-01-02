@@ -545,6 +545,8 @@ export default {
       totalSpend: '总消费金额',
       totalRequests: '总请求次数',
       avgLatency: '平均延迟',
+      avgTtft: '首字延迟',
+      cacheRate: '输入缓存率',
       successRate: '请求成功率',
       modelBreakdown: '模型维度分析',
       modelsTotal: '共 {n} 个模型',
@@ -554,8 +556,13 @@ export default {
       requests: '请求次数',
       share: '占比',
       hourlyDist: '每小时请求数',
+      hourlySpend: '每小时消费',
+      hourlyTokens: '每小时 Token',
+      hourlyCacheRate: '每小时缓存率',
       peakAt: '峰值 {hour}',
       trendTitle: '消费 & 请求双轴趋势',
+      tokensTrendTitle: 'Token 用量趋势',
+      cacheRateTrendTitle: '输入缓存命中率趋势',
       noData: '暂无数据',
       rangeToday: '今天',
       range7d: '近 7 天',
@@ -563,6 +570,9 @@ export default {
       rangeCustom: '自定义',
       rangeLabel: '统计区间',
       trendMode: '趋势显示指标',
+      tokensShort: 'Token',
+      cacheRateShort: '缓存率',
+      sitePerfHint: '全站近 24 小时性能',
       outOfRange: '所选区间超出 {days} 天的日志查询范围，请缩短区间。',
       recentOutOfRange: '近 30 天超出 {days} 天的日志查询范围',
       comparisonUnavailable: '无法对比',
@@ -1350,6 +1360,94 @@ export default {
     syncModelsNone: '无变化',
     syncModelsRefresh: '重新检测',
     syncModelsApply: '应用所选更新',
+    openaiOrganization: 'OpenAI 组织 ID',
+    openaiOrganizationHint:
+      '可选，仅 OpenAI 官方渠道需要指定特定组织时填写（如 org-...）。',
+    batchKeyPrefixToName: '批量创建时追加密钥前缀到渠道名',
+    batchKeyPrefixToNameHint:
+      '为每个批量创建的渠道名称附加对应密钥的前 8 位，便于后续区分。',
+    openrouterEnterprise: 'OpenRouter 企业账号',
+    openrouterEnterpriseHint:
+      '如果该 OpenRouter 渠道为企业账号且返回特殊响应格式，请开启。',
+    httpProtocol: 'HTTP 协议',
+    httpProtocolHint:
+      '自动模式优先协商 HTTP/2；HTTP/1.1 模式在高并发下使用多条长连接。',
+    httpProtocolAuto: '自动（优先 HTTP/2）',
+    httpProtocolHttp1: 'HTTP/1.1',
+    http2ConnectionShards: 'HTTP/2 连接分片数',
+    http2ConnectionShardsHint:
+      '将 HTTP/2 流量分散到发往同一上游的多条可复用连接（1–8）。',
+    http2ConnectionShardsDisabledHint:
+      '选择 HTTP/1.1 时不支持 HTTP/2 连接分片。',
+    forceFormat: '强制 OpenAI 响应格式',
+    forceFormatHint: '仅 OpenAI 渠道生效，强制将上游响应标准化为 OpenAI 格式。',
+    thinkingToContent: '思考内容转为 <think> 标签',
+    thinkingToContentHint:
+      '将上游返回的 reasoning_content 转换并拼入 content 的 <think> 标签中。',
+    disableTaskPollingSleep: '跳过异步任务轮询等待',
+    disableTaskPollingSleepHint:
+      '轮询该渠道异步任务状态时不额外等待 1 秒间隔。',
+    toolLossPolicy: '跨协议工具语义降级策略',
+    toolLossPolicyHint:
+      '控制请求侧跨协议转换可能丢失工具语义时的处理方式，默认允许并记录诊断。',
+    toolLossPolicyAllow: '默认（允许降级转换）',
+    toolLossPolicySafe: '安全模式（拒绝破坏工具语义的转换）',
+    toolLossPolicyStrict: '严格模式（拒绝任何有损转换）',
+    upstreamModelIgnoredModels: '忽略的上游模型',
+    upstreamModelIgnoredModelsHint:
+      '逗号分隔精确模型名；支持以 regex: 开头按正则忽略。',
+    upstreamModelIgnoredModelsPlaceholder:
+      '例如 gpt-4.1-nano, regex:^claude-.*$',
+    passThroughHeaders: '透传请求头',
+    passThroughHeadersHint:
+      '快捷管理请求头覆盖中的 "*" 规则；开启后透传客户端非鉴权请求头（如 Codex、Claude Code 标识）。',
+    passThroughHeadersInvalidHint: '请先修复下方请求头覆盖 JSON 的语法错误。',
+    passthroughConfirmBodyTitle: '确认开启透传请求体？',
+    passthroughConfirmBodyIntro:
+      '仅在客户端与上游使用相同协议格式且需保留网关尚未支持的字段时开启。开启后将产生以下影响：',
+    passthroughConfirmBodyEffect1: '模型映射与重定向将不再生效',
+    passthroughConfirmBodyEffect2: '参数覆盖与系统提示词将不再生效',
+    passthroughConfirmBodyEffect3:
+      '协议格式转换将不可用，客户端必须发送上游原生支持的格式',
+    passthroughConfirmBodyAdvancedNote:
+      '渠道级透传对所有路由生效，需要格式转换的路由将失败；若只需在部分原生路由透传，请使用路由级开关。',
+    passthroughConfirmHeadersTitle: '确认开启透传请求头？',
+    passthroughConfirmHeadersIntro:
+      '开启后会将除鉴权、Cookie 和传输控制头之外的客户端请求头转发给上游：',
+    passthroughConfirmHeadersEffect1:
+      '客户端 User-Agent、来源标识等信息将暴露给上游',
+    passthroughConfirmHeadersEffect2:
+      '客户端请求头可能覆盖网关默认值并导致上游报错',
+    passthroughConfirmHeadersEffect3:
+      '请求头覆盖 JSON 中显式配置的条目仍具有更高优先级',
+    passthroughConfirmAck: '请确认你已了解上述影响后再开启。',
+    passthroughConfirmAction: '确认开启透传',
+    noChargeConfirmTitle: '确认开启无输出失败免扣费？',
+    noChargeConfirmWarning: '上游仍可能计费，开启后相关损失由你自行承担。',
+    noChargeConfirmAction: '我已知晓亏损风险，确认开启',
+    statusCodeRiskTitle: '高危状态码重定向确认',
+    statusCodeRiskDesc:
+      '504（网关超时）和 524（CDN 超时）通常意味着上游已收到并开始处理请求，强制重定向触发重试具有极高风险。',
+    statusCodeRiskDetected: '检测到新增的高危状态码重定向规则：',
+    statusCodeRiskItem1:
+      '双重或多重计费风险：上游对已开始处理但超时中断的请求仍可能扣费，重试会发起全新请求导致重复计费。',
+    statusCodeRiskItem2:
+      '客户端严重超时：单次请求已超时，叠加重试会使总耗时成倍放大。',
+    statusCodeRiskItem3:
+      '请求积压与服务过载：长超时重试会持续占用连接和并发配额，高并发下易引发雪崩。',
+    statusCodeRiskCheck1:
+      '我已完整阅读上述风险，理解强制重试 504 / 524 状态码的后果。',
+    statusCodeRiskCheck2:
+      '我已确认超时源于上游瓶颈且无法直接消除，才采用重定向作为妥协方案。',
+    statusCodeRiskCheck3: '我自愿承担由此产生的双重或多重上游计费损失。',
+    statusCodeRiskCheck4:
+      '我自愿承担客户端严重超时、请求积压与服务稳定性风险。',
+    statusCodeRiskPhrase: '我已了解多重计费与过载风险，确认保存',
+    statusCodeRiskConfirm: '确认保存高危重定向',
+    chatCacheControl: 'Chat 缓存断点',
+    chatCacheAuto: '根据映射模型和上游地址判断',
+    chatCacheOn: '支持',
+    chatCacheOff: '不支持',
     noChargeEmptyFailure: '无输出失败免扣费',
     noChargeEmptyFailureHint:
       '仅在供应商也免收此类费用时开启。Chat、Messages、Responses 和 Gemini 的流式与非流式请求在生成失败或中断且没有可计费输出时退还预扣。正常空结束、客户端主动断开、业务拒绝或已有可计费输出时不自动免扣。Bedrock InvokeModel 空流仍可能计费。',
@@ -1641,6 +1739,8 @@ export default {
     testStatusIdle: '未测试',
     testStatusRunning: '测试中',
     testStatusSuccess: '成功',
+    batchSkipped: '已跳过 {count} 个不支持测试 {model} 的渠道',
+    testStatusSkipped: '已跳过',
     testStatusFailed: '失败',
     testResultMs: '{ms} 毫秒',
     testModelAction: '测试模型 {model}',
@@ -1818,6 +1918,27 @@ export default {
     retry: '重试',
     emptyTitle: '没有匹配的渠道',
     emptyHint: '请调整搜索或筛选条件',
+    priorityReorderAction: '优先级排序',
+    priorityReorderTitle: '渠道优先级排序',
+    priorityReorderDesc:
+      '按降序展示完整渠道优先级。支持拖动、方向键或显式选择位置，先预览再确认。',
+    priorityReorderRefresh: '刷新顺序',
+    priorityReorderNoChange: '优先级顺序未发生变化',
+    priorityReorderApplied: '渠道优先级已更新',
+    priorityPreviewTitle: '待确认的优先级变更',
+    priorityPreviewAction: '预览变更',
+    priorityPreviewConfirm: '确认应用',
+    priorityMoveSource: '移动渠道',
+    priorityMoveRelation: '目标位置',
+    priorityMoveTarget: '参考渠道',
+    priorityMoveUp: '上移一位',
+    priorityMoveDown: '下移一位',
+    priorityMatchPrev: '与上一项同级',
+    priorityPosition: {
+      before: '之前（更高）',
+      after: '之后（更低）',
+      same: '同级',
+    },
     sort: {
       id: 'ID',
       name: '名称',
@@ -3449,6 +3570,40 @@ export default {
   },
 
   systemSettings: {
+    epayProbe: {
+      title: '易支付 RSA 建单探测',
+      gatewayNotice:
+        '探测会向易支付网关发起一次测试建单以验证签名与跳转链接（不会在本地保存订单，但可能在网关侧留下未支付测试单）。始终严格校验平台响应签名。',
+      action: '立即探测',
+      probing: '探测中…',
+      required: '保存前需探测',
+      passed: '探测通过',
+      failed: '探测失败',
+      passedHint: '网关建单与响应验签均已通过，可保存当前 RSA 配置。',
+      mustPassBeforeSave: 'RSA 配置变更前请先通过易支付探测。',
+      codes: {
+        configuration:
+          '配置不完整或格式无效，请检查网关地址、商户 ID、密钥、价格、最低额与回调地址。',
+        transport: '连接易支付网关超时或网络异常，请检查网络与网关可达性。',
+        gateway: '易支付网关拒绝了测试建单或返回了无效跳转地址。',
+        missing_signature:
+          '易支付网关响应缺少签名字段，当前严格验签模式下拒绝通过。',
+        invalid_signature: '易支付网关响应验签失败，请核对平台公钥是否匹配。',
+      },
+    },
+    channelMonitor: {
+      title: '当前生效的渠道监控配置',
+      enabled: '已启用',
+      disabled: '未启用',
+      envOverride: '环境变量覆盖：{vars}',
+      effectiveInspect: '生效巡检周期',
+      effectiveRecovery: '生效恢复周期',
+      scopeMode: '巡检范围',
+      concurrency: '并发数',
+      minutesValue: '{value} 分钟',
+      savedValue: '已保存 {value}',
+      inheritSaved: '继承巡检周期',
+    },
     statusRefreshFailed:
       '配置已保存，但未能读取最新站点状态：{error}。请重试刷新，无需重复保存。',
     retryStatusRefresh: '重试刷新站点状态',
@@ -3667,6 +3822,8 @@ export default {
       autoTestChannel: '自动测试渠道',
       channelTestConcurrency: '渠道测试并发（1–32）',
       autoTestMinutes: '自动测试间隔（分钟）',
+      channelRecoveryMinutes: '渠道自动恢复周期（分钟）',
+      channelRecoveryMinutesHint: '非负整数；0 表示继承自动测试间隔。',
       passThroughRequest: '透传请求模式',
       thinkingModelBlacklist: '思考模型黑名单',
       thinkingModelBlacklistHint:

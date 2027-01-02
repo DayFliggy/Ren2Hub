@@ -178,8 +178,8 @@ export function deleteTaskPluginVersion(
 ) {
   const query = force ? '?force=true' : ''
   return withUsage(
-    api.delete<TaskPluginChangeNotice | null>(
-      `${keyPath(key)}/versions/${encodeURIComponent(version)}${query}`
+    api.post<TaskPluginChangeNotice | null>(
+      `${keyPath(key)}/versions/${encodeURIComponent(version)}/delete${query}`
     )
   )
 }

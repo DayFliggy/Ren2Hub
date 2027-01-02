@@ -466,11 +466,14 @@ export function checkoutTarget(
   const url = target.href
   let form: Record<string, string> | null = null
   if (provider === 'epay') {
-    form = {}
-    for (const [key, value] of Object.entries(response.data)) {
-      if (typeof value !== 'string')
-        throw new ClientError('checkoutInvalidForm')
-      form[key] = value
+    const entries = Object.entries(response.data)
+    if (entries.length > 0) {
+      form = {}
+      for (const [key, value] of entries) {
+        if (typeof value !== 'string')
+          throw new ClientError('checkoutInvalidForm')
+        form[key] = value
+      }
     }
   }
   return { url, form }

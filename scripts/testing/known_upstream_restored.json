@@ -3,7 +3,7 @@
   "stage": "known_upstream_restored",
   "baseline": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
   "upstream": "b388140acfd80369ec6243b16869daff1b4051f4",
-  "method": "固定预跑清单与原始对照断言整合；未读取实施后应用诊断日志，未扩张旧12+30豁免。",
+  "method": "保留原始冻结对照。窗口内按固定旧版与原生独立复测收窄失败集合，已修复项转普通回归。窗口复核由应用诊断不匹配触发，不从应用输出生成允许集合。",
   "cases": [
     {
       "id": "/TestRestoredNativeSensitiveMigrationFailureStopsStartup",
@@ -78,7 +78,7 @@
         "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
         "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
         "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
+        "controller/native_restored_funds_logging_test.go": "5f505a51e4c1123b074b142afb3ed84cd54786367b5d12dcd18b28586dc84e6b",
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
@@ -123,7 +123,7 @@
         "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
         "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
         "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
+        "controller/native_restored_funds_logging_test.go": "5f505a51e4c1123b074b142afb3ed84cd54786367b5d12dcd18b28586dc84e6b",
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
@@ -167,7 +167,7 @@
         "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
         "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
         "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
+        "controller/native_restored_funds_logging_test.go": "5f505a51e4c1123b074b142afb3ed84cd54786367b5d12dcd18b28586dc84e6b",
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
@@ -242,7 +242,7 @@
         "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
         "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
         "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
+        "controller/native_restored_funds_logging_test.go": "5f505a51e4c1123b074b142afb3ed84cd54786367b5d12dcd18b28586dc84e6b",
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
@@ -271,51 +271,6 @@
       }
     },
     {
-      "id": "controller/TestRestoredNativeEpayNotifyLogsExcludeCredentials",
-      "module": ".",
-      "package": "controller",
-      "test": "TestRestoredNativeEpayNotifyLogsExcludeCredentials",
-      "fixtures": {
-        "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
-        "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
-        "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
-        "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
-        "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
-        "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
-        "controller/native_restored_funds_visibility_test.go": "37d08791ad8cb7d484d46b539f4fce06eba847e539b8623311c9c37618d7641b"
-      },
-      "expected": {
-        "nodes": {
-          "TestRestoredNativeEpayNotifyLogsExcludeCredentials": "fail"
-        },
-        "assertions": {
-          "TestRestoredNativeEpayNotifyLogsExcludeCredentials": [
-            "Should be false",
-            "Should be false",
-            "Should be false"
-          ]
-        },
-        "messages": {
-          "TestRestoredNativeEpayNotifyLogsExcludeCredentials": [
-            "testify: credential marker must stay out of logs: signature-secret",
-            "testify: credential marker must stay out of logs: query-secret",
-            "testify: credential marker must stay out of logs: body-secret"
-          ]
-        }
-      },
-      "preflight": {
-        "baseline_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
-        "upstream_sha": "b388140acfd80369ec6243b16869daff1b4051f4",
-        "baseline_log": "/home/work/ren2hub-native-b388-20261114/preflight/funds/baseline-completion.jsonl",
-        "upstream_log": "/home/work/ren2hub-native-b388-20261114/preflight/funds/native-completion.jsonl",
-        "baseline_log_sha256": "9e4304fac0561c23334190f15b60aa1c4aa85fbdcb8556c8d9a4f6140f35fb42",
-        "upstream_log_sha256": "8b947ff7e7ee3ce9fc973855920ef8a2330c7580fb45ace789077da838371cd3",
-        "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/funds/completion-frozen.json",
-        "declaration_sha256": "d9f925abab8a6858d245cb9b5a01a68ade239b87e30aae5c0125249c52b038dc"
-      }
-    },
-    {
       "id": "controller/TestRestoredNativeEpayRejectedReceiptHasAudit",
       "module": ".",
       "package": "controller",
@@ -324,7 +279,7 @@
         "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
         "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
         "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
+        "controller/native_restored_funds_logging_test.go": "5f505a51e4c1123b074b142afb3ed84cd54786367b5d12dcd18b28586dc84e6b",
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
@@ -365,7 +320,7 @@
         "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
         "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
         "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
+        "controller/native_restored_funds_logging_test.go": "5f505a51e4c1123b074b142afb3ed84cd54786367b5d12dcd18b28586dc84e6b",
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
@@ -414,7 +369,7 @@
         "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
         "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
         "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
+        "controller/native_restored_funds_logging_test.go": "5f505a51e4c1123b074b142afb3ed84cd54786367b5d12dcd18b28586dc84e6b",
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
@@ -549,7 +504,7 @@
         "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
         "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
         "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
+        "controller/native_restored_funds_logging_test.go": "5f505a51e4c1123b074b142afb3ed84cd54786367b5d12dcd18b28586dc84e6b",
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
@@ -670,7 +625,7 @@
         "controller/native_restored_funds_replay_test.go": "dcb036df8637ad9cf791b399e2ed3261147ae0d0c70a63e003dc42e72c847d2d",
         "controller/native_restored_control_test.go": "dfcbd1e49481fa124dde800df2e9714040b7a6e4806e24384f80c7e8f954bb53",
         "controller/native_restored_control_adapter_test.go": "5c6282f4c5d1707328f2ab3da309bab23f235f84d6b27612ac0446a171a1bdce",
-        "controller/native_restored_funds_logging_test.go": "3805e31b66d47b9af16b0fdacc1a4fae597371c23b4459f0d25e8053a5bc2ea2",
+        "controller/native_restored_funds_logging_test.go": "5f505a51e4c1123b074b142afb3ed84cd54786367b5d12dcd18b28586dc84e6b",
         "controller/native_restored_funds_helpers_test.go": "1b5be3f88d13e22f28f0f554938ca4591426036c6a72ae3784bfc38f984a1e26",
         "controller/native_restored_funds_coverage_test.go": "5720a1ee70536869a139befab3961b3c080d4163766e9bf8b301ff98c80b00ee",
         "controller/native_restored_funds_wechat_test.go": "a5989257aeddc8d8ed7a7413f142f864b8e6cd7558c5655658525d923446a20d",
@@ -713,7 +668,7 @@
       "package": "middleware",
       "test": "TestRestoredProbeApplyOriginTaskIntentReadsOriginChannelThroughCache",
       "fixtures": {
-        "middleware/native_restored_routing_test.go": "ae9abb7e471b079257d709ede0aee80838bcf92f3387e9aec9b0249067b22cfb",
+        "middleware/native_restored_routing_test.go": "01e4122572b7a01b6714ef80cdbdbb0850a8b7ec1a33ffad5d89e0a2026bc5ef",
         "middleware/native_restored_origin_task_plugin_origin_task_test.go": "f7752c6774ad959ae87a24ed8934bee6510ead3d13ffce351985adacfd345faf",
         "middleware/native_restored_multipart_route_test.go": "dc91d0ba7ec5767e2517dccad926582512e4e8bd3ec75cd5a03b5d50da221724",
         "middleware/native_restored_logger_test.go": "d4ca308178fdc8398f33c7ba2caf723e37844f202801e06481a110a215f821b2"
@@ -747,45 +702,12 @@
       }
     },
     {
-      "id": "middleware/TestRestoredProbeGeminiUnknownAction",
-      "module": ".",
-      "package": "middleware",
-      "test": "TestRestoredProbeGeminiUnknownAction",
-      "fixtures": {
-        "middleware/native_restored_routing_test.go": "ae9abb7e471b079257d709ede0aee80838bcf92f3387e9aec9b0249067b22cfb",
-        "middleware/native_restored_origin_task_plugin_origin_task_test.go": "f7752c6774ad959ae87a24ed8934bee6510ead3d13ffce351985adacfd345faf",
-        "middleware/native_restored_multipart_route_test.go": "dc91d0ba7ec5767e2517dccad926582512e4e8bd3ec75cd5a03b5d50da221724",
-        "middleware/native_restored_logger_test.go": "d4ca308178fdc8398f33c7ba2caf723e37844f202801e06481a110a215f821b2"
-      },
-      "expected": {
-        "nodes": {
-          "TestRestoredProbeGeminiUnknownAction": "fail"
-        },
-        "assertions": {
-          "TestRestoredProbeGeminiUnknownAction": [
-            "An error is expected but got nil."
-          ]
-        },
-        "messages": {}
-      },
-      "preflight": {
-        "baseline_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
-        "upstream_sha": "b388140acfd80369ec6243b16869daff1b4051f4",
-        "baseline_log": "/home/work/ren2hub-native-b388-20261114/preflight/data/round-2/data-baseline-probes-middleware.jsonl",
-        "upstream_log": "/home/work/ren2hub-native-b388-20261114/preflight/data/round-2/data-native-probes-middleware.jsonl",
-        "baseline_log_sha256": "a22a1199e0a1029de5fc46bf48f955a831a4792cdc8a01c5724716c1e4274b32",
-        "upstream_log_sha256": "49a2f1b945d5437dc1b4ed2bffacaf014f4eaa6326ea1c91c7c0562e2ad2aaea",
-        "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/frozen-manifest.json",
-        "declaration_sha256": "348f0d7d997fb55418ec1e897f2cf19a68d210322bda03916ee8123f247d8968"
-      }
-    },
-    {
       "id": "middleware/TestRestoredProbePluginMultipartTextBudget",
       "module": ".",
       "package": "middleware",
       "test": "TestRestoredProbePluginMultipartTextBudget",
       "fixtures": {
-        "middleware/native_restored_routing_test.go": "ae9abb7e471b079257d709ede0aee80838bcf92f3387e9aec9b0249067b22cfb",
+        "middleware/native_restored_routing_test.go": "01e4122572b7a01b6714ef80cdbdbb0850a8b7ec1a33ffad5d89e0a2026bc5ef",
         "middleware/native_restored_origin_task_plugin_origin_task_test.go": "f7752c6774ad959ae87a24ed8934bee6510ead3d13ffce351985adacfd345faf",
         "middleware/native_restored_multipart_route_test.go": "dc91d0ba7ec5767e2517dccad926582512e4e8bd3ec75cd5a03b5d50da221724",
         "middleware/native_restored_logger_test.go": "d4ca308178fdc8398f33c7ba2caf723e37844f202801e06481a110a215f821b2"
@@ -819,7 +741,7 @@
       "package": "middleware",
       "test": "TestRestoredProbeRequestLoggerRedactsSensitiveQueryParameters",
       "fixtures": {
-        "middleware/native_restored_routing_test.go": "ae9abb7e471b079257d709ede0aee80838bcf92f3387e9aec9b0249067b22cfb",
+        "middleware/native_restored_routing_test.go": "01e4122572b7a01b6714ef80cdbdbb0850a8b7ec1a33ffad5d89e0a2026bc5ef",
         "middleware/native_restored_origin_task_plugin_origin_task_test.go": "f7752c6774ad959ae87a24ed8934bee6510ead3d13ffce351985adacfd345faf",
         "middleware/native_restored_multipart_route_test.go": "dc91d0ba7ec5767e2517dccad926582512e4e8bd3ec75cd5a03b5d50da221724",
         "middleware/native_restored_logger_test.go": "d4ca308178fdc8398f33c7ba2caf723e37844f202801e06481a110a215f821b2"
@@ -1254,7 +1176,7 @@
         "nodes": {
           "TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation": "fail",
           "TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation/automatic_overrides_metadata": "pass",
-          "TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation/duration_alias": "fail",
+          "TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation/duration_alias": "pass",
           "TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation/empty_seconds_uses_metadata": "pass",
           "TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation/empty_seconds_with_frames_only": "pass",
           "TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation/frames_only": "pass",
@@ -1270,9 +1192,6 @@
         "assertions": {
           "TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation": [
             "An error is expected but got nil."
-          ],
-          "TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation/duration_alias": [
-            "Not equal: expected: float64(12) actual : <nil>(<nil>)"
           ]
         },
         "messages": {}
@@ -1286,6 +1205,17 @@
         "upstream_log_sha256": "9fe3fd263633e6d80e296500ff8c732a23a5012c2e993a62a032c0241b83c5a7",
         "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/frozen-manifest.json",
         "declaration_sha256": "348f0d7d997fb55418ec1e897f2cf19a68d210322bda03916ee8123f247d8968"
+      },
+      "window_preflight": {
+        "baseline_sha": "158bd8c463c56e9eff8d0d8f6c90a086205b2f84",
+        "upstream_sha": "ed47b314c0779298515cd3c9d75488eb5526432b",
+        "baseline_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/baseline/TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation.jsonl",
+        "baseline_log_sha256": "b49d208d452fb4b2f0c942a20857dba9540c8c8e9088d36d901c4e58aa1f31d2",
+        "upstream_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/upstream/TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation.jsonl",
+        "upstream_log_sha256": "46e4827b265716ded5a06d33677176686db6bbb937051b3f48b82267a2335158",
+        "prior_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/prior/TestRestoredProbeDoubaoDurationSelectionMatchesSubmissionAndReservation.jsonl",
+        "prior_log_sha256": "8b50b29de959117e2c42ea17455ef92264082406f9fe6250b6a132c985ba9979",
+        "prior_sha": "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
       }
     },
     {
@@ -1304,7 +1234,7 @@
       "expected": {
         "nodes": {
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding": "fail",
-          "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/array": "fail",
+          "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/array": "pass",
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/boolean": "pass",
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/boolean_with_frames": "fail",
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/false_with_frames": "fail",
@@ -1314,7 +1244,7 @@
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/null_alias_with_frames": "fail",
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/null_with_frames": "fail",
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/object": "pass",
-          "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_video/array": "fail",
+          "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_video/array": "pass",
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_video/boolean": "pass",
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_video/boolean_with_frames": "fail",
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_video/false_with_frames": "pass",
@@ -1339,9 +1269,6 @@
             "map[string]interface {}{\"content\":[]interface {}{map[string]interface {}{\"text\":\"a cat\", \"type\":\"text\"}}, \"duration\":interface {}(nil), \"frames\":48, \"model\":\"doubao-seedance-1-5-pro-251215\"} should not contain \"duration\"",
             "Not equal: expected: 583200 actual : 97200"
           ],
-          "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/array": [
-            "map[string]interface {}{\"content\":[]interface {}{map[string]interface {}{\"text\":\"a cat\", \"type\":\"text\"}}, \"duration\":6, \"model\":\"doubao-seedance-1-5-pro-251215\"} should not contain \"duration\""
-          ],
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_responses/boolean_with_frames": [
             "Not equal: expected: 583200 actual : 97200"
           ],
@@ -1352,9 +1279,6 @@
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_video/metadata_null_with_frames": [
             "map[string]interface {}{\"content\":[]interface {}{map[string]interface {}{\"text\":\"a cat\", \"type\":\"text\"}}, \"duration\":interface {}(nil), \"frames\":48, \"model\":\"doubao-seedance-1-5-pro-251215\"} should not contain \"duration\"",
             "Not equal: expected: 583200 actual : 97200"
-          ],
-          "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_video/array": [
-            "map[string]interface {}{\"content\":[]interface {}{map[string]interface {}{\"text\":\"a cat\", \"type\":\"text\"}}, \"duration\":6, \"model\":\"doubao-seedance-1-5-pro-251215\"} should not contain \"duration\""
           ],
           "TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding/openai_video/boolean_with_frames": [
             "Not equal: expected: 583200 actual : 97200"
@@ -1375,6 +1299,17 @@
         "upstream_log_sha256": "9fe3fd263633e6d80e296500ff8c732a23a5012c2e993a62a032c0241b83c5a7",
         "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/frozen-manifest.json",
         "declaration_sha256": "348f0d7d997fb55418ec1e897f2cf19a68d210322bda03916ee8123f247d8968"
+      },
+      "window_preflight": {
+        "baseline_sha": "158bd8c463c56e9eff8d0d8f6c90a086205b2f84",
+        "upstream_sha": "ed47b314c0779298515cd3c9d75488eb5526432b",
+        "baseline_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/baseline/TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding.jsonl",
+        "baseline_log_sha256": "77424364c36af43b2bc83ab91d3d719ff413ccb025f5c58e4c2bb90ebb249f7b",
+        "upstream_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/upstream/TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding.jsonl",
+        "upstream_log_sha256": "8090deef886c62a167dbdb73078a336781a99f42f6080a73bad388bc71f43a5c",
+        "prior_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/prior/TestRestoredProbeDoubaoHostNonScalarDurationUsesMaximumAfterRealDecoding.jsonl",
+        "prior_log_sha256": "a6b37926c63f82314c366f41863d0c06871b819b5066be85884ae06e3b66b606",
+        "prior_sha": "910718fc6bc3e70d3acfce74ddea47fd8d0556f6"
       }
     },
     {
@@ -2089,16 +2024,12 @@
         },
         "assertions": {
           "TestRestoredProbeRelayInfoToStringMasksURLCredentials": [
-            "Should be false",
-            "Should be false",
-            "Should be true"
+            "Should be false"
           ]
         },
         "messages": {
           "TestRestoredProbeRelayInfoToStringMasksURLCredentials": [
-            "testify: restored_relay_info:client_secret_absent",
-            "testify: restored_relay_info:signed_secret_absent",
-            "testify: restored_relay_info:api_key_mask_present"
+            "testify: restored_relay_info:signed_secret_absent"
           ]
         }
       },
@@ -2111,6 +2042,14 @@
         "upstream_log_sha256": "c6f92e2fb9642fbd17308fc27f8ffb4acf54eaefc1f45b371a0473de9cd743a6",
         "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/stable-diagnostic-output/frozen-before-current.json",
         "declaration_sha256": "e46811dae01f07eb82f6de46c16265be8969c319abe93a6dd4592bf55897c83b"
+      },
+      "window_preflight": {
+        "baseline_sha": "158bd8c463c56e9eff8d0d8f6c90a086205b2f84",
+        "upstream_sha": "ed47b314c0779298515cd3c9d75488eb5526432b",
+        "baseline_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/baseline/TestRestoredProbeRelayInfoToStringMasksURLCredentials.jsonl",
+        "baseline_log_sha256": "5ebef28114495768185f41a9b191f01a69050b161e9b063b6f0aa9193f1726bd",
+        "upstream_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/upstream/TestRestoredProbeRelayInfoToStringMasksURLCredentials.jsonl",
+        "upstream_log_sha256": "eaba022741fc28e60ac16f22c88997a57e9287fca1a99dbd3482457aad6c3a7f"
       }
     },
     {
@@ -2215,50 +2154,12 @@
       }
     },
     {
-      "id": "relaykit/relayconvert/internal/oai_chat/TestRestoredProbeChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions",
-      "module": "relaykit",
-      "package": "relayconvert/internal/oai_chat",
-      "test": "TestRestoredProbeChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions",
-      "fixtures": {
-        "relaykit/relayconvert/internal/oai_chat/native_restored_probe_test.go": "6c0a8ace4109a553cc665e5f87be2b4ef5b227f4d1acaa3d32dc1e0a4b978f88"
-      },
-      "expected": {
-        "nodes": {
-          "TestRestoredProbeChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions": "fail"
-        },
-        "assertions": {
-          "TestRestoredProbeChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions": [
-            "Received unexpected error: invalid prompt_cache_options.ttl: expected 30m"
-          ]
-        },
-        "messages": {}
-      },
-      "preflight": {
-        "baseline_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
-        "upstream_sha": "b388140acfd80369ec6243b16869daff1b4051f4",
-        "baseline_log": "/home/work/ren2hub-native-b388-20261114/preflight/data/round-2/data-baseline-probes-relaykit-relayconvert-internal-oai_chat.jsonl",
-        "upstream_log": "/home/work/ren2hub-native-b388-20261114/preflight/data/round-2/data-native-probes-relaykit-relayconvert-internal-oai_chat.jsonl",
-        "baseline_log_sha256": "fe245021f206563e77153d4ccea6842c99aa4cbaf5e99dedb338163bf0a1d05e",
-        "upstream_log_sha256": "577ec7c9084ce9d2c0de9c441386c71a3cea83bed517963beb9ca4de422a23f5",
-        "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/frozen-manifest.json",
-        "declaration_sha256": "348f0d7d997fb55418ec1e897f2cf19a68d210322bda03916ee8123f247d8968"
-      },
-      "window_preflight": {
-        "baseline_sha": "8d849ff58ae1378ba69292192fd6477f0889dcda",
-        "upstream_sha": "47c24526664ac48bb851670f39020f603bc1064b",
-        "baseline_log": "/home/work/ren2hub-native-47c2-20261227/old-oai_chat.jsonl",
-        "baseline_log_sha256": "0fedb7b90886fd217a81bdeb0e5d3579f74ee83719b1d4cb3cfc981481cffafc",
-        "upstream_log": "/home/work/ren2hub-native-47c2-20261227/new-oai_chat.jsonl",
-        "upstream_log_sha256": "6e76fb898c1b32b9e1b20aec26ead0d88882272e8a839fa407d9c2adf949fb62"
-      }
-    },
-    {
       "id": "relaykit/relayconvert/internal/oai_responses/TestRestoredProbeResponsesPromptCacheOptions",
       "module": "relaykit",
       "package": "relayconvert/internal/oai_responses",
       "test": "TestRestoredProbeResponsesPromptCacheOptions",
       "fixtures": {
-        "relaykit/relayconvert/internal/oai_responses/native_restored_probe_test.go": "7862284b58a097b8c6494db2b94b8284008bafd3ced421a84b7dc9574122af1f"
+        "relaykit/relayconvert/internal/oai_responses/native_restored_probe_test.go": "d05e4601789f1d2634c62aef6d960f4397e90b23158b163f06ad4043c9bf456a"
       },
       "expected": {
         "nodes": {
@@ -2266,7 +2167,7 @@
         },
         "assertions": {
           "TestRestoredProbeResponsesPromptCacheOptions": [
-            "Received unexpected error: conversion from Responses does not support prompt_cache_options.ttl=12h"
+            "Input ('') needs to be valid json. JSON parsing error: 'unexpected end of JSON input'"
           ]
         },
         "messages": {}
@@ -2282,12 +2183,12 @@
         "declaration_sha256": "348f0d7d997fb55418ec1e897f2cf19a68d210322bda03916ee8123f247d8968"
       },
       "window_preflight": {
-        "baseline_sha": "8d849ff58ae1378ba69292192fd6477f0889dcda",
-        "upstream_sha": "47c24526664ac48bb851670f39020f603bc1064b",
-        "baseline_log": "/home/work/ren2hub-native-47c2-20261227/old-oai_responses.jsonl",
-        "baseline_log_sha256": "cdf354a2bcc0ceca90b65a48b00ab9571c8a5e257d139b3dc7aa3fc7275bd476",
-        "upstream_log": "/home/work/ren2hub-native-47c2-20261227/new-oai_responses.jsonl",
-        "upstream_log_sha256": "a92d6b609f3a5f90c6b520bc7dc8b6685fe4be936a9e07983dd8bea6012be5c2"
+        "baseline_sha": "158bd8c463c56e9eff8d0d8f6c90a086205b2f84",
+        "upstream_sha": "910718fc6bc3e70d3acfce74ddea47fd8d0556f6",
+        "baseline_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/cache-9107-kjxGFDPQ/original-oai_responses.jsonl",
+        "baseline_log_sha256": "a925adb709b26b3079408956a097cb883233833d4afc70314ad3d2a36dbe3255",
+        "upstream_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/cache-9107-kjxGFDPQ/upstream-oai_responses.jsonl",
+        "upstream_log_sha256": "2da8a1e8d66a1f830bf3929e9f9e6121431460f87aaee219edd82b7f8966259a"
       }
     },
     {
@@ -2645,7 +2546,7 @@
         "nodes": {
           "TestRestoredRound3AbilityModelNormalization": "fail",
           "TestRestoredRound3AbilityModelNormalization/add/commas": "fail",
-          "TestRestoredRound3AbilityModelNormalization/add/empty": "fail",
+          "TestRestoredRound3AbilityModelNormalization/add/empty": "pass",
           "TestRestoredRound3AbilityModelNormalization/add/middle_empty": "fail",
           "TestRestoredRound3AbilityModelNormalization/add/same_name": "pass",
           "TestRestoredRound3AbilityModelNormalization/add/whitespace_duplicates": "fail",
@@ -2656,9 +2557,6 @@
           "TestRestoredRound3AbilityModelNormalization/update/whitespace_duplicates": "fail"
         },
         "assertions": {
-          "TestRestoredRound3AbilityModelNormalization/add/empty": [
-            "elements differ extra elements in list B: ([]interface {}) (len=1) { (string) \"\" } listA: ([]string) { } listB: ([]string) (len=1) { (string) \"\" }"
-          ],
           "TestRestoredRound3AbilityModelNormalization/add/commas": [
             "elements differ extra elements in list B: ([]interface {}) (len=1) { (string) \"\" } listA: ([]string) { } listB: ([]string) (len=1) { (string) \"\" }"
           ],
@@ -2679,9 +2577,6 @@
           ]
         },
         "messages": {
-          "TestRestoredRound3AbilityModelNormalization/add/empty": [
-            "testify: ability names were normalized and empty names removed"
-          ],
           "TestRestoredRound3AbilityModelNormalization/add/commas": [
             "testify: ability names were normalized and empty names removed"
           ],
@@ -2711,6 +2606,14 @@
         "upstream_log_sha256": "7a297eb4c525b731a3ef88b28358507150fa8a5992f4829309e8afb1e3c036c9",
         "declaration": "/home/work/ren2hub-native-b388-20261114/audit-round3-control/frozen-before-current.json",
         "declaration_sha256": "c9bcb28b1bfe6e21222e29434529fb38b3b2d4731a6e03e05614534ea45ce50a"
+      },
+      "window_preflight": {
+        "baseline_sha": "158bd8c463c56e9eff8d0d8f6c90a086205b2f84",
+        "upstream_sha": "ed47b314c0779298515cd3c9d75488eb5526432b",
+        "baseline_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/baseline/TestRestoredRound3AbilityModelNormalization.jsonl",
+        "baseline_log_sha256": "b2e497b933b150594e17bbc723b5155d2c9f7b2240be8b10f0a974634d0f9c4e",
+        "upstream_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/upstream/TestRestoredRound3AbilityModelNormalization.jsonl",
+        "upstream_log_sha256": "3cc41517f44cf311af6240afe6b63a183c58a2c63cb3be2a2361a354271804d2"
       }
     },
     {
@@ -2843,6 +2746,69 @@
         "upstream_log_sha256": "a501b6e0234fbfce4ace71f9e4de3ee035c30508d30fed727d6f1bd20bfecd00",
         "declaration": "/home/work/ren2hub-native-b388-20261114/audit-round3-funds/diagnostic-baseline2382/frozen-inputs.json",
         "declaration_sha256": "a21921a232975457b00aaacb865ca3db623e12a6c20025b7f120a6a076bbfc84"
+      }
+    }
+  ],
+  "resolved": [
+    {
+      "id": "relaykit/relayconvert/internal/oai_chat/TestRestoredProbeChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions",
+      "regression": "relaykit/relayconvert/internal/oai_chat/prompt_cache_options_test.go",
+      "test": "TestChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions",
+      "window_preflight": {
+        "baseline_sha": "158bd8c463c56e9eff8d0d8f6c90a086205b2f84",
+        "upstream_sha": "910718fc6bc3e70d3acfce74ddea47fd8d0556f6",
+        "baseline_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/cache-9107-kjxGFDPQ/original-oai_chat.jsonl",
+        "baseline_log_sha256": "998e50736827381b2bd84948b37034b07ccc5f5fc87da13378de6de7b3374d18",
+        "upstream_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/cache-9107-kjxGFDPQ/native-oai_chat.jsonl",
+        "upstream_log_sha256": "107b9dd1390af3062f603954bd7c8eba405432b26670ecb9ae1f0cb9b270869b"
+      }
+    },
+    {
+      "id": "controller/TestRestoredNativeEpayNotifyLogsExcludeCredentials",
+      "regression": "controller/native_restored_funds_logging_test.go",
+      "test": "TestEpayNotifyLogsExcludeCredentials",
+      "reason": "本地支付日志只记录接收路径、方法和校验结果，禁止记录通知参数。",
+      "window_preflight": {
+        "baseline_sha": "158bd8c463c56e9eff8d0d8f6c90a086205b2f84",
+        "upstream_sha": "ed47b314c0779298515cd3c9d75488eb5526432b",
+        "baseline_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/baseline/TestRestoredNativeEpayNotifyLogsExcludeCredentials.jsonl",
+        "baseline_log_sha256": "50c53de9b64fe482a7b417df4d379a332246bf0f594681b39ab54d9b8a04cfb2",
+        "upstream_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/upstream/TestRestoredNativeEpayNotifyLogsExcludeCredentials.jsonl",
+        "upstream_log_sha256": "cd3e53c4ac5b2253d76fbee500771c30726b488e9189f993d901df6239189941"
+      },
+      "preflight": {
+        "baseline_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
+        "upstream_sha": "b388140acfd80369ec6243b16869daff1b4051f4",
+        "baseline_log": "/home/work/ren2hub-native-b388-20261114/preflight/funds/baseline-completion.jsonl",
+        "upstream_log": "/home/work/ren2hub-native-b388-20261114/preflight/funds/native-completion.jsonl",
+        "baseline_log_sha256": "9e4304fac0561c23334190f15b60aa1c4aa85fbdcb8556c8d9a4f6140f35fb42",
+        "upstream_log_sha256": "8b947ff7e7ee3ce9fc973855920ef8a2330c7580fb45ace789077da838371cd3",
+        "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/funds/completion-frozen.json",
+        "declaration_sha256": "d9f925abab8a6858d245cb9b5a01a68ade239b87e30aae5c0125249c52b038dc"
+      }
+    },
+    {
+      "id": "middleware/TestRestoredProbeGeminiUnknownAction",
+      "regression": "middleware/native_restored_routing_test.go",
+      "test": "TestGeminiUnknownAction",
+      "reason": "上游已拒绝未知 Gemini 动作。",
+      "window_preflight": {
+        "baseline_sha": "158bd8c463c56e9eff8d0d8f6c90a086205b2f84",
+        "upstream_sha": "ed47b314c0779298515cd3c9d75488eb5526432b",
+        "baseline_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/baseline/TestRestoredProbeGeminiUnknownAction.jsonl",
+        "baseline_log_sha256": "008a690320240a47c92e051d6a42babe22796799320a74bcb338002e2aa908fe",
+        "upstream_log": "/home/work/RenAI-Workspace/Ren2Hub/.local-tests/iteration-ed47-evidence/controls/upstream/TestRestoredProbeGeminiUnknownAction.jsonl",
+        "upstream_log_sha256": "6ac03711e56430cb8050ef86d39907f28f9449c4fe73206097235dcb99cc2512"
+      },
+      "preflight": {
+        "baseline_sha": "2382fbdd55a6d76d73d8e5b314c7765c98cd8da6",
+        "upstream_sha": "b388140acfd80369ec6243b16869daff1b4051f4",
+        "baseline_log": "/home/work/ren2hub-native-b388-20261114/preflight/data/round-2/data-baseline-probes-middleware.jsonl",
+        "upstream_log": "/home/work/ren2hub-native-b388-20261114/preflight/data/round-2/data-native-probes-middleware.jsonl",
+        "baseline_log_sha256": "a22a1199e0a1029de5fc46bf48f955a831a4792cdc8a01c5724716c1e4274b32",
+        "upstream_log_sha256": "49a2f1b945d5437dc1b4ed2bffacaf014f4eaa6326ea1c91c7c0562e2ad2aaea",
+        "declaration": "/home/work/ren2hub-native-b388-20261114/preflight/data/frozen-manifest.json",
+        "declaration_sha256": "348f0d7d997fb55418ec1e897f2cf19a68d210322bda03916ee8123f247d8968"
       }
     }
   ]

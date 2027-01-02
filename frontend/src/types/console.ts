@@ -66,6 +66,7 @@ export interface AdminChannel extends Record<string, unknown> {
   response_time: number
   test_time: number
   base_url: string
+  openai_organization?: string
   models: string
   model_mapping: string
   status_code_mapping?: string
@@ -82,6 +83,7 @@ export interface AdminChannelCreateInput {
   channel_ratio: string
   max_concurrency: number
   other?: string
+  openai_organization?: string
   setting?: string
   settings?: string
   param_override?: string
@@ -106,6 +108,7 @@ export interface AdminChannelCreateInput {
 
 export interface AdminChannelCreateOptions {
   batchKeys?: boolean
+  batchKeyPrefixToName?: boolean
   onCreated?: (result: AdminChannelCreateResult) => void
 }
 

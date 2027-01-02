@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { isRecord } from '@/api/contracts'
+import { publicCatalogApi, type CatalogModel } from '@/api/publicCatalog'
+import { modelPricingMessages } from '@/i18n/modelPricing'
+import { computed, inject, shallowRef, watch } from 'vue'
 import { AlertTriangle, ChevronRight, Copy, Globe } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, routerKey } from 'vue-router'
@@ -47,6 +50,88 @@ const toast = useToast()
 const hasRouter = Boolean(inject(routerKey, null))
 
 const details = computed(() => logEvidence(props.log))
+const { t: priceText } = useI18n({
+  useScope: 'local',
+  messages: modelPricingMessages,
+})
+const admin = computed(() =>
+  isRecord(details.value.admin_info) ? details.value.admin_info : {}
+)
+const priceSource = computed(() => {
+  const { task_price_source: source, task_price_model: model } = admin.value
+  if (
+    typeof source !== 'string' ||
+    !['model', 'plugin', 'per_call', 'ratio'].includes(source) ||
+    typeof model !== 'string'
+  )
+    return ''
+  return priceText('priceOrigin', {
+    source: priceText('source_' + source),
+    model,
+  })
+})
+const facts = computed(() =>
+  isRecord(details.value.usage_facts)
+    ? Object.entries(details.value.usage_facts).filter(([, value]) =>
+        ['number', 'boolean', 'string'].includes(typeof value)
+      )
+    : []
+)
+const taskPluginKey = computed(() => {
+  const plugin = admin.value.task_plugin
+  return isRecord(plugin) && typeof plugin.key === 'string'
+    ? plugin.key.trim()
+    : ''
+})
+const taskPricing = shallowRef<CatalogModel>()
+const unitsError = shallowRef('')
+watch(
+  () =>
+    [
+      props.log.model,
+      facts.value.length > 0,
+      taskPluginKey.value.length > 0,
+    ] as const,
+  async ([model, hasFacts, hasPluginKey], _, cleanup) => {
+    taskPricing.value = undefined
+    unitsError.value = ''
+    if (!hasFacts || !model || !hasPluginKey) return
+    const controller = new AbortController()
+    cleanup(() => controller.abort())
+    try {
+      const pricing = await publicCatalogApi.pricing(controller.signal)
+      if (!controller.signal.aborted)
+        taskPricing.value = pricing.models.find(
+          (item) => item.model_name === model
+        )
+    } catch (error) {
+      if (!controller.signal.aborted)
+        unitsError.value =
+          error instanceof Error ? error.message : String(error)
+    }
+  },
+  { immediate: true }
+)
+const usageSchema = computed(() => {
+  const item = taskPricing.value
+  const pluginKey = taskPluginKey.value
+  if (!item || !pluginKey) return undefined
+  const variantSchema = item.billing_plugin_variants?.find(
+    (variant) => variant.plugin_key === pluginKey
+  )?.billing_usage_schema
+  if (variantSchema) return variantSchema
+  const archived = item.billing_plugin_usage_schemas
+  if (archived && Object.hasOwn(archived, pluginKey)) {
+    return archived[pluginKey]
+  }
+  return undefined
+})
+function usageUnit(field: string): string {
+  const schema = usageSchema.value
+  if (!schema || !Object.hasOwn(schema, field)) return ''
+  const unit = schema[field]?.unit
+  return typeof unit === 'string' ? unit : ''
+}
 const observation = computed(() => logModelObservation(props.log))
 const metadata = computed(() => getLogMetadata(props.log))
 const usage = computed(() => getLogUsageSummary(props.log))
@@ -70,6 +155,8 @@ const hasBillingCard = computed(() => {
   if (props.mode !== 'call') return false
   const b = billing.value
   return Boolean(
+    facts.value.length ||
+    priceSource.value ||
     b.mode ||
     b.modelPrice !== null ||
     b.modelRatio !== null ||
@@ -571,6 +658,18 @@ async function copyText(text: string) {
         </StatusChip>
       </div>
       <dl class="grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-3">
+        <div v-if="priceSource" class="col-span-full break-words">
+          <dd>{{ priceSource }}</dd>
+        </div>
+        <div v-for="[field, value] in facts" :key="field" class="break-words">
+          <dt>{{ field }}</dt>
+          <dd>
+            {{ usageUnit(field) ? `${value} ${usageUnit(field)}` : value }}
+          </dd>
+        </div>
+        <div v-if="unitsError" class="col-span-full break-words">
+          <dd>{{ unitsError }}</dd>
+        </div>
         <div v-if="billing.modelPrice !== null">
           <dt class="text-[var(--text-tertiary)]">{{ t('logs.basePrice') }}</dt>
           <dd class="mt-0.5 font-mono text-[var(--text-primary)]">

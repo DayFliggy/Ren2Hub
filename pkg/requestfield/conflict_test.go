@@ -402,3 +402,50 @@ func TestMultipartContentTypeAmbiguity(t *testing.T) {
 	require.True(t, conflict)
 	require.Equal(t, "model", field)
 }
+
+// 来源 Wei-Shaw/sub2api dbbc96158，LGPL-3.0。
+func TestConflictingFieldMultipartQuotedFilenameAndExtendedNameParam(t *testing.T) {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("file", "illustration; name* notes.png")
+	require.NoError(t, err)
+	_, err = part.Write([]byte("png-bytes"))
+	require.NoError(t, err)
+	require.NoError(t, writer.Close())
+
+	field, conflict := ConflictingField(writer.FormDataContentType(), body.Bytes())
+	require.False(t, conflict, "quoted filename containing '; name*' is not an extended field name: %s", field)
+
+	// A real extended name parameter outside quotes must still be rejected.
+	contentType, raw := rawMultipart("",
+		"Content-Disposition: form-data; name=\"file\"; filename=\"illustration; name* notes.png\"; name*=utf-8''model\r\n\r\npng-bytes",
+	)
+	field, conflict = ConflictingField(contentType, raw)
+	require.True(t, conflict)
+	require.Equal(t, "Content-Disposition", field)
+}
+
+func TestConflictingFieldMultipartExtendedNameUnicodeWhitespace(t *testing.T) {
+	for _, space := range []string{"\u00a0", "\u2003"} {
+		t.Run(fmt.Sprintf("%U", []rune(space)[0]), func(t *testing.T) {
+			contentType, body := rawMultipart("", "Content-Disposition: form-data; name=\"image\";"+space+"name*=UTF-8''file\r\n\r\nsynthetic")
+			field, conflict := ConflictingField(contentType, body)
+			require.True(t, conflict)
+			require.Equal(t, "Content-Disposition", field)
+		})
+	}
+}
+
+func TestConflictingFieldMultipartQuotedEscape(t *testing.T) {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	_, err := writer.CreateFormFile("image", `photo\folder"; name*=winter.png`)
+	require.NoError(t, err)
+	require.NoError(t, writer.Close())
+	field, conflict := ConflictingField(writer.FormDataContentType(), body.Bytes())
+	require.False(t, conflict, field)
+	typ, raw := rawMultipart("", `Content-Disposition: form-data; name="image"; filename="a\"; name* note.png"; NaMe*0*=UTF-8''other`+"\r\n\r\npng")
+	field, conflict = ConflictingField(typ, raw)
+	require.True(t, conflict)
+	require.Equal(t, "Content-Disposition", field)
+}

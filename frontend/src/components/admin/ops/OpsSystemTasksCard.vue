@@ -298,7 +298,81 @@ async function cleanLogs() {
           <dt>{{ t('deletedLogs') }}</dt>
           <dd>{{ taskDetail.deleted_count ?? '--' }}</dd>
         </div>
+        <template
+          v-if="
+            taskDetail.type === 'channel_test' && taskDetail.tested !== null
+          "
+        >
+          <div>
+            <dt>{{ t('channelTestStats') }}</dt>
+            <dd class="tabular-nums">
+              {{
+                t('channelTestStatsSummary', {
+                  tested: taskDetail.tested ?? 0,
+                  succeeded: taskDetail.succeeded ?? 0,
+                  failed: taskDetail.failed ?? 0,
+                  skipped: taskDetail.skipped ?? 0,
+                  unsupported: taskDetail.unsupported ?? 0,
+                })
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('channelTestStatusChanges') }}</dt>
+            <dd class="tabular-nums">
+              {{
+                t('channelTestChangesSummary', {
+                  enabled: taskDetail.enabled ?? 0,
+                  disabled: taskDetail.disabled ?? 0,
+                })
+              }}
+            </dd>
+          </div>
+        </template>
       </dl>
+      <div
+        v-if="
+          taskDetail.recovery_failures.length > 0 ||
+          taskDetail.omitted_failures > 0
+        "
+        class="mt-4 space-y-2"
+        data-testid="task-recovery-failures"
+      >
+        <h3 class="text-sm font-semibold text-[var(--text-primary)]">
+          {{ t('recoveryFailures') }}
+        </h3>
+        <ul class="space-y-1.5 text-xs">
+          <li
+            v-for="(failure, idx) in taskDetail.recovery_failures"
+            :key="`${failure.channel_id}-${idx}`"
+            class="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-container-low,var(--surface-muted))] px-3 py-2"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-medium text-[var(--text-primary)]">
+                #{{ failure.channel_id }}
+                <code v-if="failure.model" class="ml-1">{{
+                  failure.model
+                }}</code>
+              </span>
+              <span class="font-mono text-[var(--text-tertiary)]">
+                {{ failure.elapsed_ms }}ms
+                <template v-if="failure.status_code">
+                  · HTTP {{ failure.status_code }}</template
+                >
+              </span>
+            </div>
+            <p class="mt-0.5 text-[var(--status-danger-text)]">
+              {{ failure.reason }}
+            </p>
+          </li>
+        </ul>
+        <p
+          v-if="taskDetail.omitted_failures > 0"
+          class="text-xs text-[var(--text-tertiary)]"
+        >
+          {{ t('omittedFailures', { count: taskDetail.omitted_failures }) }}
+        </p>
+      </div>
       <div v-if="taskDetail.error" class="ops-task-detail-error">
         <h3>{{ t('error') }}</h3>
         <pre class="admin-log admin-error">{{ taskDetail.error }}</pre>

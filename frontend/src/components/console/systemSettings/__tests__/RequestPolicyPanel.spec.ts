@@ -15,7 +15,7 @@ const { api, backend, toast } = vi.hoisted(() => {
   const policyKey = (key: string) =>
     key.startsWith('channel_affinity_setting.') ||
     ['RetryTimes', 'CheckSensitiveEnabled', 'SensitiveWords'].includes(key)
-  // GetRequestPolicy answers GET and PATCH with the full stored snapshot.
+  // GetRequestPolicy answers GET and POST with the full stored snapshot.
   const snapshot = () => ({
     options: Object.fromEntries(
       Object.entries(backend.options).filter(([key]) => policyKey(key))
@@ -31,7 +31,7 @@ const { api, backend, toast } = vi.hoisted(() => {
         value,
       }))
     }),
-    patch: vi.fn(
+    post: vi.fn(
       async (_path: string, body: { options: Record<string, string> }) => {
         Object.assign(backend.options, body.options)
         return snapshot()
@@ -88,7 +88,7 @@ async function editAndSave(
   await flushPromises()
 }
 function patchedOptions() {
-  return api.patch.mock.calls.map(([, body]) => body.options)
+  return api.post.mock.calls.map(([, body]) => body.options)
 }
 
 it('keeps the raw policy editor collapsed until it is needed', async () => {
@@ -103,7 +103,7 @@ it('keeps the raw policy editor collapsed until it is needed', async () => {
 it('patches only the edited key and shows the merged snapshot', async () => {
   const wrapper = await render()
   await editAndSave(wrapper, { RetryTimes: '4' })
-  expect(api.patch).toHaveBeenCalledWith(
+  expect(api.post).toHaveBeenCalledWith(
     '/api/option/request_policy',
     { options: { RetryTimes: '4' } },
     { signal: expect.any(AbortSignal) }
@@ -119,7 +119,7 @@ it('patches only the edited key and shows the merged snapshot', async () => {
 it('does not write when the draft has no changed value', async () => {
   const wrapper = await render()
   await editAndSave(wrapper, {})
-  expect(api.patch).not.toHaveBeenCalled()
+  expect(api.post).not.toHaveBeenCalled()
   expect(toast.info).toHaveBeenCalledWith('No changes to save')
   wrapper.unmount()
 })
@@ -206,14 +206,14 @@ it.each(['{"RetryTimes":4}', '[]', 'invalid'])(
     await wrapper.get('textarea').setValue(value)
     await wrapper.findAll('button')[0]!.trigger('click')
     await flushPromises()
-    expect(api.patch).not.toHaveBeenCalled()
+    expect(api.post).not.toHaveBeenCalled()
     expect(wrapper.find('[role=alert]').exists()).toBe(true)
     wrapper.unmount()
   }
 )
 it('preserves draft and server rejection instead of claiming a successful save', async () => {
   const wrapper = await render()
-  api.patch.mockRejectedValueOnce(new Error('RetryTimes is invalid'))
+  api.post.mockRejectedValueOnce(new Error('RetryTimes is invalid'))
   await editAndSave(wrapper, { RetryTimes: 'wrong' })
   expect(wrapper.get('textarea').element.value).toContain('wrong')
   expect(wrapper.text()).toContain('RetryTimes is invalid')
@@ -247,6 +247,6 @@ it('retries a failed policy load from the visible error action', async () => {
   await flushPromises()
   expect(wrapper.find('[role=alert]').exists()).toBe(false)
   expect(draft(wrapper).RetryTimes).toBe('2')
-  expect(api.patch).not.toHaveBeenCalled()
+  expect(api.post).not.toHaveBeenCalled()
   wrapper.unmount()
 })

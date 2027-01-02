@@ -809,3 +809,13 @@ func requireOrderedSubstrings(t *testing.T, s string, parts ...string) {
 		offset += idx + len(part)
 	}
 }
+
+func TestEmbeddingBase64RequestPreserved(t *testing.T) {
+	var request dto.EmbeddingRequest
+	require.NoError(t, common.UnmarshalJsonStr(`{"model":"m","input":["text"],"encoding_format":"base64"}`, &request))
+	got, err := (&Adaptor{}).ConvertEmbeddingRequest(nil, &relaycommon.RelayInfo{}, request)
+	require.NoError(t, err)
+	raw, err := common.Marshal(got)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"model":"m","input":["text"],"encoding_format":"base64"}`, string(raw))
+}

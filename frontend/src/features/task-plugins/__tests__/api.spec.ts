@@ -29,7 +29,7 @@ describe('task plugin API contract', () => {
       ],
     }
     vi.spyOn(api, 'post').mockResolvedValue(notice)
-    vi.spyOn(api, 'delete').mockResolvedValue(notice)
+    vi.spyOn(api, 'post').mockResolvedValue(notice)
     await expect(activateTaskPlugin('p', '1')).resolves.toEqual(notice)
     await expect(setTaskPluginStatus('p', true)).resolves.toEqual(notice)
     await expect(deleteTaskPluginVersion('p', '1')).resolves.toEqual(notice)
@@ -73,7 +73,7 @@ describe('task plugin API contract', () => {
       { channels: [{ id: 7, name: 'Gateway' }], in_flight_count: 0 },
     ]) {
       const error = new ApiError('bad usage', { business: true, data })
-      vi.spyOn(api, 'delete').mockRejectedValueOnce(error)
+      vi.spyOn(api, 'post').mockRejectedValueOnce(error)
       await expect(deleteTaskPluginVersion('fixture', '1')).rejects.toBe(error)
     }
   })
@@ -97,16 +97,16 @@ describe('task plugin API contract', () => {
       in_flight_count: 0,
     })
     expect(request).toHaveBeenLastCalledWith(
-      'DELETE',
-      '/api/plugin/task/fixture%2Fkey/versions/1.0.0',
+      'POST',
+      '/api/plugin/task/fixture%2Fkey/versions/1.0.0/delete',
       expect.anything()
     )
 
     request.mockResolvedValueOnce({ success: true, data: null } as never)
     await deleteTaskPluginVersion('fixture/key', '1.0.0', true)
     expect(request).toHaveBeenLastCalledWith(
-      'DELETE',
-      '/api/plugin/task/fixture%2Fkey/versions/1.0.0?force=true',
+      'POST',
+      '/api/plugin/task/fixture%2Fkey/versions/1.0.0/delete?force=true',
       expect.anything()
     )
   })

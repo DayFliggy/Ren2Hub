@@ -109,9 +109,9 @@ async function selectModel(model: string): Promise<void> {
 }
 
 function startButton(): HTMLButtonElement {
-  const button = Array.from(document.body.querySelectorAll('button')).find(
-    (item) => item.textContent?.includes('开始测试')
-  )
+  const button = document.body.querySelector(
+    '[data-channel-test-start]'
+  ) as HTMLButtonElement | null
   expect(button, 'start button').toBeTruthy()
   return button as HTMLButtonElement
 }
@@ -277,5 +277,47 @@ describe('ChannelTestPickerDialog', () => {
     await flushPromises()
     expect(wrapper.emitted('result')).toBeUndefined()
     expect(wrapper.emitted('tested')).toBeUndefined()
+  })
+
+  it('does not emit tested or overwrite a reopened batch when the previous last batch resolves late', async () => {
+    const resolvers: Array<(result: ChannelModelTestResult) => void> = []
+    const { wrapper } = render({
+      channels: [makeChannel(1, 'RenRen2', 'gpt-5')],
+      testModel: () =>
+        new Promise<ChannelModelTestResult>((resolve) => {
+          resolvers.push(resolve)
+        }),
+    })
+
+    // Single model is preselected; start first batch
+    startButton().click()
+    await flushPromises()
+    expect(resolvers).toHaveLength(1)
+    expect(startButton().textContent).toContain('0/1')
+
+    // Close and reopen, then start a second batch while the first is still pending
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+    startButton().click()
+    await flushPromises()
+    expect(resolvers).toHaveLength(2)
+    expect(startButton().textContent).toContain('0/1')
+
+    // Resolving the stale first batch must not emit result/tested or reset the second batch's spinner
+    resolvers[0]?.({ ok: true, timeMs: 120 })
+    await flushPromises()
+    expect(wrapper.emitted('result')).toBeUndefined()
+    expect(wrapper.emitted('tested')).toBeUndefined()
+    expect(
+      document.body.querySelector('[data-channel-test-spinner]')
+    ).toBeTruthy()
+    expect(startButton().textContent).toContain('0/1')
+
+    // Resolving the active second batch completes normally
+    resolvers[1]?.({ ok: true, timeMs: 200 })
+    await flushPromises()
+    expect(wrapper.emitted('result')).toEqual([[1, { ok: true, timeMs: 200 }]])
+    expect(wrapper.emitted('tested')).toHaveLength(1)
   })
 })

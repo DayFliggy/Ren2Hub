@@ -8,6 +8,11 @@ import ConsoleCard from '@/components/common/ConsoleCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import type { TokenTrendPoint } from '@/composables/useDashboard'
+import {
+  aggregateCacheRate,
+  computeCacheRate,
+  formatCacheRate,
+} from '@/utils/cacheRate'
 import { formatCompact } from '@/utils/format'
 import { escapeHtml } from '@/utils/html'
 
@@ -43,6 +48,9 @@ const displayPoints = computed(() =>
   props.points.length > 0 ? props.points : defaultPoints(30)
 )
 
+const avgCacheRate = computed(() => aggregateCacheRate(props.points).rate)
+const avgCacheRateLabel = computed(() => formatCacheRate(avgCacheRate.value))
+
 interface TooltipParam {
   dataIndex: number
   seriesName: string
@@ -64,10 +72,9 @@ useEChart(
     }
 
     // Token series share the left axis; the hit-rate percentage gets its own.
-    // quota_data records total and cache tokens only, so the input / output
-    // split and the hit rate have no source and their series stay empty.
+    // input_tokens and cache_rate_read_tokens come from quota_data when measured.
     const tokenSeries = [
-      { name: labels.input, key: null, color: p.signal },
+      { name: labels.input, key: 'input_tokens' as const, color: p.signal },
       { name: labels.output, key: null, color: p.success },
       {
         name: labels.cacheCreate,
@@ -83,7 +90,15 @@ useEChart(
       symbol: mood.line.symbol,
       symbolSize: mood.line.symbolSize * scale,
       yAxisIndex: 0,
-      data: displayPoints.value.map((d) => (s.key ? d[s.key] : null)),
+      data: displayPoints.value.map((d) => {
+        if (!s.key) return null
+        if (s.key === 'input_tokens') {
+          return typeof d.input_tokens === 'number' && d.input_tokens > 0
+            ? d.input_tokens
+            : null
+        }
+        return d[s.key]
+      }),
       lineStyle: {
         color: s.color,
         ...mood.line.lineStyle,
@@ -137,9 +152,9 @@ useEChart(
             .map((s) => {
               const value =
                 s.value === null
-                  ? '--'
+                  ? '—'
                   : s.seriesName === labels.hitRate
-                    ? `${s.value}%`
+                    ? `${s.value.toFixed(1)}%`
                     : formatCompact(s.value)
               return `<div style="display:flex;align-items:center;gap:0.375rem;margin-top:0.1875rem">
                 <span style="width:0.5rem;height:0.5rem;border-radius:0.125rem;background:${s.color}"></span>
@@ -201,7 +216,13 @@ useEChart(
           showSymbol: !p.isDark,
           symbol: mood.line.symbol,
           symbolSize: mood.line.symbolSize * scale,
-          data: displayPoints.value.map(() => null),
+          data: displayPoints.value.map((d) => {
+            const rate = computeCacheRate(
+              d.cache_rate_read_tokens,
+              d.input_tokens
+            )
+            return rate === null ? null : Number(rate.toFixed(1))
+          }),
           lineStyle: {
             color: p.support,
             ...mood.line.lineStyle,
@@ -234,7 +255,7 @@ useEChart(
           <span
             class="font-semibold text-[var(--support-text)]"
             data-avg-hit-rate
-            >--</span
+            >{{ avgCacheRateLabel }}</span
           >
         </span>
       </div>

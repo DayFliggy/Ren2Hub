@@ -72,7 +72,10 @@ for (const [theme, mobile] of [
     )
     await page.route('**/api/option/channel_affinity_cache**', (route) => {
       const url = new URL(route.request().url())
-      if (route.request().method() === 'DELETE') {
+      if (
+        route.request().method() === 'POST' &&
+        url.pathname.endsWith('/clear')
+      ) {
         deletes.push(url.search)
         const name = url.searchParams.get('rule_name')
         if (name) byRule[name] = 0

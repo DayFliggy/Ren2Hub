@@ -70,10 +70,10 @@
     "generated_at": 1792281600,
     "models": [
       {
-        "completion_ratio": 1,
+        "completion_ratio": 5,
         "model_name": "claude-sonnet-4-5",
         "model_price": 0,
-        "model_ratio": 37.5,
+        "model_ratio": 1.5,
         "owner_by": "",
         "price_status": "configured",
         "pricing_values": {
@@ -92,10 +92,10 @@
         "vendor_id": -1002
       },
       {
-        "completion_ratio": 1,
+        "completion_ratio": 4,
         "model_name": "gpt-4o",
         "model_price": 0,
-        "model_ratio": 37.5,
+        "model_ratio": 1.25,
         "owner_by": "",
         "price_status": "configured",
         "pricing_values": {

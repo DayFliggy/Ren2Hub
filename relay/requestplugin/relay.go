@@ -187,7 +187,7 @@ func TaskEgress(c *gin.Context, info *relaycommon.RelayInfo, body io.Reader) (io
 		}
 		body = bytes.NewReader(raw)
 	}
-	if gjson.ValidBytes(raw) {
+	if common.Valid(raw) {
 		call.Body = raw
 	}
 	outcome := plan.Run(c.Request.Context(), call)
@@ -245,7 +245,7 @@ func readStageBody(c *gin.Context) stageBody {
 	}
 	read.storage, read.raw = storage, raw
 	if boundary == "" {
-		if gjson.ValidBytes(raw) {
+		if common.Valid(raw) {
 			read.body = raw
 		}
 		return read
@@ -407,7 +407,7 @@ func PassThrough(c *gin.Context, info *relaycommon.RelayInfo, storage common.Bod
 	for _, attempt := range attemptStages {
 		call.Stage, call.Late = attempt.stage, attempt.late
 		if attempt.stage == StageEgress && storage != nil && jsonRequest(c) && len(plan.scope(StageEgress, call.Model, call.channelType(), call.Bound)) > 0 {
-			if body, err := storage.Bytes(); err == nil && gjson.ValidBytes(body) {
+			if body, err := storage.Bytes(); err == nil && common.Valid(body) {
 				call.Body = body
 			}
 		}

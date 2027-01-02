@@ -329,7 +329,7 @@ export function useAdminRedemption() {
   async function deleteCode(code: AdminRedemptionCode): Promise<boolean> {
     crudAction.value = { action: 'delete', id: code.id }
     try {
-      await api.delete(`/api/redemption/${code.id}`)
+      await api.post(`/api/redemption/${code.id}/delete`)
       toast.success(t('redemption.deleted'))
       if (rows.value.length === 1 && page.value > 1) page.value -= 1
       else await load({ background: true })

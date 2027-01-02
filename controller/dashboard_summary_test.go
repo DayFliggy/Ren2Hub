@@ -35,7 +35,7 @@ func TestDashboardSummaryComparisonWindow(t *testing.T) {
 	now := time.Now().UTC()
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	require.NoError(t, db.Create(&[]model.QuotaData{
-		{UserID: 1, CreatedAt: today.Unix(), Count: 2, Quota: 12, TokenUsed: 4, ModelName: "fixture"},
+		{UserID: 1, CreatedAt: today.Unix(), Count: 2, Quota: 12, TokenUsed: 4, InputTokens: 3, CacheRateReadTokens: 2, ModelName: "fixture"},
 		{UserID: 1, CreatedAt: today.Add(-time.Hour).Unix(), Count: 1, Quota: 6, ModelName: "fixture"},
 		{UserID: 2, CreatedAt: today.Unix(), Count: 9, Quota: 300, ModelName: "private"},
 	}).Error)
@@ -68,6 +68,8 @@ func TestDashboardSummaryComparisonWindow(t *testing.T) {
 		require.EqualValues(t, 12, data.KPI.TotalQuota)
 		require.EqualValues(t, 2, data.KPI.TotalRequests)
 		require.EqualValues(t, 4, data.KPI.TotalTokens)
+		require.EqualValues(t, 3, data.KPI.InputTokens)
+		require.EqualValues(t, 2, data.KPI.CacheRateReadTokens)
 		require.NotNil(t, data.Comparison)
 		require.Equal(t, 100.0, *data.Comparison.QuotaDelta)
 		require.Equal(t, 100.0, *data.Comparison.RequestsDelta)

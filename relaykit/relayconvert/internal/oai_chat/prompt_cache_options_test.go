@@ -1,5 +1,3 @@
-//go:build known_upstream_restored
-
 package oaichat
 
 import (
@@ -11,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestRestoredProbeChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions(t *testing.T) {
+func TestChatCompletionsRequestToResponsesRequestPreservesPromptCacheOptions(t *testing.T) {
 	options := json.RawMessage(`{"ttl":"12h"}`)
 	got, err := ChatCompletionsRequestToResponsesRequest(context.Background(), nil, &dto.GeneralOpenAIRequest{
 		Model:              "gpt-test",

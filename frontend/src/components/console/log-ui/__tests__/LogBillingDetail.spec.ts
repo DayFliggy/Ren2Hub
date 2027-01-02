@@ -1,4 +1,5 @@
-import { mount } from '@vue/test-utils'
+import { publicCatalogApi } from '@/api/publicCatalog'
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import LogBillingDetail from '../LogBillingDetail.vue'
 import type { LogItem } from '@/types/console'
@@ -9,6 +10,204 @@ beforeAll(async () => {
   await setLocale('en')
 })
 describe('native consumption log detail', () => {
+  it('matches a historical task to its provider units without borrowing another channel price', async () => {
+    const pricing = vi.spyOn(publicCatalogApi, 'pricing').mockResolvedValue({
+      vendors: [],
+      endpoints: {},
+      issues: [],
+      models: [
+        {
+          model_name: 'shared',
+          description: '',
+          icon: '',
+          tags: '',
+          vendor_id: 0,
+          owner_by: '',
+          supported_endpoint_types: [],
+          quota_type: 1,
+          model_price: 1,
+          billing_usage_schema: { count: { unit: 'second' } },
+          billing_plugin_usage_schemas: {
+            provider: { count: { unit: 'credit' } },
+          },
+        },
+      ],
+    })
+    const wrapper = mount(LogBillingDetail, {
+      props: {
+        log: {
+          id: 5,
+          type: 'consume',
+          model: 'shared',
+          token_name: 'fixture',
+          channel: 'Provider',
+          prompt_tokens: 0,
+          completion_tokens: 0,
+          request_mode: null,
+          tps: 0,
+          latency: 1,
+          first_token_latency: null,
+          quota: '1000',
+          created: 1710000000,
+          content: '',
+          other: {
+            usage_facts: { count: 3 },
+            admin_info: {
+              task_plugin: { key: 'provider' },
+              task_price_source: 'plugin',
+              task_price_model: 'mapped',
+            },
+          },
+        },
+      },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+    const summary = wrapper
+      .findAll('dd')
+      .map((node) => node.text())
+      .join(' ')
+    expect(summary).toContain('3 credit')
+    expect(summary).toContain('Using plugin pricing from mapped')
+    await wrapper.setProps({
+      log: {
+        ...wrapper.props('log'),
+        other: {
+          usage_facts: { count: 4 },
+          admin_info: { task_plugin: { key: 'other' } },
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapper.text()).not.toMatch(/4 (credit|second)/)
+    expect(wrapper.text()).not.toContain('Using plugin pricing from mapped')
+    wrapper.unmount()
+    pricing.mockRestore()
+  })
+
+  it('prefers matching billing_plugin_variants schema and refuses unkeyed default schema when provider identity is unknown', async () => {
+    const pricing = vi.spyOn(publicCatalogApi, 'pricing').mockResolvedValue({
+      vendors: [],
+      endpoints: {},
+      issues: [],
+      models: [
+        {
+          model_name: 'video-task',
+          description: '',
+          icon: '',
+          tags: '',
+          vendor_id: 0,
+          owner_by: '',
+          supported_endpoint_types: [],
+          quota_type: 1,
+          model_price: 1,
+          billing_usage_schema: { seconds: { unit: 'second' } },
+          billing_plugin_variants: [
+            {
+              plugin_key: 'alpha',
+              plugin_name: 'Alpha',
+              billing_mode: 'tiered_expr',
+              billing_expr: 'u("seconds") * 0.2',
+              billing_usage_schema: { seconds: { unit: 'credit' } },
+            },
+          ],
+          billing_plugin_usage_schemas: {
+            alpha: { seconds: { unit: 'count' } },
+            beta: { seconds: { unit: 'second' } },
+          },
+        },
+        {
+          model_name: 'legacy-unkeyed',
+          description: '',
+          icon: '',
+          tags: '',
+          vendor_id: 0,
+          owner_by: '',
+          supported_endpoint_types: [],
+          quota_type: 1,
+          model_price: 1,
+          billing_usage_schema: { seconds: { unit: 'second' } },
+        },
+      ],
+    })
+    const baseLog: LogItem = {
+      id: 6,
+      type: 'consume',
+      model: 'video-task',
+      token_name: 'fixture',
+      channel: 'Provider',
+      prompt_tokens: 0,
+      completion_tokens: 0,
+      request_mode: null,
+      tps: 0,
+      latency: 1,
+      first_token_latency: null,
+      quota: '500000',
+      created: 1710000000,
+      content: '',
+      other: {
+        usage_facts: { seconds: 8 },
+        admin_info: { task_plugin: { key: 'alpha' } },
+      },
+    }
+    const wrapper = mount(LogBillingDetail, {
+      props: { log: baseLog },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('$1.00')
+    expect(wrapper.text()).toContain('8 credit')
+
+    // Falls back to keyed billing_plugin_usage_schemas for archived/single-provider schemas
+    await wrapper.setProps({
+      log: {
+        ...baseLog,
+        other: {
+          usage_facts: { seconds: 9 },
+          admin_info: { task_plugin: { key: 'beta' } },
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('9 second')
+    expect(wrapper.text()).toContain('$1.00')
+
+    // Model with only unkeyed billing_usage_schema must not attach a unit even when task_plugin.key is present
+    await wrapper.setProps({
+      log: {
+        ...baseLog,
+        model: 'legacy-unkeyed',
+        other: {
+          usage_facts: { seconds: 11 },
+          admin_info: { task_plugin: { key: 'alpha' } },
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('11')
+    expect(wrapper.text()).not.toMatch(/11\s*(second|credit|count)/)
+    expect(wrapper.text()).toContain('$1.00')
+
+    // Log without admin_info.task_plugin.key shows raw value only and does not borrow default schema
+    pricing.mockClear()
+    await wrapper.setProps({
+      log: {
+        ...baseLog,
+        model: 'legacy-unkeyed',
+        other: {
+          usage_facts: { seconds: 12 },
+        },
+      },
+    })
+    await flushPromises()
+    expect(pricing).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('12')
+    expect(wrapper.text()).not.toMatch(/12\s*(second|credit|count)/)
+    expect(wrapper.text()).toContain('$1.00')
+
+    wrapper.unmount()
+    pricing.mockRestore()
+  })
   it('shows observed models, exact usage and copyable request IDs', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { clipboard: { writeText } })

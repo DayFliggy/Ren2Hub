@@ -14,8 +14,10 @@ withDefaults(
     saving?: boolean
     /** When true the save button is enabled */
     dirty?: boolean
+    /** Optional extra guard (e.g. pending EPay RSA probe) */
+    saveDisabled?: boolean
   }>(),
-  { description: '', saving: false, dirty: false }
+  { description: '', saving: false, dirty: false, saveDisabled: false }
 )
 
 const emit = defineEmits<{ save: [] }>()
@@ -62,7 +64,7 @@ const { t } = useI18n()
         variant="primary"
         size="sm"
         :loading="saving"
-        :disabled="!dirty || saving"
+        :disabled="!dirty || saving || saveDisabled"
         @click="emit('save')"
       >
         {{ t('systemSettings.saveChanges') }}
