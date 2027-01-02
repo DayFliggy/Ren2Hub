@@ -1596,9 +1596,6 @@ async function confirmMarginSave() {
             <p class="channel-form-section-title">
               {{ t('channels.sectionBasic') }}
             </p>
-            <p class="channel-form-section-desc">
-              {{ t('channels.sectionBasicDesc') }}
-            </p>
           </div>
         </div>
 
@@ -1741,9 +1738,6 @@ async function confirmMarginSave() {
           <div>
             <p class="channel-form-section-title">
               {{ t('channels.sectionCredentials') }}
-            </p>
-            <p class="channel-form-section-desc">
-              {{ t('channels.sectionCredentialsDesc') }}
             </p>
           </div>
         </div>
@@ -2041,9 +2035,6 @@ async function confirmMarginSave() {
             <p class="channel-form-section-title">
               {{ t('channels.sectionModels') }}
             </p>
-            <p class="channel-form-section-desc">
-              {{ t('channels.sectionModelsDesc') }}
-            </p>
           </div>
         </div>
 
@@ -2173,9 +2164,6 @@ async function confirmMarginSave() {
 
             <!-- Quick actions -->
             <div class="mt-2">
-              <p class="mb-1.5 text-xs text-[var(--text-tertiary)]">
-                {{ t('channels.quickActionsDesc') }}
-              </p>
               <div class="flex flex-wrap gap-1.5">
                 <button
                   ref="fetchModelsButton"

@@ -76,7 +76,7 @@ const zh = {
     builtIn: '内置默认配置',
     savedAt: '保存于 {time}',
     formula:
-      '加赠比例 = 单笔入账阶梯 + 固定 + 全站 + 个人日/周/月中最高的一项，不超过上限；加赠额度 = 本金 × 加赠比例，向下取整；实付不变。',
+      '加赠比例 = 单笔 + 固定 + 全站 + 个人日/周/月最高项（≤ 上限）；加赠额度 = 本金 × 比例（向下取整），实付不变。',
     cap: '加赠上限',
     capHint: '加赠比例不超过此值，最高 50%。',
     fixed: '固定加赠',
@@ -85,7 +85,7 @@ const zh = {
     personalHint: '日、周、月三个窗口只取加赠最高的一项。',
     excluded: '排除用户',
     excludedHint:
-      '填写用户 ID，用逗号或空格分隔，最多 100 个。排除用户不计入全站金额，也不享受全站和个人加赠。',
+      '逗号或空格分隔用户 ID（最多 100 个）；排除用户不计入全站，也不享全站与个人加赠。',
   },
   table: {
     amount: '单笔入账阶梯',
@@ -121,7 +121,7 @@ const zh = {
     title: '加赠估算',
     summary: '按当前草稿回放近期入账，可在保存前查看。',
     run: '估算当前草稿',
-    note: '回放最近 30 个完整业务日内全部在线充值、兑换码和管理员加额，按各笔入账当日的用量窗口定档，每笔加赠单独向下取整，观察模式按启用计算。结果是估算，不是账单。',
+    note: '回放近 30 个完整业务日入账，按当日用量窗口定档、单笔向下取整，观察模式按启用计（仅供估算，非账单）。',
     stale: '草稿已修改，结果已过期',
     failed: '估算失败。',
     period: '覆盖日期',
@@ -207,7 +207,7 @@ type Messages<T> = {
 const en: Messages<typeof zh> = {
   title: 'Top-up bonuses',
   description:
-    'Prices stay the same and a bonus is credited on the principal of online top-ups, redemption codes and administrator additions. All rules take effect together after saving.',
+    'Credits a bonus on principal for top-ups, codes, and admin additions while prices stay unchanged. All rules apply after saving.',
   loading: 'Loading bonus configuration',
   saveHint: 'All windows and modes are saved together.',
   reload: 'Reload',
@@ -284,7 +284,7 @@ const en: Messages<typeof zh> = {
     builtIn: 'Built-in default',
     savedAt: 'Saved at {time}',
     formula:
-      'Bonus rate = credit amount tier + fixed + site + the highest of personal day, week and month, up to the cap; bonus = principal × bonus rate, rounded down; the price stays the same.',
+      'Rate = amount + fixed + site + max(personal day/week/month), capped; bonus = floor(principal × rate); price unchanged.',
     cap: 'Bonus cap',
     capHint: 'The bonus rate never exceeds this; at most 50%.',
     fixed: 'Fixed bonus',
@@ -293,7 +293,7 @@ const en: Messages<typeof zh> = {
     personalHint: 'Only the highest of the day, week and month bonuses counts.',
     excluded: 'Excluded users',
     excludedHint:
-      'User IDs separated by commas or spaces, at most 100. Excluded users do not count toward the site total and get no site or personal bonus.',
+      'Comma/space-separated user IDs (max 100). Excluded users do not count toward site totals or receive site/personal bonuses.',
   },
   table: {
     amount: 'Credit amount tiers',
@@ -335,7 +335,7 @@ const en: Messages<typeof zh> = {
     title: 'Bonus estimate',
     summary: 'Replay recent credits with this draft before saving.',
     run: 'Estimate this draft',
-    note: 'Replays every online top-up, redemption code and administrator addition of the last 30 complete business days, each rated with the usage windows of its day and its bonus rounded down on its own, with shadow parts counted as on. The result is an estimate, not a bill.',
+    note: "Replays the last 30 complete business days using each day's usage window (rounded down per credit, shadow treated as on). This is an estimate, not a bill.",
     stale: 'The draft changed; this result is stale',
     failed: 'The estimate failed.',
     period: 'Period',

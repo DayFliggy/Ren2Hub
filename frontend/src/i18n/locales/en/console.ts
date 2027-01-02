@@ -46,9 +46,9 @@ export default {
       snapshotCount: 'Archived source snapshots',
       title: 'Automatic model pricing',
       priority:
-        'Automatic prices require verified units and complete usage coverage. Sub2API is checked first; AxonHub is used only when it meets the same requirements. Manual retail policies are recorded separately.',
+        'Sub2API first, AxonHub fallback; only complete source prices are used. Manual prices take priority.',
       behavior:
-        'Each model uses one complete source price. After a successful refresh, models without a valid price in either source stop accepting new quotes. Failed refreshes retain the last valid snapshot. Manual checks remain available when scheduled updates are disabled.',
+        'Each model uses one complete source price. Models without a valid price stop quoting after refresh; failed refreshes keep the last snapshot. Manual checks still work when scheduled updates are off.',
       enabled: 'Enable scheduled price updates',
       interval: 'Check interval (minutes)',
       invalidInterval: 'Enter a whole number between 5 and 1440 minutes.',
@@ -171,7 +171,7 @@ export default {
     usageSchema: 'Frozen task usage fields',
     fixedCallWithoutSchema: 'Use fixed per-call price without usage schema',
     fixedCallWithoutSchemaHint:
-      'This draft has one calls/per_call price. Removing its usage schema makes the charge independent of provider usage. This only changes the draft; review the amount before publishing.',
+      'Single calls/per_call price: removing its usage schema decouples billing from provider usage (draft only; review before publishing).',
     previewTitle: 'Price preview',
     previewHint:
       'Evaluate this draft with the server billing engine. No price is published and no funds are reserved.',
@@ -197,7 +197,7 @@ export default {
     priceVersionHash: 'Price version hash',
     structuredPrices: 'Structured price items (JSON)',
     structuredPricesHint:
-      'Each item contains quantity, unit and price. Tiered items use an empty price, tier_mode (volume or graduated) and tiers. Each tier has a string unit_price and optional string up_to; omit up_to on the final tier for no upper limit.',
+      'Fields: quantity, unit, price. For tiers, leave price empty and set tier_mode (volume/graduated) and tiers (string unit_price, optional up_to; omit on last tier).',
     tierModes: {
       volume: 'Rate for total usage',
       graduated: 'Charge each usage band',
@@ -208,7 +208,7 @@ export default {
       'Enter valid prices, units and quantities. An expression cannot be empty.',
     priceConflict: 'This model price changed elsewhere. Reload before saving.',
     priceVersionHint:
-      'Saving publishes an immutable version. Sent requests retain their frozen quote. Missing pricing is never treated as free.',
+      'Saving publishes an immutable version; sent requests keep their frozen quote. Missing pricing is never free.',
     embeddingScope:
       'Embedding requests only. This restriction is frozen with the price, preserved when editing or copying, and rejects unexpected output usage.',
     priceMode: 'Pricing mode',
@@ -754,9 +754,9 @@ export default {
       revertedToPlatform:
         'All selected channels cleared; scope restored to all platform channels.',
       allPausedNotice:
-        'Every selected channel is paused. Requests automatically fall back to all platform channels (still subject to model limits and multiplier cap) while keeping your list.',
+        'All selected channels are paused; falling back to all platform channels (list preserved).',
       orphanedNotice:
-        'The previously selected channels were removed. Calls with this key currently fail with “no available channel”. Select channels again or restore all platform channels.',
+        'All selected channels are unavailable; calls will fail. Reselect channels or restore all platform channels.',
       orphanedRequired:
         'Select at least one channel or restore all platform channels before saving.',
       usePlatform: 'Use all platform channels',
@@ -847,7 +847,7 @@ export default {
       'Created {created} of {total} keys; remaining failed: {error}',
     batchResumeRemaining: 'Create remaining {remaining}',
     batchUncertainOutcome:
-      'Outcome for key #{index} is uncertain (timeout or network error). Confirmed {created} of {total}. Close and check the key list before retrying to avoid duplicates.',
+      'Outcome for key #{index} is uncertain ({created} of {total} confirmed). Check the list before retrying to avoid duplicates.',
     detailLoadFailed:
       'Could not refresh latest key details. Retry loading before saving.',
     allowUserQuotaQuery: 'Allow querying account balance',
@@ -917,14 +917,14 @@ export default {
 
   routing: {
     previewSnapshotHint:
-      'Preview the saved token configuration without sending a request. Access and capacity are checked again during execution; weighted choices may change. Retry policy starts after the first upstream send.',
+      'Previews saved settings without sending a request. Live calls re-check access and capacity; retries start after the first send.',
     snapshotTime: 'Snapshot: {time}',
     selectionLayer: 'Channel priority {priority} · Manual position {position}',
     loadRatio: 'Current load {value}%',
     snapshotRank: 'Snapshot rank {rank} · Weight {weight}',
     title: 'Token routing',
     subtitle:
-      'Preview automatic routing for this token, or manage manual channel order, price limits, and retry policy.',
+      'Preview automatic routing, or configure manual order, price limits, and retries.',
     groupsTitle: 'Manual groups',
     addGroup: 'Add group',
     defaultGroupName: 'Route {position}',
@@ -1406,7 +1406,7 @@ export default {
     },
     syncModelsTitle: 'Preview model updates',
     syncModelsHint:
-      'Detection only creates a preview. Select additions or removals, then apply them. Removals are unselected by default.',
+      'Preview only. Select models to add or remove, then apply (removals unselected by default).',
     syncModelsAdd: 'Models to add',
     syncModelsRemove: 'Models removed upstream',
     syncModelsNone: 'No changes',
@@ -1458,18 +1458,18 @@ export default {
       'Fix the Header overrides JSON syntax error before toggling.',
     passthroughConfirmBodyTitle: 'Enable request body passthrough?',
     passthroughConfirmBodyIntro:
-      'Enable only when the client and upstream share the same API format and you need to preserve upstream-specific fields. Enabling has these effects:',
+      'Enable only when client and upstream share the same format and native fields must be preserved:',
     passthroughConfirmBodyEffect1:
       'Model mapping and redirects stop taking effect',
     passthroughConfirmBodyEffect2:
       'Parameter overrides and system prompts stop taking effect',
     passthroughConfirmBodyEffect3:
-      'Format conversion is unavailable; clients must send a format the upstream accepts natively',
+      'Format conversion is unavailable; clients must send upstream-native format',
     passthroughConfirmBodyAdvancedNote:
-      'Channel-level body passthrough applies to all routes and routes requiring format conversion will fail. Use route-level switches for selective passthrough.',
+      'Applies to all routes; routes requiring conversion will fail. Use route-level switches for selective passthrough.',
     passthroughConfirmHeadersTitle: 'Enable request header passthrough?',
     passthroughConfirmHeadersIntro:
-      'Forwards client request headers upstream, excluding standard authentication, cookie and transport headers:',
+      'Forwards client headers upstream (excluding auth, cookie, and transport headers):',
     passthroughConfirmHeadersEffect1:
       'Client information such as User-Agent and origin metadata is exposed upstream',
     passthroughConfirmHeadersEffect2:
@@ -1485,23 +1485,22 @@ export default {
     noChargeConfirmAction: 'I understand the risk of loss',
     statusCodeRiskTitle: 'High-risk status code redirect confirmation',
     statusCodeRiskDesc:
-      'Status codes 504 (gateway timeout) and 524 (CDN timeout) usually mean the upstream received and started processing the request. Forcing retries carries severe risk.',
+      '504 / 524 timeouts usually mean the upstream started processing; forcing retries carries severe risk.',
     statusCodeRiskDetected:
       'Detected new high-risk status code redirect rules:',
     statusCodeRiskItem1:
-      'Duplicate or multiple billing: most upstreams still bill requests interrupted by a timeout; retries send brand-new requests.',
+      'Duplicate billing: upstreams may still bill timed-out requests, and retries create new charges.',
     statusCodeRiskItem2:
-      'Severe client timeouts: retrying already timed-out requests multiplies total latency for callers.',
+      'Client timeouts: retrying timed-out requests multiplies total latency.',
     statusCodeRiskItem3:
-      'Request backlog and overload: prolonged retries hold connections and concurrency slots, risking cascading failures.',
+      'Request backlog: long retries hold concurrency slots and risk cascading overload.',
     statusCodeRiskCheck1:
-      'I have read and understood the consequences of forcing retries for status codes 504 and 524.',
+      'I understand the risks of forcing retries for 504 / 524.',
     statusCodeRiskCheck2:
-      'I have confirmed the timeouts stem from an upstream bottleneck that cannot be resolved directly.',
-    statusCodeRiskCheck3:
-      'I voluntarily accept all duplicate or multiple upstream billing risks.',
+      'I confirmed the timeouts stem from an upstream bottleneck that cannot be fixed directly.',
+    statusCodeRiskCheck3: 'I accept all duplicate upstream billing risks.',
     statusCodeRiskCheck4:
-      'I voluntarily accept client timeout, request backlog and stability risks.',
+      'I accept client timeout, backlog, and stability risks.',
     statusCodeRiskPhrase:
       'I understand the multiple billing and overload risks',
     statusCodeRiskConfirm: 'Confirm and save high-risk redirect',
@@ -1511,10 +1510,10 @@ export default {
     chatCacheOff: 'Unsupported',
     noChargeEmptyFailure: 'Waive charges for failures without output',
     noChargeEmptyFailureHint:
-      'Enable only if the provider also waives these charges. For streaming and non-streaming Chat, Messages, Responses and Gemini requests, the reservation is refunded if generation fails or is interrupted with no billable output. Normal empty completions, client disconnects, business rule rejections and requests with billable output are not automatically exempt. Empty Bedrock InvokeModel streams may still incur charges.',
+      'Enable only if the provider waives these charges: refunds pre-charge on failed generation with no billable output; normal empty replies or client disconnects are not refunded (empty Bedrock InvokeModel streams may still be billed).',
     passThroughBody: 'Pass through request body',
     passThroughBodyHint:
-      'Applies to every route and bypasses model mapping, parameter overrides and protocol conversion. Advanced Custom routes that require format conversion will fail; use the route-level switch to limit passthrough to selected native routes.',
+      'Applies to all routes and bypasses mapping, overrides, and protocol conversion. Use route-level switches for selective passthrough.',
     tlsInsecureSkipVerify: 'Skip upstream TLS verification',
     tlsInsecureSkipVerifyHint:
       'Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.',
@@ -1877,11 +1876,11 @@ export default {
     apiAddress: 'API address',
     apiAddressPlaceholder: 'Leave blank for default',
     apiAddressDesc:
-      'Custom API base URL. For official channels, the gateway has a built-in address. Only fill in for third-party proxies or special endpoints. Do not add /v1 or trailing slashes.',
+      'Leave blank for official channels; enter base URL for third-party proxies (no /v1 or trailing slash).',
     apiAddressRequired: 'API address *',
     apiAddressRequiredPlaceholder: 'Enter the plugin upstream API base URL',
     apiAddressRequiredDesc:
-      'Task plugin channels must provide the upstream API base URL used by the plugin. Do not add /v1 or a trailing slash.',
+      'Upstream API base URL for the plugin (no /v1 or trailing slash).',
     addMode: 'Add mode',
     addModeSingle: 'Single key',
     addModeMulti: 'Batch keys',
@@ -1997,9 +1996,9 @@ export default {
     redactedHidden:
       'Hidden. The stored value is kept unless you enter a replacement.',
     redactedSettingHidden:
-      'The proxy, plugin and pass-through settings contain hidden credentials and are kept unchanged. Only a root administrator can view or edit them.',
+      'Proxy, plugin, and passthrough settings contain hidden credentials (unchanged). Root only.',
     redactedSettingsHidden:
-      'The advanced route and plugin configuration settings contain hidden credentials and are kept unchanged. Only a root administrator can view or edit them.',
+      'Advanced route and plugin settings contain hidden credentials (unchanged). Root only.',
     balanceUpdated: 'Upstream balance and ratio synced',
     balanceQueryCompleted: 'Upstream balance query completed',
     balanceRawTitle: 'Raw balance response: {name}',
@@ -2012,7 +2011,7 @@ export default {
     priorityReorderAction: 'Priority order',
     priorityReorderTitle: 'Channel priority order',
     priorityReorderDesc:
-      'Full channel priority order in descending order. Drag, use arrow keys, or pick an explicit position to preview before applying.',
+      'Descending order. Drag, use arrow keys, or pick a position, then preview and apply.',
     priorityReorderRefresh: 'Refresh order',
     priorityReorderNoChange: 'No priority changes needed',
     priorityReorderApplied: 'Channel priorities updated',
@@ -2304,7 +2303,7 @@ export default {
       reverse: 'Reverse reward',
       hint: 'After the order is refunded or charged back, this reward can be reversed.',
       confirm:
-        "This cannot be undone. Reward that is still frozen or not yet transferred is taken back; the part already moved to the balance becomes a pending offset against the inviter's future rewards. The invited user's quota is unchanged; deduct it separately if needed.",
+        'Cannot be undone: untransferred rewards are revoked; transferred amounts become a pending offset against future rewards. The invited user’s quota is unchanged.',
       result:
         'Revoked {revoked} from untransferred rewards; added {debt} to the pending offset',
     },
@@ -2315,7 +2314,7 @@ export default {
       retry: 'Reload evidence',
       missing: 'No gateway evidence was returned for this order.',
       networkNote:
-        'The network below was requested at creation. The callback does not prove the final payment network. Creation details and settlement evidence can differ.',
+        'Requested network at creation; callbacks do not prove the final payment network and may differ from settlement evidence.',
       status: 'Gateway order status',
       creating: 'Creating',
       ready: 'Cashier ready',
@@ -3718,7 +3717,7 @@ export default {
     epayProbe: {
       title: 'EPay RSA Checkout Probe',
       gatewayNotice:
-        'Probing sends a test create-order request to the EPay gateway to verify signing and the jump URL (no local order is saved, though the gateway may record an unpaid test order). Response signature verification is always strictly enforced.',
+        'Sends a test order to verify signing and redirect URL (not saved locally; gateway may log an unpaid test order). Response signatures are strictly verified.',
       action: 'Run probe',
       probing: 'Probing…',
       required: 'Probe required before saving',
@@ -3787,7 +3786,7 @@ export default {
       quota: 'Quota and display',
       topupBonus: 'Top-up bonuses',
       topupBonusDescription:
-        'Manage credit amount tiers and fixed, site-wide and personal usage tiers. Online top-ups, redemption codes and administrator additions credit a bonus on their principal; prices stay the same.',
+        'Configure amount, fixed, site-wide, and personal usage bonus tiers. Top-ups, codes, and admin credits add bonus on principal; prices stay unchanged.',
       profitControl: 'Profit control',
       profitControlDescription:
         'Track channel margins from native exchange rates, bonuses and upstream recharge prices, enforce routing floors, and guard pricing changes.',
@@ -3923,7 +3922,7 @@ export default {
         'Shown first under Backup payment in the wallet, named "External top-up".',
       backupPaymentLinks: 'Backup payment links',
       backupPaymentLinksHint:
-        'External pages listed under Backup payment in the wallet; they open in a new tab. Enter a JSON array of up to 10 items, each with a name (up to 32 characters), an http or https url and an optional icon (an https image URL or a built-in identifier such as alipay, wechat, telegram, tether or tron). Shown only after payment compliance is confirmed.',
+        'External links under Backup payment (up to 10 items; JSON array: name ≤32 chars, url, optional icon as https image or alipay/wechat/telegram/tether/tron). Shown after compliance confirmation.',
       usdExchangeRate: 'USD exchange rate',
       displayInCurrency: 'Display quota as currency',
       displayTokenStat: 'Show token statistics',
@@ -3932,7 +3931,7 @@ export default {
       customCurrencyRate: 'Custom currency exchange rate',
       callbackAddress: 'Payment callback base URL',
       callbackHint:
-        'Use a public HTTP(S) base URL, or leave blank to use Site & Branding → Server address. Notification paths are /api/user/epay/notify for EPay and /api/user/gmpay/notify for GMPay. Do not include the notification path here.',
+        'Public HTTP(S) base URL (without path); leave blank to use Server address. Appends /api/user/epay/notify or /api/user/gmpay/notify automatically.',
       groupRatio: 'Shared top-up group multipliers',
       groupRatioHint:
         'Use positive multipliers; unlisted groups use 1. EPay and other gateways share this setting. GMPay uses its own group multipliers.',
@@ -3973,7 +3972,7 @@ export default {
       minimumUsd: 'Minimum credit purchase (USD)',
       epayMethods: 'EPay payment methods',
       epayMethodsHint:
-        'Match gateway types such as alipay or wxpay. Per-method minimums are positive whole USD amounts and can only raise the global minimum. An empty list disables EPay orders and payment notifications.',
+        'Match gateway types (e.g. alipay, wxpay). Whole USD minimums can only raise the global floor. An empty list disables EPay orders and payment notifications.',
       checkinEnabled: 'Enable daily check-in',
       checkinMinQuota: 'Minimum reward',
       checkinMaxQuota: 'Maximum reward',
@@ -4008,18 +4007,18 @@ export default {
       claudeDefaultMaxTokens: 'Claude default max_tokens',
       claudeThinkingAdapter: 'Claude thinking suffix adapter',
       claudeThinkingAdapterHint:
-        'Adapt -thinking, -nothinking, and effort suffixes such as -high to Anthropic native thinking behavior while keeping billing predictable. When off, model names are sent upstream unchanged.',
+        'Adapts -thinking, -nothinking, and -high suffixes to Anthropic native thinking. When off, model names pass unchanged.',
       claudeThinkingBudget: 'Claude thinking budget ratio',
       claudeModelHeaders: 'Claude model header overrides',
       geminiVersions: 'Gemini version overrides',
       geminiImagineModels: 'Gemini Imagine models',
       geminiThinkingAdapter: 'Gemini thinking suffix adapter',
       geminiThinkingAdapterHint:
-        "Supports -thinking, -thinking-{'{'}budget{'}'}, -nothinking, and effort suffixes such as -high while routing to the correct Gemini variant. When off, model names are sent upstream unchanged.",
+        "Supports -thinking, -thinking-{'{'}budget{'}'}, -nothinking, and -high suffixes with variant routing. When off, model names pass unchanged.",
       geminiThinkingBudget: 'Gemini thinking budget ratio',
       geminiThoughtSignature: 'Gemini function call thought signatures',
       geminiThoughtSignatureHint:
-        'When converting other protocols to Gemini, fill one signature-bypass value into each model turn of the history, on its first function call when it has one. Gemini 3 rejects function calls without a thought signature; Google documents the bypass for history from other models and notes that it lowers model quality.',
+        'Adds a thought-signature bypass to prior model turns when converting to Gemini so Gemini 3 accepts tool calls (may lower quality).',
       geminiRemoveFunctionResponseId: 'Remove Gemini function response IDs',
       grokViolationDeduction: 'Grok violation charge',
       grokViolationDeductionAmount: 'Grok violation charge amount',
@@ -4290,7 +4289,7 @@ export default {
       groupRatioHint:
         'Map user group names to positive multipliers. Unlisted groups use 1.',
       probeHint:
-        'The probe reads the public asset catalog without creating an order or checking merchant credentials. Credentials are checked when a payment order is created.',
+        'Reads the public asset catalog only; does not create orders or verify merchant credentials (verified on order creation).',
       probe: 'Load available assets',
       save: 'Save gateway configuration',
       remove: 'Remove asset',
@@ -4303,7 +4302,7 @@ export default {
       metadataHint:
         'Display metadata for the payment configuration API. The current wallet does not use custom icons or colors.',
       callbackHint:
-        'The notification URL appends /api/user/gmpay/notify to the shared callback base URL, falling back to the site server address. Assets, wallets, and chain monitoring are managed in epusdt itself; probing does not change the gateway.',
+        'Appends /api/user/gmpay/notify to the callback base URL (or server address). Assets and wallets are managed in epusdt; probing does not modify the gateway.',
       addressRequired: 'Enter the gateway address first.',
       credentialsRequired: 'Enter the gateway address and merchant ID.',
       secretRequired: 'Enter the merchant secret.',

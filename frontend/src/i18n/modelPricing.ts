@@ -83,7 +83,7 @@ const zh = {
   imagePrice: '每张图片价格',
   ordinaryPricing: '配置普通价格',
   ordinaryPricingHint:
-    '普通渠道也能参与此模型的共享端点。继承模型表达式的插件会先保存为各自的插件价格，再把模型级价格改为普通价格；保存后生效。',
+    '允许普通渠道参与共享端点；原继承表达式的插件会保留为各自插件价，保存后生效。',
   catalogTokenMode: '按 Token',
   catalogRequestMode: '按次',
   fixed: '固定价格',
@@ -94,9 +94,9 @@ const zh = {
   enabled: '启用',
   preview: '当前草稿预览',
   laneFallback:
-    '未启用的附加单价按输入单价计费（音频输出按音频输入）；取消勾选即删除，留空则保持加载时的原倍率。',
+    '未启用的附加单价按输入单价计（音频输出按音频输入）；取消勾选即删除，留空保持原倍率。',
   toolBuiltinPrice:
-    '内置工具未配置时使用上游内置单价；这里保存的值覆盖内置价，0 表示免费。其他工具未配置时不收费。',
+    '内置工具未配时用上游内置价，此处可覆盖（0 为免费）；其他工具未配不收费。',
   invalid: '请填写有效的非负价格；留空不表示免费。',
   dependency: '输出或附加单价需要非零基础输入单价；基础价为零时请使用表达式。',
   exprRequired: '请输入表达式，或显式输入 0 表示免费。',
@@ -425,7 +425,7 @@ const en: Record<keyof typeof zh, string> = {
   imagePrice: 'Price per image',
   ordinaryPricing: 'Configure ordinary pricing',
   ordinaryPricingHint:
-    'Ordinary channels can also serve this model on shared endpoints. Plugins that inherit the model expression first keep it as their own price, then the model price becomes the ordinary price. Changes take effect when you save.',
+    'Lets ordinary channels serve shared endpoints. Plugins inheriting the expression keep it as their own price; takes effect on save.',
   catalogTokenMode: 'Per token',
   catalogRequestMode: 'Per request',
   fixed: 'Fixed price',
@@ -437,9 +437,9 @@ const en: Record<keyof typeof zh, string> = {
   enabled: 'Enabled',
   preview: 'Draft preview',
   laneFallback:
-    'Disabled extra prices bill at the input price (audio output bills at audio input). Uncheck to remove; leave empty to keep the loaded ratio.',
+    'Disabled extra prices fall back to input price (audio output to audio input). Uncheck to remove; leave empty to keep current ratio.',
   toolBuiltinPrice:
-    'Built-in tools use the upstream built-in price unless overridden here; 0 makes a tool free. Other tools are free until priced.',
+    'Built-in tools use upstream built-in prices unless overridden here (0 = free). Other unpriced tools are free.',
   invalid: 'Enter a nonnegative price. Empty does not mean free.',
   dependency:
     'Dependent prices require a nonzero base price. Use an expression for a zero base.',

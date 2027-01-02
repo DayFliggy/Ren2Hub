@@ -43,9 +43,9 @@ export default {
       snapshotCount: '已保留的快照数量',
       title: '模型自动定价',
       priority:
-        'Sub2API 为主来源，AxonHub 为备用。只有完整覆盖请求维度和服务等级的来源价才可自动使用；零售调整须单独声明。人工价格优先。',
+        'Sub2API 优先、AxonHub 备用，仅采用维度完整的来源价；人工价格优先。',
       behavior:
-        '每个模型采用一个来源的完整价格。成功刷新后两个来源均无有效价格的模型会停止新报价；刷新失败时继续使用上次有效快照。关闭定时更新后仍可手动检查。',
+        '单模型取单一完整来源价；刷新后均无有效价则停止新报价，失败时沿用上次快照。关闭定时后仍可手动检查。',
       enabled: '启用定时价格更新',
       interval: '检查间隔（分钟）',
       invalidInterval: '请输入 5 至 1440 分钟之间的整数。',
@@ -163,7 +163,7 @@ export default {
     usageSchema: '冻结的任务用量字段',
     fixedCallWithoutSchema: '使用固定每次价格，不附用量 Schema',
     fixedCallWithoutSchemaHint:
-      '当前草稿仅有一条 calls/per_call 价格。移除用量 Schema 后，费用不再依赖供应商用量。此操作只修改草稿，请核对金额后再发布。',
+      '仅有一条 calls/per_call 价格，移除 Schema 后费用不再依赖供应商用量（仅改草稿，发布前请核对）。',
     previewTitle: '价格预览',
     previewHint: '使用服务器计价器计算当前草稿，不发布价格，也不预留资金。',
     previewAttributes: '已登记属性（JSON 对象）',
@@ -188,13 +188,13 @@ export default {
     priceVersionHash: '价格版本哈希',
     structuredPrices: '结构化价格项（JSON）',
     structuredPricesHint:
-      '价格项包含 quantity、unit、price。阶梯价格将 price 设为空字符串，并使用 tier_mode（volume 或 graduated）和 tiers；每档包含字符串 unit_price、可选字符串 up_to，最后一档省略 up_to 表示无上限。',
+      '含 quantity、unit、price；阶梯价留空 price，配 tier_mode（volume/graduated）与 tiers（字符串 unit_price 及可选 up_to，末档省略表示无上限）。',
     tierModes: { volume: '按总用量选档', graduated: '分段累加' },
     priceUnavailable: '价格未成功加载，无法保存。',
     invalidPrice: '请填写有效单价、计价单位和用量项；表达式不能为空。',
     priceConflict: '该模型价格已被其他操作修改，请重新加载。',
     priceVersionHint:
-      '保存会发布新的不可变版本，已经发送的请求继续使用冻结报价。缺少价格时不会按免费处理。',
+      '保存将发布不可变新版本，已发请求沿用冻结报价；缺价不按免费处理。',
     embeddingScope:
       '仅限 embedding 请求。此限制随价格冻结，编辑和复制时保留；异常输出用量会被拒绝。',
     priceMode: '计价模式',
@@ -720,9 +720,9 @@ export default {
         '令牌基础设置已保存，但路由方式未能保存；请处理下方提示后重试。',
       revertedToPlatform: '已清空所选渠道，路由范围自动恢复为全平台。',
       allPausedNotice:
-        '所选渠道已全部暂停，当前请求自动退回全平台路由（仍受模型限制与倍率上限约束），已保留你的渠道列表。',
+        '所选渠道已全部暂停，当前自动退回全平台路由（保留原列表）。',
       orphanedNotice:
-        '所选渠道已全部失效或被管理员删除，此 Key 的调用目前会返回“没有可用渠道”。请重新选择渠道或恢复为全平台路由。',
+        '所选渠道已全部失效，当前调用将失败。请重选渠道或恢复全平台路由。',
       orphanedRequired:
         '请先重新选择至少 1 个渠道，或恢复为全平台路由后再保存。',
       usePlatform: '恢复为全平台路由',
@@ -805,7 +805,7 @@ export default {
     batchPartialCreated: '已创建 {created} / {total} 个令牌，其余失败：{error}',
     batchResumeRemaining: '继续创建剩余 {remaining} 个',
     batchUncertainOutcome:
-      '第 {index} 个令牌提交结果未知（网络超时或连接中断），已完成 {created} / {total} 个。请先关闭并核对令牌列表，避免重复创建。',
+      '第 {index} 个令牌提交结果未知（已完成 {created} / {total}），请先核对列表避免重复创建。',
     detailLoadFailed: '未能刷新最新令牌详情，请先重试加载后再保存。',
     allowUserQuotaQuery: '允许查询账户额度',
     allowUserQuotaQueryHint:
@@ -874,14 +874,13 @@ export default {
 
   routing: {
     previewSnapshotHint:
-      '预览当前已保存的令牌配置，不发送请求。实际请求会重新检查资格和容量，加权结果可能变化。重试策略从首次真实发送后生效。',
+      '仅预览已保存配置，不发送请求；实际调用会重检资格与容量，重试从首次发送后生效。',
     snapshotTime: '快照时间：{time}',
     selectionLayer: '渠道优先级 {priority} · 手动顺序 {position}',
     loadRatio: '当前负载 {value}%',
     snapshotRank: '本次快照顺序 {rank} · 权重 {weight}',
     title: '令牌路由',
-    subtitle:
-      '预览当前令牌的自动路由结果，或管理手动渠道顺序、倍率上限与重试策略。',
+    subtitle: '预览自动路由，或配置手动顺序、倍率上限与重试策略。',
     groupsTitle: '手动分组',
     addGroup: '添加分组',
     defaultGroupName: '线路 {position}',
@@ -1353,8 +1352,7 @@ export default {
         '使用 /v1/chat/completions，关闭时使用原生 /api/chat。',
     },
     syncModelsTitle: '预览模型更新',
-    syncModelsHint:
-      '检测只生成预览，不更改渠道模型。勾选要新增或删除的模型后点击应用；删除默认不选中。',
+    syncModelsHint: '仅预览变更；勾选需增删的模型后应用（删除默认不选）。',
     syncModelsAdd: '可新增模型',
     syncModelsRemove: '上游已移除模型',
     syncModelsNone: '无变化',
@@ -1404,16 +1402,15 @@ export default {
     passThroughHeadersInvalidHint: '请先修复下方请求头覆盖 JSON 的语法错误。',
     passthroughConfirmBodyTitle: '确认开启透传请求体？',
     passthroughConfirmBodyIntro:
-      '仅在客户端与上游使用相同协议格式且需保留网关尚未支持的字段时开启。开启后将产生以下影响：',
+      '仅在协议格式一致且需保留原生字段时开启，开启后：',
     passthroughConfirmBodyEffect1: '模型映射与重定向将不再生效',
     passthroughConfirmBodyEffect2: '参数覆盖与系统提示词将不再生效',
-    passthroughConfirmBodyEffect3:
-      '协议格式转换将不可用，客户端必须发送上游原生支持的格式',
+    passthroughConfirmBodyEffect3: '协议转换不可用，客户端须发送上游原生格式',
     passthroughConfirmBodyAdvancedNote:
-      '渠道级透传对所有路由生效，需要格式转换的路由将失败；若只需在部分原生路由透传，请使用路由级开关。',
+      '对所有路由生效，需格式转换的路由将失败；局部透传请用路由级开关。',
     passthroughConfirmHeadersTitle: '确认开启透传请求头？',
     passthroughConfirmHeadersIntro:
-      '开启后会将除鉴权、Cookie 和传输控制头之外的客户端请求头转发给上游：',
+      '开启后将转发除鉴权、Cookie 和传输控制头外的客户端请求头：',
     passthroughConfirmHeadersEffect1:
       '客户端 User-Agent、来源标识等信息将暴露给上游',
     passthroughConfirmHeadersEffect2:
@@ -1427,21 +1424,17 @@ export default {
     noChargeConfirmAction: '我已知晓亏损风险，确认开启',
     statusCodeRiskTitle: '高危状态码重定向确认',
     statusCodeRiskDesc:
-      '504（网关超时）和 524（CDN 超时）通常意味着上游已收到并开始处理请求，强制重定向触发重试具有极高风险。',
+      '504 / 524 超时通常表示上游已开始处理，强制重试风险极高。',
     statusCodeRiskDetected: '检测到新增的高危状态码重定向规则：',
     statusCodeRiskItem1:
-      '双重或多重计费风险：上游对已开始处理但超时中断的请求仍可能扣费，重试会发起全新请求导致重复计费。',
-    statusCodeRiskItem2:
-      '客户端严重超时：单次请求已超时，叠加重试会使总耗时成倍放大。',
+      '重复计费：上游对超时请求仍可能扣费，重试会产生额外费用。',
+    statusCodeRiskItem2: '客户端超时：叠加重试会使总耗时成倍放大。',
     statusCodeRiskItem3:
-      '请求积压与服务过载：长超时重试会持续占用连接和并发配额，高并发下易引发雪崩。',
-    statusCodeRiskCheck1:
-      '我已完整阅读上述风险，理解强制重试 504 / 524 状态码的后果。',
-    statusCodeRiskCheck2:
-      '我已确认超时源于上游瓶颈且无法直接消除，才采用重定向作为妥协方案。',
-    statusCodeRiskCheck3: '我自愿承担由此产生的双重或多重上游计费损失。',
-    statusCodeRiskCheck4:
-      '我自愿承担客户端严重超时、请求积压与服务稳定性风险。',
+      '请求积压：长超时重试会占用并发连接，高并发下易引发雪崩。',
+    statusCodeRiskCheck1: '我已了解强制重试 504 / 524 状态码的风险。',
+    statusCodeRiskCheck2: '我已确认超时源于上游瓶颈且无法直接消除。',
+    statusCodeRiskCheck3: '我自愿承担由此产生的重复计费损失。',
+    statusCodeRiskCheck4: '我自愿承担客户端超时、请求积压与稳定性风险。',
     statusCodeRiskPhrase: '我已了解多重计费与过载风险，确认保存',
     statusCodeRiskConfirm: '确认保存高危重定向',
     chatCacheControl: 'Chat 缓存断点',
@@ -1450,10 +1443,10 @@ export default {
     chatCacheOff: '不支持',
     noChargeEmptyFailure: '无输出失败免扣费',
     noChargeEmptyFailureHint:
-      '仅在供应商也免收此类费用时开启。Chat、Messages、Responses 和 Gemini 的流式与非流式请求在生成失败或中断且没有可计费输出时退还预扣。正常空结束、客户端主动断开、业务拒绝或已有可计费输出时不自动免扣。Bedrock InvokeModel 空流仍可能计费。',
+      '仅在供应商同样免扣时开启：生成失败且无计费输出时退还预扣，正常空返回或客户端断开不退（Bedrock InvokeModel 空流仍可能计费）。',
     passThroughBody: '透传请求体',
     passThroughBodyHint:
-      '开启后对所有路由生效，会绕过模型映射、参数覆盖与协议转换。高级自定义渠道中需要格式转换的路由会失败；若只需在部分原生路由透传，请使用路由级开关。',
+      '对所有路由生效，绕过模型映射、参数覆盖与协议转换；局部透传请用路由级开关。',
     tlsInsecureSkipVerify: '忽略上游证书校验',
     tlsInsecureSkipVerifyHint:
       '接受无法通过校验的上游证书，例如自签名证书。仅对可信的内网上游开启。',
@@ -1797,11 +1790,11 @@ export default {
     apiAddress: 'API 地址',
     apiAddressPlaceholder: '留空使用默认',
     apiAddressDesc:
-      '自定义 API 基础 URL。对于官方渠道，系统具有内置地址。仅针对第三方代理站点或特殊端点填写此项。请勿添加 /v1 或尾部斜杠。',
+      '官方渠道留空即可；第三方代理请填基础 URL（不含 /v1 或末尾斜杠）。',
     apiAddressRequired: 'API 地址 *',
     apiAddressRequiredPlaceholder: '填写插件上游 API 基础 URL',
     apiAddressRequiredDesc:
-      '任务插件渠道必须填写插件实际请求的上游 API 基础 URL，请勿添加 /v1 或尾部斜杠。',
+      '填写插件请求的上游基础 URL（不含 /v1 或末尾斜杠）。',
     addMode: '添加模式',
     addModeSingle: '单密钥',
     addModeMulti: '批量密钥',
@@ -1907,9 +1900,9 @@ export default {
     hiddenOverrideKeep: '保留原值',
     redactedHidden: '已隐藏，未修改则保留原值；输入新内容将整体替换。',
     redactedSettingHidden:
-      '代理、插件与透传等设置含已隐藏的凭据，保持原值不变；仅 Root 管理员可查看或修改。',
+      '代理、插件与透传等设置含隐藏凭据，保持原值；仅 Root 可查看修改。',
     redactedSettingsHidden:
-      '高级路由与插件配置设置含已隐藏的凭据，保持原值不变；仅 Root 管理员可查看或修改。',
+      '高级路由与插件配置含隐藏凭据，保持原值；仅 Root 可查看修改。',
     balanceUpdated: '上游额度与倍率已同步',
     balanceQueryCompleted: '上游余额查询完成',
     balanceRawTitle: '余额查询原始响应：{name}',
@@ -1920,8 +1913,7 @@ export default {
     emptyHint: '请调整搜索或筛选条件',
     priorityReorderAction: '优先级排序',
     priorityReorderTitle: '渠道优先级排序',
-    priorityReorderDesc:
-      '按降序展示完整渠道优先级。支持拖动、方向键或显式选择位置，先预览再确认。',
+    priorityReorderDesc: '按降序排列，支持拖动、方向键或指定位置，预览后确认。',
     priorityReorderRefresh: '刷新顺序',
     priorityReorderNoChange: '优先级顺序未发生变化',
     priorityReorderApplied: '渠道优先级已更新',
@@ -2201,7 +2193,7 @@ export default {
       reverse: '回收返利',
       hint: '订单被退款或被支付平台撤回后，可以回收这笔返利。',
       confirm:
-        '回收后不能撤销。冻结中或还没转出的返利直接收回，已转入余额的部分记为待抵扣，从邀请人以后的返利里扣。受邀用户的额度不变，需要时请另行扣减。',
+        '不可撤销：未转出返利直接收回，已转出部分记为待抵扣（从后续返利扣除）；受邀人额度不变。',
       result: '收回未转出返利 {revoked}，新增待抵扣 {debt}',
     },
     gmpay: {
@@ -2211,7 +2203,7 @@ export default {
       retry: '重新读取证据',
       missing: '此订单未返回网关证据。',
       networkNote:
-        '下方网络是创建订单时的请求值，回调不能证明最终付款网络；创建信息与实际到账证据可能不同。',
+        '下方网络为建单请求值，回调无法证明实际付款网络，与到账证据可能不同。',
       status: '网关订单状态',
       creating: '正在创建',
       ready: '收银台已就绪',
@@ -3573,7 +3565,7 @@ export default {
     epayProbe: {
       title: '易支付 RSA 建单探测',
       gatewayNotice:
-        '探测会向易支付网关发起一次测试建单以验证签名与跳转链接（不会在本地保存订单，但可能在网关侧留下未支付测试单）。始终严格校验平台响应签名。',
+        '向网关发起测试建单以校验签名与跳转链接（本地不留单，网关可能留未支付测试单）；严格验签。',
       action: '立即探测',
       probing: '探测中…',
       required: '保存前需探测',
@@ -3633,7 +3625,7 @@ export default {
       quota: '配额与展示',
       topupBonus: '充值加赠',
       topupBonusDescription:
-        '统一设置入账金额阶梯、固定加赠、全站阶梯和个人用量阶梯；在线充值、兑换码和管理员加额按本金加赠额度，实付不变。',
+        '统一配置金额、固定、全站及个人用量加赠阶梯；充值、兑换码与加额按本金加赠，实付不变。',
       profitControl: '利润管控',
       profitControlDescription:
         '基于站点原生汇率、充值加赠与上游采购成本核算渠道毛利，执行选路底线并拦截倒挂改价。',
@@ -3759,7 +3751,7 @@ export default {
       topUpLinkHint: '显示为钱包页“备用支付”的第一项，名称为“外部充值”。',
       backupPaymentLinks: '备用支付链接',
       backupPaymentLinksHint:
-        '钱包页“备用支付”列出的站外页面，在新标签页打开。填写 JSON 数组，每项含 name（名称，最多 32 字）、url（http 或 https 地址）和可选的 icon（https 图片地址，或 alipay、wechat、telegram、tether、tron 等内置标识），最多 10 项。确认支付合规后才会显示。',
+        '钱包“备用支付”站外链接（最多 10 项，JSON 数组：name≤32 字、url、可选 icon 支持 https 图片或 alipay/wechat/telegram/tether/tron）。需确认支付合规后显示。',
       usdExchangeRate: '美元汇率',
       displayInCurrency: '以货币显示配额',
       displayTokenStat: '显示 Token 统计',
@@ -3768,7 +3760,7 @@ export default {
       customCurrencyRate: '自定义货币汇率',
       callbackAddress: '支付回调基础地址',
       callbackHint:
-        '填写公网 HTTP(S) 基础地址，留空使用「站点与品牌 → 服务器地址」。EPay 通知路径为 /api/user/epay/notify；GMPay 通知路径为 /api/user/gmpay/notify。不要在此填写完整通知路径。',
+        '公网 HTTP(S) 基础地址（勿含通知路径），留空使用服务器地址。系统自动拼接 /api/user/epay/notify 或 /api/user/gmpay/notify。',
       groupRatio: '共用充值分组倍率',
       groupRatioHint:
         '正数倍率；未列出的分组使用 1。EPay 等通道共用此设置，GMPay 使用其专用分组倍率。',
@@ -3808,7 +3800,7 @@ export default {
       minimumUsd: '最低购买额度（USD）',
       epayMethods: 'EPay 支付方式',
       epayMethodsHint:
-        '类型需与网关一致（如 alipay、wxpay）。每种方式的最低购买额度为正整数 USD，只能提高全局下限；清空列表后停用 EPay 新单及支付回调。',
+        '类型须与网关一致（如 alipay、wxpay）。单方式最低额（正整数 USD）仅能提高全局下限；清空列表后停用 EPay 新单及支付回调。',
       checkinEnabled: '启用每日签到',
       checkinMinQuota: '最小奖励',
       checkinMaxQuota: '最大奖励',
@@ -3842,18 +3834,18 @@ export default {
       claudeDefaultMaxTokens: 'Claude 默认 max_tokens',
       claudeThinkingAdapter: 'Claude 思考后缀适配器',
       claudeThinkingAdapterHint:
-        '将带 -thinking、-nothinking 以及 -high 等推理强度后缀的请求适配为 Anthropic 原生思考请求，并保持计费可预测。关闭后模型名原样发送给上游。',
+        '将 -thinking / -nothinking / -high 等后缀适配为 Anthropic 原生思考请求；关闭则原样透传模型名。',
       claudeThinkingBudget: 'Claude 思考预算比例',
       claudeModelHeaders: 'Claude 模型请求头覆盖',
       geminiVersions: 'Gemini 版本覆盖',
       geminiImagineModels: 'Gemini Imagine 模型',
       geminiThinkingAdapter: 'Gemini 思考后缀适配器',
       geminiThinkingAdapterHint:
-        "支持 -thinking、-thinking-{'{'}budget{'}'}、-nothinking 以及 -high 等推理强度后缀，同时路由到正确的 Gemini 变体。关闭后模型名原样发送给上游。",
+        "支持 -thinking / -thinking-{'{'}budget{'}'} / -nothinking / -high 后缀并路由至对应变体；关闭则原样发送。",
       geminiThinkingBudget: 'Gemini 思考预算比例',
       geminiThoughtSignature: 'Gemini 函数调用思考签名',
       geminiThoughtSignatureHint:
-        '其他协议转 Gemini 时，为历史中的每个模型轮次填入一个签名绕过值（优先放在第一个函数调用上）。Gemini 3 会拒绝没有思考签名的函数调用；Google 文档允许对来自其他模型的历史使用绕过值，并说明这会降低模型效果。',
+        '跨协议转 Gemini 时为历史模型轮次补充思考签名绕过值，避免 Gemini 3 拒绝无签名函数调用（可能降低效果）。',
       geminiRemoveFunctionResponseId: '移除 Gemini 函数响应 ID',
       grokViolationDeduction: 'Grok 违规扣费',
       grokViolationDeductionAmount: 'Grok 违规扣费金额',
@@ -4108,8 +4100,7 @@ export default {
       minimum: '最低购买额度（USD）',
       groupRatio: '用户组价格倍率（JSON）',
       groupRatioHint: '将用户组名称映射到正数倍率；未列出的用户组使用倍率 1。',
-      probeHint:
-        '探测只读取公开资产目录，不创建订单，也不会校验商户凭据。凭据在创建支付订单时校验。',
+      probeHint: '仅读取公开资产目录，不建单也不校验商户凭据（建单时校验）。',
       probe: '探测可用资产',
       save: '保存网关配置',
       remove: '移除资产',
@@ -4122,7 +4113,7 @@ export default {
       metadataHint:
         '保留给支付配置 API 的展示元数据；当前钱包不使用自定义图标或颜色。',
       callbackHint:
-        '通知地址由通用支付的回调基础地址加 /api/user/gmpay/notify 生成；留空基础地址时使用站点服务器地址。网关资产、钱包和链监听在 epusdt 自身管理，探测不会修改网关。',
+        '由回调基础地址（留空取服务器地址）拼接 /api/user/gmpay/notify 生成；资产与钱包在 epusdt 管理，探测不改配置。',
       addressRequired: '请先填写网关地址。',
       credentialsRequired: '请填写网关地址与商户 ID。',
       secretRequired: '请填写商户密钥。',

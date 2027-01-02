@@ -144,7 +144,6 @@ async function submit() {
       </p>
       <SideDrawerSection
         :title="t('upstreams.keyForm.sectionTitle')"
-        :description="t('upstreams.keyForm.sectionDesc')"
         tone="info"
       >
         <template #icon>

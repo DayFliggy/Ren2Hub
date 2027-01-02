@@ -197,10 +197,10 @@ describe('redacted channel fields', () => {
       'Hidden. The stored value is kept unless you enter a replacement.'
     )
     expect(document.body.textContent).toContain(
-      'The proxy, plugin and pass-through settings contain hidden credentials'
+      'Proxy, plugin, and passthrough settings contain hidden credentials'
     )
     expect(document.body.textContent).toContain(
-      'The advanced route and plugin configuration settings contain hidden credentials'
+      'Advanced route and plugin settings contain hidden credentials'
     )
     expect(
       document.body.querySelector(

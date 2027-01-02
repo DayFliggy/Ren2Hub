@@ -1,12 +1,12 @@
 export const clientConfigMessages = {
   'zh-CN': {
     title: '客户端配置',
-    hint: '配置引用 REN2HUB_API_KEY 环境变量，请在客户端进程中设置密钥；配置不含完整密钥。',
+    hint: '配置引用 REN2HUB_API_KEY 环境变量，不含完整密钥。',
     client: '客户端',
     model: '模型',
     server_address: '客户端服务地址',
     server_address_hint:
-      '填写客户端可访问的地址并保留反向代理路径前缀；仅用于本次导出，未以 /v1 结尾时自动补上。',
+      '客户端可访问的地址（含反代路径），未以 /v1 结尾时自动补全（仅本次导出）。',
     current_site: '使用当前站点地址',
     loading: '正在核对配置…',
     retry: '重新核对',
@@ -50,12 +50,12 @@ export const clientConfigMessages = {
   },
   en: {
     title: 'Client configuration',
-    hint: 'The configuration references the REN2HUB_API_KEY environment variable; set the key in the client process. It never contains the full key.',
+    hint: 'References REN2HUB_API_KEY; never includes the full key.',
     client: 'Client',
     model: 'Model',
     server_address: 'Client server address',
     server_address_hint:
-      'Use an address your client can reach, keeping any reverse proxy path prefix. Applies to this export only; /v1 is appended unless the address ends with it.',
+      'Address reachable by the client (including proxy path); /v1 is appended if missing (this export only).',
     current_site: 'Use current site address',
     loading: 'Checking configuration…',
     retry: 'Check again',

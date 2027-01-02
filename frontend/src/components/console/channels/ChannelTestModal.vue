@@ -528,9 +528,6 @@ function close() {
                 }}
               </span>
             </div>
-            <p class="mt-1.5 text-xs text-[var(--text-tertiary)]">
-              {{ t('channels.streamHint') }}
-            </p>
           </div>
         </div>
       </section>
@@ -538,16 +535,11 @@ function close() {
       <!-- ══ 渠道模型 ══════════════════════════════════════════════════ -->
       <section>
         <div
-          class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+          class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
-          <div>
-            <p class="text-sm font-semibold text-[var(--text-primary)]">
-              {{ t('channels.testModelsTitle') }}
-            </p>
-            <p class="text-xs text-[var(--text-tertiary)]">
-              {{ t('channels.testModelsDesc') }}
-            </p>
-          </div>
+          <p class="text-sm font-semibold text-[var(--text-primary)]">
+            {{ t('channels.testModelsTitle') }}
+          </p>
           <SearchInput
             v-model="filter"
             :placeholder="t('channels.filterModelsPlaceholder')"

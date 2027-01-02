@@ -901,11 +901,7 @@ async function save() {
           {{ createdMeta }}
         </p>
 
-        <SideDrawerSection
-          :title="t('keys.sectionBasic')"
-          :description="t('keys.sectionBasicDesc')"
-          tone="info"
-        >
+        <SideDrawerSection :title="t('keys.sectionBasic')" tone="info">
           <template #icon>
             <KeyRound :size="16" aria-hidden="true" />
           </template>
@@ -930,11 +926,7 @@ async function save() {
           </FormField>
         </SideDrawerSection>
 
-        <SideDrawerSection
-          :title="t('keys.sectionLimits')"
-          :description="t('keys.sectionLimitsDesc')"
-          tone="success"
-        >
+        <SideDrawerSection :title="t('keys.sectionLimits')" tone="success">
           <template #icon>
             <WalletCards :size="16" aria-hidden="true" />
           </template>
@@ -1065,7 +1057,6 @@ async function save() {
         <SideDrawerSection
           v-if="showRoutingPolicy"
           :title="t('keys.sectionRouting')"
-          :description="t('keys.sectionRoutingDesc')"
           tone="accent"
         >
           <template #icon>
@@ -1440,7 +1431,6 @@ async function save() {
         <SideDrawerSection
           v-if="!editing"
           :title="t('keys.sectionBatch')"
-          :description="t('keys.sectionBatchDesc')"
           tone="neutral"
         >
           <template #icon>

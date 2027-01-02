@@ -2,7 +2,7 @@ export const profitControlMessages = {
   'zh-CN': {
     title: '成本与利润管控',
     description:
-      '自动读取站点原生汇率并联动充值加赠上限，实时核算每条渠道及单模型的 CNY 成本与毛利，按执行模式拦截亏本路由并在改价保存前预警。',
+      '读取站点汇率并联动加赠上限，核算渠道与模型毛利，按模式拦截亏本路由并预警改价。',
     loading: '正在加载利润管控配置...',
     loadFailed: '加载利润管控配置失败',
     retry: '重试',
@@ -26,10 +26,10 @@ export const profitControlMessages = {
     rateInvalidBanner: {
       titleEnabled: '站点汇率无效：利润判决未生效，选路已放行',
       bodyEnabled:
-        '未检测到大于 0 的有效站点实收单价或美元汇率，无法核算净收入。尽管利润管控开关已开启，当前所有利润判决均未生效，选路直接放行（不执行排除或阻断），保存改价时也不会触发毛利底线拦截。请先在系统设置中配置有效正汇率。',
+        '未配置大于 0 的站点实收单价或美元汇率，无法核算净收入。当前利润判决未生效，选路放行且不拦截改价，请先在系统设置中配置有效汇率。',
       titleDisabled: '站点汇率无效且利润管控已关闭：当前选路放行',
       bodyDisabled:
-        '利润管控当前处于关闭状态，且系统未配置大于 0 的有效站点汇率。当前选路不受利润管控影响；即使开启开关，在配置有效正汇率前利润判决仍不会生效，选路将继续放行。',
+        '利润管控已关闭且未配置有效正汇率，当前选路放行；需先在系统设置配置有效汇率，开启后判决才会生效。',
     },
     nativeRateCard: {
       title: '自动读取的收入基准',
@@ -51,7 +51,7 @@ export const profitControlMessages = {
     fields: {
       enabled: '启用利润管控',
       enabledHint:
-        '关闭时不介入选路（选路放行）且不触发保存前毛利拦截；下方利润矩阵仍按当前参数试算以供校准参考。',
+        '关闭时不介入选路与保存拦截；下方矩阵仍按当前参数试算供参考。',
       paymentFee: '支付手续费 (%)',
       paymentFeeHint: '支付网关或发卡渠道每笔抽成比例（0–100）。',
       bonusMode: '充值加赠口径',
@@ -98,11 +98,11 @@ export const profitControlMessages = {
       title: '渠道利润矩阵',
       refresh: '刷新矩阵',
       disabledNotice:
-        '利润管控当前已关闭，不介入选路（选路放行）且不触发保存拦截；下方判决结果仅供校准参考。',
+        '利润管控已关闭，选路放行且不拦截保存；下方判决仅供校准参考。',
       rateInvalidEnabledNotice:
-        '站点汇率无效：当前利润判决未生效，选路直接放行（非豁免渠道无法核算净收入，不执行排除或阻断；已豁免渠道始终保持豁免）。',
+        '站点汇率无效：利润判决未生效，选路直接放行（已豁免渠道保持豁免）。',
       rateInvalidDisabledNotice:
-        '利润管控已关闭且站点汇率无效：当前选路直接放行，且无法核算净收入与毛利底线；需先配置有效正汇率，开启后利润判决才会生效。',
+        '利润管控已关闭且站点汇率无效：选路放行，配置有效汇率并开启后判决生效。',
       includeDisabled: '包含已停用渠道',
       searchPlaceholder: '搜索渠道名称或模型...',
       filterAll: '全部 ({count})',
@@ -227,7 +227,7 @@ export const profitControlMessages = {
   en: {
     title: 'Cost & Profit Control',
     description:
-      'Automatically reads the native USD exchange rate and active top-up bonus cap to evaluate per-channel and per-model CNY cost and margin, enforcing routing floors and pre-save checks.',
+      'Uses site exchange rate and bonus cap to evaluate channel/model margins, enforce routing floors, and guard pricing changes.',
     loading: 'Loading profit control settings...',
     loadFailed: 'Failed to load profit control settings',
     retry: 'Retry',
@@ -253,11 +253,11 @@ export const profitControlMessages = {
       titleEnabled:
         'Invalid site exchange rate: profit verdicts inactive, routing bypassed',
       bodyEnabled:
-        'No positive site top-up unit price or USD exchange rate is configured, so net revenue cannot be calculated. Even though profit control is enabled, profit verdicts are inactive, routing passes channels through without margin exclusion or blocking, and pre-save checks will not block. Configure a positive exchange rate in System Settings first.',
+        'No positive site unit price or USD exchange rate is configured. Profit verdicts are inactive, routing passes through, and pre-save checks will not block. Configure a positive exchange rate in System Settings first.',
       titleDisabled:
         'Invalid site exchange rate & profit control disabled: routing bypassed',
       bodyDisabled:
-        'Profit control is disabled and no positive site exchange rate is configured. Routing is unaffected; even if enabled, profit verdicts will remain inactive with routing passed through until a positive exchange rate is configured.',
+        'Profit control is disabled and no positive exchange rate is configured. Routing is unaffected; configure a positive rate in System Settings before enabling.',
     },
     nativeRateCard: {
       title: 'Automatic revenue basis',
@@ -279,7 +279,7 @@ export const profitControlMessages = {
     fields: {
       enabled: 'Enable profit control',
       enabledHint:
-        'When off, routing passes channels through and pre-save margin checks do not block; the matrix below still previews simulated verdicts for calibration.',
+        'When off, routing passes through and saves are not blocked; the matrix below still previews simulated verdicts.',
       paymentFee: 'Payment fee (%)',
       paymentFeeHint: 'Gateway or card-shop processing fee (0–100).',
       bonusMode: 'Top-up bonus basis',
@@ -327,11 +327,11 @@ export const profitControlMessages = {
       title: 'Channel profit matrix',
       refresh: 'Refresh matrix',
       disabledNotice:
-        'Profit control is currently disabled—routing passes all channels through and saves are not blocked. Verdicts below are for calibration reference only.',
+        'Profit control is disabled—routing passes through and saves are not blocked. Verdicts below are for reference only.',
       rateInvalidEnabledNotice:
-        'Invalid site exchange rate: profit verdicts are inactive and routing passes channels through (non-exempt channels cannot calculate net revenue and are not excluded or blocked; exempt channels remain exempt).',
+        'Invalid site exchange rate: profit verdicts are inactive and routing passes channels through (exempt channels remain exempt).',
       rateInvalidDisabledNotice:
-        'Profit control is disabled and the site exchange rate is invalid: routing passes channels through and net revenue or margin floors cannot be calculated until a positive exchange rate is configured and profit control is enabled.',
+        'Profit control is disabled and exchange rate is invalid: routing passes through until a positive rate is set and enabled.',
       includeDisabled: 'Include disabled channels',
       searchPlaceholder: 'Search channel or model...',
       filterAll: 'All ({count})',

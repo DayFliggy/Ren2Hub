@@ -128,7 +128,7 @@ const zhCN = {
     lookupId: '获取用户 ID',
     lookupSuccess: '已填入用户 ID，请确认后提交密钥。',
     lookupHint:
-      '将通过 HTTPS 向 {site} 发送账号和密码。获取 ID 后会退出登录，仍需填写现有访问密钥。',
+      '通过 HTTPS 向 {site} 发送账密获取 ID 后自动登出，仍需填写现有访问密钥。',
     refreshToken: 'Sub2API Refresh Token（rt_ 开头）',
     authorize: '授权并连接',
     twoFactorTitle: '两步验证',
@@ -341,7 +341,7 @@ const zhCN = {
     ratioPreviewManual:
       '当前渠道使用手动上游倍率 {upstream}× × 系数 {factor} = 目标倍率 {target}×',
     ratioPreviewEstimate:
-      '按分组快照估算：{upstream}× × 系数 {factor}，约 {target}×（实际写回受高峰倍率、手动倍率等影响）',
+      '按分组快照估算：{upstream}× × 系数 {factor}，约 {target}×（受高峰/手动倍率影响）',
     ratioPreviewOutOfRange:
       '保留 8 位小数后的目标倍率超出 (0, 1000] 范围，请调整系数或关闭倍率同步。',
     ratioPreviewAuto:
@@ -763,7 +763,7 @@ const en: typeof zhCN = {
     lookupId: 'Get user ID',
     lookupSuccess: 'User ID filled in. Check it before submitting the key.',
     lookupHint:
-      'Your username and password will be sent to {site} over HTTPS. After fetching your ID, we sign out. You still need your existing access key.',
+      'Sends credentials to {site} over HTTPS to fetch your ID, then signs out. Your existing access key is still required.',
     refreshToken: 'Sub2API refresh token (rt_...)',
     authorize: 'Authorize',
     twoFactorTitle: 'Two-factor verification',
@@ -989,7 +989,7 @@ const en: typeof zhCN = {
     ratioPreviewManual:
       'Manual upstream ratio {upstream}× × {factor} = target {target}×',
     ratioPreviewEstimate:
-      'Estimated from group snapshot: {upstream}× × {factor} ~ {target}× (actual value may vary with peak or manual ratios)',
+      'Group snapshot estimate: {upstream}× × {factor} ~ {target}× (may vary with peak/manual ratios)',
     ratioPreviewOutOfRange:
       'Rounded 8-decimal target ratio is outside (0, 1000]. Adjust the factor or disable ratio sync.',
     ratioPreviewAuto:

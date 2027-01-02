@@ -1,7 +1,7 @@
 export const requestDiagnosticsMessages = {
   'zh-CN': {
     title: '请求诊断',
-    hint: '明细默认保留 7 天，仅记录脱敏时序与状态，不包含请求正文。关联 ID 按用户和 Token 隔离。',
+    hint: '明细保留 7 天，仅含脱敏时序与状态，不含请求正文。',
     unavailable: '诊断明细不可用，可能尚未写入、已过期或未被采集。',
     loading: '正在加载诊断…',
     retry: '重试',
@@ -50,7 +50,7 @@ export const requestDiagnosticsMessages = {
   },
   en: {
     title: 'Request diagnostics',
-    hint: 'Details are retained for 7 days by default and contain sanitized timing and status only, never request bodies. Correlation IDs are isolated by user and Token.',
+    hint: 'Retained for 7 days; sanitized timing and status only, no request bodies.',
     unavailable:
       'Diagnostic details are unavailable; they may be pending, expired, or not collected.',
     loading: 'Loading diagnostics…',

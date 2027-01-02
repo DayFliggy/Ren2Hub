@@ -19,7 +19,7 @@ export const taskPluginMessages = {
     // Ren2Hub: factory plugins can be disabled individually, and disabling a
     // custom override silences the factory layer too.
     factoryBehaviorHelp:
-      '出厂插件不可删除，但可单独禁用。自定义版本可覆盖出厂版：删除自定义版本会恢复出厂版，禁用则会停用该平台的所有层级。纯第三方平台的插件被删除或禁用后将不可用。',
+      '出厂插件可单独禁用但不可删除；自定义版本可覆盖出厂版（删除恢复出厂版，禁用则停用全层级）。第三方插件删除或禁用后不可用。',
     disableMasterTitle: '禁用任务插件？',
     disableMasterDesc:
       '插件任务和渠道将停止服务，请求处理仍会运行。进行中的任务将由超时清理处理。',
@@ -162,12 +162,12 @@ export const taskPluginMessages = {
     fetching: '正在拉取…',
     // Ren2Hub: URL import accepts HTTPS only.
     urlHint:
-      '仅支持 HTTPS。由浏览器拉取并填入下方源码框供你审查。GitHub 与 gist 页面 URL 会自动改写为 raw URL。',
+      '仅支持 HTTPS；浏览器拉取后填入下方供审查，GitHub/gist URL 自动转为 raw。',
     enterUrl: '请输入完整的 HTTPS URL。',
     urlStatus:
       '该 URL 返回 HTTP {status}。请检查地址，或下载文件后将源码粘贴到下方。',
     urlUnreachable:
-      '无法在浏览器中拉取该 URL。该主机可能禁止跨域请求、发生重定向或无法访问。请下载文件后将源码粘贴到下方。',
+      '浏览器无法拉取该 URL（可能跨域限制、重定向或不可达），请下载后粘贴源码。',
     sourceTooLarge: '插件源码超过 8 MiB 上限。',
     bytes: '{bytes} 字节',
     pastePlaceholder: '在此粘贴 JavaScript 源码...',
@@ -358,7 +358,7 @@ export const taskPluginMessages = {
     masterSwitchHelp:
       'Turn this off to stop plugin tasks and channels. Request processing keeps running.',
     factoryBehaviorHelp:
-      'Factory plugins cannot be deleted but can be disabled individually. A custom version can override them: deleting it restores the factory plugin, while disabling it stops every layer of the platform. Third-party-only platforms become unavailable when their plugin is deleted or disabled.',
+      'Factory plugins cannot be deleted but can be disabled individually. Custom overrides restore factory on delete and stop all layers on disable. Third-party plugins become unavailable when deleted or disabled.',
     disableMasterTitle: 'Disable task plugins?',
     disableMasterDesc:
       'Plugin tasks and channels stop serving. Request processing keeps running. In-flight tasks will be handled by timeout cleanup.',
@@ -504,12 +504,12 @@ export const taskPluginMessages = {
     fetch: 'Fetch',
     fetching: 'Fetching...',
     urlHint:
-      'HTTPS only. Fetched in your browser and placed in the source field below for review. GitHub and gist page URLs are rewritten to their raw URL automatically.',
+      'HTTPS only; fetched in-browser for review. GitHub and gist URLs are rewritten to raw automatically.',
     enterUrl: 'Enter an absolute HTTPS URL.',
     urlStatus:
       'The URL returned HTTP {status}. Check the address, or download the file and paste its source below.',
     urlUnreachable:
-      'Could not fetch this URL from the browser. The host may block cross-origin requests, redirect, or be unreachable. Download the file and paste its source below.',
+      'Could not fetch URL from browser (CORS, redirect, or unreachable). Download and paste the source below.',
     sourceTooLarge: 'Plugin source exceeds the 8 MiB limit.',
     bytes: '{bytes} bytes',
     pastePlaceholder: 'Paste JavaScript source here...',

@@ -111,12 +111,10 @@ describe('advanced channel passthrough settings', () => {
       section.click()
       await flushPromises()
 
-      expect(document.body.textContent).toContain('Applies to every route')
-      expect(document.body.textContent).toContain('streaming and non-streaming')
+      expect(document.body.textContent).toContain('Applies to all routes')
       expect(document.body.textContent).toContain('no billable output')
-      expect(document.body.textContent).toContain('Bedrock InvokeModel')
       expect(document.body.textContent).toContain(
-        'routes that require format conversion will fail'
+        'Use route-level switches for selective passthrough'
       )
       const globalSwitch = document.body.querySelector<HTMLButtonElement>(
         '[role="switch"][aria-label="Pass through request body"]'

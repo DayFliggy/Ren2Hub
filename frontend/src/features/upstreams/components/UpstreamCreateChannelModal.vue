@@ -799,7 +799,6 @@ function handleRequestClose() {
         <SideDrawerSection
           v-if="!remoteKey"
           :title="t('upstreams.channelForm.sectionKey')"
-          :description="t('upstreams.channelForm.sectionKeyDesc')"
           :tone="'info'"
         >
           <template #icon>
@@ -836,7 +835,6 @@ function handleRequestClose() {
         <!-- Section 2: Local channel & models -->
         <SideDrawerSection
           :title="t('upstreams.channelForm.sectionChannel')"
-          :description="t('upstreams.channelForm.sectionChannelDesc')"
           :tone="'accent'"
         >
           <template #icon>
@@ -1182,7 +1180,6 @@ function handleRequestClose() {
       <!-- Section 3: Upstream ratio sync (remains interactive during Step-2 follow-up retry) -->
       <SideDrawerSection
         :title="t('upstreams.channelForm.sectionRatio')"
-        :description="t('upstreams.channelForm.sectionRatioDesc')"
         :tone="'success'"
       >
         <template #icon>
